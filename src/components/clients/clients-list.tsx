@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Trash2, Upload, UserPlus } from "lucide-react";
+import { ListFilter, Plus, Search, Trash2, Upload, UserPlus } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NewClientModal } from "@/components/clients/new-client-modal";
 import { ClientImportModal } from "@/components/clients/client-import-modal";
@@ -73,6 +73,10 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesFilter>("Tous");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Tous les statuts");
   const [sortBy, setSortBy] = useState<SortOption>("name");
+  // Téléphone : espèce, statut et tri sont repliés derrière « Filtres » — ils
+  // occupaient la moitié de l'écran avant le premier client.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount = (speciesFilter !== "Tous" ? 1 : 0) + (statusFilter !== "Tous les statuts" ? 1 : 0);
   const [creatingClient, setCreatingClient] = useState(initialCreating);
   const [importingClients, setImportingClients] = useState(false);
   // Suppression façon Gmail : jamais de bouton visible sur une fiche. Les
@@ -274,8 +278,8 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
       />
 
       <Card className="mb-6 p-4 sm:p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <label className="relative block flex-1 md:max-w-xl">
+        <div className="flex gap-2 sm:flex-col sm:gap-4 md:flex-row md:items-center md:justify-between">
+          <label className="relative block min-w-0 flex-1 md:max-w-xl">
             <span className="sr-only">Rechercher un client</span>
             <Search aria-hidden="true" className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-animeo-muted" />
             <input
@@ -287,7 +291,19 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
             />
           </label>
 
-          <div className="flex items-center gap-3 rounded-2xl bg-animeo-soft px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((current) => !current)}
+            aria-expanded={filtersOpen}
+            aria-controls="clients-filters"
+            className={`relative flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 text-sm font-extrabold transition sm:hidden ${filtersOpen ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-white text-animeo-dark"}`}
+          >
+            <ListFilter aria-hidden="true" className="h-4.5 w-4.5" />
+            Filtres
+            {activeFilterCount > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-animeo px-1 text-xs font-black text-white">{activeFilterCount}<span className="sr-only"> actifs</span></span> : null}
+          </button>
+
+          <div className="flex items-center gap-3 rounded-2xl bg-animeo-soft px-4 py-3 max-sm:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-animeo-dark">
               <Icon name="clients" className="h-5 w-5" />
             </div>
@@ -309,7 +325,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-col gap-3 border-t border-animeo-border-soft pt-4 lg:flex-row lg:items-center lg:justify-between">
+        <div id="clients-filters" className={`mt-4 flex flex-col gap-3 border-t border-animeo-border-soft pt-4 lg:flex-row lg:items-center lg:justify-between ${filtersOpen ? "" : "max-sm:hidden"}`}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <span className="w-14 shrink-0 text-xs font-extrabold text-animeo-muted">Espèce</span>
             <div className="flex flex-wrap gap-1.5">
@@ -547,7 +563,7 @@ function ClientMobileCard({ client, selectionMode, selected, onToggleSelected }:
   return (
     <article
       onClick={selectionMode ? onToggleSelected : undefined}
-      className={`relative rounded-2xl border p-4 ${selectionMode ? "cursor-pointer" : ""} ${selected ? "border-animeo bg-animeo-soft/50" : "border-animeo-border bg-white"}`}
+      className={`relative rounded-2xl border p-3.5 sm:p-4 ${selectionMode ? "cursor-pointer" : ""} ${selected ? "border-animeo bg-animeo-soft/50" : "border-animeo-border bg-white"}`}
     >
       <div className="flex items-center gap-3">
         {selectionMode ? (
@@ -563,17 +579,20 @@ function ClientMobileCard({ client, selectionMode, selected, onToggleSelected }:
           <p className="text-xs font-bold text-animeo">{client.archivedAt ? "Client archivé" : client.status === "Actif" ? "Client actif" : "Client inactif"}</p>
         </div>
       </div>
-      <div className="mt-4">
+      {/* Téléphone : l'essentiel pour reconnaître et appeler — animaux,
+          téléphone, ville. L'email et la dernière consultation sont sur la
+          fiche, à un geste : avec eux, 28 clients faisaient 10 000 px. */}
+      <div className="mt-3 sm:mt-4">
         <p className="truncate text-sm font-extrabold text-animeo-dark">{animalNames(client)}</p>
-        <p className="mt-0.5 text-xs text-animeo-muted">{pluralizeAnimals(client.animals.length)}</p>
+        <p className="mt-0.5 text-xs text-animeo-muted max-sm:hidden">{pluralizeAnimals(client.animals.length)}</p>
       </div>
-      <dl className="mt-3 space-y-2 text-sm">
+      <dl className="mt-2 space-y-1.5 text-sm sm:mt-3 sm:space-y-2">
         <InfoLine label="Téléphone" value={client.phone} />
-        <InfoLine label="Email" value={client.email} />
+        <InfoLine label="Email" value={client.email} className="max-sm:hidden" />
         <InfoLine label="Ville" value={client.city} />
-        <InfoLine label="Dernière consultation" value={client.lastConsultation} />
+        <InfoLine label="Dernière consultation" value={client.lastConsultation} className="max-sm:hidden" />
       </dl>
-      <ClientLink id={client.id} fullWidth />
+      <div className="max-sm:hidden"><ClientLink id={client.id} fullWidth /></div>
     </article>
   );
 }
@@ -628,9 +647,9 @@ function ClientLink({ id, fullWidth = false }: { id: string; fullWidth?: boolean
   );
 }
 
-function InfoLine({ label, value }: { label: string; value: string }) {
+function InfoLine({ label, value, className = "" }: { label: string; value: string; className?: string }) {
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className={`flex items-start justify-between gap-3 ${className}`}>
       <dt className="text-animeo-muted">{label}</dt>
       <dd className="max-w-[60%] break-words text-right font-bold text-animeo-dark">{value}</dd>
     </div>

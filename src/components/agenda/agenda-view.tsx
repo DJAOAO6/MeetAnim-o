@@ -588,19 +588,25 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // Jour/Semaine (les demandes en attente passent avant), toujours en tête
   // en Mois/Année.
   const toolbarCard = (
-      <Card className="mb-6 p-4 sm:p-5">
-        <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+      // Téléphone (refonte de décembre 2026) : deux lignes au lieu de quatre
+      // avant la grille. 1) la date et « Aujourd'hui » — en vue Jour, les
+      // flèches s'effacent, le bandeau des jours de la grille les porte déjà ;
+      // 2) les vues et « Affichage », où passe aussi le filtre par type.
+      <Card className="mb-4 p-3 sm:mb-6 sm:p-5">
+        <div className="flex flex-col gap-3 sm:gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
+          <div className="flex items-center gap-2 sm:flex-wrap">
             {/* Les flèches sont des icônes universelles : seules, à 44 px, leur
                 intitulé en infobulle. */}
-            <IconButton label={navLabel(view, "précédent")} onClick={goToPrevious} tooltipSide="bottom" tooltipAlign="start">
-              <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-            </IconButton>
-            <IconButton label={navLabel(view, "suivant")} onClick={goToNext} tooltipSide="bottom" tooltipAlign="start">
-              <ChevronRight aria-hidden="true" className="h-5 w-5" />
-            </IconButton>
-            <Button type="button" variant="secondary" onClick={goToToday}>Aujourd’hui</Button>
-            <h2 className="ml-1 text-lg font-extrabold capitalize text-animeo-dark sm:text-xl">
+            <span className={`contents ${view === "day" ? "max-sm:hidden" : ""}`}>
+              <IconButton label={navLabel(view, "précédent")} onClick={goToPrevious} tooltipSide="bottom" tooltipAlign="start">
+                <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+              </IconButton>
+              <IconButton label={navLabel(view, "suivant")} onClick={goToNext} tooltipSide="bottom" tooltipAlign="start">
+                <ChevronRight aria-hidden="true" className="h-5 w-5" />
+              </IconButton>
+            </span>
+            <Button type="button" variant="secondary" onClick={goToToday} className="max-sm:order-last max-sm:px-3.5">Aujourd’hui</Button>
+            <h2 className="ml-1 min-w-0 truncate text-base font-extrabold capitalize text-animeo-dark max-sm:flex-1 sm:text-xl">
               {view === "day" ? formatDayLabel(activeDates[0])
                 : view === "week" ? formatWeekLabel(weekDates)
                   : view === "month" ? formatMonthLabel(monthDate)
@@ -614,7 +620,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               inatteignable, alors que la page ne défilait pas latéralement. */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <AgendaViewSwitcher value={view} onChange={handleViewChange} />
-            {isGridView ? <AgendaDisplayMenu value={display} onChange={setDisplay} /> : null}
+            {isGridView ? <AgendaDisplayMenu value={display} onChange={setDisplay} filter={filter} onFilterChange={setFilter} /> : null}
 
             {/* Une seule action pleine dans la barre. « Bloquer un créneau »,
                 plus rare, est rangé dans le menu accolé. Sur téléphone, ces
@@ -640,7 +646,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </div>
 
         {view !== "year" ? (
-          <div className="mt-4">
+          <div className={`mt-4 ${isGridView ? "max-sm:hidden" : ""}`}>
             <AgendaFilterBar
               value={filter}
               onChange={setFilter}
@@ -662,6 +668,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   return (
     <>
       <PageHeader
+        hiddenOnMobile
         title="Agenda"
         description="Votre planning unique pour les rendez-vous au cabinet et à domicile."
       />

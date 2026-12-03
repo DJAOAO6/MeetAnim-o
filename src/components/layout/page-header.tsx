@@ -5,11 +5,16 @@ type PageHeaderProps = {
   title: string;
   description: string;
   action?: ReactNode;
+  /**
+   * Téléphone : en-tête lu par les lecteurs d'écran mais pas affiché, quand
+   * la page porte déjà son propre titre visible (l'agenda : la date du jour).
+   */
+  hiddenOnMobile?: boolean;
 };
 
-export function PageHeader({ title, description, action }: PageHeaderProps) {
+export function PageHeader({ title, description, action, hiddenOnMobile = false }: PageHeaderProps) {
   return (
-    <header className="mb-6 sm:mb-8">
+    <header className={`mb-6 sm:mb-8 ${hiddenOnMobile ? "max-sm:sr-only" : ""}`}>
       <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
         {/* Refonte de décembre 2026 : plus de surtitre « Espace
             professionnel » — on sait où l'on est. La description, utile à la

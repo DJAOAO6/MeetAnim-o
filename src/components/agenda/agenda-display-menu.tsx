@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { saveAgendaDisplayAction } from "@/lib/agenda-preferences-actions";
 import { MAX_DAY_HOUR, MIN_DAY_HOUR, SLOT_LABELS, SLOT_MINUTES, type AgendaDisplay, type Density } from "@/lib/agenda-display";
 import { notify } from "@/lib/notify";
+import { filterOptions, type MonthFilter } from "@/components/agenda/month-calendar-view";
 
 const DENSITY_LABELS: Record<Density, string> = { compact: "Compact", comfortable: "Confortable" };
 const HOURS = Array.from({ length: MAX_DAY_HOUR - MIN_DAY_HOUR + 1 }, (_, index) => MIN_DAY_HOUR + index);
@@ -22,7 +23,12 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
  * l'ancrage CSS n'est pas encore pris en charge partout). Échap ou un clic
  * ailleurs le referme et rend le focus au bouton.
  */
-export function AgendaDisplayMenu({ value, onChange }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void }) {
+/**
+ * `filter` : sur téléphone, le filtre par type (Cabinet, Domicile…) quitte
+ * la barre de l'agenda pour ce panneau — il y occupait une ligne entière
+ * au-dessus de la grille. À partir de `sm`, il reste dans la barre.
+ */
+export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void }) {
   const [open, setOpen] = useState(false);
   const [saving, startSaving] = useTransition();
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -86,6 +92,25 @@ export function AgendaDisplayMenu({ value, onChange }: { value: AgendaDisplay; o
           className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20.5rem,calc(100vw-2rem))] rounded-[18px] border border-animeo-border bg-white p-4 shadow-[0_18px_40px_rgb(var(--theme-shadow-rgb)/0.16)]"
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
+
+          {filter && onFilterChange ? (
+            <div className="mt-4 sm:hidden">
+              <p id={`${titleId}-types`} className="mb-2 text-xs font-extrabold text-animeo-muted">Rendez-vous affichés</p>
+              <div role="group" aria-labelledby={`${titleId}-types`} className="flex flex-wrap gap-1.5">
+                {filterOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={filter === option.id}
+                    onClick={() => onFilterChange(option.id)}
+                    className={`min-h-10 rounded-full border px-3 text-xs font-extrabold transition ${filter === option.id ? "border-animeo bg-animeo text-white" : "border-animeo-border bg-white text-animeo-dark"}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <Segmented
             label="Intervalle de temps"

@@ -218,7 +218,10 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
         Retour aux clients
       </Link>
 
+      {/* Sur téléphone, la carte du propriétaire porte déjà son nom, juste
+          dessous : le titre de page ne le répète pas à l'écran. */}
       <PageHeader
+        hiddenOnMobile
         title={`${clientInfo.firstName} ${clientInfo.lastName}`}
         description={`${capitalizeFirst(pluralizeAnimals(animals.length))} associé${animals.length > 1 ? "s" : ""} à cette fiche propriétaire.`}
       />

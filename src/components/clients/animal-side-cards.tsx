@@ -34,7 +34,7 @@ function ReminderCard({ animal, onScheduleReminder }: { animal: Animal; onSchedu
       <div className="bg-animeo-warning-soft p-5">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo-warning">Prochain rappel</p>
+            <p className="text-xs font-bold text-animeo-warning">Prochain rappel</p>
             <h2 className="mt-2 text-xl font-black text-animeo-dark">{animal.reminder.label}</h2>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-animeo-warning">

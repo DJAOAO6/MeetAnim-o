@@ -74,7 +74,7 @@ export function AnimalRecord({ animal, clientId, photo, onPhotoChange, onAnimalU
               </div>
             </div>
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.15em] text-animeo">Fiche animal</p>
+              <p className="text-xs font-bold text-animeo-muted">Fiche animal</p>
               <h2 className="mt-1 text-3xl font-black text-animeo-dark">{animal.name}</h2>
               <p className="mt-1 font-bold text-animeo-muted">{animal.species} · {animal.breed}</p>
               {animal.place ? (
@@ -134,7 +134,7 @@ function AnimalInfo({ label, value }: { label: string; value: string }) {
 function HealthInfo({ title, value, accent = false }: { title: string; value: string; accent?: boolean }) {
   return (
     <div className={`rounded-2xl border p-4 ${accent ? "border-animeo-warning-border bg-animeo-warning-soft" : "border-animeo-border bg-animeo-bg"}`}>
-      <h3 className={`text-xs font-extrabold uppercase tracking-[0.11em] ${accent ? "text-animeo-warning" : "text-animeo"}`}>{title}</h3>
+      <h3 className={`text-sm font-black ${accent ? "text-animeo-warning" : "text-animeo-dark"}`}>{title}</h3>
       <p className="mt-2 text-sm font-semibold leading-relaxed text-animeo-dark">{value}</p>
     </div>
   );
