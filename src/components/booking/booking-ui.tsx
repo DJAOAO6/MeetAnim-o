@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Button } from "@/components/ui/button";
 
 export const bookingInputClassName = "h-12 w-full rounded-xl border border-animeo-border bg-white px-4 text-base font-semibold text-animeo-text outline-none transition placeholder:text-animeo-muted focus:border-animeo focus:ring-3 focus:ring-animeo/15";
@@ -40,9 +40,22 @@ export function BookingField({ id, label, required, hint, error, children }: { i
   );
 }
 
-export function BookingActions({ onBack, nextLabel = "Continuer", nextDisabled = false, loading = false }: { onBack?: () => void; nextLabel?: string; nextDisabled?: boolean; loading?: boolean }) {
+/**
+ * Barre d'actions d'une étape. Sur téléphone, elle reste collée au bas de
+ * l'écran tant que l'étape est affichée (`sticky`) : « Continuer » ne se
+ * cherche jamais en bas de page.
+ *
+ * `ref` se pose sur la barre elle-même, jamais sur une enveloppe : collée,
+ * elle ne peut se déplacer qu'à l'intérieur de son parent, et une enveloppe
+ * à sa taille exacte la figeait — c'était le cas jusqu'en décembre 2026.
+ *
+ * `summary` : rappel du choix en cours, à gauche du bouton sur téléphone
+ * (« Ostéopathie canine — Cabinet · 1 h · 60 € »).
+ */
+export function BookingActions({ ref, onBack, nextLabel = "Continuer", nextDisabled = false, loading = false, summary }: { ref?: Ref<HTMLDivElement>; onBack?: () => void; nextLabel?: string; nextDisabled?: boolean; loading?: boolean; summary?: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-4 mt-7 flex gap-3 border-t border-animeo-border bg-white/95 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-0">
+    <div ref={ref} className="sticky bottom-0 z-10 -mx-4 mt-7 flex scroll-mt-6 items-center gap-3 border-t border-animeo-border bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-0">
+      {summary ? <div className="min-w-0 flex-[3] sm:hidden">{summary}</div> : null}
       {onBack ? <Button type="button" variant="secondary" onClick={onBack} disabled={loading} className="flex-1 touch-manipulation sm:flex-none">Retour</Button> : <span className="hidden sm:block" />}
       <Button type="submit" disabled={nextDisabled || loading} icon={loading ? <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : undefined} className="flex-[2] touch-manipulation sm:flex-none">
         {nextLabel}
@@ -55,11 +68,17 @@ export function BookingActions({ onBack, nextLabel = "Continuer", nextDisabled =
 // chaque changement d'étape (voir l'effet dans PublicBookingFlow), pour que
 // les utilisateurs au clavier/lecteur d'écran soient notifiés du nouvel
 // écran plutôt que de garder le focus sur un bouton disparu.
+//
+// Le surtitre (« Étape 1 · Consultation ») n'est plus affiché : la barre de
+// progression, juste au-dessus, dit déjà l'étape. Il reste lu par les
+// lecteurs d'écran, qui n'ont pas la barre sous les yeux.
+// Anneau de focus en `focus-visible` seulement : il apparaissait au
+// chargement de la page, sans que personne n'ait rien fait.
 export function StepHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {
   return (
-    <div className="mb-6">
-      <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-animeo">{eyebrow}</p>
-      <h2 id="booking-step-heading" tabIndex={-1} className="mt-2 rounded-md text-2xl font-black leading-tight text-animeo-dark focus:outline-none focus:ring-2 focus:ring-animeo focus:ring-offset-2 sm:text-3xl">{title}</h2>
+    <div className="mb-5">
+      <p className="sr-only">{eyebrow}</p>
+      <h2 id="booking-step-heading" tabIndex={-1} className="rounded-md text-xl font-black leading-tight text-animeo-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-animeo focus-visible:ring-offset-2 sm:text-2xl">{title}</h2>
       {description ? <p className="mt-2 text-sm leading-6 text-animeo-muted sm:text-base">{description}</p> : null}
     </div>
   );

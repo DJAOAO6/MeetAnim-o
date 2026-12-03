@@ -117,8 +117,8 @@ function CabinetAddressCard({ professional, section }: { professional: PublicPro
       <p className="text-sm text-animeo-muted">{[professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ")}</p>
 
       {professional.cabinetInstructions?.trim() ? <p className="mt-2 text-xs leading-5 text-animeo-muted">{professional.cabinetInstructions}</p> : null}
-      {professional.parkingInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted">🅿️ {professional.parkingInformation}</p> : null}
-      {professional.accessibilityInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted">♿ {professional.accessibilityInformation}</p> : null}
+      {professional.parkingInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted"><span className="font-bold text-animeo-dark">Stationnement : </span>{professional.parkingInformation}</p> : null}
+      {professional.accessibilityInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted"><span className="font-bold text-animeo-dark">Accessibilité : </span>{professional.accessibilityInformation}</p> : null}
 
       {coordinates ? (
         <div className="mt-3 overflow-hidden rounded-2xl">

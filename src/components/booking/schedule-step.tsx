@@ -381,9 +381,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       ) : null}
 
       {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-2xl bg-animeo-danger-soft p-3 text-sm font-bold text-animeo-danger">{revalidationError}</p> : null}
-      <div ref={actionsRef} className="scroll-mt-6">
-        <BookingActions onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} />
-      </div>
+      <BookingActions ref={actionsRef} onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} />
     </form>
   );
 }

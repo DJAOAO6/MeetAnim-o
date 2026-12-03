@@ -46,12 +46,14 @@ test.describe("Page publique de réservation — profil professionnel", () => {
   });
   test.afterAll(restoreOriginal);
 
-  test("affiche les badges dynamiques, l'adresse avec carte, les horaires réels, et le tunnel reste accessible", async ({ page }) => {
+  test("affiche le lieu de consultation, l'adresse avec carte, les horaires réels, et le tunnel reste accessible", async ({ page }) => {
     await page.goto(`/reserver/${original!.slug}`);
 
     await expect(page.locator("h1")).toBeVisible({ timeout: 10000 });
     await expect(page.locator("h1")).not.toBeEmpty();
-    await expect(page.getByText("Cabinet", { exact: true })).toBeVisible();
+    // Où il reçoit, en une ligne sous le nom (plus de pastilles depuis la
+    // refonte de décembre 2026).
+    await expect(page.locator("header").first()).toContainText(/cabinet/i);
     await expect(page.getByRole("heading", { name: "Adresse du cabinet" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Horaires" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Voir l’itinéraire" })).toHaveAttribute("href", /google\.com\/maps/);
@@ -77,7 +79,7 @@ test.describe("Page publique de réservation — profil professionnel", () => {
 
     await expect(page.getByRole("heading", { name: "Adresse du cabinet" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Horaires" })).toHaveCount(0);
-    // Le reste du profil (badges, prestations) reste affiché normalement.
-    await expect(page.getByText("Cabinet", { exact: true })).toBeVisible();
+    // Le reste du profil (lieu de consultation, prestations) reste affiché normalement.
+    await expect(page.locator("header").first()).toContainText(/cabinet/i);
   });
 });

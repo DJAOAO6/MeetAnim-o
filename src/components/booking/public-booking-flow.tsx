@@ -127,7 +127,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
   // par resetBooking() : recommencer une demande ne remet pas le chronomètre
   // à zéro non plus.
   const [bookingStartedAt, setBookingStartedAt] = useState(() => Date.now());
-  const skipInitialFocus = useRef(true);
+  const focusedScreen = useRef<BookingScreen | null>(null);
   // "unset" tant que la restauration éventuelle depuis sessionStorage n'a pas
   // été tentée : voir l'effet de restauration ci-dessous, qui doit s'exécuter
   // avant que quoi que ce soit ne (re)persiste ou ne touche l'historique.
@@ -221,14 +221,22 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
   // Une erreur d'envoi affichée à l'étape 4 n'a plus de sens si l'on change
   // d'écran par un autre chemin (Retour navigateur compris) : elle est
   // effacée au même moment plutôt que de rester affichée hors contexte.
+  //
+  // Le repère est l'écran déjà vu, pas un simple « premier passage » : en
+  // développement, React rejoue chaque effet au montage, et le second passage
+  // posait le focus — d'où un cadre autour du titre dès le chargement. La
+  // reprise d'une session (`restored`) ne compte pas non plus comme un
+  // changement d'étape.
   useEffect(() => {
-    if (skipInitialFocus.current) {
-      skipInitialFocus.current = false;
+    if (!restored) return;
+    if (focusedScreen.current === null || focusedScreen.current === screen) {
+      focusedScreen.current = screen;
       return;
     }
+    focusedScreen.current = screen;
     setSubmitError(null);
     document.getElementById("booking-step-heading")?.focus();
-  }, [screen]);
+  }, [restored, screen]);
 
   // Va à l'écran précédent via l'historique du navigateur plutôt qu'en
   // appelant setScreen directement : le bouton "Retour" interne et le Retour

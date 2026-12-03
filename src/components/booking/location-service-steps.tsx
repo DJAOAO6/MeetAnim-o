@@ -6,7 +6,7 @@ import { BookingActions, StepHeading } from "@/components/booking/booking-ui";
 import { servicePhotoFor } from "@/data/service-photos";
 import type { BookingMode, PublicProfessional, PublicService } from "@/data/public-booking";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
-import { Check, Clock } from "lucide-react";
+import { formatDuration } from "@/lib/agenda-selection";
 
 type ConsultationStepProps = {
   professional: PublicProfessional;
@@ -92,73 +92,73 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
     if (mode !== only) onModeChange(only);
   }, [service, singleMode, offersCabinet, mode, onModeChange]);
 
+  // Rappel du choix dans la barre collée en bas, sur téléphone : on voit
+  // ce qu'on s'apprête à réserver sans remonter la liste.
+  const summary = service ? (
+    <span className="block">
+      <span className="block truncate text-sm font-black text-animeo-dark">{service.name}</span>
+      <span className="block truncate text-xs text-animeo-muted">
+        {[mode === "CABINET" ? "Cabinet" : mode === "HOME" ? "À domicile" : null, formatDuration(service.duration), mode ? priceFor(service, mode) : null].filter(Boolean).join(" · ")}
+      </span>
+    </span>
+  ) : null;
+
   return (
     <form onSubmit={submit}>
       <StepHeading eyebrow="Étape 1 · Consultation" title="Quelle consultation souhaitez-vous ?" />
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Une ligne par prestation, prix compris : on compare d'un coup d'œil,
+          sans ouvrir chaque carte (refonte de décembre 2026 — les grandes
+          cartes à photo ronde ne laissaient voir que deux prestations à la
+          fois sur téléphone, et le prix n'apparaissait qu'après le choix). */}
+      <div className="space-y-2">
         {professional.services.map((item, index) => {
           const selected = serviceId === item.id;
+          const only = availabilityLabel(item, professional.practiceMode);
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => selectService(item.id)}
               aria-pressed={selected}
-              className={`relative flex flex-col rounded-3xl border p-5 text-left shadow-[0_4px_18px_rgb(var(--theme-shadow-rgb)/0.05)] transition outline-none touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:p-6 ${
-                selected ? "border-2 border-animeo bg-animeo-soft" : "border-animeo-border bg-white hover:border-animeo-border-strong"
+              className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 pr-4 text-left outline-none transition touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:gap-4 ${
+                selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"
               }`}
             >
-              {selected ? (
-                <span className="absolute -right-2.5 -top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-animeo text-white shadow-[0_4px_10px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)]">
-                  <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.5} />
+              <Image
+                src={servicePhotoFor(item.photoUrl, item.animalTypes[0])}
+                alt=""
+                unoptimized
+                priority={index < 3}
+                width={56}
+                height={56}
+                className="h-14 w-14 shrink-0 rounded-xl bg-animeo-soft object-cover"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-black leading-tight text-animeo-dark">{item.name}</span>
+                <span className="mt-0.5 block text-sm text-animeo-muted">
+                  {[item.animalTypes.join(", "), formatDuration(item.duration), only === "Cabinet ou domicile" ? null : only].filter(Boolean).join(" · ")}
                 </span>
-              ) : null}
-
-              <span className="flex items-start gap-4 sm:gap-5">
-                <span className="flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-animeo-soft">
-                  <Image
-                    src={servicePhotoFor(item.photoUrl, item.animalTypes[0])}
-                    alt=""
-                    unoptimized
-                    priority={index < 2}
-                    width={84}
-                    height={84}
-                    className="h-full w-full object-cover"
-                  />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-balance text-lg font-black leading-tight text-animeo-dark">{item.name}</span>
-                  <span className="mt-1.5 block text-sm leading-5 text-animeo-muted">{item.description}</span>
-                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-animeo-bg px-3 py-1.5 text-xs font-extrabold text-animeo-dark">
-                    <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-                    {item.duration}{"\u00A0"}min · {item.animalTypes.join(", ")}
-                  </span>
-                </span>
+                {/* La description ne s'ouvre que pour la prestation choisie :
+                    dix descriptions ouvertes noieraient la liste. */}
+                {selected && item.description.trim() ? <span className="mt-1.5 block text-sm leading-5 text-animeo-dark">{item.description}</span> : null}
               </span>
-
-              <span className="mt-5 block h-px bg-animeo-border-soft" />
-
-              <span className="mt-4 flex items-end justify-end text-right">
-                <span className="text-xs font-bold text-animeo-muted">{availabilityLabel(item, professional.practiceMode)}</span>
-              </span>
+              <span className="shrink-0 self-start pt-1 text-right text-base font-black tabular-nums text-animeo-dark">{fromPrice(item, professional.practiceMode)}</span>
             </button>
           );
         })}
       </div>
 
       {service ? (
-        <div ref={locationRef} className="mt-6 animate-gentle-reveal scroll-mt-6">
-          {singleMode ? null : <p className="mb-3 text-sm font-black text-animeo-dark">Où ?</p>}
-          <div className={singleMode ? "hidden" : "grid gap-4 sm:grid-cols-2"}>
+        <div ref={locationRef} className="mt-5 animate-gentle-reveal scroll-mt-6">
+          {singleMode ? null : <p className="mb-2 text-sm font-black text-animeo-dark">Où ?</p>}
+          <div className={singleMode ? "hidden" : "grid grid-cols-2 gap-2"}>
             {offersCabinet ? (
             <ModeCard
-              icon="⌂"
               title="Au cabinet"
               ariaLabel="Consultation au cabinet"
-              detail={professional.cabinetAddress
-                ? <>{professional.cabinetAddress}<br />{professional.cabinetPostalCode} {professional.cabinetCity}</>
-                // Adresse masquée par le professionnel : la ville seulement.
-                : professional.cabinetCity}
+              // L'adresse complète est dans « Adresse du cabinet », à côté :
+              // ici, la ville suffit à se situer.
+              detail={professional.cabinetCity}
               price={`${service.cabinetPrice} €`}
               selected={mode === "CABINET"}
               disabled={!cabinetOpen}
@@ -168,12 +168,10 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
             ) : null}
             {offersHome ? (
             <ModeCard
-              icon="⌖"
               title="À domicile"
               ariaLabel="Consultation à domicile"
-              detail="Selon votre secteur et les tournées en cours."
-              price={service.travelFeeMode === "none" ? `${service.homePrice} €` : `à partir de ${service.homePrice} €`}
-              priceNote={service.travelFeeMode === "none" ? undefined : "Des frais de déplacement peuvent s’ajouter selon votre secteur."}
+              detail="Chez vous"
+              price={service.travelFeeMode === "none" ? `${service.homePrice} €` : `dès ${service.homePrice} €`}
               selected={mode === "HOME"}
               disabled={!homeOpen}
               disabledLabel={!service.homeEnabled ? "Proposée uniquement au cabinet" : "Domicile fermé pour le moment"}
@@ -181,6 +179,9 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
             />
             ) : null}
           </div>
+          {mode === "HOME" && service.travelFeeMode !== "none" ? (
+            <p className="mt-2 text-xs leading-5 text-animeo-muted">Des frais de déplacement peuvent s’ajouter selon votre secteur.</p>
+          ) : null}
 
           {mode === "HOME" && hasTours ? (
             <div className="mt-4 rounded-2xl border border-animeo-border bg-animeo-bg p-4">
@@ -213,23 +214,39 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
         </div>
       ) : null}
 
-      <div ref={actionsRef} className="scroll-mt-6">
-        <BookingActions nextDisabled={!serviceId || !mode} />
-      </div>
+      <BookingActions ref={actionsRef} nextDisabled={!serviceId || !mode} summary={summary} />
     </form>
   );
 }
 
-function ModeCard({ icon, title, ariaLabel, detail, price, priceNote, selected, disabled, disabledLabel, onClick }: { icon: string; title: string; ariaLabel: string; detail: React.ReactNode; price: string; priceNote?: string; selected: boolean; disabled: boolean; disabledLabel: string; onClick: () => void }) {
+/** Prix d'une prestation dans un mode donné, frais de déplacement à part. */
+function priceFor(service: PublicService, mode: BookingMode): string {
+  if (mode === "CABINET") return `${service.cabinetPrice} €`;
+  return service.travelFeeMode === "none" ? `${service.homePrice} €` : `dès ${service.homePrice} €`;
+}
+
+/**
+ * Prix affiché dans la liste, avant le choix du lieu : le seul prix quand il
+ * n'y en a qu'un, sinon « dès » le moins cher. Seuls les modes réellement
+ * proposés comptent.
+ */
+function fromPrice(service: PublicService, practiceMode: PracticeMode): string {
+  const prices: number[] = [];
+  const cabinet = service.cabinetEnabled && hasCabinet(practiceMode);
+  const home = service.homeEnabled && visitsHomes(practiceMode);
+  if (cabinet) prices.push(service.cabinetPrice);
+  if (home) prices.push(service.homePrice);
+  if (prices.length === 0) return "";
+  const lowest = Math.min(...prices);
+  const varies = new Set(prices).size > 1 || (home && service.travelFeeMode !== "none");
+  return `${varies ? "dès " : ""}${lowest} €`;
+}
+
+function ModeCard({ title, ariaLabel, detail, price, selected, disabled, disabledLabel, onClick }: { title: string; ariaLabel: string; detail: React.ReactNode; price: string; selected: boolean; disabled: boolean; disabledLabel: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} aria-label={ariaLabel} className={`touch-manipulation rounded-[18px] border-2 p-4 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:p-5 ${selected ? "border-animeo bg-animeo-soft shadow-[0_8px_24px_color-mix(in_srgb,var(--theme-brand)_12%,transparent)]" : "border-animeo-border bg-white hover:border-animeo-border-strong"} disabled:cursor-not-allowed disabled:bg-animeo-surface-alt disabled:opacity-65`}>
-      <span className="flex items-start justify-between gap-3">
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl ${selected ? "bg-animeo text-white" : "bg-animeo-soft text-animeo-dark"}`}>{icon}</span>
-        {!disabled ? <span className="rounded-full bg-animeo-bg px-3 py-1.5 text-sm font-black text-animeo-dark">{price}</span> : null}
-      </span>
-      <span className="mt-3 block text-lg font-black text-animeo-dark">{title}</span>
-      <span className="mt-3 block rounded-2xl bg-white/80 p-3 text-sm font-bold leading-5 text-animeo-dark">{disabled ? disabledLabel : detail}</span>
-      {!disabled && priceNote ? <span className="mt-2 block text-xs leading-5 text-animeo-muted">{priceNote}</span> : null}
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} aria-label={ariaLabel} className={`flex min-h-[4.5rem] flex-col justify-center rounded-2xl border p-3 text-left outline-none transition touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:p-4 ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"} disabled:cursor-not-allowed disabled:bg-animeo-surface-alt disabled:opacity-65`}>
+      <span className="block text-base font-black text-animeo-dark">{title}</span>
+      <span className="mt-0.5 block text-sm text-animeo-muted">{disabled ? disabledLabel : <>{detail}{detail ? " · " : ""}<span className="font-extrabold text-animeo-dark">{price}</span></>}</span>
     </button>
   );
 }
