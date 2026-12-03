@@ -49,3 +49,6 @@ next-env.d.ts
 
 /src/generated/prisma
 tests/.auth/
+
+# Captures d’écran des agents (docs/agents/CONTEXTE-1002-PATTES.md)
+/.claude/captures/
