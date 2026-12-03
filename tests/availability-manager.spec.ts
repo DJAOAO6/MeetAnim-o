@@ -57,7 +57,7 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
     // CAS 13 — la page publique refuse désormais le cabinet.
     const { slug } = await profile();
     await page.goto(`/reserver/${slug}`);
-    await expect(page.getByText(/cabinet/i).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("Quelle consultation souhaitez-vous")).toBeVisible({ timeout: 15000 });
     const cabinetOption = page.getByRole("button", { name: /au cabinet/i });
     if (await cabinetOption.count()) await expect(cabinetOption.first()).toBeDisabled();
 
@@ -107,7 +107,9 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
     // qu'un simple « ouvert ».
     await page.goto("/dashboard");
     const summary = page.getByTestId("dashboard-availability");
-    await expect(summary).toContainText(/cabinet ouvert[^,]*fermeture prévue/i, { timeout: 15000 });
+    // « ouvert de … » ou « sans créneau aujourd'hui » selon le jour où tourne
+    // le test : la fermeture prévue est annoncée dans les deux cas.
+    await expect(summary).toContainText(/cabinet (ouvert|sans créneau)[^,]*fermeture prévue/i, { timeout: 15000 });
 
     // Et l'autre mode n'est pas concerné : une fermeture du cabinet seul ne
     // doit pas teinter le domicile.

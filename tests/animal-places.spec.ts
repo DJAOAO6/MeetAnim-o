@@ -67,7 +67,8 @@ test.describe("Lieux des animaux", () => {
 
     // L'écran des lieux : propriétaires, animaux, notes d'accès.
     await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
-    await page.getByRole("link", { name: "Lieux des animaux" }).click();
+    // Le lien du bas de la liste : le menu porte le même depuis décembre 2026.
+    await page.getByRole("main").getByRole("link", { name: "Lieux des animaux" }).click();
     const card = page.getByTestId("place-card").filter({ hasText: PLACE_NAME });
     await expect(card).toContainText("1 propriétaire · 1 animal");
     await expect(card.getByRole("link", { name: /TornadeE2E/ })).toHaveAttribute("href", `/dashboard/clients/${CLIENT_ID}`);

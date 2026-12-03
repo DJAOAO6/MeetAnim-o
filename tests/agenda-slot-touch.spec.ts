@@ -63,7 +63,7 @@ async function touchPoint(page: Page) {
 async function openAgenda(page: Page) {
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   const daysAhead = ((3 - new Date().getDay() + 7) % 7) + 28;
-  const next = page.getByRole("button", { name: "Afficher le jour suivant" });
+  const next = page.getByRole("button", { name: "Jour suivant", exact: true });
   for (let day = 0; day < daysAhead; day += 1) await next.click();
   await page.waitForTimeout(1200);
 }

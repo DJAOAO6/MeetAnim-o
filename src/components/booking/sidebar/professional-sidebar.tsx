@@ -9,6 +9,7 @@ import { notify } from "@/lib/notify";
 import type { PublicProfessional } from "@/data/public-booking";
 import { DEFAULT_PUBLIC_SECTIONS, sectionDefinition, type PublicSection, type PublicSectionId } from "@/data/public-page";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+import { serviceAreaText } from "@/lib/service-area";
 import { Button, buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button";
 import { Check } from "lucide-react";
 
@@ -66,6 +67,9 @@ function PracticalInfoCard({ professional, section }: { professional: PublicProf
   if (offersCabinet && offersHome) rows.push({ icon: "home", text: "Cabinet & à domicile" });
   else if (offersCabinet) rows.push({ icon: "home", text: "Cabinet uniquement" });
   else if (offersHome) rows.push({ icon: "car", text: "À domicile uniquement" });
+  // Jusqu'où il se déplace : sorti de l'en-tête à la refonte de décembre
+  // 2026, l'information manquait au client qui hésite à demander une visite.
+  if (offersHome && professional.serviceArea) rows.push({ icon: "map", text: serviceAreaText(professional.serviceArea) });
   if (professional.showSocialsPublicly && (professional.website?.trim() || professional.facebook?.trim() || professional.instagram?.trim())) {
     const links = [professional.website, professional.facebook, professional.instagram].filter((link): link is string => Boolean(link?.trim()));
     for (const link of links) rows.push({ icon: "externalLink", text: link.trim().replace(/^https?:\/\//, "") });

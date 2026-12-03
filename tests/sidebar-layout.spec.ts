@@ -102,6 +102,9 @@ test("catégories repliables, état actif unique et navigation au clavier", asyn
   await tours.click();
   await expect(tours).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("link", { name: "Carte des clients" })).toBeVisible();
+  // Clientèle s'est refermée et Tournées est remontée : le pointeur, resté
+  // en place, survolerait maintenant Suivi, qui s'ouvrirait à sa place.
+  await page.mouse.move(900, 500);
 
   // Le choix est conservé d'une page à l'autre.
   // (Clientèle s'est refermée : une seule catégorie ouverte à la fois.)

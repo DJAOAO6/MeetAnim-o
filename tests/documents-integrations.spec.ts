@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { expect, test } from "./helpers/test";
 import { neon } from "./helpers/sql";
+import { openAppointmentsManager } from "./helpers/floating-actions";
 
 config({ path: ".env.local" });
 
@@ -59,7 +60,7 @@ test.describe("Documents — points d'entrée rendez-vous et fiche animal (étap
     await login(page);
     await page.goto("/dashboard");
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: /^Gestion des rendez-vous/ }).click();
+    await openAppointmentsManager(page);
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     // Le rendez-vous de test est daté d'octobre 2026 : la liste s'ouvre sur la

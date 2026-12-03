@@ -80,7 +80,9 @@ test("les deux : le choix revient, avec l'adresse du cabinet", async ({ page }) 
   await expect(page.getByText("Où ?", { exact: true })).toBeVisible();
   await expect(cabinetCard(page)).toBeVisible();
   await expect(homeCard(page)).toBeVisible();
-  await expect(cabinetCard(page)).toContainText("24 rue des Carmes");
+  // La carte nomme la ville ; l'adresse complète est dans « Adresse du
+  // cabinet », à côté (refonte de décembre 2026).
+  await expect(cabinetCard(page)).toContainText("Rouen");
 });
 
 test("une demande au cabinet est refusée par le serveur quand il n'y en a pas", async ({ request }) => {

@@ -2,6 +2,7 @@ import { expect, test } from "./helpers/test";
 import { config } from "dotenv";
 import { neon } from "./helpers/sql";
 import { BASE_URL } from "./helpers/base-url";
+import { openAppointmentsManager } from "./helpers/floating-actions";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -96,7 +97,7 @@ test("dans ses dernières 24 h, la demande dit quand elle expire", async ({ page
   await page.keyboard.press("Escape");
 
   // … et la liste du centre de gestion, dans la pastille de statut.
-  await page.getByRole("button", { name: /^Gestion des rendez-vous/ }).click();
+  await openAppointmentsManager(page);
   const manager = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
   await manager.getByLabel("Filtrer par date").selectOption("all");
   await manager.getByLabel("Filtrer par statut").selectOption("pending");

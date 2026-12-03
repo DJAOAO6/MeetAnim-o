@@ -1,6 +1,7 @@
 import { expect, test } from "./helpers/test";
 import { config } from "dotenv";
 import { neon } from "./helpers/sql";
+import { openAppointmentsManager } from "./helpers/floating-actions";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -93,7 +94,7 @@ async function cancelFromAgenda(page: import("./helpers/test").Page, animal: str
 test("gestion des rendez-vous : une demande se refuse d'un clic, et un rendez-vous annulé garde un menu lisible", async ({ page }) => {
   await page.setViewportSize({ width: 1336, height: 760 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /^Gestion des rendez-vous/ }).click();
+  await openAppointmentsManager(page);
   const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
   await expect(dialog).toBeVisible();
 

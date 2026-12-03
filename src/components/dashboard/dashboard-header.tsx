@@ -105,9 +105,11 @@ function useAvailabilitySummary(): { text: string; manage: () => void } | null {
     const slots = daySlotsFor(availability, mode);
     if (status.kind === "closed") return { mode, one: "fermé aux réservations", both: "fermés aux réservations" };
     if (status.kind === "closing") return { mode, one: "fermé aujourd’hui", both: "fermés aujourd’hui" };
-    if (slots.length === 0) return { mode, one: "sans créneau aujourd’hui", both: "sans créneau aujourd’hui" };
-    const hours = `de ${formatHour(slots[0].start)} à ${formatHour(slots[slots.length - 1].end)}`;
+    // La fermeture programmée est annoncée même un jour sans créneau : c'est
+    // souvent ce jour-là qu'on prépare la suite.
     const note = status.kind === "scheduled" ? ` (fermeture prévue ${formatClosurePeriod(status.closure)})` : "";
+    if (slots.length === 0) return { mode, one: `sans créneau aujourd’hui${note}`, both: `sans créneau aujourd’hui${note}` };
+    const hours = `de ${formatHour(slots[0].start)} à ${formatHour(slots[slots.length - 1].end)}`;
     return { mode, one: `ouvert ${hours}${note}`, both: `ouverts ${hours}${note}` };
   });
 

@@ -69,7 +69,9 @@ test("les chiffres clés sont alignés quelle que soit la longueur de leur libel
     });
   });
 
-  expect(tops.length).toBe(5);
+  // Quatre chiffres depuis la refonte de décembre 2026 : aujourd'hui, la
+  // semaine, le mois, les nouveaux clients.
+  expect(tops.length).toBe(4);
   expect(Math.max(...tops) - Math.min(...tops), `décalages des chiffres : ${tops.join(", ")}`).toBeLessThanOrEqual(1);
 });
 

@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
+import { openAppointmentsManager } from "./helpers/floating-actions";
 
 config({ path: ".env.local" });
 
@@ -212,7 +213,7 @@ test("le centre de gestion filtre, sélectionne et propose les actions du statut
 
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /^Gestion des rendez-vous/ }).first().click();
+  await openAppointmentsManager(page);
   await expect(page.getByRole("heading", { name: "Gestion des rendez-vous" })).toBeVisible();
 
   // Toutes les dates : la liste ne dépend plus de la semaine en cours.
@@ -222,7 +223,11 @@ test("le centre de gestion filtre, sélectionne et propose les actions du statut
 
   // Sélection : la fiche s'ouvre à droite, sans quitter la liste.
   await expect(page.getByText("Aucun rendez-vous sélectionné")).toBeVisible();
-  await rows.first().getByRole("button").first().click();
+  // Un rendez-vous confirmé : une demande en attente n'a pas de bouton
+  // « Modifier ». Le premier de la liste ne suffit pas : la liste se
+  // réordonne quand le filtre « Toutes les dates » s'applique, et le clic
+  // pouvait tomber sur une demande.
+  await rows.filter({ hasText: "Confirmé" }).first().getByRole("button").first().click();
   await expect(page.getByText("Aucun rendez-vous sélectionné")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Modifier le rendez-vous" })).toBeVisible();
 
@@ -236,7 +241,7 @@ test("le centre de gestion filtre, sélectionne et propose les actions du statut
 test("le menu d’actions n’offre que ce que le statut autorise", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /^Gestion des rendez-vous/ }).first().click();
+  await openAppointmentsManager(page);
   await page.getByLabel("Filtrer par date").selectOption("all");
   await page.getByLabel("Filtrer par statut").selectOption("confirmed");
 
@@ -266,7 +271,7 @@ test("annuler un rendez-vous passe par une confirmation et libère le créneau",
 
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /^Gestion des rendez-vous/ }).first().click();
+  await openAppointmentsManager(page);
   await page.getByLabel("Filtrer par date").selectOption("all");
   await page.getByRole("dialog").getByRole("searchbox", { name: /rechercher un client/i }).fill("E2E-Modal Annule");
 
