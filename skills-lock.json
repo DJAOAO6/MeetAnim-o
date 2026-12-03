@@ -12,12 +12,6 @@
       "source": "vercel-labs/agent-browser",
       "sourceType": "github"
     },
-    "ai-seo": {
-      "computedHash": "",
-      "skillPath": "skills/ai-seo/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
     "anti-ui-slop": {
       "computedHash": "",
       "skillPath": "skills/anti-ui-slop/SKILL.md",
@@ -109,12 +103,6 @@
       "source": "microsoft/playwright-cli",
       "sourceType": "github"
     },
-    "pricing": {
-      "computedHash": "",
-      "skillPath": "skills/pricing/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
     "prisma-cli": {
       "computedHash": "",
       "skillPath": "prisma-cli/SKILL.md",
@@ -127,45 +115,9 @@
       "source": "prisma/skills",
       "sourceType": "github"
     },
-    "prisma-compute": {
-      "computedHash": "",
-      "skillPath": "prisma-compute/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "prisma-database-setup": {
-      "computedHash": "",
-      "skillPath": "prisma-database-setup/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
     "prisma-driver-adapter-implementation": {
       "computedHash": "",
       "skillPath": "prisma-driver-adapter-implementation/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "prisma-mongodb-upgrade": {
-      "computedHash": "",
-      "skillPath": "prisma-mongodb-upgrade/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "prisma-postgres": {
-      "computedHash": "",
-      "skillPath": "prisma-postgres/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "prisma-postgres-setup": {
-      "computedHash": "",
-      "skillPath": "prisma-postgres-setup/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "prisma-upgrade-v7": {
-      "computedHash": "",
-      "skillPath": "prisma-upgrade-v7/SKILL.md",
       "source": "prisma/skills",
       "sourceType": "github"
     },
