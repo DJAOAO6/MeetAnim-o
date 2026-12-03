@@ -8,7 +8,7 @@
  * Système de thème — deux palettes complètes, choisies par data-palette sur
  * le conteneur du thème (DashboardThemeProvider) :
  *   - "1002pattes" (défaut, et seule palette des pages publiques via :root) :
- *     crème, terracotta, brun chocolat — identité 1002 Pattes ;
+ *     ardoise et terre cuite (décembre 2026) — identité 1002 Pattes ;
  *   - "classic" : l'ancien thème Émeraude (vert-bleu), conservé en variante.
  * Chaque palette a une déclinaison sombre ([data-theme="dark"]).
  *
@@ -43,38 +43,41 @@
 
 :root,
 [data-palette="1002pattes"] {
+  /* Ardoise (décembre 2026) : la terre cuite du logo porte les actions, la
+     sélection et la marque ; tout le reste est neutre et froid, pour qu'elle
+     ressorte. Contrastes vérifiés : #A9531C 5,3:1 sous du texte blanc et
+     4,6:1 sur le fond ; --theme-muted 5,3:1 et --theme-subtle 4,6:1 sur le
+     fond. */
   --theme-primary: #a9531c;
   --theme-primary-hover: #8f4515;
   --theme-brand: #c86a2b;
-  --theme-secondary: #7a4a2a;
+  --theme-secondary: #3e4a56;
   --theme-accent: #e7a64a;
-  --theme-background: #f6f1eb;
-  --theme-surface: #fffdfb;
-  --theme-surface-alt: #fbf7f2;
-  --theme-sidebar: #f8f4ef;
-  --theme-sidebar-text: #6f5849;
-  --theme-sidebar-text-strong: #4a2412;
+  --theme-background: #f2f3f4;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #f7f8f9;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #4f5a66;
+  --theme-sidebar-text-strong: #1f2933;
   --theme-logo-plate: transparent;
-  --theme-sidebar-hover: #efe5da;
+  --theme-sidebar-hover: #eceef1;
   --theme-sidebar-active-bg: #f7e2d2;
   /* #a9531c ne donnait que 4,25:1 sur le fond actif ci-dessus (sous le seuil
      AA de 4,5:1 pour du texte de 16 px) : teinte assombrie, 5,53:1. */
   --theme-sidebar-active-text: #8f4515;
-  --theme-sidebar-border: #ebe0d5;
+  --theme-sidebar-border: #dfe2e6;
   --theme-action: #a9531c;
-  --theme-text: #4a2412;
-  --theme-heading: #4a2412;
-  --theme-heading-deep: #3a1b0d;
-  --theme-muted: #7a6355;
-  /* #a08b7e ne donnait que 3,2:1 sur une carte blanche et 2,9:1 sur le fond
-     de l'application : insuffisant pour du texte, y compris les indications
-     discrètes (jours hors mois, marques de saisie). Assombri à 5,0:1 sur
-     blanc, 4,5:1 sur le fond. */
-  --theme-subtle: #83695a;
-  --theme-soft: #f7e7da;
-  --theme-soft-strong: #f1d8c4;
-  --theme-border: #e8ded3;
-  --theme-border-soft: #efe7de;
+  --theme-text: #1f2933;
+  --theme-heading: #1f2933;
+  --theme-heading-deep: #111820;
+  --theme-muted: #5b6672;
+  /* Indications discrètes (jours hors mois, marques de saisie) : 4,6:1 sur
+     le fond, 5,2:1 sur une carte blanche. */
+  --theme-subtle: #626c78;
+  --theme-soft: #eceef1;
+  --theme-soft-strong: #e1e4e8;
+  --theme-border: #dfe2e6;
+  --theme-border-soft: #eaecef;
   --theme-border-strong: #e3bfa3;
   --theme-danger: #ad4236;
   /* Rouge plein, sous du texte blanc (5,8:1) : confirmation d'une
@@ -84,9 +87,9 @@
   --theme-danger-solid: #ad4236;
   /* Texte posé sur --theme-accent (7,4:1) : du blanc n'y faisait que 2,1:1. */
   --theme-on-accent: #3a1b0d;
-  /* Groupes de la carte « en retrait », sous un chiffre blanc (5,6:1). Fixe :
+  /* Groupes de la carte « en retrait », sous un chiffre blanc (5,3:1). Fixe :
      le fond de carte ne change pas avec le mode. */
-  --theme-map-group-muted: #7a6355;
+  --theme-map-group-muted: #5b6672;
   --theme-danger-soft: #fbe7e4;
   --theme-danger-border: #f0c8c1;
   --theme-warning: #9a6516;
@@ -98,7 +101,7 @@
   --theme-success-solid: #36724a;
   --theme-info-solid: #3566c9;
   --theme-success-soft: #e6f4ea;
-  --theme-info-soft: #dde6cf;
+  --theme-info-soft: #e1edf1;
   /* Agenda : rendez-vous à domicile et tournées. Liseré et pastille
      (--theme-home, --theme-tour), texte posé sur leur fond (-text), fond des
      tournées (-soft ; le domicile se pose sur --theme-info-soft). Chaque
@@ -109,7 +112,7 @@
   --theme-tour: #8067b0;
   --theme-tour-text: #55417f;
   --theme-tour-soft: #eeeaf8;
-  --theme-shadow-rgb: 74 36 18;
+  --theme-shadow-rgb: 31 41 51;
   --theme-card-radius: 20px;
   --theme-font-family: var(--font-nunito-sans);
   --background: var(--theme-background);
@@ -120,29 +123,29 @@
   --theme-primary: #e39a62;
   --theme-primary-hover: #eaad7e;
   --theme-brand: #e39a62;
-  --theme-secondary: #d9b08c;
+  --theme-secondary: #c3cad2;
   --theme-accent: #e7a64a;
-  --theme-background: #1c1511;
-  --theme-surface: #271e18;
-  --theme-surface-alt: #2e241d;
-  --theme-sidebar: #16100c;
-  --theme-sidebar-text: #d9c6b6;
-  --theme-sidebar-text-strong: #fbf1e7;
+  --theme-background: #15191e;
+  --theme-surface: #1d2228;
+  --theme-surface-alt: #232930;
+  --theme-sidebar: #111418;
+  --theme-sidebar-text: #c3cad2;
+  --theme-sidebar-text-strong: #f3f5f7;
   --theme-logo-plate: #fdf8f3;
-  --theme-sidebar-hover: #2a201a;
+  --theme-sidebar-hover: #262c33;
   --theme-sidebar-active-bg: #3a2718;
   --theme-sidebar-active-text: #f0b98c;
-  --theme-sidebar-border: #2f241c;
+  --theme-sidebar-border: #2a3038;
   --theme-action: #a9531c;
-  --theme-text: #f3e7dc;
-  --theme-heading: #fbf1e7;
-  --theme-heading-deep: #fff7ef;
-  --theme-muted: #c9b3a2;
-  --theme-subtle: #9c8676;
-  --theme-soft: #3a2a1f;
-  --theme-soft-strong: #473324;
-  --theme-border: #3d3027;
-  --theme-border-soft: #33281f;
+  --theme-text: #e6e9ec;
+  --theme-heading: #f3f5f7;
+  --theme-heading-deep: #ffffff;
+  --theme-muted: #aab3bd;
+  --theme-subtle: #8f99a4;
+  --theme-soft: #262c33;
+  --theme-soft-strong: #2f363e;
+  --theme-border: #313840;
+  --theme-border-soft: #282e35;
   --theme-border-strong: #6b4a33;
   --theme-danger: #f0968a;
   --theme-danger-soft: #3d2320;
@@ -152,12 +155,12 @@
   --theme-warning-border: #5a4424;
   --theme-success: #8fd1a2;
   --theme-success-soft: #1f3326;
-  --theme-info-soft: #2c3322;
+  --theme-info-soft: #1f2e36;
   --theme-home: #6aa3b3;
   --theme-home-text: #a8d0da;
   --theme-tour: #a08ad0;
   --theme-tour-text: #cfc3ee;
-  --theme-tour-soft: #2e2838;
+  --theme-tour-soft: #2a2838;
   --theme-shadow-rgb: 0 0 0;
 }
 
@@ -392,11 +395,11 @@ html {
    clair, comme la vraie page publique, quel que soit le mode du tableau de
    bord, mais dans la palette choisie. */
 [data-dashboard-theme] .public-booking-preview {
-  --theme-background: #f6f1eb;
-  --theme-surface: #fffdfb;
-  --theme-text: #4a2412;
-  --theme-heading: #4a2412;
-  --theme-muted: #7a6355;
+  --theme-background: #f2f3f4;
+  --theme-surface: #ffffff;
+  --theme-text: #1f2933;
+  --theme-heading: #1f2933;
+  --theme-muted: #5b6672;
   color-scheme: light;
 }
 

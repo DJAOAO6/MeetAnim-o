@@ -20,14 +20,14 @@ export type ThemeDraft = {
 type ThemePreset = { id: string; label: string; description: string; palette: ThemePalette; primary: string; secondary: string; accent: string };
 
 const themePresets: ThemePreset[] = [
-  { id: "1002pattes", label: "1002 Pattes", description: "Crème, terracotta et chocolat : chaleureux et accueillant.", palette: "1002pattes", primary: "#A9531C", secondary: "#7A4A2A", accent: "#E7A64A" },
+  { id: "1002pattes", label: "1002 Pattes", description: "Terre cuite sur gris ardoise : net, et la couleur du logo ressort.", palette: "1002pattes", primary: "#A9531C", secondary: "#3E4A56", accent: "#E7A64A" },
   { id: "teal", label: "Émeraude", description: "L’ancien thème vert-bleu, frais et professionnel.", palette: "classic", primary: "#2F7A6E", secondary: "#2F7A6E", accent: "#F4B860" },
   { id: "ocean", label: "Bleu Océan", description: "Un bleu confiant et apaisant.", palette: "classic", primary: "#3B82F6", secondary: "#1E3A5F", accent: "#F59E0B" },
   { id: "plum", label: "Violet Prune", description: "Une touche élégante et originale.", palette: "classic", primary: "#8B5CF6", secondary: "#5B3A99", accent: "#EC4899" },
 ];
 
 const primarySwatches = ["#A9531C", "#2F7A6E", "#3B82F6", "#8B5CF6", "#EC4899", "#F59E0B"];
-const secondarySwatches = ["#7A4A2A", "#7FD1C3", "#2F7A6E", "#7FB3F5", "#B79EF0", "#C4CCCF"];
+const secondarySwatches = ["#3E4A56","#7FD1C3", "#2F7A6E", "#7FB3F5", "#B79EF0", "#C4CCCF"];
 const accentSwatches = ["#E7A64A", "#F4B860", "#E4574C", "#4FAF9F", "#5B8DEF", "#9AA6AA"];
 
 const styleOptions: Array<{ mode: DashboardThemeMode; label: string; icon: IconName }> = [

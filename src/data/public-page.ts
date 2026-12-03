@@ -92,9 +92,9 @@ export const PUBLIC_SECTIONS: PublicSectionDefinition[] = [
 export const DEFAULT_PUBLIC_THEME: PublicPageTheme = {
   primaryColor: "#a9531c",
   accentColor: "#e7a64a",
-  backgroundColor: "#f6f1eb",
-  surfaceColor: "#fffdfb",
-  textColor: "#4a2412",
+  backgroundColor: "#f2f3f4",
+  surfaceColor: "#ffffff",
+  textColor: "#1f2933",
   font: "nunito",
   density: "normal",
   buttonShape: "rounded",
@@ -122,6 +122,22 @@ export function sectionDefinition(id: PublicSectionId): PublicSectionDefinition 
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+/**
+ * Anciennes couleurs par défaut (crème et brun, avant l'ardoise de décembre
+ * 2026). L'éditeur les enregistrait telles quelles dans chaque page publiée :
+ * reprises à la lecture, elles suivent la nouvelle palette. Une couleur
+ * choisie par le professionnel, elle, n'est jamais touchée.
+ */
+const LEGACY_DEFAULTS: Record<string, string> = {
+  "#f6f1eb": DEFAULT_PUBLIC_THEME.backgroundColor,
+  "#fffdfb": DEFAULT_PUBLIC_THEME.surfaceColor,
+  "#4a2412": DEFAULT_PUBLIC_THEME.textColor,
+};
+
+function currentDefault(color: string): string {
+  return LEGACY_DEFAULTS[color] ?? color;
+}
+
 function safeColor(value: unknown, fallback: string): string {
   return typeof value === "string" && HEX.test(value.trim()) ? value.trim().toLowerCase() : fallback;
 }
@@ -143,9 +159,9 @@ export function normalizePublicPage(raw: unknown): PublicPageConfig {
   const theme: PublicPageTheme = {
     primaryColor: safeColor(rawTheme.primaryColor, DEFAULT_PUBLIC_THEME.primaryColor),
     accentColor: safeColor(rawTheme.accentColor, DEFAULT_PUBLIC_THEME.accentColor),
-    backgroundColor: safeColor(rawTheme.backgroundColor, DEFAULT_PUBLIC_THEME.backgroundColor),
-    surfaceColor: safeColor(rawTheme.surfaceColor, DEFAULT_PUBLIC_THEME.surfaceColor),
-    textColor: safeColor(rawTheme.textColor, DEFAULT_PUBLIC_THEME.textColor),
+    backgroundColor: currentDefault(safeColor(rawTheme.backgroundColor, DEFAULT_PUBLIC_THEME.backgroundColor)),
+    surfaceColor: currentDefault(safeColor(rawTheme.surfaceColor, DEFAULT_PUBLIC_THEME.surfaceColor)),
+    textColor: currentDefault(safeColor(rawTheme.textColor, DEFAULT_PUBLIC_THEME.textColor)),
     font: safeOption(rawTheme.font, ["nunito", "system", "serif"], DEFAULT_PUBLIC_THEME.font),
     density: safeOption(rawTheme.density, ["compact", "normal", "spacious"], DEFAULT_PUBLIC_THEME.density),
     buttonShape: safeOption(rawTheme.buttonShape, ["rounded", "pill", "square"], DEFAULT_PUBLIC_THEME.buttonShape),

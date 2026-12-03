@@ -38,13 +38,23 @@ type DashboardThemeContextValue = {
 
 const DashboardThemeContext = createContext<DashboardThemeContextValue | null>(null);
 
+// Couleurs secondaires de la palette 1002 Pattes d'avant l'ardoise (décembre
+// 2026). Enregistrées telles quelles dans le navigateur par quiconque a
+// ouvert la personnalisation : sans cette reprise, un brun resterait posé
+// sur la nouvelle palette froide.
+const legacySecondaryColors = new Set(["#7A4A2A", "#D9B08C"]);
+
 function normalizeTheme(value: Partial<DashboardThemeSettings>): DashboardThemeSettings {
   const palette: ThemePalette = value.palette === "classic" ? "classic" : defaultPalette;
   const preset = presetForMode(value.mode === "dark" ? "dark" : "light", palette);
+  const secondaryColor = palette === "1002pattes" && legacySecondaryColors.has((value.secondaryColor ?? "").toUpperCase())
+    ? preset.secondaryColor
+    : value.secondaryColor;
 
   return {
     ...preset,
     ...value,
+    ...(secondaryColor ? { secondaryColor } : {}),
     palette,
     displayOptions: { ...defaultDisplayOptions, ...(value.displayOptions ?? {}) },
     navigationAssets: value.navigationAssets ?? {},

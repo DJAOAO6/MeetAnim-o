@@ -84,8 +84,8 @@ type PresetColors = Pick<DashboardThemeSettings, "primaryColor" | "secondaryColo
 // #2F7A6E ~5,1:1 (Émeraude, AUDIT_COMPLET.md P1-4).
 const presetColors: Record<ThemePalette, Record<"light" | "dark", PresetColors>> = {
   "1002pattes": {
-    light: { primaryColor: "#A9531C", secondaryColor: "#7A4A2A", accentColor: "#E7A64A" },
-    dark: { primaryColor: "#E39A62", secondaryColor: "#D9B08C", accentColor: "#E7A64A" },
+    light: { primaryColor: "#A9531C", secondaryColor: "#3E4A56", accentColor: "#E7A64A" },
+    dark: { primaryColor: "#E39A62", secondaryColor: "#C3CAD2", accentColor: "#E7A64A" },
   },
   classic: {
     light: { primaryColor: "#2F7A6E", secondaryColor: "#2F7A6E", accentColor: "#F4B860" },
