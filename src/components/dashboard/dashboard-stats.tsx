@@ -4,13 +4,12 @@ import { useMemo } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { Card } from "@/components/ui/card";
-import { Icon, type IconName } from "@/components/ui/icon";
 import { formatEuros } from "@/lib/format";
 import { hasPermission } from "@/lib/auth/permissions";
 import { dateId, referenceDate, startOfWeek, weekDatesFrom } from "@/components/dashboard/dashboard-date";
 import type { Client } from "@/data/clients";
 
-type Kpi = { label: string; value: string; detail: string; icon: IconName };
+type Kpi = { label: string; value: string; detail: string };
 
 export function DashboardStats({ clients }: { clients: Client[] }) {
   const { appointments } = useAppointments();
@@ -27,8 +26,7 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
 
     const todayCount = active.filter((appointment) => appointment.date === todayId).length;
     const weekCount = active.filter((appointment) => weekIds.has(appointment.date)).length;
-    const pendingCount = appointments.filter((appointment) => appointment.status === "pending").length;
-    const monthCount = active.filter((appointment) => appointment.date.startsWith(monthPrefix)).length;
+        const monthCount = active.filter((appointment) => appointment.date.startsWith(monthPrefix)).length;
     const revenue = active
       .filter((appointment) => appointment.date.startsWith(monthPrefix) && (appointment.status === "confirmed" || appointment.status === "completed"))
       .reduce((sum, appointment) => sum + appointment.price, 0);
@@ -38,57 +36,45 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
       return created.getFullYear() === today.getFullYear() && created.getMonth() === today.getMonth();
     }).length;
 
-    return { todayCount, weekCount, monthCount, pendingCount, revenue, newClients };
+    return { todayCount, weekCount, monthCount, revenue, newClients };
   }, [appointments, clients]);
 
   const cards: Kpi[] = [
-    { label: "Rendez-vous aujourd’hui", value: String(stats.todayCount), detail: "Programmés aujourd’hui", icon: "calendar" },
-    { label: "Cette semaine", value: String(stats.weekCount), detail: "Du lundi au dimanche", icon: "agenda" },
-    { label: "Nouveaux clients", value: String(stats.newClients), detail: "Ce mois-ci", icon: "clients" },
-    // Sans la permission « voir les chiffres », un autre indicateur prend la
-    // place du chiffre d'affaires — mais surtout pas le nombre de rappels :
-    // la carte « Rappels à envoyer » du bas de page l'affiche déjà, et une
-    // donnée montrée deux fois fait douter de toutes les autres.
-    canViewFinances
-      ? { label: "Chiffre d’affaires", value: formatEuros(stats.revenue), detail: "Ce mois-ci", icon: "euro" }
-      : { label: "Rendez-vous ce mois-ci", value: String(stats.monthCount), detail: "Depuis le 1er du mois", icon: "agenda" },
-    { label: "Demandes en attente", value: String(stats.pendingCount), detail: "À accepter ou refuser", icon: "shield" },
+    { label: "Aujourd’hui", value: String(stats.todayCount), detail: "rendez-vous" },
+    { label: "Cette semaine", value: String(stats.weekCount), detail: "rendez-vous, du lundi au dimanche" },
+    { label: "Ce mois-ci", value: String(stats.monthCount), detail: "rendez-vous depuis le 1er" },
+    { label: "Nouveaux clients", value: String(stats.newClients), detail: "ce mois-ci" },
+    // Les demandes en attente n'y sont plus : la carte « Demandes en
+    // attente », à côté du planning, les nomme une à une. Une donnée montrée
+    // deux fois fait douter de toutes les autres — c'est aussi pourquoi le
+    // nombre de rappels n'est pas ici.
+    ...(canViewFinances ? [{ label: "Chiffre d’affaires", value: formatEuros(stats.revenue), detail: "ce mois-ci, rendez-vous confirmés" }] : []),
   ];
 
   return (
-    // Deux colonnes dès 320 px : en une seule colonne, ces cinq cartes
-    // occupaient trois écrans de haut avant le premier contenu utile.
-    <div className="grid grid-cols-2 gap-[var(--dashboard-gap)] sm:grid-cols-3 xl:grid-cols-5">
-      {cards.map((card) => <KpiCard key={card.label} {...card} />)}
-    </div>
+    // Une seule bande plutôt que cinq cartes à pastille : ces chiffres se
+    // lisent ensemble, d'un balayage. Les filets entre cellules viennent du
+    // fond de la grille (gap-px), ce qui les garde justes quand la bande
+    // passe sur deux ou trois rangées.
+    <Card className="h-full overflow-hidden p-0">
+      <dl className={`grid grid-cols-2 gap-px bg-animeo-border-soft sm:grid-cols-3 ${cards.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+        {cards.map((card) => <KpiCell key={card.label} {...card} />)}
+      </dl>
+    </Card>
   );
 }
 
 /**
- * Carte de chiffre clé, à structure **fixe**.
- *
- * C'est tout l'enjeu : avant, le libellé était placé au-dessus du chiffre, si
- * bien qu'un libellé sur deux lignes (« Rendez-vous aujourd'hui ») descendait
- * son chiffre d'une ligne par rapport à son voisin (« Cette semaine »). Les
- * cinq chiffres ne tombaient jamais à la même hauteur.
- *
- * Ici, chaque zone a sa place, quelle que soit la longueur du texte :
- * l'icône en haut, le libellé sur une hauteur réservée de deux lignes, le
- * chiffre, puis le détail poussé en bas par `mt-auto`. Les cinq cartes se
- * superposent donc exactement, y compris quand l'une d'elles affiche
- * « 1 096 € » et l'autre « 0 ».
+ * Cellule de chiffre clé, à structure **fixe** : libellé sur une ligne,
+ * chiffre, puis détail. Les chiffres tombent donc tous à la même hauteur,
+ * quelle que soit la longueur du libellé ou du montant.
  */
-function KpiCard({ label, value, detail, icon }: Kpi) {
+function KpiCell({ label, value, detail }: Kpi) {
   return (
-    <Card data-testid="kpi-card" className="flex h-full flex-col p-[var(--dashboard-card-padding)]">
-      <span aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-animeo-soft text-animeo-brand">
-        <Icon name={icon} className="h-5 w-5" />
-      </span>
-      {/* Hauteur réservée à deux lignes : un libellé court et un libellé long
-          laissent le chiffre exactement au même endroit. */}
-      <p className="flex min-h-[2.5rem] items-start text-xs font-bold leading-snug text-animeo-muted sm:text-sm">{label}</p>
-      <p data-testid="kpi-value" className="mt-1 text-2xl font-black leading-none text-animeo-dark sm:text-3xl">{value}</p>
-      <p className="mt-auto pt-2 text-xs text-animeo-muted">{detail}</p>
-    </Card>
+    <div data-testid="kpi-card" className="flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-4">
+      <dt className="truncate text-xs font-bold text-animeo-muted sm:text-sm">{label}</dt>
+      <dd data-testid="kpi-value" className="mt-1.5 text-2xl font-black leading-none tabular-nums text-animeo-dark sm:text-[28px]">{value}</dd>
+      <dd className="mt-1.5 text-xs text-animeo-muted">{detail}</dd>
+    </div>
   );
 }

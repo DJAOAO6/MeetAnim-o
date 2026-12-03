@@ -47,8 +47,10 @@ export function SimulatedMap({ points, selectedId, onSelect, heightClassName = "
         </>
       ) : null}
 
-      <div className="absolute left-3 top-3 z-20 rounded-xl border border-white/70 bg-white/90 px-3 py-2 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted shadow-sm backdrop-blur-sm">
-        Carte simulée · aucune donnée Mapbox
+      {/* Un message technique (« aucune donnée Mapbox ») n'a rien à faire sous
+          les yeux du praticien : le plan est indicatif, il le dit simplement. */}
+      <div className="absolute left-3 top-3 z-20 rounded-xl border border-animeo-border bg-animeo-surface/90 px-3 py-1.5 text-xs font-bold text-animeo-muted shadow-sm backdrop-blur-sm">
+        Plan indicatif
       </div>
 
       {points.map((point) => {

@@ -45,25 +45,22 @@ type DashboardCardHeaderProps = {
   action?: ReactNode;
 };
 
-export function DashboardCardHeader({ title, eyebrow, subtitle, icon, tone = "neutral", action }: DashboardCardHeaderProps) {
-  const toneClassName = tone === "warning" ? "bg-animeo-warning-soft text-animeo-warning" : "bg-animeo-soft text-animeo-dark";
-
+/**
+ * Titre de bloc. Refonte de décembre 2026 : plus de pastille d'icône ni de
+ * surtitre en capitales — répétés sur dix cartes, ils faisaient le décor
+ * « gabarit » relevé au diagnostic (G2) sans rien apprendre. Le titre seul
+ * suffit ; `icon` et `tone` restent acceptés pour ne pas toucher aux appels.
+ */
+export function DashboardCardHeader({ title, eyebrow, subtitle, action }: DashboardCardHeaderProps) {
   return (
     <div className="mb-[var(--dashboard-card-gap)] flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        {icon ? (
-          <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${toneClassName}`}>
-            <Icon name={icon} className="h-5 w-5" />
-          </span>
-        ) : null}
-        <div className="min-w-0">
-          {eyebrow ? <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">{eyebrow}</p> : null}
-          {/* Deux lignes plutôt qu'une troncature : un titre coupé à
-              « Ouvert aujo… » ne dit plus rien, alors qu'un titre sur deux
-              lignes reste lisible et garde une hauteur bornée. */}
-          {title ? <h2 className="line-clamp-2 text-base font-black text-animeo-dark">{title}</h2> : null}
-          {subtitle ? <p className="mt-0.5 truncate text-xs text-animeo-muted">{subtitle}</p> : null}
-        </div>
+      <div className="min-w-0">
+        {eyebrow ? <p className="text-xs font-bold text-animeo-muted">{eyebrow}</p> : null}
+        {/* Deux lignes plutôt qu'une troncature : un titre coupé à
+            « Ouvert aujo… » ne dit plus rien, alors qu'un titre sur deux
+            lignes reste lisible et garde une hauteur bornée. */}
+        {title ? <h2 className="line-clamp-2 text-base font-black text-animeo-dark sm:text-[17px]">{title}</h2> : null}
+        {subtitle ? <p className="mt-0.5 truncate text-xs text-animeo-muted">{subtitle}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

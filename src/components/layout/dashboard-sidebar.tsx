@@ -166,13 +166,17 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
           // (la sidebar est une colonne flex de hauteur fixe — un sous-menu
           // dans le flux normal redimensionnait toute la navigation
           // au-dessus à chaque ouverture/fermeture).
-          <div ref={profileRef} className="relative mt-3 shrink-0 border-t border-[var(--theme-sidebar-border)] pt-3">
+          <div ref={profileRef} className="relative mt-3 shrink-0 space-y-1 border-t border-[var(--theme-sidebar-border)] pt-3">
+            {/* Paramètres en accès direct, au-dessus du compte : il n'était
+                atteignable qu'en ouvrant le sous-menu du profil (refonte de
+                décembre 2026, diagnostic G5). */}
+            <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={isActive(pathname, "/dashboard/parametres")} showLabel={showLabels} onNavigate={() => setMobileOpen(false)} />
             <button
               type="button"
               onClick={() => setProfileOpen((current) => !current)}
               aria-expanded={profileOpen}
-              aria-label={showLabels ? undefined : `${user.firstName} — compte et réglages`}
-              title={showLabels ? undefined : `${user.firstName} — compte et réglages`}
+              aria-label={showLabels ? undefined : `${user.firstName} — mon compte`}
+              title={showLabels ? undefined : `${user.firstName} — mon compte`}
               className={`flex w-full items-center rounded-[14px] py-2.5 text-left transition hover:bg-[var(--theme-sidebar-hover)] ${showLabels ? "gap-3 px-3" : "justify-center px-0"}`}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--theme-sidebar-hover)] text-sm font-black text-[var(--theme-sidebar-text-strong)]">{initialsFor(user.firstName, user.lastName)}</span>
@@ -189,15 +193,6 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
 
             {profileOpen ? (
               <div className="absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-[0_16px_40px_rgb(var(--theme-shadow-rgb)/0.35)]">
-                <Link
-                  href="/dashboard/parametres"
-                  onClick={() => { setProfileOpen(false); setMobileOpen(false); }}
-                  aria-current={isActive(pathname, "/dashboard/parametres") ? "page" : undefined}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
-                >
-                  <Settings aria-hidden="true" className="h-4 w-4" />
-                  Paramètres
-                </Link>
                 <Link
                   href="/dashboard/compte"
                   onClick={() => { setProfileOpen(false); setMobileOpen(false); }}

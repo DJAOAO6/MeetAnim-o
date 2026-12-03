@@ -45,11 +45,12 @@ test("l’ancien bloc d’ouverture unique devient les deux cartes, à sa place"
     { id: "reminders", span: 1, visible: true },
   ]);
 
-  const ids = layout.map((widget) => widget.id);
-  assert.equal(ids.indexOf("availabilityCabinet"), ids.indexOf("planning") + 1);
-  assert.equal(ids.indexOf("availabilityHome"), ids.indexOf("planning") + 2);
-  // L'ordre voulu par l'utilisateur est conservé : le planning reste devant.
-  assert.ok(ids.indexOf("planning") < ids.indexOf("availabilityCabinet"));
+  // Les blocs que cette disposition connaissait, dans l'ordre où elle les
+  // rend (les blocs apparus depuis s'intercalent à leur place du catalogue).
+  const known = layout.map((widget) => widget.id).filter((id) => ["planning", "availabilityCabinet", "availabilityHome", "reminders"].includes(id));
+  // L'ordre voulu par l'utilisateur est conservé : les deux cartes prennent
+  // la place de l'ancien bloc, entre le planning et les rappels.
+  assert.deepEqual(known, ["planning", "availabilityCabinet", "availabilityHome", "reminders"]);
 });
 
 test("un bloc masqué le reste après la scission", () => {
@@ -68,7 +69,9 @@ test("un bloc nouveau s’insère à sa place dans le catalogue, pas à la fin",
 
   const layout = normalizeDashboardLayout(previous);
   const ids = layout.map((widget) => widget.id);
-  assert.equal(ids.indexOf("animals"), ids.indexOf("nextTour") + 1, "il doit suivre « Prochaine tournée », comme dans le catalogue");
+  const catalogue = DASHBOARD_WIDGETS.map((widget) => widget.id);
+  const predecessor = catalogue[catalogue.indexOf("animals") - 1];
+  assert.equal(ids.indexOf("animals"), ids.indexOf(predecessor) + 1, `il doit suivre « ${predecessor} », comme dans le catalogue`);
   assert.notEqual(ids.at(-1), "animals");
 });
 
@@ -108,4 +111,28 @@ test("une largeur de 3 se relit en quart dans une disposition récente, en trois
     { id: "nextTour", span: 3, visible: true },
   ]);
   assert.equal(old.find((widget) => widget.id === "nextTour")!.span, 9, "ancienne grille : trois quarts");
+});
+
+test("les cartes d’ouverture sont absentes de la disposition d’origine, mais gardées par qui les avait", () => {
+  const byId = (layout: ReturnType<typeof normalizeDashboardLayout>, id: string) => layout.find((widget) => widget.id === id)!;
+  assert.equal(byId(DEFAULT_DASHBOARD_LAYOUT, "availabilityCabinet").visible, false);
+  assert.equal(byId(DEFAULT_DASHBOARD_LAYOUT, "requests").visible, true);
+
+  // Disposition enregistrée avant la refonte : les cartes y étaient affichées,
+  // mais leur contenu est désormais dans le bonjour — elles sont masquées ;
+  // les demandes, nouvelles, arrivent juste après le planning.
+  const previous = normalizeDashboardLayout([
+    { id: "availabilityCabinet", span: 6, visible: true },
+    { id: "availabilityHome", span: 6, visible: true },
+    { id: "planning", span: 8, visible: true },
+  ]);
+  assert.equal(byId(previous, "availabilityCabinet").visible, false);
+  assert.equal(byId(previous, "availabilityHome").visible, false);
+
+  // Après la refonte, remettre les cartes est un choix, et il est respecté.
+  const chosen = normalizeDashboardLayout(previous.map((widget) => ({ ...widget, visible: true })));
+  assert.equal(byId(chosen, "availabilityCabinet").visible, true);
+  const ids = previous.map((widget) => widget.id);
+  assert.equal(ids.indexOf("requests"), ids.indexOf("planning") + 1);
+  assert.equal(byId(previous, "requests").visible, true);
 });

@@ -188,7 +188,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
           placeholder="Rechercher un client, un animal…"
           className={fullscreen
             ? "h-12 w-full rounded-2xl border border-animeo-border bg-white pl-11 pr-4 text-base font-semibold text-animeo-dark outline-none placeholder:text-animeo-subtle focus:border-animeo"
-            : "h-12 w-64 rounded-2xl border border-animeo-border bg-white pl-11 pr-14 text-sm font-semibold text-animeo-dark shadow-[0_4px_16px_rgb(var(--theme-shadow-rgb)/0.04)] outline-none transition-[width,border-color] placeholder:text-animeo-subtle focus:w-80 focus:border-animeo lg:w-72"}
+            : "h-12 w-64 rounded-2xl border border-animeo-border bg-white pl-11 pr-14 text-sm font-semibold text-animeo-dark shadow-[0_4px_16px_rgb(var(--theme-shadow-rgb)/0.04)] outline-none transition-[width,border-color] placeholder:text-animeo-subtle focus:w-80 focus:border-animeo xl:w-80"}
         />
         {fullscreen ? null : (
           <kbd aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-animeo-border bg-animeo-bg px-1.5 py-0.5 text-[10px] font-extrabold text-animeo-muted">Ctrl K</kbd>

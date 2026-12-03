@@ -25,14 +25,15 @@ export function DashboardPlanning() {
       .sort((first, second) => first.start.localeCompare(second.start));
   }, [appointments]);
 
-  const rawDateLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(referenceDate());
-  const dateLabel = rawDateLabel.charAt(0).toLocaleUpperCase("fr-FR") + rawDateLabel.slice(1);
+  // La date est déjà dans le bonjour, juste au-dessus : le sous-titre dit
+  // plutôt combien de rendez-vous attendent dans la journée.
+  const countLabel = todayAppointments.length === 0 ? null : `${todayAppointments.length} rendez-vous`;
 
   return (
     <DashboardCard
       icon="calendar"
       title="Planning du jour"
-      subtitle={dateLabel}
+      subtitle={countLabel ?? undefined}
       action={
         <Link href="/dashboard/agenda" className="flex min-h-9 items-center gap-1 text-sm font-extrabold text-animeo transition hover:text-animeo-dark">
           Voir l’agenda complet

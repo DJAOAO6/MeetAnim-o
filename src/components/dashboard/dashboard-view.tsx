@@ -13,6 +13,7 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardNextTour } from "@/components/dashboard/dashboard-next-tour";
 import { DashboardPlanning } from "@/components/dashboard/dashboard-planning";
 import { DashboardRemindersCard } from "@/components/dashboard/dashboard-reminders-card";
+import { DashboardRequestsCard } from "@/components/dashboard/dashboard-requests-card";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { DashboardWidgetBoundary } from "@/components/dashboard/dashboard-widget-boundary";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
     animals: <DashboardAnimals />,
     activitySummary: <DashboardActivitySummary clients={clients} />,
     reminders: <DashboardRemindersCard reminders={reminders} />,
+    requests: <DashboardRequestsCard />,
   }), [clients, tours, zones, tourAppointments, reminders]);
 
   // Souris : quelques pixels avant de déplacer, pour ne pas confondre avec un

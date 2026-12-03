@@ -16,7 +16,8 @@ export type DashboardWidgetId =
   | "nextTour"
   | "animals"
   | "activitySummary"
-  | "reminders";
+  | "reminders"
+  | "requests";
 
 /**
  * Largeur en douzièmes de la grille. Six valeurs seulement, choisies pour se
@@ -51,29 +52,38 @@ export type DashboardWidgetDefinition = {
   defaultSpan: DashboardWidgetSpan;
   /** En dessous, le bloc devient illisible (graphique, planning). */
   minSpan: DashboardWidgetSpan;
+  /** Absent de la disposition d'origine, mais proposé dans « Ajouter un bloc ». */
+  hiddenByDefault?: boolean;
 };
 
 /**
  * L'ordre de ce tableau est la disposition d'origine, et il porte une
- * intention de lecture : l'accueil et l'état d'ouverture d'abord, les
- * chiffres du jour ensuite, le planning au centre, l'analyse en bas.
+ * intention de lecture (refonte de décembre 2026) : ce qu'il y a à faire
+ * aujourd'hui d'abord — le planning, les demandes qui attendent une
+ * réponse —, les chiffres ensuite, l'analyse en bas.
+ *
+ * Les deux cartes d'ouverture ne sont plus affichées d'origine : l'état
+ * d'ouverture tient en une ligne sous le bonjour (DashboardHeader), et deux
+ * cartes de 200 px repoussaient le planning sous la ligne de flottaison.
+ * Elles restent disponibles pour qui veut les remettre.
  */
 export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = [
-  { id: "availabilityCabinet", label: "Ouverture du cabinet", description: "Statut, horaires du jour et accès au gestionnaire de disponibilités.", defaultSpan: 6, minSpan: 3 },
-  { id: "availabilityHome", label: "Ouverture à domicile", description: "Statut, horaires du jour et accès au gestionnaire de disponibilités.", defaultSpan: 6, minSpan: 3 },
+  { id: "planning", label: "Planning du jour", description: "Les rendez-vous d'aujourd'hui, heure par heure.", defaultSpan: 8, minSpan: 6 },
+  { id: "requests", label: "Demandes en attente", description: "Les demandes de rendez-vous qui attendent votre réponse.", defaultSpan: 4, minSpan: 3 },
   { id: "stats", label: "Chiffres clés", description: "Rendez-vous du jour, de la semaine, clients, chiffre d'affaires, demandes.", defaultSpan: 12, minSpan: 6 },
-  { id: "planning", label: "Planning du jour", description: "Les rendez-vous d'aujourd'hui, heure par heure.", defaultSpan: 12, minSpan: 6 },
-  { id: "activityChart", label: "Rendez-vous par jour", description: "L'activité de la période, jour par jour.", defaultSpan: 8, minSpan: 6 },
-  { id: "nextTour", label: "Prochaine tournée", description: "La tournée à venir et ses arrêts.", defaultSpan: 4, minSpan: 3 },
-  { id: "animals", label: "Animaux vus", description: "Répartition par espèce des animaux réellement reçus.", defaultSpan: 4, minSpan: 3 },
-  { id: "activitySummary", label: "Mon activité", description: "Animaux suivis, clients actifs, durée moyenne, prestation la plus demandée.", defaultSpan: 4, minSpan: 3 },
   { id: "reminders", label: "Rappels à envoyer", description: "Les clients à recontacter.", defaultSpan: 4, minSpan: 3 },
+  { id: "nextTour", label: "Prochaine tournée", description: "La tournée à venir et ses arrêts.", defaultSpan: 4, minSpan: 3 },
+  { id: "activitySummary", label: "Mon activité", description: "Animaux suivis, clients actifs, durée moyenne, prestation la plus demandée.", defaultSpan: 4, minSpan: 3 },
+  { id: "activityChart", label: "Rendez-vous par jour", description: "L'activité de la période, jour par jour.", defaultSpan: 8, minSpan: 6 },
+  { id: "animals", label: "Animaux vus", description: "Répartition par espèce des animaux réellement reçus.", defaultSpan: 4, minSpan: 3 },
+  { id: "availabilityCabinet", label: "Ouverture du cabinet", description: "Statut, horaires du jour et accès au gestionnaire de disponibilités.", defaultSpan: 6, minSpan: 3, hiddenByDefault: true },
+  { id: "availabilityHome", label: "Ouverture à domicile", description: "Statut, horaires du jour et accès au gestionnaire de disponibilités.", defaultSpan: 6, minSpan: 3, hiddenByDefault: true },
 ];
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetPreference[] = DASHBOARD_WIDGETS.map((widget) => ({
   id: widget.id,
   span: widget.defaultSpan,
-  visible: true,
+  visible: !widget.hiddenByDefault,
 }));
 
 export function widgetDefinition(id: DashboardWidgetId): DashboardWidgetDefinition | undefined {
@@ -108,6 +118,19 @@ function isLegacyLayout(entries: unknown[]): boolean {
   return entries.some((entry) => typeof entry === "object" && entry !== null && (entry as { id?: unknown }).id === "availability");
 }
 
+/**
+ * Disposition enregistrée avant la refonte de décembre 2026 ? Elle ne connaît
+ * pas le bloc « Demandes en attente », apparu avec elle. Les cartes
+ * d'ouverture y sont alors masquées : leur contenu est passé dans le bonjour
+ * de l'accueil, et les garder affichées répéterait la même information deux
+ * fois. Elles restent dans « Ajouter un bloc ».
+ */
+const CARDS_MOVED_TO_GREETING: DashboardWidgetId[] = ["availabilityCabinet", "availabilityHome"];
+
+function isBeforeRedesign(entries: unknown[]): boolean {
+  return entries.length > 0 && !entries.some((entry) => typeof entry === "object" && entry !== null && (entry as { id?: unknown }).id === "requests");
+}
+
 function nearestSpan(value: number): DashboardWidgetSpan {
   return DASHBOARD_SPANS.reduce((closest, span) => (Math.abs(span - value) < Math.abs(closest - value) ? span : closest), DASHBOARD_SPANS[0]);
 }
@@ -130,6 +153,7 @@ function resolveSpan(raw: unknown, definition: DashboardWidgetDefinition, legacy
 export function normalizeDashboardLayout(raw: unknown): DashboardWidgetPreference[] {
   const entries = Array.isArray(raw) ? raw : [];
   const legacy = isLegacyLayout(entries);
+  const beforeRedesign = isBeforeRedesign(entries);
   const seen = new Set<DashboardWidgetId>();
   const layout: DashboardWidgetPreference[] = [];
 
@@ -150,7 +174,7 @@ export function normalizeDashboardLayout(raw: unknown): DashboardWidgetPreferenc
         // Un bloc issu d'une scission reprend sa largeur par défaut : l'ancienne
         // largeur décrivait le bloc entier, pas chacune de ses moitiés.
         span: targets.length > 1 ? definition.defaultSpan : resolveSpan(span, definition, legacy),
-        visible: visible !== false,
+        visible: visible !== false && !(beforeRedesign && CARDS_MOVED_TO_GREETING.includes(definition.id)),
       });
     }
   }
@@ -164,7 +188,7 @@ export function normalizeDashboardLayout(raw: unknown): DashboardWidgetPreferenc
     for (let cursor = 0; cursor < layout.length; cursor += 1) {
       if (previousIds.includes(layout[cursor].id)) position = cursor + 1;
     }
-    layout.splice(position, 0, { id: definition.id, span: definition.defaultSpan, visible: true });
+    layout.splice(position, 0, { id: definition.id, span: definition.defaultSpan, visible: !definition.hiddenByDefault });
     seen.add(definition.id);
   }
 

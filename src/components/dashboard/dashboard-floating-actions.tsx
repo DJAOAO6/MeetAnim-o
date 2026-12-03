@@ -37,25 +37,40 @@ export function DashboardFloatingActions() {
           mobile, où ce cluster flottant recouvrait du contenu réel — ici les
           cartes de statistiques et les filtres de l'agenda.
           `data-floating-actions` : la mise en page réserve le bas de page à
-          ces boutons (layout.tsx). */}
-    <div data-floating-actions className="fixed bottom-8 right-8 z-40 hidden flex-col items-end gap-4 md:flex">
-      <FloatingAction
-        label="Nouveau rendez-vous"
-        onClick={() => openNewAppointment()}
-        className="bg-animeo shadow-[0_10px_24px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)]"
-      >
-        <CalendarPlus aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
-      </FloatingAction>
+          ces boutons (layout.tsx).
 
-      <FloatingAction
-        label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}
-        onClick={() => openManager()}
-        className="bg-animeo-dark shadow-[0_10px_24px_rgba(14,42,59,0.35)]"
-        badge={pendingCount > 0 ? pendingCount : undefined}
+          Pile repliée (décembre 2026, demande de Loïc) : les deux boutons
+          sont l'un sur l'autre, la gestion dépassant derrière « Nouveau
+          rendez-vous » avec son nombre de demandes visible. Au survol — ou
+          quand l'un d'eux a le focus clavier (focus-visible : après un clic, la pile se replie quand même) — la pile se déploie vers
+          le haut, et se replie dès que la souris quitte la zone.
+          La zone grandit avec la pile (h-16 → h-36) : sans cela, le trajet
+          de la souris entre les deux boutons sortirait de la zone et la
+          pile se refermerait sous le curseur.
+          Sans survol possible (tablette au doigt), la pile reste déployée. */}
+      <div
+        data-floating-actions
+        className="group/fab fixed bottom-8 right-8 z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 md:block [@media(hover:none)]:h-36"
       >
-        <CalendarCheck aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
-      </FloatingAction>
-    </div>
+        <FloatingAction
+          label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}
+          onClick={() => openManager()}
+          className="bg-animeo-dark shadow-[0_10px_24px_rgba(14,42,59,0.35)]"
+          wrapperClassName="z-0 -translate-y-3 scale-90 group-hover/fab:-translate-y-20 group-hover/fab:scale-100 group-has-[:focus-visible]/fab:-translate-y-20 group-has-[:focus-visible]/fab:scale-100 [@media(hover:none)]:-translate-y-20 [@media(hover:none)]:scale-100"
+          badge={pendingCount > 0 ? pendingCount : undefined}
+        >
+          <CalendarCheck aria-hidden="true" className="h-6 w-6" />
+        </FloatingAction>
+
+        <FloatingAction
+          label="Nouveau rendez-vous"
+          onClick={() => openNewAppointment()}
+          className="bg-animeo shadow-[0_10px_24px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)]"
+          wrapperClassName="z-10"
+        >
+          <CalendarPlus aria-hidden="true" className="h-6 w-6" />
+        </FloatingAction>
+      </div>
     </>
   );
 }
@@ -122,18 +137,20 @@ function AgendaMobileAdd() {
  * `aria-label` porte le même texte : au clavier et au lecteur d'écran,
  * l'intitulé est disponible sans survol.
  */
-function FloatingAction({ label, onClick, className, badge, children }: {
+function FloatingAction({ label, onClick, className, wrapperClassName = "", badge, children }: {
   label: string;
   onClick: () => void;
   className: string;
+  /** Place dans la pile : décalage, échelle, ordre d'empilement. */
+  wrapperClassName?: string;
   badge?: number;
   children: React.ReactNode;
 }) {
   return (
-    <div className="group relative flex items-center">
+    <div className={`group absolute bottom-0 right-0 flex items-center transition-transform duration-200 ease-out motion-reduce:transition-none ${wrapperClassName}`}>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-[calc(100%+0.75rem)] whitespace-nowrap rounded-xl bg-animeo-dark px-3 py-2 text-xs font-extrabold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+        className="pointer-events-none absolute right-[calc(100%+0.75rem)] whitespace-nowrap rounded-xl bg-animeo-dark px-3 py-2 text-xs font-extrabold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"
       >
         {label}
       </span>
@@ -142,7 +159,7 @@ function FloatingAction({ label, onClick, className, badge, children }: {
         type="button"
         onClick={onClick}
         aria-label={label}
-        className={`relative flex h-12 w-12 items-center justify-center rounded-full text-white transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark sm:h-16 sm:w-16 ${className}`}
+        className={`relative flex h-16 w-16 items-center justify-center rounded-full text-white transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark ${className}`}
       >
         {children}
         {badge !== undefined ? (

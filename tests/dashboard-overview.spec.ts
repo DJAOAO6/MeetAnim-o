@@ -73,20 +73,40 @@ test("les chiffres clés sont alignés quelle que soit la longueur de leur libel
   expect(Math.max(...tops) - Math.min(...tops), `décalages des chiffres : ${tops.join(", ")}`).toBeLessThanOrEqual(1);
 });
 
-test("le bouton Gérer de chaque carte d’ouverture ouvre le gestionnaire sur le bon mode", async ({ page }) => {
+test("le bonjour dit l’état d’ouverture, et « Gérer » ouvre le gestionnaire de disponibilités", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/dashboard", { waitUntil: "networkidle" });
 
-  await page.getByTestId("block-availabilityCabinet").getByRole("button", { name: /gérer les disponibilités/i }).click();
+  // Les cartes d'ouverture ne sont plus dans la disposition d'origine : leur
+  // contenu tient en une phrase sous le bonjour.
+  await expect(page.getByTestId("block-availabilityCabinet")).toHaveCount(0);
+  const greeting = page.locator("header").filter({ has: page.getByRole("heading", { level: 1, name: /^Bonjour/ }) });
+  await expect(greeting).toContainText(/(cabinet|domicile)/i);
+
+  await greeting.getByRole("button", { name: "Gérer les disponibilités" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("tab", { name: /cabinet/i }).or(dialog.getByRole("button", { name: /cabinet/i })).first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
 
-  await page.getByTestId("block-availabilityHome").getByRole("button", { name: /gérer les disponibilités/i }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
+test("les demandes en attente sont à côté du planning, chacune avec son bouton Répondre", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+
+  const planning = (await page.getByTestId("block-planning").boundingBox())!;
+  const requests = page.getByTestId("block-requests");
+  const box = (await requests.boundingBox())!;
+  expect(Math.abs(box.y - planning.y), "même rangée que le planning").toBeLessThanOrEqual(2);
+  expect(box.x).toBeGreaterThan(planning.x);
+
+  const answer = requests.getByRole("button", { name: /^Répondre à la demande/ }).first();
+  if (await answer.count()) {
+    await answer.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  } else {
+    await expect(requests.getByText("Aucune demande en attente")).toBeVisible();
+  }
 });
 
 test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) => {
@@ -103,11 +123,6 @@ test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) =
     await page.getByTestId(block).getByRole("link", { name: linkName }).first().click();
     await expect(page, `« ${linkName.source} » doit mener à ${destination.source}`).toHaveURL(destination);
   }
-
-  // « Voir l'agenda » du bandeau d'accueil.
-  await page.goto("/dashboard", { waitUntil: "networkidle" });
-  await page.getByRole("link", { name: "Voir l’agenda", exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard\/agenda$/);
 });
 
 test("« Nouveau rendez-vous » ouvre le formulaire de création existant", async ({ page }) => {

@@ -138,7 +138,12 @@ export function RevenueChart({ data, title = "Évolution mensuelle du chiffre d�
   const bottom = 38;
   const chartWidth = width - left - right;
   const chartHeight = height - top - bottom;
-  const maxValue = Math.max(roundStep, Math.ceil(Math.max(...data.map((item) => item.value)) / roundStep) * roundStep);
+  // Le haut de l'échelle est un multiple de quatre fois le pas des quarts,
+  // pour que les cinq graduations (0, ¼, ½, ¾, 1) tombent sur des valeurs
+  // entières. Avec un pas de 2 rendez-vous, l'échelle montait à 2 et les
+  // quarts (0,5 ; 1,5) étaient arrondis : l'axe affichait « 2, 2, 1, 1, 0 ».
+  const quarterUnit = Math.max(1, roundStep / 4);
+  const maxValue = Math.max(4 * quarterUnit, Math.ceil(Math.max(0, ...data.map((item) => item.value)) / (4 * quarterUnit)) * 4 * quarterUnit);
   const points = data.map((item, index) => ({
     ...item,
     x: left + (index / Math.max(data.length - 1, 1)) * chartWidth,

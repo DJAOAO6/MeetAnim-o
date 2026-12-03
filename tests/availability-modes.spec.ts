@@ -73,7 +73,7 @@ test.afterAll(async () => {
 
 test("fermer le cabinet le mardi laisse le domicile du mardi réservable", async ({ page, request }) => {
   await page.goto("/dashboard");
-  await page.getByTestId("block-availabilityCabinet").getByRole("button", { name: /gérer les disponibilités/i }).click();
+  await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
   await expect(page.getByRole("heading", { name: "Gérer les disponibilités" })).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: "Modifier les horaires du mardi" }).click();
   await page.getByRole("button", { name: "Fermer ce jour pour le cabinet" }).click();

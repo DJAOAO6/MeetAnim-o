@@ -125,11 +125,17 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
     <nav aria-label="Navigation principale" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden">
       <SidebarLink entry={dashboardEntry} pathname={pathname} showLabel onNavigate={onNavigate} />
 
-      {groups.map((group) => {
+      {groups.map((group, index) => {
         // Tant que rien n'a été ouvert à la main, c'est la catégorie de la
         // page affichée qui est déployée : l'entrée active n'est jamais cachée
         // au premier regard. Ensuite, le choix de l'utilisateur seul décide.
-        const open = groupChosen ? openGroup === group.id : group.items.some((item) => isEntryActive(pathname, item.href));
+        // Sur une page qui n'appartient à aucune catégorie — l'accueil —, la
+        // première (Planning) est ouverte : l'agenda, la page la plus
+        // fréquentée, ne demande alors aucun clic (refonte de décembre 2026).
+        const activeGroupExists = groups.some((candidate) => candidate.items.some((item) => isEntryActive(pathname, item.href)));
+        const open = groupChosen
+          ? openGroup === group.id
+          : activeGroupExists ? group.items.some((item) => isEntryActive(pathname, item.href)) : index === 0;
         return (
           <NavigationGroupRow
             key={group.id}
@@ -167,7 +173,7 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`sidebar-group-${group.id}`}
-        className={`flex min-h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-xs font-black uppercase tracking-[0.1em] transition ${
+        className={`flex min-h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-sm font-extrabold transition ${
           hasActive ? "text-[var(--theme-sidebar-text-strong)]" : "text-[var(--theme-sidebar-text)]"
         } hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text-strong)]`}
       >

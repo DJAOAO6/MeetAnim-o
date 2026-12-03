@@ -9,16 +9,16 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, description, action }: PageHeaderProps) {
   return (
-    <header className="mb-8">
+    <header className="mb-6 sm:mb-8">
       <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.18em] text-animeo">
-            Espace professionnel
-          </p>
-          <h1 className="text-[32px] font-bold leading-tight tracking-tight text-animeo-dark">
+        {/* Refonte de décembre 2026 : plus de surtitre « Espace
+            professionnel » — on sait où l'on est. La description, utile à la
+            découverte, cède sa place au contenu sur téléphone. */}
+        <div className="min-w-0">
+          <h1 className="text-[26px] font-black leading-tight tracking-tight text-animeo-dark sm:text-[30px]">
             {title}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-animeo-muted sm:text-base">
+          <p className="mt-1.5 hidden max-w-2xl text-sm text-animeo-muted sm:block sm:text-base">
             {description}
           </p>
         </div>
@@ -26,7 +26,7 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
       </div>
       {/* Actions propres à la page (ex. "Nouveau client") sur leur propre
           rangée, alignées à droite en dessous — jamais mélangées à
-          l'horloge/recherche/cloche partagées ci-dessus, pour ne pas
+          la recherche et la cloche partagées ci-dessus, pour ne pas
           surcharger une même ligne de boutons hétérogènes. */}
       {/* Sur téléphone, ces actions s'étirent sur toute la largeur et se
           rangent verticalement : alignées à droite, elles formaient un

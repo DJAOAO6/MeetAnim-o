@@ -1,0 +1,66 @@
+"use client";
+
+import { useMemo } from "react";
+import { useAppointments } from "@/components/appointments/appointments-context";
+import { DashboardCard, DashboardEmptyState } from "@/components/dashboard/dashboard-card";
+import { Button } from "@/components/ui/button";
+
+const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+
+/**
+ * Demandes de rendez-vous en attente de réponse, à côté du planning du jour.
+ *
+ * Ce sont les seules choses de l'accueil qui attendent une décision du
+ * praticien : elles n'étaient qu'un chiffre parmi cinq compteurs, sans nom ni
+ * date. Ici chacune se lit d'une ligne et s'ouvre dans la gestion des
+ * rendez-vous, là où l'on accepte, propose un autre créneau ou refuse.
+ */
+export function DashboardRequestsCard() {
+  const { appointments, openManager } = useAppointments();
+  const pending = useMemo(
+    () => appointments
+      .filter((appointment) => appointment.status === "pending")
+      .sort((first, second) => `${first.date}T${first.start}`.localeCompare(`${second.date}T${second.start}`)),
+    [appointments],
+  );
+  const visible = pending.slice(0, 4);
+
+  return (
+    <DashboardCard
+      title="Demandes en attente"
+      action={pending.length > 0 ? (
+        <span className="rounded-full bg-animeo px-2.5 py-1 text-xs font-black text-white">
+          <span className="sr-only">Demandes en attente : </span>
+          {pending.length}
+        </span>
+      ) : null}
+      footer={pending.length > visible.length ? (
+        <Button type="button" variant="secondary" className="w-full" onClick={() => openManager()}>
+          Voir les {pending.length} demandes
+        </Button>
+      ) : null}
+    >
+      {visible.length > 0 ? (
+        <ul className="divide-y divide-animeo-border-soft">
+          {visible.map((appointment) => (
+            <li key={appointment.id} className="flex items-center gap-3 py-2.5 first:pt-0">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-extrabold text-animeo-dark">
+                  {appointment.animalName || appointment.clientName}
+                </span>
+                <span className="block truncate text-xs text-animeo-muted">
+                  {dayFormat.format(new Date(`${appointment.date}T12:00:00`))}, {appointment.start.replace(":", " h ")} · {appointment.mode === "cabinet" ? "cabinet" : "à domicile"}
+                </span>
+              </span>
+              <Button type="button" variant="secondary" onClick={() => openManager()} aria-label={`Répondre à la demande — ${appointment.animalName || appointment.clientName}`}>
+                Répondre
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <DashboardEmptyState title="Aucune demande en attente" message="Les demandes reçues par votre page de réservation apparaîtront ici." />
+      )}
+    </DashboardCard>
+  );
+}
