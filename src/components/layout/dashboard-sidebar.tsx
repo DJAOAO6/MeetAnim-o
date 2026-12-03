@@ -64,7 +64,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
   return (
     <>
       <header className="dashboard-mobile-header fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-[var(--theme-sidebar-border)] px-4 text-[var(--theme-sidebar-text-strong)] shadow-sm" style={{ backgroundColor: "var(--theme-sidebar)" }}>
-        <Link href="/dashboard" aria-label="1002 Pattes — Tableau de bord">
+        <Link href="/dashboard" aria-label="1002 Pattes — Accueil">
           <AnimeoLogo size="mobile" tone="light" priority />
         </Link>
         {/* Recherche et cloche dans un même conteneur fixe, pour ne pas
@@ -111,7 +111,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         style={{ backgroundColor: "var(--theme-sidebar)" }}
       >
         <div className={`mb-6 flex min-h-11 items-center gap-2 max-md:short:mb-3 ${showLabels ? "justify-between px-1" : "flex-col"}`}>
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} aria-label="1002 Pattes — Tableau de bord" className="min-w-0">
+          <Link href="/dashboard" onClick={() => setMobileOpen(false)} aria-label="1002 Pattes — Accueil" className="min-w-0">
             <AnimeoLogo size={showLabels ? "sidebar" : "mark"} tone="light" priority />
           </Link>
 

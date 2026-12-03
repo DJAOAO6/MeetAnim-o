@@ -26,7 +26,8 @@ export type NavigationAssetKey =
   | "documents"
   | "stats"
   | "settings"
-  | "admin";
+  | "admin"
+  | "places";
 
 export type DashboardDisplayOptions = {
   compactMenu: boolean;

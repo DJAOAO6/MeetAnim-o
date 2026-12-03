@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
-import { ServicesView } from "@/components/settings/services-view";
-import { getAvailability, getBusinessProfile } from "@/lib/business-profile-actions";
-import { getServices } from "@/lib/services-actions";
-import { getZones } from "@/lib/tours";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Prestations" };
-
-export default async function PrestationsPage() {
-  const [services, zones, availability, profile] = await Promise.all([getServices(), getZones(), getAvailability(), getBusinessProfile()]);
-  return <ServicesView initialServices={services} zoneNames={zones.map((zone) => zone.name)} defaultDuration={availability.defaultAppointmentDuration} practiceMode={profile.practiceMode} />;
+/**
+ * Les prestations se règlent dans Paramètres › Prestations depuis la refonte
+ * de décembre 2026 (docs/refonte-2026-12/03-ORGANISATION.md). L'adresse
+ * reste valable pour les favoris et les liens déjà envoyés.
+ */
+export default function PrestationsPage() {
+  redirect("/dashboard/parametres?tab=services");
 }

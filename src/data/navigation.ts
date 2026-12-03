@@ -2,18 +2,22 @@ import type { NavigationAssetKey } from "@/data/dashboard-theme";
 import type { ModuleKey } from "@/lib/modules";
 
 /**
- * Plan de navigation du tableau de bord, regroupé par métier plutôt qu'en une
- * liste plate : huit entrées de même poids demandaient de tout relire à chaque
- * fois. « Tableau de bord » reste hors catégorie, c'est le point de départ.
+ * Plan de navigation de l'espace professionnel (refonte de décembre 2026,
+ * docs/refonte-2026-12/03-ORGANISATION.md) : chaque page à un seul endroit,
+ * sous un seul nom.
+ *
+ * Accueil et Agenda sont en accès direct, hors catégorie : l'agenda est
+ * l'écran le plus utilisé, il ne doit pas dépendre d'une catégorie ouverte.
+ * Les Prestations ne sont plus ici : elles se règlent dans les Paramètres.
  *
  * `assetKey` fait le lien avec les icônes personnalisées du thème
- * (Personnalisation) : une image choisie par le cabinet remplace alors
+ * (Paramètres › Apparence) : une image choisie par le cabinet remplace alors
  * l'icône livrée, sans rien changer ici.
  */
 export type NavigationEntry = {
   label: string;
   href: string;
-  /** Nom d'icône Lucide, résolu dans dashboard-sidebar.tsx. */
+  /** Nom d'icône Lucide, résolu dans sidebar-navigation.tsx. */
   icon: NavigationIconName;
   assetKey: NavigationAssetKey;
   /** Réservé aux comptes qui voient les chiffres (permission VIEW_FINANCES). */
@@ -28,12 +32,12 @@ export type NavigationIconName =
   | "route"
   | "bellRing"
   | "users"
+  | "house"
   | "mapPinned"
-  | "briefcase"
   | "fileText"
   | "chartColumn";
 
-export type GroupIconName = "calendarRange" | "usersRound" | "briefcaseBusiness" | "chartTrend";
+export type GroupIconName = "usersRound" | "route" | "chartTrend";
 
 export type NavigationGroup = {
   id: string;
@@ -44,63 +48,62 @@ export type NavigationGroup = {
 };
 
 export const dashboardEntry: NavigationEntry = {
-  label: "Tableau de bord",
+  label: "Accueil",
   href: "/dashboard",
   icon: "layoutDashboard",
   assetKey: "dashboard",
 };
 
+export const agendaEntry: NavigationEntry = {
+  label: "Agenda",
+  href: "/dashboard/agenda",
+  icon: "calendarDays",
+  assetKey: "agenda",
+};
+
+/** Les entrées hors catégorie, dans l'ordre du menu. */
+export const directEntries: NavigationEntry[] = [dashboardEntry, agendaEntry];
+
 export const navigationGroups: NavigationGroup[] = [
-  {
-    id: "planning",
-    icon: "calendarRange",
-    label: "Planning",
-    items: [
-      { label: "Agenda", href: "/dashboard/agenda", icon: "calendarDays", assetKey: "agenda" },
-      { label: "Tournées", href: "/dashboard/tournees", icon: "route", assetKey: "tournees", module: "TOURS" },
-      { label: "Rappels clients", href: "/dashboard/rappels", icon: "bellRing", assetKey: "reminders", module: "REMINDERS" },
-    ],
-  },
   {
     id: "clientele",
     icon: "usersRound",
     label: "Clientèle",
     items: [
-      { label: "Clients & animaux", href: "/dashboard/clients", icon: "users", assetKey: "clients" },
-      { label: "Carte clients", href: "/dashboard/carte", icon: "mapPinned", assetKey: "map", module: "TOURS" },
+      { label: "Clients et animaux", href: "/dashboard/clients", icon: "users", assetKey: "clients" },
+      { label: "Lieux des animaux", href: "/dashboard/clients/lieux", icon: "house", assetKey: "places" },
+      { label: "Relances", href: "/dashboard/rappels", icon: "bellRing", assetKey: "reminders", module: "REMINDERS" },
     ],
   },
   {
-    id: "gestion",
-    icon: "briefcaseBusiness",
-    label: "Gestion",
+    id: "tournees",
+    icon: "route",
+    label: "Tournées",
     items: [
-      { label: "Prestations", href: "/dashboard/prestations", icon: "briefcase", assetKey: "services" },
-      { label: "Documents", href: "/dashboard/documents", icon: "fileText", assetKey: "documents", module: "DOCUMENTS" },
+      { label: "Tournées", href: "/dashboard/tournees", icon: "route", assetKey: "tournees", module: "TOURS" },
+      { label: "Carte des clients", href: "/dashboard/carte", icon: "mapPinned", assetKey: "map", module: "TOURS" },
     ],
   },
   {
-    id: "pilotage",
+    id: "suivi",
     icon: "chartTrend",
-    label: "Pilotage",
+    label: "Suivi",
     items: [
+      { label: "Documents", href: "/dashboard/documents", icon: "fileText", assetKey: "documents", module: "DOCUMENTS" },
       { label: "Statistiques", href: "/dashboard/statistiques", icon: "chartColumn", assetKey: "stats", requiresFinances: true, module: "STATISTICS" },
     ],
   },
 ];
 
-/**
- * Le même plan, à plat, pour le tiroir du téléphone : tous les liens visibles
- * sous trois titres qui ne se cliquent pas. « Statistiques » y rejoint
- * « Gestion » — une section d'un seul lien n'a pas de sens sans accordéon.
- * Sur ordinateur, les catégories repliables restent (navigationGroups).
- */
-export const flatNavigationGroups: NavigationGroup[] = navigationGroups
-  .filter((group) => group.id !== "pilotage")
-  .map((group) => (group.id === "gestion" ? { ...group, items: [...group.items, ...(navigationGroups.find((other) => other.id === "pilotage")?.items ?? [])] } : group));
+const allHrefs = [...directEntries, ...navigationGroups.flatMap((group) => group.items)].map((entry) => entry.href);
 
-/** Vrai pour la page affichée, et pour elle seule. */
+/**
+ * Vrai pour la page affichée, et pour elle seule. Quand deux entrées
+ * conviennent (« Lieux des animaux » vit sous l'adresse des clients), la
+ * plus précise l'emporte : un seul lien est marqué à la fois.
+ */
 export function isEntryActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (pathname !== href && !pathname.startsWith(`${href}/`)) return false;
+  return !allHrefs.some((other) => other.length > href.length && (pathname === other || pathname.startsWith(`${other}/`)));
 }

@@ -79,7 +79,7 @@ export function PersonalizationPreview({ profile, services, primaryColor, second
             ) : (
               <p className="mt-2 text-sm text-animeo-muted">Aucune prestation active pour le moment.</p>
             )}
-            <Link href="/dashboard/prestations" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold" style={{ color: primaryColor }}>
+            <Link href="/dashboard/parametres?tab=services" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold" style={{ color: primaryColor }}>
               Voir toutes les prestations
               <Icon name="arrow" className="h-3 w-3" />
             </Link>

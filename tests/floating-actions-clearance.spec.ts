@@ -19,7 +19,7 @@ async function overlapsFloatingActions(page: Page, name: string): Promise<boolea
 for (const [width, height] of [[1440, 900], [1024, 768]] as const) {
   test(`en bas des Paramètres, « Enregistrer les rappels » n'est pas sous les boutons flottants (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/dashboard/parametres?tab=schedule", { waitUntil: "networkidle" });
+    await page.goto("/dashboard/parametres?tab=reminders", { waitUntil: "networkidle" });
     await expect(page.getByRole("button", { name: "Enregistrer les rappels" })).toBeVisible();
     expect(await overlapsFloatingActions(page, "Enregistrer les rappels")).toBe(false);
   });

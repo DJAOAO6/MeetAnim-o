@@ -567,7 +567,7 @@ export function AppointmentOptionsSection({ draft, reminderSummary, onUpdate }: 
             <div className="rounded-xl bg-animeo-bg px-3.5 py-3">
               <p className="text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Rappels</p>
               <p className="mt-1.5 text-sm text-animeo-dark">{reminderSummary}</p>
-              <p className="mt-1 text-xs text-animeo-muted">Ce réglage s’applique à tous vos rendez-vous, depuis Paramètres › Disponibilités et rappels.</p>
+              <p className="mt-1 text-xs text-animeo-muted">Ce réglage s’applique à tous vos rendez-vous, depuis Paramètres › Disponibilités.</p>
             </div>
           </div>
         </div>

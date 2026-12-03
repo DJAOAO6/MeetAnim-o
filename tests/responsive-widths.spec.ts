@@ -40,7 +40,7 @@ const PAGES = [
   ["clients", "/dashboard/clients"],
   ["tournées", "/dashboard/tournees"],
   ["rappels", "/dashboard/rappels"],
-  ["prestations", "/dashboard/prestations"],
+  ["prestations", "/dashboard/parametres?tab=services"],
   ["documents", "/dashboard/documents"],
   ["réglages", "/dashboard/parametres"],
 ] as const;
@@ -104,7 +104,7 @@ test("Paramètres sur mobile : aucun élément interactif ne dépasse le bord dr
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/dashboard/parametres", { waitUntil: "networkidle" });
     // Sur téléphone, les sections se choisissent dans une liste déroulante.
-    const section = page.getByLabel("Section");
+    const section = page.getByLabel("Section", { exact: true });
     const tabs = await section.locator("option").allTextContents();
     expect(tabs.length, "des sections à parcourir").toBeGreaterThan(1);
 

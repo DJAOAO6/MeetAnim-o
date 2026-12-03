@@ -4,14 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   BellRing,
-  Briefcase,
-  BriefcaseBusiness,
   CalendarDays,
-  CalendarRange,
   ChartColumn,
   ChartNoAxesCombined,
   ChevronDown,
   FileText,
+  House,
   LayoutDashboard,
   MapPinned,
   Route,
@@ -24,8 +22,7 @@ import { useSidebar } from "@/components/layout/sidebar-provider";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule } from "@/lib/modules";
 import {
-  dashboardEntry,
-  flatNavigationGroups,
+  directEntries,
   isEntryActive,
   navigationGroups,
   type GroupIconName,
@@ -40,16 +37,15 @@ const icons: Record<NavigationIconName, LucideIcon> = {
   route: Route,
   bellRing: BellRing,
   users: Users,
+  house: House,
   mapPinned: MapPinned,
-  briefcase: Briefcase,
   fileText: FileText,
   chartColumn: ChartColumn,
 };
 
 const groupIcons: Record<GroupIconName, LucideIcon> = {
-  calendarRange: CalendarRange,
   usersRound: UsersRound,
-  briefcaseBusiness: BriefcaseBusiness,
+  route: Route,
   chartTrend: ChartNoAxesCombined,
 };
 
@@ -65,7 +61,7 @@ type SidebarNavigationProps = {
 };
 
 /**
- * Corps de la navigation : une entrée isolée (Tableau de bord) puis des
+ * Corps de la navigation : deux entrées directes (Accueil, Agenda) puis des
  * catégories repliables, une seule ouverte à la fois.
  *
  * Quand la barre est réduite sans être survolée, les catégories disparaissent
@@ -82,14 +78,14 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
   const showLabels = contextLabels || forceLabels;
 
   const modules = useCurrentUser()?.modules ?? [];
-  const groups = (flat ? flatNavigationGroups : navigationGroups)
+  const groups = navigationGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => (!item.requiresFinances || showStatistics) && (!item.module || hasModule(modules, item.module))) }))
     .filter((group) => group.items.length > 0);
 
   if (!showLabels) {
     return (
       <nav aria-label="Navigation principale" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden">
-        <SidebarLink entry={dashboardEntry} pathname={pathname} showLabel={false} onNavigate={onNavigate} />
+        {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel={false} onNavigate={onNavigate} />)}
         {groups.map((group) => (
           <div key={group.id} className="space-y-1 border-t border-[var(--theme-sidebar-border)] pt-1">
             {group.items.map((item) => (
@@ -106,7 +102,7 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
       // min-h-0 : sur un petit téléphone, c'est la liste qui défile ; le bloc
       // du bas (réglages, compte) reste en place.
       <nav aria-label="Navigation principale" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <SidebarLink entry={dashboardEntry} pathname={pathname} showLabel onNavigate={onNavigate} />
+        {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel onNavigate={onNavigate} />)}
         {groups.map((group) => (
           <div key={group.id} role="group" aria-labelledby={`sidebar-group-${group.id}`} className="pt-3 short:pt-1.5">
             <p id={`sidebar-group-${group.id}`} className="px-3 pb-1 text-[11px] font-black uppercase tracking-[0.12em] text-[var(--theme-sidebar-text)]">{group.label}</p>
@@ -123,15 +119,16 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
 
   return (
     <nav aria-label="Navigation principale" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden">
-      <SidebarLink entry={dashboardEntry} pathname={pathname} showLabel onNavigate={onNavigate} />
+      {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel onNavigate={onNavigate} />)}
 
       {groups.map((group, index) => {
         // Tant que rien n'a été ouvert à la main, c'est la catégorie de la
         // page affichée qui est déployée : l'entrée active n'est jamais cachée
         // au premier regard. Ensuite, le choix de l'utilisateur seul décide.
-        // Sur une page qui n'appartient à aucune catégorie — l'accueil —, la
-        // première (Planning) est ouverte : l'agenda, la page la plus
-        // fréquentée, ne demande alors aucun clic (refonte de décembre 2026).
+        // Sur une page qui n'appartient à aucune catégorie — l'accueil,
+        // l'agenda —, la première (Clientèle) est ouverte : les fiches
+        // clients, la page la plus fréquentée après l'agenda, ne demandent
+        // alors aucun clic (refonte de décembre 2026).
         const activeGroupExists = groups.some((candidate) => candidate.items.some((item) => isEntryActive(pathname, item.href)));
         const open = groupChosen
           ? openGroup === group.id

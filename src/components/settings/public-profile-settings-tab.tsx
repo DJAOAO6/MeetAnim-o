@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Field, ImagePicker, SectionTitle, Toggle, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import type { ProfileSettings } from "@/data/settings";
+import { BookingLinkCard } from "@/components/settings/booking-link-card";
 
 type PublicProfileSettingsTabProps = {
   value: ProfileSettings;
@@ -14,12 +15,12 @@ type PublicProfileSettingsTabProps = {
 };
 
 /**
- * Les champs de ce formulaire, et eux seuls : « Mon profil », sur le même
- * onglet, enregistre les autres. Chacun n'envoie que les siens, pour ne pas
+ * Les champs de ce formulaire, et eux seuls : « Mon cabinet », dans une
+ * autre section des Paramètres, enregistre les autres. Chacun n'envoie que les siens, pour ne pas
  * rétablir ce que l'autre vient d'enregistrer.
  */
 export const PUBLIC_PROFILE_FIELDS = [
-  "coverPicture", "tagline", "cabinetName", "acceptedPayments", "website", "facebook", "instagram",
+  "slug", "coverPicture", "tagline", "cabinetName", "acceptedPayments", "website", "facebook", "instagram",
   "cabinetInstructions", "parkingInformation", "accessibilityInformation",
   "showPhonePublicly", "showAddressPublicly", "showHoursPublicly", "showSocialsPublicly", "showPaymentsPublicly",
 ] as const satisfies readonly (keyof ProfileSettings)[];
@@ -52,8 +53,9 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
         <div role="status" className="rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-bold text-animeo-warning">Vous n’avez pas la permission de modifier les paramètres publics. Contactez un administrateur.</div>
       ) : null}
       <fieldset disabled={!canEdit} className="space-y-6 disabled:opacity-60">
+        <BookingLinkCard slug={draft.slug} savedSlug={value.slug} onSlugChange={(next) => update("slug", next)} />
         <Card className="p-5 sm:p-6">
-          <SectionTitle title="Profil public" description="Ce qui apparaît en haut de votre page de réservation — en plus de votre photo, nom et bio déjà réglés dans « Mon profil »." />
+          <SectionTitle title="Profil public" description="Ce qui apparaît en haut de votre page de réservation — en plus de votre photo, nom et bio déjà réglés dans « Mon cabinet »." />
           <div className="mb-6">
             <ImagePicker label="Photo de couverture" value={draft.coverPicture ?? ""} onChange={(next) => update("coverPicture", next || null)} />
           </div>

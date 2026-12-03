@@ -70,7 +70,7 @@ test("le mode personnalisation du tableau de bord reste accessible", async ({ pa
  *   (`data-outside-month`) ;
  * - les éléments désactivés, qu'axe écarte de lui-même.
  */
-const CONTRAST_PAGES = [...PAGES, ["prestations", "/dashboard/prestations"]] as const;
+const CONTRAST_PAGES = [...PAGES, ["prestations", "/dashboard/parametres?tab=services"]] as const;
 const CONTRAST_EXCEPTIONS = ["[data-outside-month]"];
 
 // Un rendez-vous à domicile dans la semaine affichée : c'est son texte qui

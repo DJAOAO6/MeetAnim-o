@@ -120,8 +120,7 @@ test("désactivé dans les Paramètres : la demande arrive sans teckel, l'aperç
     await page.waitForTimeout(4000);
     await expect(page.getByTestId("running-dog-notification"), "éteint : pas de course").toHaveCount(0);
 
-    await page.goto("/dashboard/parametres?tab=customization", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /Tableau de bord/ }).first().click();
+    await page.goto("/dashboard/parametres?tab=navigation", { waitUntil: "networkidle" });
     await expect(page.getByRole("switch", { name: "Annonce des nouvelles demandes" })).toHaveAttribute("aria-checked", "false");
     await page.getByRole("button", { name: "Voir l’animation" }).click();
     await expect(page.getByTestId("running-dog-notification"), "l'aperçu, lui, court").toBeVisible({ timeout: 5000 });

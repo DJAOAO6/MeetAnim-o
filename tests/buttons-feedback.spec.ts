@@ -28,7 +28,7 @@ const FAR = new Date(Date.now() + 50 * 24 * 3600_000).toISOString().slice(0, 10)
  */
 const CURSOR_EXCEPTIONS = [".cursor-grab", ".cursor-grabbing", ".cursor-ns-resize"];
 
-const PAGES = ["/dashboard", "/dashboard/agenda", "/dashboard/clients", "/dashboard/prestations"];
+const PAGES = ["/dashboard", "/dashboard/agenda", "/dashboard/clients", "/dashboard/parametres?tab=services"];
 
 async function cleanup() {
   await sql`DELETE FROM "Appointment" WHERE id = ${REQUEST_ID}`;
@@ -113,12 +113,17 @@ const PHONE_PAGES = [
   "/dashboard/carte",
   "/dashboard/tournees",
   "/dashboard/rappels",
-  "/dashboard/prestations",
   "/dashboard/documents",
   "/dashboard/parametres",
-  "/dashboard/parametres?tab=customization",
-  "/dashboard/parametres?tab=schedule",
+  "/dashboard/parametres?tab=services",
+  "/dashboard/parametres?tab=availability",
+  "/dashboard/parametres?tab=reminders",
   "/dashboard/parametres?tab=tours",
+  "/dashboard/parametres?tab=public",
+  // « Mise en page » (éditeur de la page de réservation) n'est pas encore
+  // adaptée au doigt : ses réglages font 36 px. Phase 8 de la refonte.
+  "/dashboard/parametres?tab=appearance",
+  "/dashboard/parametres?tab=navigation",
   "/dashboard/parametres?tab=integrations",
 ];
 

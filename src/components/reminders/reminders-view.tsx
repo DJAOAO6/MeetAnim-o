@@ -210,11 +210,11 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
   return (
     <>
       <PageHeader
-        title="Rappels clients"
+        title="Relances"
         description="Suivez les animaux à relancer et gardez le contact avec vos clients."
       />
 
-      <section aria-label="Statistiques des rappels" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Statistiques des relances" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statsConfig.map((item) => (
           <Card key={item.key} className="flex items-center gap-4 p-5">
             <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${item.background} ${item.color}`}>

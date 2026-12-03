@@ -36,7 +36,7 @@ async function login(page: Page) {
 async function openIntegrationsTab(page: Page) {
   await page.goto("/dashboard/parametres");
   await page.waitForTimeout(600);
-  await page.getByRole("tab", { name: "Intégrations", exact: true }).click();
+  await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("button", { name: "Agenda connecté" }).click();
 }
 
 test.describe("Paramètres — Intégrations calendrier", () => {

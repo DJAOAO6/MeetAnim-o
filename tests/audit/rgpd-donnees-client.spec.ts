@@ -205,7 +205,7 @@ test("RGPD-08 — une page sans rapport avec les clients n'envoie pas leurs coor
     VALUES (${id("annuaire")}, ${ORG}, 'Dominique', ${DIRECTORY.lastName}, ${DIRECTORY.phone}, ${DIRECTORY.email}, 'Rouen', ${DIRECTORY.address}, now())`;
 
   // « Prestations » : la page des tarifs, qui n'affiche aucun client.
-  const response = await fetch(`${BASE}/dashboard/prestations`, { headers: { Cookie: practitionerCookie() } });
+  const response = await fetch(`${BASE}/dashboard/parametres?tab=services`, { headers: { Cookie: practitionerCookie() } });
   expect(response.status, "page « Prestations » servie au compte connecté").toBe(200);
   const html = await response.text();
   expect(html, "témoin : la page reçue est bien celle des prestations").toContain("Prestations");

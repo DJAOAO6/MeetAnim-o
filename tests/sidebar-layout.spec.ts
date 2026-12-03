@@ -82,28 +82,35 @@ test("le contenu récupère l'espace quand la barre se replie", async ({ page })
 
 test("catégories repliables, état actif unique et navigation au clavier", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  // Lieux des animaux vit sous l'adresse des clients : c'est lui, et lui
+  // seul, qui doit être marqué.
+  await page.goto("/dashboard/clients/lieux", { waitUntil: "networkidle" });
 
   // La catégorie de la page courante est ouverte : l'élément actif ne peut
   // pas être caché dans un accordéon fermé.
-  const planning = page.getByRole("button", { name: "Planning" });
-  await expect(planning).toHaveAttribute("aria-expanded", "true");
+  const clientele = page.getByRole("button", { name: "Clientèle", exact: true });
+  await expect(clientele).toHaveAttribute("aria-expanded", "true");
 
   // Une seule page active dans toute la navigation.
   const current = page.locator('nav[aria-label="Navigation principale"] [aria-current="page"]');
   await expect(current).toHaveCount(1);
-  await expect(current).toHaveText(/Agenda/);
+  await expect(current).toHaveText(/Lieux des animaux/);
 
   // Les catégories s'ouvrent et se ferment.
-  const clientele = page.getByRole("button", { name: "Clientèle" });
-  await expect(clientele).toHaveAttribute("aria-expanded", "false");
-  await clientele.click();
-  await expect(clientele).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("link", { name: "Carte clients" })).toBeVisible();
+  const tours = page.getByRole("button", { name: "Tournées", exact: true });
+  await expect(tours).toHaveAttribute("aria-expanded", "false");
+  await tours.click();
+  await expect(tours).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("link", { name: "Carte des clients" })).toBeVisible();
 
   // Le choix est conservé d'une page à l'autre.
-  await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
-  await expect(page.getByRole("button", { name: "Clientèle" })).toHaveAttribute("aria-expanded", "true");
+  // (Clientèle s'est refermée : une seule catégorie ouverte à la fois.)
+  // Au clavier : en allant cliquer à la souris, le pointeur survolerait
+  // Clientèle, qui s'ouvrirait (menus « automatiques au survol »).
+  await page.getByRole("link", { name: "Accueil", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/dashboard$/);
+  await expect(page.getByRole("button", { name: "Tournées", exact: true })).toHaveAttribute("aria-expanded", "true");
 
   // Barre réduite : les libellés disparaissent, les noms restent accessibles.
   await page.getByRole("button", { name: "Réduire le menu" }).click();
@@ -111,7 +118,7 @@ test("catégories repliables, état actif unique et navigation au clavier", asyn
   const agendaLink = page.getByRole("link", { name: "Agenda", exact: true });
   await expect(agendaLink).toBeVisible();
   await expect(agendaLink).toHaveAttribute("title", "Agenda");
-  await expect(page.getByRole("button", { name: "Planning" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Clientèle" })).toHaveCount(0);
 
   // La préférence survit au rechargement.
   await page.reload({ waitUntil: "networkidle" });

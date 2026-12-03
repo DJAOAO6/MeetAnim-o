@@ -53,7 +53,7 @@ test.describe("Séparation des rôles — compte Secrétariat", () => {
 
   test("les prestations sont visibles mais en lecture seule, avec un message explicite", async ({ page }) => {
     await loginAsSecretary(page);
-    await page.goto("/dashboard/prestations");
+    await page.goto("/dashboard/parametres?tab=services");
     await page.waitForTimeout(800);
     await expect(page.getByText("Vous n’avez pas la permission de modifier les prestations")).toBeVisible();
     await expect(page.getByRole("button", { name: "Nouvelle prestation" })).toHaveCount(0);

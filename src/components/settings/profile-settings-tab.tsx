@@ -11,7 +11,6 @@ import type { GeocodedAddress } from "@/data/geocoding";
 import type { ProfileSettings } from "@/data/settings";
 import { hasCabinet, PRACTICE_MODES, visitsHomes } from "@/lib/practice-mode";
 import { ServiceAreaFields, serviceAreaFields, serviceAreaUnconfirmed, type ServiceAreaDraft } from "@/components/settings/service-area-fields";
-import { Check } from "lucide-react";
 
 type ProfileSettingsTabProps = {
   value: ProfileSettings;
@@ -24,27 +23,12 @@ type ProfileSettingsTabProps = {
   onSave: (value: ProfileSettings) => void;
 };
 
-function cleanSlug(value: string) {
-  return value.toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-// L'ancien préfixe "animeo.fr/" (jamais un domaine réel) et l'absence du
-// segment "/reserver/" produisaient un lien copié qui ne menait nulle part.
-// Dérivé de NEXT_PUBLIC_APP_URL — inliné au build, comme dans reminder-modal.tsx.
 const fieldLabelClassName = "mb-2 block text-sm font-bold text-animeo-dark";
-
-// Le protocole est gardé tel quel pour le lien copié et l'aperçu : forcé en
-// « https:// », il donnait en local https://localhost:3000, qui ne répond pas.
-const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const appOrigin = appUrl.replace(/^https?:\/\//, "");
 
 export function ProfileSettingsTab({ value, verificationStatus, professionLocked, saving = false, canEdit = true, onSave }: ProfileSettingsTabProps) {
   const [draft, setDraft] = useState(value);
   // Secteur d'intervention : choisi par commune et rayon ; le texte public en est tiré.
   const [area, setArea] = useState<ServiceAreaDraft>({ label: value.serviceAreaLabel ?? "", latitude: value.serviceAreaLatitude, longitude: value.serviceAreaLongitude, radiusKm: value.serviceAreaLabel ? value.serviceAreaRadiusKm : 30 });
-  const [copied, setCopied] = useState(false);
-  const publicLinkPrefix = `${appOrigin}/reserver/`;
-  const publicUrl = `${appUrl}/reserver/${draft.slug || "votre-nom"}`;
 
   function update<K extends keyof ProfileSettings>(key: K, next: ProfileSettings[K]) {
     setDraft((current) => ({ ...current, [key]: next }));
@@ -62,11 +46,6 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
       return;
     }
     onSave(visitsHomes(draft.practiceMode) ? { ...draft, ...serviceAreaFields(area) } : draft);
-  }
-
-  async function copyLink() {
-    await navigator.clipboard.writeText(publicUrl);
-    setCopied(true);
   }
 
   return (
@@ -167,37 +146,6 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
             </Field>
           </div>
         )}
-      </Card>
-
-      <Card className="overflow-hidden">
-        <div className="bg-gradient-to-r from-animeo-soft to-white p-5 sm:p-6">
-          <SectionTitle title="Votre lien de réservation" description="Partagez ce lien avec vos clients pour recevoir leurs demandes de rendez-vous." />
-          {/* grid-cols-1 : sans colonne déclarée, la grille prend la largeur
-              minimale de son contenu — ici le domaine, insécable — et la
-              ligne dépassait de l'écran sur téléphone. */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <Field label="Fin de l’adresse de votre page" hint="Lettres minuscules, chiffres et tirets uniquement.">
-              <div className="flex overflow-hidden rounded-xl border border-animeo-border bg-white focus-within:border-animeo">
-                {/* Le domaine est une chaîne insécable : sans troncature, sa
-                    largeur minimale imposait 421 px au formulaire entier et
-                    faisait déborder la page sur les petits écrans. */}
-                <span className="flex max-w-[55%] items-center truncate border-r border-animeo-border bg-animeo-bg px-3 text-sm font-bold text-animeo-muted" title={publicLinkPrefix}>{publicLinkPrefix}</span>
-                <input value={draft.slug} onChange={(event) => update("slug", cleanSlug(event.target.value))} className="h-11 min-w-0 flex-1 px-3 text-sm font-bold text-animeo-dark outline-none" required />
-              </div>
-            </Field>
-                        <Button type="button" variant="secondary" onClick={copyLink} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : undefined} className="self-end">{copied ? "Lien copié" : "Copier le lien"}</Button>
-          </div>
-          <div className="mt-5 rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-sm font-bold text-animeo-dark">Aperçu du lien public</p>
-            {/* Le lien enregistré s'ouvre ; un nom pas encore enregistré mènerait
-                à une page qui n'existe pas encore. */}
-            {draft.slug && draft.slug === value.slug ? (
-              <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block break-all text-base font-black text-animeo underline-offset-4 hover:underline">{publicUrl}</a>
-            ) : (
-              <p className="mt-2 break-all text-base font-black text-animeo">{publicUrl}</p>
-            )}
-          </div>
-        </div>
       </Card>
 
       <div className="flex justify-end">

@@ -73,7 +73,7 @@ test("le logiciel garde le curseur du système, jusqu'à ce que le professionnel
   await expect(page.locator(".paw-cursor-pointer")).toHaveCount(0);
   await expect(page.locator("body.paw-cursor-active")).toHaveCount(0);
 
-  // Paramètres › Personnalisation › Thème et couleurs.
+  // Paramètres › Apparence.
   await page.goto("/dashboard/parametres?tab=customization");
   const remplacer = page.getByRole("switch", { name: /^Remplacer le curseur/ });
   const trainee = page.getByRole("switch", { name: /^Traînée de pattes/ });
@@ -150,9 +150,8 @@ test("sur la page de réservation, c'est le professionnel qui décide — pas le
   await expect(vue.locator(".paw-cursor-pointer")).toHaveCount(0);
   await expect(vue.getByText(/effet patte|traînée de pattes/i), "le réglage n'est pas exposé au public").toHaveCount(0);
 
-  // Paramètres › Personnalisation › Page de réservation › toute la page.
-  await page.goto("/dashboard/parametres?tab=customization");
-  await page.getByRole("button", { name: /page de réservation/i }).click();
+  // Paramètres › Mise en page › toute la page.
+  await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: /toute la page/i }).click();
   const reglage = page.getByRole("checkbox", { name: /remplacer le curseur/i });

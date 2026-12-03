@@ -36,7 +36,7 @@ test.afterAll(async () => {
 
 test("l'interrupteur désactive puis réactive la prestation, sans autre confirmation", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/dashboard/prestations", { waitUntil: "networkidle" });
+  await page.goto("/dashboard/parametres?tab=services", { waitUntil: "networkidle" });
   const toggle = page.getByRole("switch", { name: `Prestation ${service.name} active` });
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   expect((await toggle.boundingBox())!.height, "cible de 44 px").toBeGreaterThanOrEqual(44);
@@ -56,7 +56,7 @@ test("l'interrupteur désactive puis réactive la prestation, sans autre confirm
 
 test("la corbeille demande confirmation ; annuler ne supprime rien", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/dashboard/prestations", { waitUntil: "networkidle" });
+  await page.goto("/dashboard/parametres?tab=services", { waitUntil: "networkidle" });
   const trash = page.getByRole("button", { name: `Supprimer ${service.name}`, exact: true });
   const box = (await trash.boundingBox())!;
   expect(Math.min(box.width, box.height), "corbeille de 44 px").toBeGreaterThanOrEqual(44);
@@ -71,4 +71,10 @@ test("la corbeille demande confirmation ; annuler ne supprime rien", async ({ pa
   // « Modifier » ouvre la fenêtre de la prestation.
   await page.getByRole("button", { name: "Modifier", exact: true }).first().click();
   await expect(page.getByRole("dialog").first()).toBeVisible();
+});
+
+test("l'ancienne adresse des prestations mène à Paramètres › Prestations", async ({ page }) => {
+  await page.goto("/dashboard/prestations", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/dashboard\/parametres\?tab=services$/);
+  await expect(page.getByRole("switch", { name: `Prestation ${service.name} active` })).toBeVisible();
 });

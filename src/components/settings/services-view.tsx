@@ -17,6 +17,8 @@ type ServicesViewProps = {
   zoneNames: string[];
   defaultDuration: number;
   practiceMode: PracticeMode;
+  /** Dans les Paramètres : leur titre de page suffit, pas de second en-tête. */
+  embedded?: boolean;
 };
 
 // Le calcul kilométrique reste une préférence d'affichage locale (pas encore
@@ -24,7 +26,7 @@ type ServicesViewProps = {
 // dans le formulaire d'une prestation, jamais les prix enregistrés.
 let sessionKilometricFeesEnabled = initialSettings.kilometricFeesEnabled;
 
-export function ServicesView({ initialServices, zoneNames, defaultDuration, practiceMode }: ServicesViewProps) {
+export function ServicesView({ initialServices, zoneNames, defaultDuration, practiceMode, embedded = false }: ServicesViewProps) {
   const currentUser = useCurrentUser();
   const canManagePublicSettings = hasPermission(currentUser, "MANAGE_PUBLIC_SETTINGS");
   const [services, setServices] = useState<ServiceSettings[]>(initialServices);
@@ -81,10 +83,12 @@ export function ServicesView({ initialServices, zoneNames, defaultDuration, prac
 
   return (
     <>
-      <PageHeader
-        title="Prestations"
-        description="Configurez vos prestations, vos tarifs et les frais de déplacement appliqués aux consultations à domicile."
-      />
+      {embedded ? null : (
+        <PageHeader
+          title="Prestations"
+          description="Configurez vos prestations, vos tarifs et les frais de déplacement appliqués aux consultations à domicile."
+        />
+      )}
 
       <section aria-label="Résumé des prestations" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard label="Prestations" value={services.length} detail="au total" />

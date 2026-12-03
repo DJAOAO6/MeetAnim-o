@@ -19,8 +19,8 @@ type BottomNavItem = { label: string; href: string; icon: IconName; module?: Mod
 
 /**
  * Les quatre destinations les plus utilisées au quotidien — le reste (carte,
- * rappels, prestations, documents, réglages) reste dans le tiroir, ouvert
- * par le cinquième bouton. Une barre à huit entrées serait illisible au
+ * relances, documents, réglages) reste dans le tiroir, ouvert par le
+ * cinquième bouton. Une barre à huit entrées serait illisible au
  * pouce, et la hiérarchie des usages est celle du métier : on consulte son
  * agenda et ses fiches clients bien plus souvent que ses prestations.
  *
@@ -32,6 +32,9 @@ const items: BottomNavItem[] = [
   { label: "Agenda", href: "/dashboard/agenda", icon: "agenda" },
   { label: "Clients", href: "/dashboard/clients", icon: "clients" },
   { label: "Tournées", href: "/dashboard/tournees", icon: "tournees", module: "TOURS" },
+  // Sans le module Tournées, la quatrième place revient aux relances
+  // (une seule des deux est affichée, voir plus bas).
+  { label: "Relances", href: "/dashboard/rappels", icon: "bell", module: "REMINDERS" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -42,7 +45,7 @@ function isActive(pathname: string, href: string) {
 export function MobileBottomNav() {
   const pathname = usePathname();
   const modules = useCurrentUser()?.modules ?? [];
-  const visibleItems = items.filter((item) => !item.module || hasModule(modules, item.module));
+  const visibleItems = items.filter((item) => !item.module || hasModule(modules, item.module)).slice(0, 4);
 
   return (
     <nav

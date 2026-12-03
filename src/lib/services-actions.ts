@@ -127,7 +127,6 @@ function toPublicService(service: ServiceSettings): PublicService {
 
 async function revalidateServicePages() {
   const db = await currentDb();
-  revalidatePath("/dashboard/prestations");
   revalidatePath("/dashboard/parametres");
   const profile = await db.businessProfile.findFirst({ select: { slug: true } });
   if (profile) revalidatePath(`/reserver/${profile.slug}`);

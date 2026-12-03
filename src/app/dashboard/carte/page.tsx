@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/auth/dal";
 import { ModuleClosed } from "@/components/modules/module-closed";
 import { hasModule } from "@/lib/modules";
 
-export const metadata: Metadata = { title: "Carte clients" };
+export const metadata: Metadata = { title: "Carte des clients" };
 
 /**
  * Unification des tournées, phase 2 : route indépendante de la page
@@ -26,7 +26,7 @@ export default async function CartePage() {
 
   return (
     <>
-      <PageHeader title="Carte clients" description="Visualisez vos clients et leurs animaux sur une carte." />
+      <PageHeader title="Carte des clients" description="Visualisez vos clients et leurs animaux sur une carte." />
       <ClientsMap
         clients={mapClients}
         cabinetCoordinates={cabinetCoordinates}

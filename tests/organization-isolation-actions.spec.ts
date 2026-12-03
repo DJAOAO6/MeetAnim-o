@@ -165,7 +165,7 @@ test.beforeAll(async () => {
     "/dashboard/agenda",
     "/dashboard/tournees",
     "/dashboard/rappels",
-    "/dashboard/prestations",
+    "/dashboard/parametres?tab=services",
     "/dashboard/parametres?tab=tours",
   ]);
   // Tous les droits : un refus ne pourra donc venir que du cloisonnement.
@@ -214,7 +214,7 @@ test("supprimer la tournée, la zone ou la prestation d'un autre cabinet ne supp
   expect(actions.deleteServiceAction, "action de suppression de prestation trouvée").toBeTruthy();
   await callAction(actions.deleteTourAction, [id("tour")], "/dashboard/parametres");
   await callAction(actions.deleteZoneAction, [id("zone")], "/dashboard/parametres");
-  await callAction(actions.deleteServiceAction, [id("service")], "/dashboard/prestations");
+  await callAction(actions.deleteServiceAction, [id("service")], "/dashboard/parametres");
 
   const [tour] = await sql`SELECT count(*)::int AS n FROM "Tour" WHERE id = ${id("tour")}`;
   const [zone] = await sql`SELECT count(*)::int AS n FROM "Zone" WHERE id = ${id("zone")}`;
@@ -225,7 +225,7 @@ test("supprimer la tournée, la zone ou la prestation d'un autre cabinet ne supp
 });
 
 test("rien de ce cabinet n'apparaît dans les écrans du praticien", async () => {
-  for (const path of ["/dashboard", "/dashboard/clients", "/dashboard/agenda", "/dashboard/tournees", "/dashboard/rappels", "/dashboard/prestations", "/dashboard/statistiques", "/dashboard/carte"]) {
+  for (const path of ["/dashboard", "/dashboard/clients", "/dashboard/agenda", "/dashboard/tournees", "/dashboard/rappels", "/dashboard/parametres?tab=services", "/dashboard/statistiques", "/dashboard/carte"]) {
     const html = await (await fetch(`${BASE}${path}`, { headers: { Cookie: practitionerCookie() } })).text();
     expect(html.includes(MARKER), `« ${MARKER} » ne doit pas apparaître dans ${path}`).toBe(false);
   }

@@ -47,9 +47,8 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL`;
   const slug = await professionalSlug();
 
-  // Paramètres › Personnalisation › Page de réservation.
-  await page.goto("/dashboard/parametres?tab=customization");
-  await page.getByRole("button", { name: /page de réservation/i }).click();
+  // Paramètres › Mise en page.
+  await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
 
   // Masquer les horaires, renommer « À propos », changer la couleur principale.
@@ -77,9 +76,8 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   await expect(page.getByRole("heading", { name: "Horaires" })).toBeVisible({ timeout: 15000 });
 
   // Publication.
-  // Paramètres › Personnalisation › Page de réservation.
-  await page.goto("/dashboard/parametres?tab=customization");
-  await page.getByRole("button", { name: /page de réservation/i }).click();
+  // Paramètres › Mise en page.
+  await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: "Publier", exact: true }).click();
   await expect(page.getByTestId("save-status")).toHaveText(/modifications enregistrées/i, { timeout: 15000 });
@@ -104,8 +102,7 @@ test("tout remettre d'origine efface le brouillon comme la version publiée", as
   await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
   const slug = await professionalSlug();
 
-  await page.goto("/dashboard/parametres?tab=customization");
-  await page.getByRole("button", { name: /page de réservation/i }).click();
+  await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
 
   // Une personnalisation publiée, puis on la regrette.

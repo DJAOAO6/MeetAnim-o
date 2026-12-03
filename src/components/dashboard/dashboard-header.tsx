@@ -54,7 +54,9 @@ export function DashboardHeader() {
                 <button
                   type="button"
                   onClick={summary.manage}
-                  className="font-extrabold text-animeo underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo"
+                  // Cible de 44 px au doigt sans agrandir la ligne : les marges
+                  // négatives rendent la place prise en hauteur.
+                  className="font-extrabold text-animeo underline-offset-4 hover:underline max-sm:-my-3 max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo"
                 >
                   Gérer<span className="sr-only"> les disponibilités</span>
                 </button>

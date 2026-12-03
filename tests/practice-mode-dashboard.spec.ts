@@ -69,7 +69,7 @@ test("à domicile uniquement, l'espace professionnel ne parle plus de cabinet", 
   await expect(page.getByRole("tooltip")).toBeVisible();
   await expect(page.getByRole("tooltip")).not.toContainText("Agenda unique");
 
-  await page.goto("/dashboard/prestations", { waitUntil: "networkidle" });
+  await page.goto("/dashboard/parametres?tab=services", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Modifier" }).first().click();
   await expect(page.getByText("Prix à domicile")).toBeVisible();
   await expect(page.getByText("Prix au cabinet")).toHaveCount(0);
@@ -82,7 +82,7 @@ test("avec les deux modes, tout est de nouveau là", async ({ page }) => {
   await page.getByRole("button", { name: "Aide sur l’agenda" }).focus();
   await expect(page.getByRole("tooltip")).toContainText("Agenda unique : un créneau pris au cabinet l’est aussi à domicile");
 
-  await page.goto("/dashboard/prestations", { waitUntil: "networkidle" });
+  await page.goto("/dashboard/parametres?tab=services", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Modifier" }).first().click();
   await expect(page.getByText("Prix au cabinet")).toBeVisible();
 });

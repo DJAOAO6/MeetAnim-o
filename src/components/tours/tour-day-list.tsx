@@ -172,7 +172,7 @@ export function TourDayList({ today, todayDateId, cabinetCoordinates, listData, 
 
         <p className="pt-2 text-xs text-animeo-muted">
           Zones, lieux enregistrés et jours récurrents se règlent dans{" "}
-          <Link href="/dashboard/parametres" className="font-extrabold text-animeo hover:underline">Paramètres</Link>.
+          <Link href="/dashboard/parametres?tab=tours" className="font-extrabold text-animeo hover:underline">Paramètres › Tournées</Link>.
         </p>
       </div>
 

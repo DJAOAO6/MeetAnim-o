@@ -5,18 +5,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ProfileSettingsTab } from "@/components/settings/profile-settings-tab";
 import { PublicProfileSettingsTab, publicProfileFieldsOf } from "@/components/settings/public-profile-settings-tab";
 import type { VerificationStatus } from "@/lib/registration-number";
-import { ServicesSettingsShortcut } from "@/components/settings/services-settings-tab";
+import { ServicesView } from "@/components/settings/services-view";
 import { AvailabilitySettingsTab } from "@/components/settings/availability-settings-tab";
 import { ToursSettingsTab } from "@/components/settings/tours-settings-tab";
 import { RemindersSettingsTab } from "@/components/settings/reminders-settings-tab";
-import { PersonalizationView } from "@/components/settings/personalization-view";
+import { AppearanceSettings, BookingPageSettings, MenuAndHomeSettings } from "@/components/settings/personalization-view";
 import { IntegrationsSettingsTab } from "@/components/settings/integrations-settings-tab";
 import type { ThemeDraft } from "@/components/settings/theme-colors-panel";
 import { initialSettings, type AvailabilitySettings, type ProfileSettings, type ReminderSettings, type ServiceSettings, type SettingsState } from "@/data/settings";
@@ -32,13 +30,52 @@ import type { SavedPlaceView, TourPreferencesView } from "@/lib/tour-runs";
 import { departurePoint } from "@/lib/practice-mode";
 
 /**
- * Cinq onglets au lieu de neuf. Les réglages étaient éparpillés au point
- * qu'on ne savait plus où chercher : « Mon profil » et « Profil public »
- * décrivent le même cabinet, « Disponibilités » et « Rappels » règlent tous
- * deux le rythme de travail, et la page de réservation apparaissait à trois
- * endroits (onglet dédié, section vide de Personnalisation, aperçu du thème).
+ * Les Paramètres en une colonne de sections, sur un seul niveau, rangées en
+ * trois groupes (refonte de décembre 2026, docs/refonte-2026-12/
+ * 03-ORGANISATION.md). Chaque réglage est à un seul endroit : la page de
+ * réservation se réglait à trois endroits, « Personnalisation » cachait quatre
+ * sous-onglets, et les Prestations avaient leur page à part.
  */
-type SettingsTab = "cabinet" | "public" | "customization" | "schedule" | "tours" | "integrations";
+type SettingsSection =
+  | "cabinet" | "services" | "availability" | "reminders" | "tours"
+  | "public" | "booking-page"
+  | "appearance" | "navigation" | "integrations";
+
+type SectionEntry = { id: SettingsSection; label: string; icon: IconName; module?: ModuleKey };
+
+const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
+  {
+    label: "Mon activité",
+    sections: [
+      { id: "cabinet", label: "Mon cabinet", icon: "clients" },
+      { id: "services", label: "Prestations", icon: "services" },
+      { id: "availability", label: "Disponibilités", icon: "calendar" },
+      { id: "reminders", label: "Rappels", icon: "bell" },
+      { id: "tours", label: "Tournées", icon: "tournees", module: "TOURS" },
+    ],
+  },
+  {
+    label: "Page de réservation",
+    sections: [
+      { id: "public", label: "Lien et infos publiques", icon: "externalLink" },
+      { id: "booking-page", label: "Mise en page", icon: "monitor", module: "PUBLIC_PAGE" },
+    ],
+  },
+  {
+    label: "Mon logiciel",
+    sections: [
+      { id: "appearance", label: "Apparence", icon: "sun" },
+      { id: "navigation", label: "Menu et accueil", icon: "dashboard" },
+      { id: "integrations", label: "Agenda connecté", icon: "calendarPlus", module: "CALENDAR_SYNC" },
+    ],
+  },
+];
+
+/** Anciennes adresses (?tab=…) encore présentes dans des liens et favoris. */
+const legacySections: Record<string, SettingsSection> = {
+  schedule: "availability",
+  customization: "appearance",
+};
 
 type SettingsViewProps = {
   verificationStatus: VerificationStatus;
@@ -60,18 +97,6 @@ type SettingsViewProps = {
   publicProfessional: PublicProfessional | null;
 };
 
-const tabs: Array<{ id: SettingsTab; label: string; icon: IconName; module?: ModuleKey }> = [
-  { id: "cabinet", label: "Mon cabinet", icon: "clients" },
-  // Séparé de « Mon cabinet » en décembre 2026 : les deux formulaires
-  // faisaient une seule page de 4 300 px, avec deux boutons « Enregistrer »
-  // dont on ne savait pas lequel enregistrait quoi.
-  { id: "public", label: "Infos publiques", icon: "externalLink" },
-  { id: "customization", label: "Personnalisation", icon: "settings" },
-  { id: "schedule", label: "Disponibilités et rappels", icon: "calendar" },
-  { id: "tours", label: "Tournées", icon: "tournees", module: "TOURS" },
-  { id: "integrations", label: "Intégrations", icon: "calendarPlus", module: "CALENDAR_SYNC" },
-];
-
 const googleOAuthErrorMessages: Record<string, string> = {
   missing_params: "La connexion à Google Agenda a été interrompue. Merci de réessayer.",
   invalid_state: "La demande de connexion a expiré ou n’est plus valide. Merci de réessayer.",
@@ -84,18 +109,30 @@ let sessionSettings = initialSettings;
 
 export function SettingsView({ verificationStatus, professionLocked, tours, zones, businessProfile, availability, reminders, services, google, icsFeed, savedPlaces, tourPreferences, upcomingGeneratedCounts, publicPage, publicProfessional }: SettingsViewProps) {
   const currentUser = useCurrentUser();
-  // Onglets de modules : seulement ceux ouverts à l'espace (src/lib/modules.ts).
-  const visibleTabs = tabs.filter((tab) => !tab.module || hasModule(currentUser?.modules, tab.module));
+  // Sections de modules : seulement celles ouvertes à l'espace (src/lib/modules.ts).
+  const visibleGroups = sectionGroups
+    .map((group) => ({ ...group, sections: group.sections.filter((section) => !section.module || hasModule(currentUser?.modules, section.module)) }))
+    .filter((group) => group.sections.length > 0);
+  const visibleSections = visibleGroups.flatMap((group) => group.sections);
   const { updateTheme } = useDashboardTheme();
   const canManagePublicSettings = hasPermission(currentUser, "MANAGE_PUBLIC_SETTINGS");
   const router = useRouter();
   const searchParams = useSearchParams();
   // ?tab= : utilisé par le retour du callback Google (integrations) et par
   // les liens qui mènent droit à un réglage précis.
-  const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
-    const requested = searchParams.get("tab");
-    return visibleTabs.some((tab) => tab.id === requested) ? (requested as SettingsTab) : "cabinet";
+  const [activeTab, setActiveTabState] = useState<SettingsSection>(() => {
+    const raw = searchParams.get("tab") ?? "";
+    const requested = legacySections[raw] ?? raw;
+    return visibleSections.some((section) => section.id === requested) ? (requested as SettingsSection) : "cabinet";
   });
+  const activeLabel = visibleSections.find((section) => section.id === activeTab)?.label ?? "";
+
+  // La section choisie s'inscrit dans l'adresse, sans recharger la page : un
+  // lien copié ou une actualisation ramène au même endroit.
+  function setActiveTab(next: SettingsSection) {
+    setActiveTabState(next);
+    window.history.replaceState(null, "", `/dashboard/parametres?tab=${next}`);
+  }
 
   // Retour du callback OAuth Google (?tab=integrations&connected=google ou
   // &google_error=...) : un seul toast, puis l'URL est nettoyée pour ne pas
@@ -171,7 +208,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
 
   async function saveTheme(draft: ThemeDraft) {
     updateTheme(draft);
-    await saveProfile(settings.profile, draft.primaryColor, "Personnalisation enregistrée");
+    await saveProfile(settings.profile, draft.primaryColor, "Apparence enregistrée");
   }
 
   async function saveAvailability(value: AvailabilitySettings, message: string, force = false) {
@@ -226,70 +263,91 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
         description="Configurez votre activité, vos disponibilités et votre page publique de réservation."
       />
 
-      {/* Téléphone : une liste déroulante plutôt qu'une rangée d'onglets qui
-          débordait de l'écran, la moitié des sections cachées à droite. */}
-      <label className="mb-5 block sm:hidden">
-        <span className="mb-1.5 block text-xs font-extrabold text-animeo-muted">Section</span>
-        <select
-          value={activeTab}
-          onChange={(event) => setActiveTab(event.target.value as SettingsTab)}
-          className="h-12 w-full rounded-2xl border border-animeo-border bg-white px-4 text-base font-extrabold text-animeo-dark outline-none focus:border-animeo"
-        >
-          {visibleTabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-        </select>
-      </label>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+        {/* Téléphone et tablette : une liste déroulante, groupée comme la
+            colonne de l'ordinateur. */}
+        <div className="lg:hidden">
+          <label htmlFor="settings-section" className="mb-1.5 block text-xs font-extrabold text-animeo-muted">Section</label>
+          <select
+            id="settings-section"
+            value={activeTab}
+            onChange={(event) => setActiveTab(event.target.value as SettingsSection)}
+            className="h-12 w-full rounded-2xl border border-animeo-border bg-white px-4 text-base font-extrabold text-animeo-dark outline-none focus:border-animeo"
+          >
+            {visibleGroups.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
 
-      <Card className="mb-6 p-1.5 max-sm:hidden">
-        <Tabs
-          label="Onglets des paramètres"
-          idPrefix="settings"
-          tabs={visibleTabs.map((tab) => ({ id: tab.id, label: tab.label, icon: <Icon name={tab.icon} className="h-4 w-4" /> }))}
-          value={activeTab}
-          onChange={setActiveTab}
-        />
-      </Card>
+        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
+          {visibleGroups.map((group) => (
+            <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="mb-5 last:mb-0">
+              <p id={`settings-group-${group.label}`} className="mb-1.5 px-3 text-xs font-bold text-animeo-muted">{group.label}</p>
+              <ul className="space-y-0.5">
+                {group.sections.map((section) => {
+                  const active = section.id === activeTab;
+                  return (
+                    <li key={section.id}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(section.id)}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-bold transition ${
+                          active ? "bg-animeo-soft text-animeo-dark" : "text-animeo-muted hover:bg-animeo-surface hover:text-animeo-dark"
+                        }`}
+                      >
+                        <Icon name={section.icon} className={`h-4 w-4 shrink-0 ${active ? "text-animeo" : ""}`} />
+                        <span className="truncate">{section.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
 
-      <TabPanel idPrefix="settings" tab={activeTab}>
+        <section aria-label={activeLabel} className="min-w-0">
       {activeTab === "cabinet" ? (
         // Chaque formulaire garde son repère stable (data-testid), et
         // n'envoie que ses propres champs : enregistrer l'un ne rétablit pas
         // ce que l'autre vient d'enregistrer.
-        <div className="space-y-8">
-          <section data-testid="settings-profile">
-            <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
-          </section>
-          <ServicesSettingsShortcut />
-        </div>
+        <section data-testid="settings-profile">
+          <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
+        </section>
+      ) : null}
+      {activeTab === "services" ? (
+        <ServicesView initialServices={services} zoneNames={zones.map((zone) => zone.name)} defaultDuration={settings.availability.defaultAppointmentDuration} practiceMode={settings.profile.practiceMode} embedded />
       ) : null}
       {activeTab === "public" ? (
         <section data-testid="settings-public-profile">
           <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Profil public enregistré et visible sur votre page de réservation")} />
         </section>
       ) : null}
-      {activeTab === "schedule" ? (
-        <div className="space-y-8">
-          <section data-testid="settings-availability">
-            <AvailabilitySettingsTab value={settings.availability} practiceMode={settings.profile.practiceMode} onChange={saveAvailability} />
-          </section>
-          <section data-testid="settings-reminders">
-            <RemindersSettingsTab value={settings.reminders} slug={settings.profile.slug} onSave={saveReminders} />
-          </section>
-        </div>
+      {activeTab === "availability" ? (
+        <section data-testid="settings-availability">
+          <AvailabilitySettingsTab value={settings.availability} practiceMode={settings.profile.practiceMode} onChange={saveAvailability} />
+        </section>
+      ) : null}
+      {activeTab === "reminders" ? (
+        <section data-testid="settings-reminders">
+          <RemindersSettingsTab value={settings.reminders} slug={settings.profile.slug} onSave={saveReminders} />
+        </section>
       ) : null}
       {activeTab === "tours" && hasModule(currentUser?.modules, "TOURS") ? <ToursSettingsTab initialTours={tours} initialZones={zones} initialSavedPlaces={savedPlaces} initialPreferences={tourPreferences} departureKnown={departure?.latitude != null} departureLabel={departure?.label ?? "Point de départ"} upcomingGeneratedCounts={upcomingGeneratedCounts} /> : null}
-      {activeTab === "customization" ? (
-        <PersonalizationView
-          profile={settings.profile}
-          services={services}
-          saving={saving}
-          canEdit={canManagePublicSettings}
-          onSaveTheme={saveTheme}
-          publicPage={publicPage}
-          publicProfessional={publicProfessional}
-        />
+      {activeTab === "appearance" ? (
+        <AppearanceSettings profile={settings.profile} services={services} saving={saving} canEdit={canManagePublicSettings} onSaveTheme={saveTheme} />
+      ) : null}
+      {activeTab === "navigation" ? <MenuAndHomeSettings /> : null}
+      {activeTab === "booking-page" && hasModule(currentUser?.modules, "PUBLIC_PAGE") ? (
+        <BookingPageSettings canEdit={canManagePublicSettings} publicPage={publicPage} publicProfessional={publicProfessional} />
       ) : null}
       {activeTab === "integrations" && hasModule(currentUser?.modules, "CALENDAR_SYNC") ? <IntegrationsSettingsTab google={google} icsFeed={icsFeed} /> : null}
-      </TabPanel>
+        </section>
+      </div>
     </>
   );
 }

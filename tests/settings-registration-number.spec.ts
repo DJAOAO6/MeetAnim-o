@@ -57,7 +57,7 @@ test("un espace vérifié sans numéro le saisit une fois, puis il est figé", a
 
   // L'autre formulaire date d'avant l'enregistrement : il ne doit pas
   // renvoyer l'ancien numéro (vide), ni rien d'autre que ses propres champs.
-  await page.getByRole("tab", { name: "Infos publiques" }).click();
+  await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("button", { name: "Lien et infos publiques" }).click();
   const publicProfile = page.getByTestId("settings-public-profile");
   await publicProfile.getByLabel("Phrase d’accroche").fill(TAGLINE);
   await publicProfile.getByRole("button", { name: "Enregistrer les modifications" }).click();
@@ -66,7 +66,8 @@ test("un espace vérifié sans numéro le saisit une fois, puis il est figé", a
   const [row] = await sql`SELECT "registrationNumber", tagline FROM "BusinessProfile" WHERE "organizationId" = ${ORGANIZATION}`;
   expect([row.registrationNumber, row.tagline]).toEqual([NUMBER, TAGLINE]);
 
-  await page.reload();
+  // La section choisie reste dans l'adresse : on revient sur « Mon cabinet ».
+  await page.goto("/dashboard/parametres?tab=cabinet");
   await expect(page.getByTestId("settings-profile").getByLabel("Numéro RNA (Registre national d’aptitude)")).toHaveValue(NUMBER);
   await expect(page.getByTestId("settings-profile").getByLabel("Numéro RNA (Registre national d’aptitude)")).not.toBeEditable();
 });

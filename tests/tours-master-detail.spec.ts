@@ -40,7 +40,7 @@ async function login(page: Page) {
 
 async function openToursSettings(page: Page) {
   await page.goto("/dashboard/parametres");
-  await page.getByRole("tab", { name: "Tournées", exact: true }).click();
+  await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("button", { name: "Tournées", exact: true }).click();
 }
 
 test.describe("Paramètres — zones et tournées récurrentes", () => {
@@ -74,7 +74,9 @@ test.describe("Paramètres — zones et tournées récurrentes", () => {
     await expect(zonesPanel).toHaveCount(0, { timeout: 10000 });
 
     await page.getByRole("button", { name: "Nouvelle tournée", exact: true }).click();
-    dialog = page.locator('[role="dialog"]').first();
+    // Le formulaire de tournée, et lui seul : en développement, Next ajoute
+    // son propre panneau role="dialog" (avertissements), caché mais présent.
+    dialog = page.locator('[role="dialog"][aria-labelledby="tour-dialog-title"]');
     await dialog.locator('input[placeholder="Ex. Secteur Dieppe"]').fill(tourName);
     await dialog.getByRole("button", { name: zoneAName, exact: true }).click();
     await dialog.getByRole("button", { name: "Créer la tournée" }).click();
@@ -88,7 +90,9 @@ test.describe("Paramètres — zones et tournées récurrentes", () => {
 
     // "Modifier" réouvre le formulaire fusionné (TourModal) avec le nom déjà rempli.
     await card.getByRole("button", { name: "Modifier", exact: true }).click();
-    dialog = page.locator('[role="dialog"]').first();
+    // Le formulaire de tournée, et lui seul : en développement, Next ajoute
+    // son propre panneau role="dialog" (avertissements), caché mais présent.
+    dialog = page.locator('[role="dialog"][aria-labelledby="tour-dialog-title"]');
     await expect(dialog.locator('input[value="' + tourName + '"]')).toBeVisible({ timeout: 10000 });
     await dialog.getByRole("button", { name: "Annuler" }).click();
   });

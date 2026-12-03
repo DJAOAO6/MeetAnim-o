@@ -75,8 +75,8 @@ test("le tiroir de navigation garde ses libellés, même barre réduite sur gran
   const drawer = page.locator("aside.dashboard-sidebar");
   await expect(drawer).toHaveAttribute("data-open", "true");
   // Les titres de section et les libellés des liens, pas une colonne d'icônes.
-  await expect(drawer.getByRole("group", { name: "Planning" })).toBeVisible();
-  await expect(drawer.getByText("Planning", { exact: true })).toBeVisible();
+  await expect(drawer.getByRole("group", { name: "Clientèle" })).toBeVisible();
+  await expect(drawer.getByText("Clientèle", { exact: true })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
 
   // Le tiroir vient se poser au bord gauche sans déborder de l'écran. Mesuré
@@ -87,7 +87,7 @@ test("le tiroir de navigation garde ses libellés, même barre réduite sur gran
 
   // Menu à plat : les liens des autres sections sont là sans rien déplier,
   // et se touchent au doigt — comme les réglages et la déconnexion, en bas.
-  for (const control of [drawer.getByRole("link", { name: "Carte clients" }), drawer.getByRole("link", { name: "Paramètres" }), drawer.getByRole("button", { name: "Se déconnecter" })]) {
+  for (const control of [drawer.getByRole("link", { name: "Carte des clients" }), drawer.getByRole("link", { name: "Paramètres" }), drawer.getByRole("button", { name: "Se déconnecter" })]) {
     await expect(control).toBeVisible();
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -95,8 +95,7 @@ test("le tiroir de navigation garde ses libellés, même barre réduite sur gran
 });
 
 test("les réglages de navigation ne proposent pas de survol sur un écran tactile", async ({ page }) => {
-  await page.goto("/dashboard/parametres?tab=customization", { waitUntil: "networkidle" });
-  await page.getByRole("navigation", { name: "Sections de personnalisation" }).getByRole("button", { name: /^Navigation/ }).click();
+  await page.goto("/dashboard/parametres?tab=navigation", { waitUntil: "networkidle" });
 
   await expect(page.getByRole("heading", { name: "Comportement de la navigation" })).toBeVisible();
   // Un réglage sans effet est pire qu'un réglage absent : au doigt, le survol

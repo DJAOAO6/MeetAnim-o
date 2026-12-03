@@ -52,7 +52,7 @@ test.describe("Cloche de notifications", () => {
     await expect(bellOnAgenda).toHaveAttribute("aria-expanded", "false");
   });
 
-  for (const path of ["/dashboard/agenda", "/dashboard/clients", "/dashboard/tournees", "/dashboard/rappels", "/dashboard/prestations"]) {
+  for (const path of ["/dashboard/agenda", "/dashboard/clients", "/dashboard/tournees", "/dashboard/rappels", "/dashboard/parametres?tab=services"]) {
     test(`est présente et fonctionnelle sur ${path}`, async ({ page }) => {
       await page.goto(path);
       const bell = page.locator('button[aria-label^="Notifications"]:visible').first();

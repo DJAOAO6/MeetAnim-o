@@ -413,7 +413,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     }
 
     if (action === "editHours") {
-      router.push("/dashboard/parametres?tab=schedule");
+      router.push("/dashboard/parametres?tab=availability");
       return;
     }
 

@@ -6,7 +6,7 @@ import { ModuleClosed } from "@/components/modules/module-closed";
 import { hasModule } from "@/lib/modules";
 import { requireUser } from "@/lib/auth/dal";
 
-export const metadata: Metadata = { title: "Rappels clients" };
+export const metadata: Metadata = { title: "Relances" };
 
 export default async function RappelsPage() {
   const moduleUser = await requireUser();
