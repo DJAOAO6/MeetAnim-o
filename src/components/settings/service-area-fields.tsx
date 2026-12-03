@@ -34,7 +34,7 @@ export function serviceAreaUnconfirmed(draft: ServiceAreaDraft): boolean {
   return Boolean(draft.label.trim()) && (draft.latitude === null || draft.longitude === null);
 }
 
-const labelClassName = "mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted";
+const labelClassName = "mb-2 block text-sm font-bold text-animeo-dark";
 
 export function ServiceAreaFields({ idPrefix, draft, onChange, currentText }: {
   idPrefix: string;

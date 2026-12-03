@@ -51,14 +51,13 @@ test.describe("Paramètres — onglet Profil public", () => {
   // Session partagée (projet chromium-connecte, tests/auth.setup.ts) : se
   // reconnecter à chaque test épuisait la limite de connexions du serveur.
   test.beforeEach(async ({ page }) => {
-    await page.goto("/dashboard/parametres");
+    await page.goto("/dashboard/parametres?tab=public");
     await page.waitForTimeout(600);
   });
 
   test("modifier la phrase d'accroche, le nom du cabinet, les paiements et une bascule d'affichage persiste réellement en base", async ({ page }) => {
-    // « Profil public » est désormais une section de l'onglet « Mon cabinet »
-    // (regroupement des réglages) : plus d'onglet à ouvrir, mais un repère de
-    // section pour ne pas confondre les deux formulaires de la page.
+    // « Profil public » est dans l'onglet « Infos publiques » (séparé de
+    // « Mon cabinet » en décembre 2026), repéré par sa section.
     const section = page.getByTestId("settings-public-profile");
 
     await page.getByLabel("Phrase d’accroche").fill(testTagline);

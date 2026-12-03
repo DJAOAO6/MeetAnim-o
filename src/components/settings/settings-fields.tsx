@@ -18,7 +18,7 @@ export function fieldDescribedBy(id: string, options: { hasHint?: boolean }): st
 export function Field({ id, label, hint, children }: { id?: string; label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">{label}</span>
+      <span className="mb-2 block text-sm font-bold text-animeo-dark">{label}</span>
       {children}
       {hint ? <span id={id ? `${id}-hint` : undefined} className="mt-1.5 block text-xs text-animeo-muted">{hint}</span> : null}
     </label>

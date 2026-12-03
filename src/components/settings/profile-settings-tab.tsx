@@ -31,7 +31,7 @@ function cleanSlug(value: string) {
 // L'ancien préfixe "animeo.fr/" (jamais un domaine réel) et l'absence du
 // segment "/reserver/" produisaient un lien copié qui ne menait nulle part.
 // Dérivé de NEXT_PUBLIC_APP_URL — inliné au build, comme dans reminder-modal.tsx.
-const fieldLabelClassName = "mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted";
+const fieldLabelClassName = "mb-2 block text-sm font-bold text-animeo-dark";
 
 // Le protocole est gardé tel quel pour le lien copié et l'aperçu : forcé en
 // « https:// », il donnait en local https://localhost:3000, qui ne répond pas.
@@ -176,7 +176,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
               minimale de son contenu — ici le domaine, insécable — et la
               ligne dépassait de l'écran sur téléphone. */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <Field label="Slug public" hint="Lettres minuscules, chiffres et tirets uniquement.">
+            <Field label="Fin de l’adresse de votre page" hint="Lettres minuscules, chiffres et tirets uniquement.">
               <div className="flex overflow-hidden rounded-xl border border-animeo-border bg-white focus-within:border-animeo">
                 {/* Le domaine est une chaîne insécable : sans troncature, sa
                     largeur minimale imposait 421 px au formulaire entier et
@@ -188,7 +188,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
                         <Button type="button" variant="secondary" onClick={copyLink} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : undefined} className="self-end">{copied ? "Lien copié" : "Copier le lien"}</Button>
           </div>
           <div className="mt-5 rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Aperçu du lien public</p>
+            <p className="text-sm font-bold text-animeo-dark">Aperçu du lien public</p>
             {/* Le lien enregistré s'ouvre ; un nom pas encore enregistré mènerait
                 à une page qui n'existe pas encore. */}
             {draft.slug && draft.slug === value.slug ? (

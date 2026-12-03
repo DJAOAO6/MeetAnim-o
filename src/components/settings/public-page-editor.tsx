@@ -91,7 +91,7 @@ function ColorControl({ label, value, onChange }: { label: string; value: string
 function OptionRow<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ id: T; label: string }>; value: T; onChange: (value: T) => void }) {
   return (
     <div className="py-2">
-      <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">{label}</p>
+      <p className="mb-2 text-sm font-bold text-animeo-dark">{label}</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
         {options.map((option) => (
           <button
@@ -302,7 +302,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
           <div>
             <p className="mb-2 text-sm font-black text-animeo-dark">{sectionDefinition(selectedSection.id)?.label}</p>
             <label className="block py-2">
-              <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Titre affiché</span>
+              <span className="mb-2 block text-sm font-bold text-animeo-dark">Titre affiché</span>
               <input
                 value={selectedSection.title ?? ""}
                 onChange={(event) => updateSection(selectedSection.id, { title: event.target.value })}
@@ -324,7 +324,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
             <OptionRow label="Boutons" options={shapes} value={config.theme.buttonShape} onChange={(buttonShape) => updateTheme({ buttonShape })} />
 
             <div className="py-2">
-              <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Effet patte</p>
+              <p className="mb-2 text-sm font-bold text-animeo-dark">Effet patte</p>
               <p className="mb-2 text-xs font-semibold text-animeo-muted">
                 Chez vos visiteurs, à la souris seulement : sans effet sur écran tactile, et le curseur de saisie des
                 champs reste normal.
@@ -364,7 +364,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
               </div>
             </div>
             <label className="block py-2">
-              <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">
+              <span className="mb-2 block text-sm font-bold text-animeo-dark">
                 Assombrissement de la couverture — {config.theme.coverOverlay} %
               </span>
               <input

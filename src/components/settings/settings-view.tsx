@@ -38,7 +38,7 @@ import { departurePoint } from "@/lib/practice-mode";
  * deux le rythme de travail, et la page de réservation apparaissait à trois
  * endroits (onglet dédié, section vide de Personnalisation, aperçu du thème).
  */
-type SettingsTab = "cabinet" | "customization" | "schedule" | "tours" | "integrations";
+type SettingsTab = "cabinet" | "public" | "customization" | "schedule" | "tours" | "integrations";
 
 type SettingsViewProps = {
   verificationStatus: VerificationStatus;
@@ -62,6 +62,10 @@ type SettingsViewProps = {
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: IconName; module?: ModuleKey }> = [
   { id: "cabinet", label: "Mon cabinet", icon: "clients" },
+  // Séparé de « Mon cabinet » en décembre 2026 : les deux formulaires
+  // faisaient une seule page de 4 300 px, avec deux boutons « Enregistrer »
+  // dont on ne savait pas lequel enregistrait quoi.
+  { id: "public", label: "Infos publiques", icon: "externalLink" },
   { id: "customization", label: "Personnalisation", icon: "settings" },
   { id: "schedule", label: "Disponibilités et rappels", icon: "calendar" },
   { id: "tours", label: "Tournées", icon: "tournees", module: "TOURS" },
@@ -222,7 +226,20 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
         description="Configurez votre activité, vos disponibilités et votre page publique de réservation."
       />
 
-      <Card className="mb-6 p-1.5">
+      {/* Téléphone : une liste déroulante plutôt qu'une rangée d'onglets qui
+          débordait de l'écran, la moitié des sections cachées à droite. */}
+      <label className="mb-5 block sm:hidden">
+        <span className="mb-1.5 block text-xs font-extrabold text-animeo-muted">Section</span>
+        <select
+          value={activeTab}
+          onChange={(event) => setActiveTab(event.target.value as SettingsTab)}
+          className="h-12 w-full rounded-2xl border border-animeo-border bg-white px-4 text-base font-extrabold text-animeo-dark outline-none focus:border-animeo"
+        >
+          {visibleTabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+      </label>
+
+      <Card className="mb-6 p-1.5 max-sm:hidden">
         <Tabs
           label="Onglets des paramètres"
           idPrefix="settings"
@@ -234,20 +251,20 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
 
       <TabPanel idPrefix="settings" tab={activeTab}>
       {activeTab === "cabinet" ? (
-        // Deux formulaires sur un même onglet : chacun garde un repère
-        // stable, pour que les liens profonds et les tests visent une section
-        // précise plutôt que « le premier bouton Enregistrer de la page ».
+        // Chaque formulaire garde son repère stable (data-testid), et
+        // n'envoie que ses propres champs : enregistrer l'un ne rétablit pas
+        // ce que l'autre vient d'enregistrer.
         <div className="space-y-8">
           <section data-testid="settings-profile">
-            {/* Chaque formulaire n'envoie que ses champs : enregistrer l'un ne
-                rétablit pas ce que l'autre vient d'enregistrer. */}
             <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
-          </section>
-          <section data-testid="settings-public-profile">
-            <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Profil public enregistré et visible sur votre page de réservation")} />
           </section>
           <ServicesSettingsShortcut />
         </div>
+      ) : null}
+      {activeTab === "public" ? (
+        <section data-testid="settings-public-profile">
+          <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Profil public enregistré et visible sur votre page de réservation")} />
+        </section>
       ) : null}
       {activeTab === "schedule" ? (
         <div className="space-y-8">

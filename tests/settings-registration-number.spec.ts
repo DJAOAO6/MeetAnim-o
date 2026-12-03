@@ -57,6 +57,7 @@ test("un espace vérifié sans numéro le saisit une fois, puis il est figé", a
 
   // L'autre formulaire date d'avant l'enregistrement : il ne doit pas
   // renvoyer l'ancien numéro (vide), ni rien d'autre que ses propres champs.
+  await page.getByRole("tab", { name: "Infos publiques" }).click();
   const publicProfile = page.getByTestId("settings-public-profile");
   await publicProfile.getByLabel("Phrase d’accroche").fill(TAGLINE);
   await publicProfile.getByRole("button", { name: "Enregistrer les modifications" }).click();

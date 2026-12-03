@@ -127,7 +127,7 @@ function GoogleCalendarCard({ google }: { google: GoogleIntegrationState }) {
 
           <div className="max-w-sm">
             <label className="block">
-              <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Agenda utilisé</span>
+              <span className="mb-2 block text-sm font-bold text-animeo-dark">Agenda utilisé</span>
               {google.availableCalendars.length > 0 ? (
                 <select
                   value={calendarId}
@@ -230,7 +230,7 @@ function AppleCalendarCard({ icsFeed }: { icsFeed: IcsFeedState }) {
       ) : (
         <div className="space-y-4">
           <div>
-            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Adresse du calendrier</p>
+            <p className="mb-2 text-sm font-bold text-animeo-dark">Adresse du calendrier</p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input readOnly value={state.url ?? ""} onFocus={(event) => event.currentTarget.select()} className="h-11 min-w-0 flex-1 rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-xs font-semibold text-animeo-muted outline-none focus:border-animeo" />
               <Button type="button" variant="secondary" onClick={copyLink} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : undefined} className="shrink-0">

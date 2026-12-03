@@ -136,7 +136,7 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
               />
 
               <div>
-                <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Types d’animaux concernés</p>
+                <p className="mb-3 text-sm font-bold text-animeo-dark">Types d’animaux concernés</p>
                 <div className="flex flex-wrap gap-2">
                   {animals.map((animal) => <button key={animal} type="button" aria-pressed={draft.animals.includes(animal)} onClick={() => toggleAnimal(animal)} className={`rounded-xl px-4 py-2 text-sm font-extrabold ${draft.animals.includes(animal) ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-dark"}`}>{animal}</button>)}
                 </div>

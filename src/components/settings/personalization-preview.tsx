@@ -21,7 +21,7 @@ export function PersonalizationPreview({ profile, services, primaryColor, second
 
   return (
     <div className="xl:sticky xl:top-6">
-      <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Aperçu en temps réel</p>
+      <p className="mb-2 text-sm font-bold text-animeo-dark">Aperçu en temps réel</p>
       <p className="mb-4 text-xs text-animeo-muted">Voici un aperçu de vos personnalisations.</p>
 
       <div
