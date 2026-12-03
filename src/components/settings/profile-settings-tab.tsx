@@ -33,7 +33,10 @@ function cleanSlug(value: string) {
 // Dérivé de NEXT_PUBLIC_APP_URL — inliné au build, comme dans reminder-modal.tsx.
 const fieldLabelClassName = "mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted";
 
-const appOrigin = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/^https?:\/\//, "");
+// Le protocole est gardé tel quel pour le lien copié et l'aperçu : forcé en
+// « https:// », il donnait en local https://localhost:3000, qui ne répond pas.
+const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const appOrigin = appUrl.replace(/^https?:\/\//, "");
 
 export function ProfileSettingsTab({ value, verificationStatus, professionLocked, saving = false, canEdit = true, onSave }: ProfileSettingsTabProps) {
   const [draft, setDraft] = useState(value);
@@ -41,7 +44,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
   const [area, setArea] = useState<ServiceAreaDraft>({ label: value.serviceAreaLabel ?? "", latitude: value.serviceAreaLatitude, longitude: value.serviceAreaLongitude, radiusKm: value.serviceAreaLabel ? value.serviceAreaRadiusKm : 30 });
   const [copied, setCopied] = useState(false);
   const publicLinkPrefix = `${appOrigin}/reserver/`;
-  const publicLink = `${publicLinkPrefix}${draft.slug || "votre-nom"}`;
+  const publicUrl = `${appUrl}/reserver/${draft.slug || "votre-nom"}`;
 
   function update<K extends keyof ProfileSettings>(key: K, next: ProfileSettings[K]) {
     setDraft((current) => ({ ...current, [key]: next }));
@@ -62,7 +65,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
   }
 
   async function copyLink() {
-    await navigator.clipboard.writeText(`https://${publicLink}`);
+    await navigator.clipboard.writeText(publicUrl);
     setCopied(true);
   }
 
@@ -186,7 +189,13 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
           </div>
           <div className="mt-5 rounded-2xl bg-white p-4 shadow-sm">
             <p className="text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Aperçu du lien public</p>
-            <p className="mt-2 break-all text-base font-black text-animeo">https://{publicLink}</p>
+            {/* Le lien enregistré s'ouvre ; un nom pas encore enregistré mènerait
+                à une page qui n'existe pas encore. */}
+            {draft.slug && draft.slug === value.slug ? (
+              <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block break-all text-base font-black text-animeo underline-offset-4 hover:underline">{publicUrl}</a>
+            ) : (
+              <p className="mt-2 break-all text-base font-black text-animeo">{publicUrl}</p>
+            )}
           </div>
         </div>
       </Card>
