@@ -132,8 +132,10 @@ test("une adresse dans le secteur fait apparaître les passages à venir", async
     expect(slot >= "09:00" && slot < "12:00", `le créneau ${slot} sort du passage`).toBe(true);
   }
 
-  // Et le jour proposé est bien un mardi.
-  const dayLabel = (await panel.locator("p", { hasText: /^\w+ \d{1,2} \w+ \d{4}$/ }).first().textContent()) ?? "";
+  // Et le jour proposé est bien un mardi. \p{L} et non \w : « décembre »,
+  // « février » et « août » ont un accent, que \w ne reconnaît pas — le test
+  // échouait ces trois mois-là.
+  const dayLabel = (await panel.locator("p", { hasText: /^\p{L}+ \d{1,2} \p{L}+ \d{4}$/u }).first().textContent()) ?? "";
   expect(dayLabel.toLocaleLowerCase("fr-FR")).toContain("mardi");
 });
 
