@@ -27,6 +27,11 @@ type ModalProps = {
    */
   summary?: ReactNode;
   /**
+   * Réglage qui change tout le contenu (Cabinet / Domicile dans
+   * Disponibilités) : à côté du titre sur ordinateur, sous lui sur téléphone.
+   */
+  headerAction?: ReactNode;
+  /**
    * Écran large : hauteur fixe, et le contenu gère lui-même son défilement
    * (liste + fiche qui défilent chacune de leur côté). Sans effet en dessous.
    */
@@ -70,7 +75,7 @@ const sizeClassName: Record<ModalSize, string> = {
  * fermeture par Échap, blocage du défilement de la page derrière, liaison
  * aria du titre et de la description.
  */
-export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, fill = false, onSubmit, children }: ModalProps) {
+export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, fill = false, onSubmit, children }: ModalProps) {
   const dialogRef = useModalFocusTrap<HTMLElement>(onClose);
   const titleId = useId();
   const descriptionId = useId();
@@ -114,8 +119,9 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
 
           {/* En-tête : le titre et la croix, rien d'autre. La description reste
               lue par les lecteurs d'écran (aria-describedby), sans encombrer. */}
-          <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-animeo-border-soft py-2 pl-5 pr-3 sm:min-h-16 sm:pl-6 sm:pr-4">
-            <h2 id={titleId} className="min-w-0 truncate text-lg font-semibold text-animeo-dark">{title}</h2>
+          <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-animeo-border-soft py-2 pl-5 pr-3 sm:min-h-16 sm:pl-6 sm:pr-4">
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-semibold text-animeo-dark">{title}</h2>
+            {headerAction ? <div className="max-sm:order-last max-sm:basis-full max-sm:pb-1 max-sm:pr-2">{headerAction}</div> : null}
             {description ? <p id={descriptionId} className="sr-only">{description}</p> : null}
             <CloseButton onClick={onClose} />
           </header>

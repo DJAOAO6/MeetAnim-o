@@ -45,8 +45,9 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
 
     // CAS 1 — fermeture immédiate du cabinet, confirmée.
     await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
-    await expect(page.getByRole("heading", { name: "Gérer les disponibilités" })).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "Fermer maintenant" }).click();
+    await expect(page.getByRole("heading", { name: "Disponibilités", exact: true })).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: "Autres façons de fermer" }).click();
+    await page.getByRole("menuitem", { name: /^Fermer maintenant/ }).click();
     await page.getByRole("dialog").filter({ hasText: "Fermer le cabinet aux réservations" }).getByRole("button", { name: "Fermer" }).click();
     await expect(page.getByText(/cabinet fermé aux nouvelles réservations/i)).toBeVisible({ timeout: 15000 });
     expect((await profile()).cabinetAvailable, "la fermeture doit être enregistrée").toBe(false);
@@ -65,18 +66,19 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
     await page.getByRole("button", { name: "Ouvrir maintenant" }).click();
-    await expect(page.getByText(/cabinet ouvert aux réservations/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/cabinet ouvert aux réservations/i).first()).toBeVisible({ timeout: 15000 });
     expect((await profile()).cabinetAvailable).toBe(true);
 
     // CAS 3 — fermeture programmée sur plusieurs jours, avec réouverture
     // automatique : elle cesse de s'appliquer passé sa date de fin.
-    await page.getByRole("button", { name: /fermeture temporaire/i }).click();
+    await page.getByRole("button", { name: "Fermer quelques jours" }).click();
     const closureDialog = page.getByRole("dialog").filter({ hasText: "Programmer une fermeture" });
     await closureDialog.getByLabel("Du").fill(inDays(7));
     await closureDialog.getByLabel("Au (dernier jour fermé)").fill(inDays(14));
     await closureDialog.getByRole("button", { name: "Programmer" }).click();
 
     // CAS 13 bis — message affiché aux clients.
+    await page.getByRole("tab", { name: "Message aux clients" }).click();
     await page.getByLabel("Message affiché aux clients").fill("Le cabinet est fermé la semaine prochaine.");
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
     // Des rendez-vous déjà pris peuvent tomber hors des plages ouvertes : le

@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-export type TabItem<T extends string> = { id: T; label: string; icon?: ReactNode };
+export type TabItem<T extends string> = {
+  id: T;
+  label: string;
+  icon?: ReactNode;
+  /** Libellé raccourci sur téléphone (« Fermetures » pour « Fermetures et ouvertures »). */
+  shortLabel?: string;
+  /** Petit compteur après le libellé ; rien quand il vaut 0. */
+  count?: number;
+};
 
 type TabsProps<T extends string> = {
   tabs: ReadonlyArray<TabItem<T>>;
@@ -14,6 +22,8 @@ type TabsProps<T extends string> = {
   idPrefix?: string;
   /** `sm` : texte plus petit pour une barre déjà chargée ; la hauteur reste de 44 px. */
   size?: "md" | "sm";
+  /** `underline` : onglets soulignés, à l'intérieur d'une fenêtre (règle des fenêtres). */
+  variant?: "filled" | "underline";
   /** Les onglets se partagent la largeur (deux onglets dans un cadre étroit). */
   stretch?: boolean;
   className?: string;
@@ -35,7 +45,7 @@ const FADE = "1.75rem";
  * Un choix qui ne change pas de panneau (Jour / Semaine / Mois) n'est pas un
  * onglet : c'est un sélecteur segmenté, avec `aria-pressed`.
  */
-export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix, size = "md", stretch = false, className = "" }: TabsProps<T>) {
+export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix, size = "md", variant = "filled", stretch = false, className = "" }: TabsProps<T>) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ start: false, end: false });
 
@@ -96,7 +106,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix,
       aria-label={label}
       onKeyDown={handleKeyDown}
       style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-      className={`flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`flex max-w-full ${variant === "underline" ? "gap-5 sm:gap-6" : "gap-1"} overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {tabs.map((tab) => {
         const active = tab.id === value;
@@ -112,12 +122,22 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix,
             // Un seul arrêt de tabulation : les flèches font le reste.
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap font-extrabold transition ${size === "md" ? "rounded-2xl px-4 text-sm" : "rounded-xl px-3 text-xs"} ${stretch ? "flex-1" : ""} ${
-              active ? "bg-animeo text-white shadow-sm" : "text-animeo-muted hover:bg-animeo-soft hover:text-animeo-dark"
-            }`}
+            className={variant === "underline"
+              ? `-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 text-sm transition ${stretch ? "flex-1 justify-center" : ""} ${
+                active ? "border-animeo font-semibold text-animeo-dark" : "border-transparent font-medium text-animeo-muted hover:text-animeo-dark"
+              }`
+              : `inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap font-extrabold transition ${size === "md" ? "rounded-2xl px-4 text-sm" : "rounded-xl px-3 text-xs"} ${stretch ? "flex-1" : ""} ${
+                active ? "bg-animeo text-white shadow-sm" : "text-animeo-muted hover:bg-animeo-soft hover:text-animeo-dark"
+              }`}
           >
             {tab.icon}
-            {tab.label}
+            {tab.shortLabel ? (
+              <>
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="max-sm:hidden">{tab.label}</span>
+              </>
+            ) : tab.label}
+            {tab.count ? <span className="rounded-full bg-animeo-bg px-1.5 text-xs font-medium tabular-nums text-animeo-muted">{tab.count}</span> : null}
           </button>
         );
       })}

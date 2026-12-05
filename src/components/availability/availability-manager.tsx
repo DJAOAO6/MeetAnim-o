@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { Toggle } from "@/components/settings/settings-fields";
-import { Tabs } from "@/components/ui/tabs";
+import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { Modal } from "@/components/ui/modal";
-import { Icon } from "@/components/ui/icon";
+import { Modal, ModalSection } from "@/components/ui/modal";
+import { SplitButton } from "@/components/ui/split-button";
 import { notify } from "@/lib/notify";
 import {
   getAppointmentsInPeriodAction,
@@ -26,16 +25,25 @@ import {
   toDateId,
   type AvailabilityMode,
 } from "@/lib/availability-status";
-import type { AvailabilitySettings, ClosureScope, DayAvailability, ExceptionalClosure, TimeSlot } from "@/data/settings";
-import { addSlotForMode, isDayOpenFor, openDayForMode, openingModesLabel, removeSlotForMode, setDayModeClosed, upcomingOpenings, updateSlotForMode } from "@/lib/availability-editing";
+import type { AvailabilitySettings, ClosureScope, DayAvailability, ExceptionalClosure } from "@/data/settings";
+import { addSlotForMode, copyModeSlots, isDayOpenFor, openDayForMode, openingModesLabel, removeSlotForMode, setDayModeClosed, upcomingOpenings, updateSlotForMode } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
-import { Ellipsis, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 
 const MESSAGE_MAX = 300;
 
 const weekdayOrder = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
 const reasons = ["Congés", "Formation", "Absence", "Fermeture exceptionnelle", "Autre"];
+
+/** Pastille de lieu : la même couleur que dans l'agenda et « Nouveau rendez-vous ». */
+const modeDot: Record<AvailabilityMode, string> = { cabinet: "bg-animeo", home: "bg-animeo-home" };
+
+type Section = "hours" | "closures" | "message";
+
+// Les onglets courts gardent la hauteur de la fenêtre : elle ne saute pas
+// d'un onglet à l'autre.
+const PANEL_MIN = "pt-5 sm:min-h-[min(34rem,60vh)]";
 
 type AvailabilityManagerProps = {
   initialMode: AvailabilityMode;
@@ -55,22 +63,40 @@ function newId(): string {
   return `closure-${Date.now()}-${Math.round(Math.random() * 1000)}`;
 }
 
-function slotsLabel(slots: TimeSlot[], mode: AvailabilityMode): string {
-  const relevant = slots.filter((slot) => (mode === "cabinet" ? slot.cabinet : slot.home));
-  if (relevant.length === 0) return "Fermé";
-  return relevant.map((slot) => `${slot.start} – ${slot.end}`).join("  /  ");
+function newClosure(mode: AvailabilityMode): ExceptionalClosure {
+  const today = toDateId(new Date());
+  return { id: newId(), date: today, endDate: today, start: "00:00", end: "23:59", scope: scopeFor(mode), reason: "Congés" };
+}
+
+/** Éléments ajoutés, retirés ou modifiés entre deux listes repérées par id. */
+function listChanges<T extends { id: string }>(before: T[], after: T[]): number {
+  const previous = new Map(before.map((item) => [item.id, JSON.stringify(item)]));
+  const next = new Map(after.map((item) => [item.id, JSON.stringify(item)]));
+  let count = 0;
+  for (const [id, value] of next) if (previous.get(id) !== value) count += 1;
+  for (const id of previous.keys()) if (!next.has(id)) count += 1;
+  return count;
+}
+
+/** Ce que « Enregistrer » enverra, compté comme le praticien le voit : un jour, une fermeture, le message. */
+function countChanges(saved: AvailabilitySettings, draft: AvailabilitySettings): number {
+  const days = draft.days.filter((day) => JSON.stringify(day) !== JSON.stringify(saved.days.find((item) => item.label === day.label))).length;
+  const message = (draft.publicMessage ?? "") !== (saved.publicMessage ?? "") ? 1 : 0;
+  const total = days + listChanges(saved.closures, draft.closures) + listChanges(saved.openings ?? [], draft.openings ?? []) + message;
+  return total || (JSON.stringify(saved) !== JSON.stringify(draft) ? 1 : 0);
 }
 
 /**
- * Gestionnaire de disponibilités : un seul écran pour l'ouverture immédiate,
- * les fermetures datées, les horaires habituels et le message affiché aux
- * clients, cabinet et domicile séparément.
+ * Disponibilités (règle des fenêtres, validée par Loïc le 2026-12-05) : le
+ * lieu en tête, puis trois onglets — Horaires, Fermetures et ouvertures,
+ * Message aux clients. Cabinet et domicile séparément.
  *
  * Deux natures d'information cohabitent volontairement, parce qu'elles ne
  * répondent pas à la même question :
  *
  * - la bascule manuelle (BusinessProfile.cabinetAvailable / homeAvailable)
- *   dit « en ce moment, j'accepte ou non des réservations » ;
+ *   dit « en ce moment, j'accepte ou non des réservations ». Elle s'applique
+ *   tout de suite, sans passer par « Enregistrer » ;
  * - les fermetures datées (AvailabilitySettings.closures) disent « à telles
  *   dates, je ne serai pas là ». Elles cessent de s'appliquer d'elles-mêmes
  *   passé leur date de fin : la réouverture automatique ne demande aucune
@@ -81,12 +107,13 @@ function slotsLabel(slots: TimeSlot[], mode: AvailabilityMode): string {
  * praticien continue d'en créer depuis son agenda.
  */
 export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailable, practiceMode, availability, onClose, onApplied }: AvailabilityManagerProps) {
-  // Un mode qu'on ne pratique pas n'a pas d'onglet : il n'y a rien à ouvrir
+  // Un mode qu'on ne pratique pas n'apparaît pas : il n'y a rien à ouvrir
   // ni à fermer.
   const modes = (["cabinet", "home"] as AvailabilityMode[]).filter((item) => (item === "cabinet" ? hasCabinet(practiceMode) : visitsHomes(practiceMode)));
-  // Ouvrir sur un mode non pratiqué afficherait un panneau sans onglet :
+  // Ouvrir sur un mode non pratiqué afficherait un panneau sans sélecteur :
   // on retombe sur le premier mode réellement pratiqué.
   const [mode, setMode] = useState<AvailabilityMode>(modes.includes(initialMode) ? initialMode : (modes[0] ?? initialMode));
+  const [section, setSection] = useState<Section>("hours");
   const [cabinet, setCabinet] = useState(cabinetAvailable);
   const [home, setHome] = useState(homeAvailable);
   const [draft, setDraft] = useState<AvailabilitySettings>(availability);
@@ -101,10 +128,11 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
     () => draft.closures.filter((closure) => closureAffects(closure, mode)).sort((a, b) => a.date.localeCompare(b.date)),
     [draft.closures, mode],
   );
-
   const modeOpenings = useMemo(() => upcomingOpenings(draft.openings, toDateId(new Date())).filter((opening) => opening[mode]), [draft.openings, mode]);
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(availability);
+  const changes = countChanges(availability, draft);
+  const dirty = changes > 0;
+  const place = mode === "cabinet" ? "au cabinet" : "à domicile";
 
   async function applyManual(nextCabinet: boolean, nextHome: boolean, message: string) {
     setSaving(true);
@@ -134,6 +162,14 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
     setDraft((current) => ({
       ...current,
       days: current.days.map((day) => (day.label === label ? update(day) : day)),
+    }));
+  }
+
+  /** « Copier le lundi sur tous les jours ouverts » : les jours fermés le restent. */
+  function copyToOpenDays(source: DayAvailability) {
+    setDraft((current) => ({
+      ...current,
+      days: current.days.map((day) => (day.label !== source.label && isDayOpenFor(day, mode) ? copyModeSlots(day, source, mode) : day)),
     }));
   }
 
@@ -171,163 +207,163 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
     ].filter(Boolean).join("\n");
   }
 
+  const statusTone = !manuallyOpen ? "bg-animeo-error" : status.kind === "closing" ? "bg-animeo-warning" : "bg-animeo-positive";
+  const statusTitle = !manuallyOpen
+    ? `${modeLabels[mode]} fermé aux réservations`
+    : status.kind === "closing"
+      ? `${modeLabels[mode]} fermé ${formatClosurePeriod(status.closure)}`
+      : `${modeLabels[mode]} ouvert aux réservations`;
+  const statusDetail = !manuallyOpen
+    ? `Vos clients ne peuvent plus réserver ${place}. Vos rendez-vous déjà prévus restent en place.`
+    : status.kind === "closing"
+      ? "Les réservations reprennent d’elles-mêmes ensuite."
+      : status.kind === "scheduled"
+        ? `Fermeture prévue ${formatClosurePeriod(status.closure)}.`
+        : "Vos clients réservent en ligne aux horaires ci-dessous.";
+
   return (
     <>
       <Modal
-        title="Gérer les disponibilités"
-        description="Configurez vos disponibilités et la manière dont vos clients peuvent prendre rendez-vous."
+        title="Disponibilités"
+        description="Horaires, fermetures et message de votre page de réservation."
         onClose={onClose}
-        size="xl"
-        mobile="fullscreen"
+        size="md"
+        headerAction={modes.length > 1 ? <ModeSwitch modes={modes} value={mode} onChange={setMode} /> : null}
+        summary={dirty ? <p className="text-sm text-animeo-muted">{changes} modification{changes > 1 ? "s" : ""} non enregistrée{changes > 1 ? "s" : ""}</p> : null}
         footer={
           <>
-            <Button variant="secondary" onClick={onClose}>Annuler</Button>
-            <Button onClick={() => void save()} disabled={saving || !dirty}>{saving ? "Enregistrement…" : "Enregistrer"}</Button>
+            <Button variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
+            <Button onClick={() => void save()} disabled={saving || !dirty} icon={<Check aria-hidden="true" className="h-4 w-4" />}>{saving ? "Enregistrement…" : "Enregistrer"}</Button>
           </>
         }
       >
-        <div className="space-y-6">
-          {/* Onglets Cabinet / Domicile : chaque mode a son statut, ses
-              fermetures et ses créneaux, sans quitter l'écran. */}
-          <div className="mx-auto w-full max-w-md rounded-2xl bg-animeo-bg p-1.5">
-            <Tabs
-              label="Mode de consultation"
-              stretch
-              tabs={modes.map((item) => ({ id: item, label: modeLabels[item], icon: <Icon name={item === "cabinet" ? "home" : "car"} className="h-4 w-4" /> }))}
-              value={mode}
-              onChange={setMode}
-            />
-          </div>
+        {/* Les onglets restent en haut quand la semaine défile. */}
+        <div className="sticky -top-5 z-10 -mx-5 -mt-5 border-b border-animeo-border-soft bg-animeo-surface px-5 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6">
+          <Tabs
+            label="Rubriques des disponibilités"
+            idPrefix="disponibilites"
+            variant="underline"
+            tabs={[
+              { id: "hours", label: "Horaires" },
+              { id: "closures", label: "Fermetures et ouvertures", shortLabel: "Fermetures", count: modeClosures.length + modeOpenings.length },
+              { id: "message", label: "Message aux clients", shortLabel: "Message" },
+            ]}
+            value={section}
+            onChange={setSection}
+          />
+        </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-6">
-              <section>
-                <h3 className="mb-2 text-sm font-black text-animeo-dark">Statut actuel</h3>
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-animeo-border p-4">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-sm font-extrabold text-animeo-dark">
-                      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${manuallyOpen ? "bg-animeo-positive" : "bg-animeo-error"}`} />
-                      {manuallyOpen ? `${modeLabels[mode]} ouvert` : `${modeLabels[mode]} fermé`}
-                    </p>
-                    <p className="mt-1 text-xs text-animeo-muted">
-                      {manuallyOpen
-                        ? `Les clients peuvent prendre rendez-vous ${mode === "cabinet" ? "au cabinet" : "à domicile"}.`
-                        : `Les clients ne peuvent plus prendre rendez-vous ${mode === "cabinet" ? "au cabinet" : "à domicile"}.`}
-                    </p>
-                    {status.kind === "scheduled" ? (
-                      <p className="mt-2 rounded-lg bg-animeo-warning-soft px-2.5 py-1.5 text-xs font-bold text-animeo-warning">
-                        Fermeture prévue {formatClosurePeriod(status.closure)}
-                      </p>
-                    ) : null}
-                    {status.kind === "closing" ? (
-                      <p className="mt-2 rounded-lg bg-animeo-warning-soft px-2.5 py-1.5 text-xs font-bold text-animeo-warning">
-                        Fermé {formatClosurePeriod(status.closure)}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Toggle
-                    compact
-                    checked={manuallyOpen}
+        {section === "hours" ? (
+          <TabPanel idPrefix="disponibilites" tab="hours">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-animeo-border-soft py-4">
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="flex items-center gap-2.5 font-semibold text-animeo-dark">
+                  <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusTone}`} />
+                  {statusTitle}
+                </p>
+                <p className="pl-5 text-sm text-animeo-muted">{statusDetail}</p>
+              </div>
+              <div className="max-sm:w-full max-sm:pl-5">
+                {manuallyOpen ? (
+                  // Les congés, le cas courant, d'un clic ; fermer sans date
+                  // de reprise, plus rare, derrière le chevron.
+                  <SplitButton
+                    variant="secondary"
+                    icon={<Pause aria-hidden="true" className="h-4 w-4" />}
+                    onClick={() => setClosureForm(newClosure(mode))}
+                    menuLabel="Autres façons de fermer"
                     disabled={saving}
-                    onChange={(open) => (open ? openNow() : setConfirmingClose(true))}
-                    label={manuallyOpen ? "Ouvert" : "Fermé"}
-                    ariaLabel={`${modeLabels[mode]} ouvert aux réservations`}
-                  />
-                </div>
-              </section>
-
-              <section>
-                <h3 className="mb-2 text-sm font-black text-animeo-dark">Actions rapides</h3>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" disabled={manuallyOpen || saving} onClick={openNow} icon={<Play aria-hidden="true" className="h-4 w-4 text-animeo-positive" />}>
+                    items={[{ label: "Fermer maintenant, sans date de reprise", icon: <Pause aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setConfirmingClose(true) }]}
+                  >
+                    Fermer quelques jours
+                  </SplitButton>
+                ) : (
+                  <Button variant="secondary" disabled={saving} onClick={openNow} icon={<Play aria-hidden="true" className="h-4 w-4 text-animeo-positive" />}>
                     Ouvrir maintenant
                   </Button>
-                  <Button variant="secondary" disabled={!manuallyOpen || saving} onClick={() => setConfirmingClose(true)} icon={<Pause aria-hidden="true" className="h-4 w-4 text-animeo-danger" />}>
-                    Fermer maintenant
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setClosureForm({ id: newId(), date: toDateId(new Date()), endDate: toDateId(new Date()), start: "00:00", end: "23:59", scope: scopeFor(mode), reason: "Congés" })}
-                  >
-                    <Icon name="calendar" className="h-4 w-4" /> Fermeture temporaire
-                  </Button>
-                </div>
-              </section>
-
-              <section>
-                <h3 className="text-sm font-black text-animeo-dark">Message affiché aux clients</h3>
-                <p className="mb-2 text-xs text-animeo-muted">Ce message sera visible sur votre page de réservation.</p>
-                <textarea
-                  value={draft.publicMessage ?? ""}
-                  maxLength={MESSAGE_MAX}
-                  onChange={(event) => setDraft((current) => ({ ...current, publicMessage: event.target.value }))}
-                  rows={3}
-                  aria-label="Message affiché aux clients"
-                  placeholder="Ex. Le cabinet est exceptionnellement fermé cette semaine. Merci pour votre compréhension !"
-                  className="w-full resize-y rounded-xl border border-animeo-border-strong bg-animeo-surface p-3 text-sm text-animeo-dark outline-none focus:border-animeo"
-                />
-                <p className="mt-1 text-right text-xs text-animeo-muted">{(draft.publicMessage ?? "").length} / {MESSAGE_MAX}</p>
-              </section>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-6">
-              <WeeklyHours mode={mode} days={draft.days} onChange={updateDay} />
+            <WeeklyHours mode={mode} days={draft.days} onChange={updateDay} onCopy={copyToOpenDays} />
+          </TabPanel>
+        ) : null}
 
-              <section>
-                <h3 className="text-sm font-black text-animeo-dark">Exceptions</h3>
-                <p className="mb-2 text-xs text-animeo-muted">Ajoutez des périodes particulières (congés, formations, etc.).</p>
-                <ul className="space-y-2">
+        {section === "closures" ? (
+          <TabPanel idPrefix="disponibilites" tab="closures" className={PANEL_MIN}>
+            <ModalSection
+              title="Fermetures prévues"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setClosureForm(newClosure(mode))} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>
+                  Programmer une fermeture
+                </Button>
+              }
+            >
+              {modeClosures.length > 0 ? (
+                <ul className="divide-y divide-animeo-border-soft">
                   {modeClosures.map((closure) => (
-                    <li key={closure.id} className="flex items-center justify-between gap-3 rounded-xl border border-animeo-border p-3">
+                    <li key={closure.id} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-animeo-dark">
-                          <Icon name="calendar" className="mr-1.5 inline h-4 w-4 text-animeo" aria-hidden="true" />
+                        <p className="truncate font-medium text-animeo-dark">
                           {formatDateId(closure.date)}
                           {closureLastDay(closure) !== closure.date ? <> <span aria-hidden="true">→</span> {closureLastDay(closure) === "2999-12-31" ? "sans date de fin" : formatDateId(closureLastDay(closure))}</> : null}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-animeo-muted">{closure.reason || "Fermeture"} · {closure.scope}</p>
+                        <p className="truncate text-sm text-animeo-muted">{closure.reason || "Fermeture"} · {closure.scope}</p>
                       </div>
-                      <div className="flex shrink-0 gap-2">
-                        <Button type="button" variant="secondary" onClick={() => setClosureForm(closure)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>Modifier</Button>
+                      <div className="flex shrink-0 gap-1">
+                        <IconButton variant="quiet" label={`Modifier la fermeture du ${formatDateId(closure.date)}`} tooltip="Modifier" onClick={() => setClosureForm(closure)}>
+                          <Pencil aria-hidden="true" className="h-4 w-4" />
+                        </IconButton>
                         <IconButton variant="danger" label={`Supprimer la fermeture du ${formatDateId(closure.date)}`} tooltip="Supprimer" onClick={() => setDraft((current) => ({ ...current, closures: current.closures.filter((item) => item.id !== closure.id) }))} tooltipAlign="end">
-                          <Trash2 aria-hidden="true" className="h-5 w-5" />
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
                         </IconButton>
                       </div>
                     </li>
                   ))}
-                  {modeClosures.length === 0 ? (
-                    <li className="rounded-xl bg-animeo-bg p-4 text-sm text-animeo-muted">Aucune fermeture prévue pour {modeLabels[mode].toLowerCase()}.</li>
-                  ) : null}
                 </ul>
-                <Button type="button" variant="secondary" onClick={() => setClosureForm({ id: newId(), date: toDateId(new Date()), endDate: toDateId(new Date()), start: "00:00", end: "23:59", scope: scopeFor(mode), reason: "Congés" })} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mt-3 w-full">
-                  Ajouter une exception
-                </Button>
+              ) : (
+                <p className="text-sm text-animeo-muted">Aucune fermeture prévue {place}.</p>
+              )}
+            </ModalSection>
 
-                <h3 className="mt-5 text-sm font-black text-animeo-dark">Ouvertures exceptionnelles</h3>
-                <p className="mb-2 text-xs text-animeo-muted">Des créneaux ouverts un jour précis, en plus des horaires habituels.</p>
-                <ul className="space-y-2" aria-label="Ouvertures exceptionnelles">
-                  {modeOpenings.map((opening) => (
-                    <li key={opening.id} className="flex items-center justify-between gap-3 rounded-xl border border-animeo-border p-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-animeo-dark">
-                          <Icon name="calendar" className="mr-1.5 inline h-4 w-4 text-animeo" aria-hidden="true" />
-                          {formatDateId(opening.date)} · {opening.start} – {opening.end}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-animeo-muted">{opening.reason || "Ouverture exceptionnelle"} · {openingModesLabel(opening)}</p>
-                      </div>
-                      <IconButton variant="danger" label={`Supprimer l’ouverture du ${formatDateId(opening.date)}`} tooltip="Supprimer" onClick={() => setDraft((current) => ({ ...current, openings: current.openings.filter((item) => item.id !== opening.id) }))} tooltipAlign="end">
-                        <Trash2 aria-hidden="true" className="h-5 w-5" />
-                      </IconButton>
-                    </li>
-                  ))}
-                  {modeOpenings.length === 0 ? (
-                    <li className="rounded-xl bg-animeo-bg p-4 text-sm text-animeo-muted">Aucune ouverture prévue. Dans l’agenda, sélectionnez un créneau fermé puis « Ouvrir exceptionnellement ».</li>
-                  ) : null}
-                </ul>
-              </section>
-            </div>
-          </div>
-        </div>
+            <ModalSection title="Ouvertures exceptionnelles">
+              {modeOpenings.length > 0 ? null : (
+                <p className="text-sm text-animeo-muted">Aucune ouverture prévue. Dans l’agenda, sélectionnez un créneau fermé puis « Ouvrir exceptionnellement ».</p>
+              )}
+              <ul className="divide-y divide-animeo-border-soft" aria-label="Ouvertures exceptionnelles">
+                {modeOpenings.map((opening) => (
+                  <li key={opening.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-animeo-dark">{formatDateId(opening.date)} · {opening.start} – {opening.end}</p>
+                      <p className="truncate text-sm text-animeo-muted">{opening.reason || "Ouverture exceptionnelle"} · {openingModesLabel(opening)}</p>
+                    </div>
+                    <IconButton variant="danger" label={`Supprimer l’ouverture du ${formatDateId(opening.date)}`} tooltip="Supprimer" onClick={() => setDraft((current) => ({ ...current, openings: current.openings.filter((item) => item.id !== opening.id) }))} tooltipAlign="end">
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
+                    </IconButton>
+                  </li>
+                ))}
+              </ul>
+            </ModalSection>
+          </TabPanel>
+        ) : null}
+
+        {section === "message" ? (
+          <TabPanel idPrefix="disponibilites" tab="message" className={PANEL_MIN}>
+            <label htmlFor="disponibilites-message" className="block font-semibold text-animeo-dark">Message affiché aux clients</label>
+            <p id="disponibilites-message-aide" className="mb-2 text-sm text-animeo-muted">En haut de votre page de réservation, cabinet et domicile. Laissez vide pour ne rien afficher.</p>
+            <textarea
+              id="disponibilites-message"
+              aria-describedby="disponibilites-message-aide"
+              value={draft.publicMessage ?? ""}
+              maxLength={MESSAGE_MAX}
+              onChange={(event) => setDraft((current) => ({ ...current, publicMessage: event.target.value }))}
+              rows={4}
+              placeholder="Ex. Le cabinet est exceptionnellement fermé cette semaine. Merci pour votre compréhension !"
+              className="w-full resize-y rounded-md border border-animeo-border-strong bg-animeo-surface p-3 text-sm text-animeo-dark outline-none focus:border-animeo"
+            />
+            <p className="mt-1 text-right text-xs tabular-nums text-animeo-muted">{(draft.publicMessage ?? "").length} / {MESSAGE_MAX}</p>
+          </TabPanel>
+        ) : null}
       </Modal>
 
       {conflicts ? (
@@ -344,7 +380,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
       {confirmingClose ? (
         <ConfirmModal
           title={`Fermer le ${modeLabels[mode].toLowerCase()} aux réservations ?`}
-          message={`Les visiteurs de votre page de réservation ne pourront plus prendre de rendez-vous ${mode === "cabinet" ? "au cabinet" : "à domicile"} tant que vous ne le rouvrez pas. Vos rendez-vous déjà prévus ne sont pas annulés, et vous pouvez toujours en créer depuis votre agenda.`}
+          message={`Les visiteurs de votre page de réservation ne pourront plus prendre de rendez-vous ${place} tant que vous ne le rouvrez pas. Vos rendez-vous déjà prévus ne sont pas annulés, et vous pouvez toujours en créer depuis votre agenda.`}
           confirmLabel="Fermer"
           onConfirm={closeNow}
           onClose={() => setConfirmingClose(false)}
@@ -370,89 +406,157 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
   );
 }
 
-/** Horaires habituels : sept jours, plusieurs plages par jour. */
+/** Cabinet / Domicile : un choix qui change tout le contenu, donc des boutons radio et non des onglets. */
+function ModeSwitch({ modes, value, onChange }: { modes: AvailabilityMode[]; value: AvailabilityMode; onChange: (mode: AvailabilityMode) => void }) {
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+    const next = modes[(modes.indexOf(value) + step + modes.length) % modes.length];
+    onChange(next);
+    event.currentTarget.querySelector<HTMLElement>(`[data-mode="${next}"]`)?.focus();
+  }
+
+  return (
+    <div role="radiogroup" aria-label="Lieu" onKeyDown={handleKeyDown} className="grid grid-cols-2 rounded-lg bg-animeo-bg p-[3px] sm:inline-grid">
+      {modes.map((item) => {
+        const active = item === value;
+        return (
+          <button
+            key={item}
+            type="button"
+            role="radio"
+            data-mode={item}
+            aria-checked={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(item)}
+            className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition sm:min-h-9 ${
+              active ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"
+            }`}
+          >
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${modeDot[item]}`} />
+            {modeLabels[item]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Horaires habituels du mode affiché, et de lui seul : les plages de l'autre
  * mode n'apparaissent pas, et rien de ce qui se fait ici ne les change (voir
- * availability-editing.ts).
+ * availability-editing.ts). Chaque jour se règle sur place : interrupteur,
+ * heures, « + Plage ».
  */
-function WeeklyHours({ mode, days, onChange }: { mode: AvailabilityMode; days: AvailabilitySettings["days"]; onChange: (label: string, update: (day: DayAvailability) => DayAvailability) => void }) {
-  const [editing, setEditing] = useState<string | null>(null);
-  const forMode = mode === "cabinet" ? "pour le cabinet" : "pour le domicile";
-
+function WeeklyHours({ mode, days, onChange, onCopy }: { mode: AvailabilityMode; days: AvailabilitySettings["days"]; onChange: (label: string, update: (day: DayAvailability) => DayAvailability) => void; onCopy: (source: DayAvailability) => void }) {
   const ordered = weekdayOrder
     .map((label) => days.find((day) => day.label === label))
     .filter((day): day is AvailabilitySettings["days"][number] => Boolean(day));
+  const openDays = ordered.filter((day) => isDayOpenFor(day, mode));
+  const source = openDays[0];
 
   return (
-    <section>
-      <h3 className="text-sm font-black text-animeo-dark">Horaires habituels</h3>
-      <p className="mb-2 text-xs text-animeo-muted">Définissez vos créneaux récurrents pour chaque jour de la semaine.</p>
-      <ul className="divide-y divide-animeo-border-soft overflow-hidden rounded-2xl border border-animeo-border">
+    <>
+      <ul aria-label="Horaires de la semaine">
         {ordered.map((day) => {
           const open = isDayOpenFor(day, mode);
           const modeSlots = open ? day.slots.filter((slot) => slot[mode]) : [];
-          const isEditing = editing === day.label;
           const dayName = day.label.toLowerCase();
           return (
-            <li key={day.label} className="bg-animeo-surface">
-              <div className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-sm font-bold text-animeo-dark">{day.label}</span>
-                <span className="flex items-center gap-2">
-                  {open ? (
-                    <span className="text-sm font-semibold text-animeo-muted">{slotsLabel(day.slots, mode)}</span>
-                  ) : (
-                    <span className="rounded-md bg-animeo-danger-soft px-2 py-0.5 text-xs font-bold text-animeo-danger">Fermé</span>
-                  )}
-                  <IconButton label={`Modifier les horaires du ${dayName}`} tooltip="Modifier les horaires" active={isEditing} aria-expanded={isEditing} onClick={() => setEditing(isEditing ? null : day.label)} tooltipAlign="end">
-                    <Ellipsis aria-hidden="true" className="h-5 w-5" />
-                  </IconButton>
-                </span>
-              </div>
-
-              {isEditing ? (
-                <div className="space-y-2 border-t border-animeo-border-soft bg-animeo-bg px-4 py-3">
-                  {/* Clé = position : modifier une plage partagée la remplace
-                      par une plage propre à ce mode, et le champ en cours de
-                      saisie doit garder le focus. */}
-                  {modeSlots.map((slot, index) => (
-                    <div key={index} className="flex flex-wrap items-center gap-2">
+            <li key={day.label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-animeo-border-soft py-3 last:border-b-0 sm:grid-cols-[auto_6rem_minmax(0,1fr)_auto] sm:gap-x-4">
+              <DaySwitch
+                checked={open}
+                label={`Ouvert le ${dayName}`}
+                onChange={() => onChange(day.label, (current) => (open ? setDayModeClosed(current, mode) : openDayForMode(current, mode)))}
+              />
+              <span className={`font-medium ${open ? "text-animeo-dark" : "text-animeo-muted"}`}>{day.label}</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:col-span-3 max-sm:pl-[3.25rem]">
+                {open ? (
+                  // Clé = position : modifier une plage partagée la remplace
+                  // par une plage propre à ce mode, et le champ en cours de
+                  // saisie doit garder le focus.
+                  modeSlots.map((slot, index) => (
+                    <span key={index} className="flex items-center gap-1.5">
                       <input
                         type="time"
                         value={slot.start}
                         aria-label={`Début de la plage ${index + 1} du ${dayName}`}
                         onChange={(event) => onChange(day.label, (current) => updateSlotForMode(current, slot.id, mode, { start: event.target.value }))}
-                        className="min-h-11 rounded-xl border border-animeo-border bg-white px-3 text-sm font-semibold text-animeo-dark"
+                        className="h-10 w-[6.25rem] rounded-md border border-animeo-border-strong bg-animeo-surface px-2 text-sm tabular-nums text-animeo-dark"
                       />
-                      <span aria-hidden="true" className="text-animeo-muted">→</span>
+                      <span aria-hidden="true" className="text-animeo-muted">–</span>
                       <input
                         type="time"
                         value={slot.end}
                         aria-label={`Fin de la plage ${index + 1} du ${dayName}`}
                         onChange={(event) => onChange(day.label, (current) => updateSlotForMode(current, slot.id, mode, { end: event.target.value }))}
-                        className="min-h-11 rounded-xl border border-animeo-border bg-white px-3 text-sm font-semibold text-animeo-dark"
+                        className="h-10 w-[6.25rem] rounded-md border border-animeo-border-strong bg-animeo-surface px-2 text-sm tabular-nums text-animeo-dark"
                       />
-                      <IconButton variant="danger" label={`Supprimer la plage ${index + 1} du ${dayName}`} tooltip="Supprimer" onClick={() => onChange(day.label, (current) => removeSlotForMode(current, slot.id, mode))}>
-                        <Trash2 aria-hidden="true" className="h-5 w-5" />
-                      </IconButton>
-                    </div>
-                  ))}
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Button variant="secondary" onClick={() => onChange(day.label, (current) => addSlotForMode(current, mode))} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>
-                      Ajouter une plage
-                    </Button>
-                    <Button variant="secondary" onClick={() => onChange(day.label, (current) => (open ? setDayModeClosed(current, mode) : openDayForMode(current, mode)))}>
-                      {open ? `Fermer ce jour ${forMode}` : `Rouvrir ce jour ${forMode}`}
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
+                      {modeSlots.length > 1 ? (
+                        <IconButton variant="quiet" label={`Retirer la plage ${index + 1} du ${dayName}`} tooltip="Retirer" onClick={() => onChange(day.label, (current) => removeSlotForMode(current, slot.id, mode))}>
+                          <X aria-hidden="true" className="h-4 w-4" />
+                        </IconButton>
+                      ) : null}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-sm text-animeo-muted max-sm:hidden">Fermé</span>
+                )}
+              </div>
+              {open ? (
+                <button
+                  type="button"
+                  aria-label={`Ajouter une plage le ${dayName}`}
+                  onClick={() => onChange(day.label, (current) => addSlotForMode(current, mode, ...nextSlotTimes(modeSlots.at(-1)?.end)))}
+                  className="inline-flex min-h-10 items-center gap-1 justify-self-end rounded-md px-2 text-sm font-medium text-animeo hover:bg-animeo-soft"
+                >
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  Plage
+                </button>
+              ) : (
+                // Sur téléphone, « Fermé » reste sur la ligne du jour.
+                <span aria-hidden="true" className="justify-self-end text-sm text-animeo-muted sm:hidden">Fermé</span>
+              )}
             </li>
           );
         })}
       </ul>
-    </section>
+
+      {source && openDays.length > 1 ? (
+        <Button variant="secondary" className="mt-3" onClick={() => onCopy(source)} icon={<Copy aria-hidden="true" className="h-4 w-4" />}>
+          Copier le {source.label.toLowerCase()} sur tous les jours ouverts
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/** Une nouvelle plage commence après la dernière : 14:00 – 18:00 derrière une matinée, plutôt qu'un doublon de 09:00. */
+function nextSlotTimes(lastEnd?: string): [string, string] {
+  if (!lastEnd) return ["09:00", "12:00"];
+  const [hours, minutes] = lastEnd.split(":").map(Number);
+  const start = Math.min(hours * 60 + minutes + 60, 22 * 60);
+  const end = Math.min(start + 4 * 60, 23 * 60 + 59);
+  const format = (total: number) => `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  return [format(start), format(end)];
+}
+
+function DaySwitch({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      // 44 px de haut pour le doigt, la piste visible en fait 24.
+      className="group inline-flex min-h-11 w-10 items-center"
+    >
+      <span className={`relative inline-flex h-6 w-10 rounded-full transition ${checked ? "bg-animeo" : "bg-animeo-subtle"}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-[left] ${checked ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+    </button>
   );
 }
 
@@ -491,10 +595,10 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
       title="Programmer une fermeture"
       description="Les rendez-vous déjà pris ne sont pas annulés : seule la prise de nouveaux rendez-vous est bloquée."
       onClose={onClose}
-      size="md"
+      size="sm"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button onClick={submit}>Programmer</Button>
         </>
       }
@@ -508,7 +612,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
             type="date"
             value={draft.date}
             onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
-            className="min-h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3 text-sm font-semibold text-animeo-dark"
+            className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
           />
         </label>
 
@@ -524,7 +628,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
               type="date"
               value={draft.endDate ?? draft.date}
               onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))}
-              className="min-h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3 text-sm font-semibold text-animeo-dark"
+              className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
             />
           </label>
         ) : (
@@ -538,7 +642,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
           <select
             value={draft.scope}
             onChange={(event) => setDraft((current) => ({ ...current, scope: event.target.value as ClosureScope }))}
-            className="min-h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3 text-sm font-semibold text-animeo-dark"
+            className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
           >
             <option value="Cabinet uniquement">Cabinet uniquement</option>
             <option value="Domicile uniquement">Domicile uniquement</option>
@@ -551,7 +655,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
           <select
             value={reasons.includes(draft.reason) ? draft.reason : "Autre"}
             onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))}
-            className="min-h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3 text-sm font-semibold text-animeo-dark"
+            className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
           >
             {reasons.map((reason) => <option key={reason} value={reason}>{reason}</option>)}
           </select>
@@ -566,7 +670,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
             <p className="mt-1 text-xs text-animeo-dark">Ces rendez-vous ne seront pas annulés automatiquement.</p>
             <ul className="mt-2 space-y-1 text-xs text-animeo-dark">
               {appointments.slice(0, 4).map((appointment) => (
-                <li key={appointment.id}>{appointment.date} · {appointment.start} — {appointment.animalName} ({appointment.clientName})</li>
+                <li key={appointment.id}>{formatDateId(appointment.date)} · {appointment.start} — {appointment.animalName} ({appointment.clientName})</li>
               ))}
               {appointments.length > 4 ? <li>… et {appointments.length - 4} autre{appointments.length - 4 > 1 ? "s" : ""}.</li> : null}
             </ul>

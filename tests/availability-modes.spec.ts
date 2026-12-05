@@ -74,10 +74,11 @@ test.afterAll(async () => {
 test("fermer le cabinet le mardi laisse le domicile du mardi réservable", async ({ page, request }) => {
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
-  await expect(page.getByRole("heading", { name: "Gérer les disponibilités" })).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: "Modifier les horaires du mardi" }).click();
-  await page.getByRole("button", { name: "Fermer ce jour pour le cabinet" }).click();
-  await expect(page.getByRole("button", { name: "Rouvrir ce jour pour le cabinet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Disponibilités", exact: true })).toBeVisible({ timeout: 15000 });
+  const tuesdaySwitch = page.getByRole("switch", { name: "Ouvert le mardi" });
+  await expect(tuesdaySwitch).toHaveAttribute("aria-checked", "true");
+  await tuesdaySwitch.click();
+  await expect(tuesdaySwitch).toHaveAttribute("aria-checked", "false");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   // Des rendez-vous de démonstration peuvent tomber un mardi au cabinet : on
   // enregistre quand même, c'est le praticien qui décide.

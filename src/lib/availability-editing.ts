@@ -75,6 +75,15 @@ export function updateSlotForMode(day: DayAvailability, slotId: string, mode: Sl
   return withSlots(day, slots.flatMap((item) => (item.id === slotId ? [{ ...item, [mode]: false }, split] : [item])));
 }
 
+/**
+ * Reprend, pour ce mode, les plages d'un autre jour (« Copier le lundi sur
+ * tous les jours ouverts »). Les plages de l'autre mode ne bougent pas.
+ */
+export function copyModeSlots(day: DayAvailability, source: DayAvailability, mode: SlotMode, makeId: () => string = defaultSlotId): DayAvailability {
+  const copied = liveSlots(source).filter((slot) => slot[mode]);
+  return copied.reduce((next, slot) => addSlotForMode(next, mode, slot.start, slot.end, makeId), setDayModeClosed(day, mode));
+}
+
 /** Retire une plage de ce mode ; partagée, elle reste pour l'autre. */
 export function removeSlotForMode(day: DayAvailability, slotId: string, mode: SlotMode): DayAvailability {
   return withSlots(day, liveSlots(day).map((item) => (item.id === slotId ? { ...item, [mode]: false } : item)));

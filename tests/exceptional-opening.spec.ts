@@ -121,8 +121,10 @@ test("ouvrir exceptionnellement un dimanche à domicile, puis supprimer l'ouvert
   // Suppression depuis la gestion des disponibilités (onglet Domicile).
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
-  // Le gestionnaire s'ouvre sur le cabinet : passer à l'onglet du domicile.
-  await page.getByRole("tab", { name: "Domicile" }).click();
+  // Le gestionnaire s'ouvre sur le cabinet : passer au domicile, puis aux
+  // fermetures et ouvertures.
+  await page.getByRole("radio", { name: "Domicile" }).click();
+  await page.getByRole("tab", { name: /^Fermetures et ouvertures/ }).click();
   const openings = page.getByRole("list", { name: "Ouvertures exceptionnelles" });
   await expect(openings).toContainText("10:00 – 12:00");
   await expect(openings).toContainText("E2E rattrapage");

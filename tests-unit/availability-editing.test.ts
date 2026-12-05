@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addSlotForMode, isDayOpenFor, openDayForMode, removeSlotForMode, setDayModeClosed, updateSlotForMode, withPracticeModeFlags } from "../src/lib/availability-editing";
+import { addSlotForMode, copyModeSlots, isDayOpenFor, openDayForMode, removeSlotForMode, setDayModeClosed, updateSlotForMode, withPracticeModeFlags } from "../src/lib/availability-editing";
 import type { AvailabilitySettings, DayAvailability } from "../src/data/settings";
 
 /**
@@ -98,4 +98,25 @@ test("un mode nouvellement pratiqué est ajouté aux plages ; une plage sans mod
   assert.deepEqual(both.days[0].slots[0], { id: "m", start: "09:00", end: "12:00", cabinet: true, home: true });
   const homeOnly = withPracticeModeFlags(settingsWith([cabinetOnly]), "BOTH", "HOME_ONLY");
   assert.deepEqual(homeOnly.days[0], { ...cabinetOnly, enabled: false, slots: [] });
+});
+
+test("copier un jour reprend ses plages pour ce mode et laisse l'autre mode intact", () => {
+  const monday: DayAvailability = {
+    id: "monday",
+    label: "Lundi",
+    enabled: true,
+    slots: [
+      { id: "a", start: "08:30", end: "12:30", cabinet: true, home: false },
+      { id: "b", start: "14:00", end: "19:00", cabinet: true, home: true },
+    ],
+  };
+  const day = copyModeSlots(tuesday, monday, "cabinet", ids());
+  assert.deepEqual(day.slots, [
+    { id: "shared", start: "09:00", end: "12:00", cabinet: false, home: true },
+    { id: "home-only", start: "14:00", end: "18:00", cabinet: false, home: true },
+    { id: "new-1", start: "08:30", end: "12:30", cabinet: true, home: false },
+    { id: "new-2", start: "14:00", end: "19:00", cabinet: true, home: false },
+  ]);
+  const closedSource: DayAvailability = { id: "sunday", label: "Dimanche", enabled: false, slots: [] };
+  assert.equal(isDayOpenFor(copyModeSlots(tuesday, closedSource, "cabinet"), "cabinet"), false);
 });
