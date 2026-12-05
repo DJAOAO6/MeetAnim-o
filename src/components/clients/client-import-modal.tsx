@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { CloseButton } from "@/components/ui/close-button";
+import { Modal } from "@/components/ui/modal";
 import { ClientImportStepFile, type FileReadResult } from "@/components/clients/client-import-step-file";
 import { ClientImportStepColumns } from "@/components/clients/client-import-step-columns";
 import { ClientImportStepReview } from "@/components/clients/client-import-step-review";
@@ -22,17 +21,16 @@ import {
 } from "@/lib/clients-import-actions";
 import { notify } from "@/lib/notify";
 import type { AnimalSpecies } from "@/data/species";
-import { OverlayPortal } from "@/components/ui/overlay-portal";
 
 const CHUNK_SIZE = 200;
 
 type Step = "file" | "columns" | "review" | "run";
 
 const STEP_TITLES: Record<Step, string> = {
-  file: "1. Fichier",
-  columns: "2. Colonnes",
-  review: "3. Vérification",
-  run: "4. Import",
+  file: "Étape 1 sur 4 · Fichier",
+  columns: "Étape 2 sur 4 · Colonnes",
+  review: "Étape 3 sur 4 · Vérification",
+  run: "Étape 4 sur 4 · Import",
 };
 
 function toImportRowPayload(row: PreparedRow): ImportRowPayload {
@@ -96,7 +94,6 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
     onClose();
   }
 
-  const dialogRef = useModalFocusTrap<HTMLElement>(requestClose);
 
   function handleFileRead(result: FileReadResult) {
     setFileName(result.fileName);
@@ -216,25 +213,9 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
   }
 
   return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-animeo-deep/60 p-0 backdrop-blur-sm sm:p-4">
-        <section
-          ref={dialogRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="client-import-dialog-title"
-          className="flex h-full w-full max-w-4xl flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none sm:h-auto sm:max-h-[92vh] sm:rounded-xl"
-        >
-          <div className="flex items-start justify-between gap-4 border-b border-animeo-border-soft p-5 sm:p-6">
-            <div>
-              <p className="text-xs font-medium text-animeo">Import de clients</p>
-              <h2 id="client-import-dialog-title" className="mt-1 text-xl font-black text-animeo-dark">{STEP_TITLES[step]}</h2>
-            </div>
-            <CloseButton onClick={requestClose} />
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+    <>
+      <Modal title="Importer des clients" meta={STEP_TITLES[step]} description="Import de clients depuis un fichier, en quatre étapes." onClose={requestClose} size="xl">
+          <div>
             {step === "file" ? <ClientImportStepFile onFileRead={handleFileRead} /> : null}
 
             {step === "columns" ? (
@@ -277,7 +258,7 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
               />
             ) : null}
           </div>
-        </section>
+      </Modal>
 
         {closeConfirmOpen ? (
           <ConfirmModal
@@ -301,7 +282,6 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
             onClose={() => setUndoConfirmOpen(false)}
           />
         ) : null}
-      </div>
-    </OverlayPortal>
+    </>
   );
 }

@@ -1,12 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Icon } from "@/components/ui/icon";
-import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import type { Reminder, ReminderClientOption } from "@/data/reminders";
-import { OverlayPortal } from "@/components/ui/overlay-portal";
+import { Modal } from "@/components/ui/modal";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CloseButton } from "@/components/ui/close-button";
 
 export type ReminderFormValue = {
   id?: string;
@@ -25,7 +23,7 @@ type ReminderScheduleModalProps = {
   onSave: (value: ReminderFormValue) => void;
 };
 
-const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
+const inputClassName = "h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 
 function defaultDueDateId(): string {
   const inSixMonths = new Date();
@@ -46,7 +44,6 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
   const [delay, setDelay] = useState<Reminder["delay"]>(reminder?.delay ?? "6 mois");
   const [note, setNote] = useState(reminder?.note ?? "");
   const selectedClient = clients.find((client) => client.id === clientId) ?? clients[0];
-  const dialogRef = useModalFocusTrap<HTMLElement>(onClose);
 
   function handleClientChange(nextClientId: string) {
     const nextClient = clients.find((client) => client.id === nextClientId);
@@ -59,80 +56,77 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
     onSave({ id: reminder?.id, clientId, animalId, dueDate, delay, note: note.trim() });
   }
 
+  const clientName = selectedClient?.name ?? "";
+  const animalName = selectedClient?.animals.find((animal) => animal.id === animalId)?.name ?? "";
+
   return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-animeo-deep/55 p-4 backdrop-blur-sm" role="presentation">
-        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-white/20 bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
-          <div className="flex items-start justify-between border-b border-animeo-border-soft bg-gradient-to-r from-animeo-soft to-white p-5 sm:p-6">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-animeo text-white">
-                <Icon name="calendar" className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-animeo">Rappel lié à un animal</p>
-                <h2 id="schedule-dialog-title" className="mt-1 text-2xl font-black text-animeo-dark">
-                  {reminder ? "Modifier le rappel" : "Programmer un rappel"}
-                </h2>
-                <p className="mt-1 text-sm text-animeo-muted">Le rappel sera enregistré dans le suivi client.</p>
-              </div>
-            </div>
-            <CloseButton onClick={onClose} label="Fermer la fenêtre" />
-          </div>
+    <Modal
+      title={reminder ? "Modifier le rappel" : "Programmer un rappel"}
+      description="Le rappel sera enregistré dans le suivi client."
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      size="md"
+      summary={animalName ? (
+        <p className="truncate text-sm text-animeo-muted">
+          <span className="font-semibold text-animeo-dark">{animalName}</span> · {clientName} · le {formatDueDate(dueDate)}
+        </p>
+      ) : null}
+      footer={
+        <>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
+          <Button type="submit" disabled={saving} icon={<Check aria-hidden="true" className="h-4 w-4" />}>
+            {saving ? "Enregistrement…" : reminder ? "Enregistrer les modifications" : "Programmer le rappel"}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Client">
+          <select value={clientId} onChange={(event) => handleClientChange(event.target.value)} className={inputClassName} required>
+            {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+          </select>
+        </Field>
 
-          <form onSubmit={handleSubmit}>
-            <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-              <Field label="Client">
-                <select value={clientId} onChange={(event) => handleClientChange(event.target.value)} className={inputClassName} required>
-                  {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-                </select>
-              </Field>
+        <Field label="Animal">
+          <select value={animalId} onChange={(event) => setAnimalId(event.target.value)} className={inputClassName} required>
+            {selectedClient?.animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.name} · {animal.species}</option>)}
+          </select>
+        </Field>
 
-              <Field label="Animal">
-                <select value={animalId} onChange={(event) => setAnimalId(event.target.value)} className={inputClassName} required>
-                  {selectedClient?.animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.name} · {animal.species}</option>)}
-                </select>
-              </Field>
+        <Field label="Délai prévu">
+          <select value={delay} onChange={(event) => setDelay(event.target.value as Reminder["delay"])} className={inputClassName} required>
+            <option value="3 mois">3 mois</option>
+            <option value="6 mois">6 mois</option>
+            <option value="12 mois">12 mois</option>
+            <option value="Date personnalisée">Date personnalisée</option>
+          </select>
+        </Field>
 
-              <Field label="Date du rappel">
-                <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={inputClassName} required />
-              </Field>
+        <div>
+          <Field label="Date du rappel">
+            <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={inputClassName} required />
+          </Field>
+          <p className="mt-1.5 text-xs text-animeo-muted">Après le {todayLabel()}, il est classé « À venir », pas « À relancer ».</p>
+        </div>
 
-              <Field label="Délai prévu">
-                <select value={delay} onChange={(event) => setDelay(event.target.value as Reminder["delay"])} className={inputClassName} required>
-                  <option value="3 mois">3 mois</option>
-                  <option value="6 mois">6 mois</option>
-                  <option value="12 mois">12 mois</option>
-                  <option value="Date personnalisée">Date personnalisée</option>
-                </select>
-              </Field>
-
-              <label className="sm:col-span-2">
-                <span className="mb-2 block text-xs font-medium text-animeo-muted">Note facultative</span>
-                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="Ex. suivi de mobilité à prévoir…" className="w-full resize-none rounded-2xl border border-animeo-border-strong bg-animeo-surface p-3.5 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo" />
-              </label>
-
-              <div className="sm:col-span-2 rounded-2xl border border-animeo-soft-strong bg-animeo-soft p-4 text-xs font-semibold leading-relaxed text-animeo-dark">
-                Si la date choisie est postérieure au {todayLabel()}, le rappel sera classé <strong>À venir</strong>. Il ne passera pas prématurément dans <strong>À relancer</strong>.
-              </div>
-            </div>
-
-            <div className="flex flex-col-reverse gap-2 border-t border-animeo-border-soft p-5 sm:flex-row sm:justify-end sm:p-6">
-              <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Enregistrement…" : reminder ? "Enregistrer les modifications" : "Programmer le rappel"}
-              </Button>
-            </div>
-          </form>
-        </section>
+        <label className="block sm:col-span-2">
+          <span className="mb-2 block text-sm font-bold text-animeo-dark">Note facultative</span>
+          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="Ex. suivi de mobilité à prévoir…" className="w-full resize-y rounded-md border border-animeo-border-strong bg-animeo-surface p-3.5 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo" />
+        </label>
       </div>
-    </OverlayPortal>
+    </Modal>
   );
+}
+
+function formatDueDate(dateId: string): string {
+  if (!dateId) return "—";
+  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${dateId}T12:00:00`));
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label>
-      <span className="mb-2 block text-xs font-medium text-animeo-muted">{label}</span>
+    <label className="block">
+      <span className="mb-2 block text-sm font-bold text-animeo-dark">{label}</span>
       {children}
     </label>
   );

@@ -50,14 +50,14 @@ test.describe("Import de fichiers clients", () => {
     const dialog = await openImportModal(page);
     await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/basic-fr.csv");
 
-    await expect(dialog.getByText("2. Colonnes")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 2 sur 4 · Colonnes")).toBeVisible({ timeout: 10000 });
     // Les accents doivent être corrects dans l'aperçu de mapping (D3) — pas
     // de "PrÃ©nom" ni de "CÃ©line" trahissant un mauvais décodage.
     await expect(dialog.getByText("Céline").first()).toBeVisible();
     await expect(dialog.getByText("Bérénice").first()).toBeVisible();
     await dialog.getByRole("button", { name: "Continuer" }).click();
 
-    await expect(dialog.getByText("3. Vérification")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 3 sur 4 · Vérification")).toBeVisible({ timeout: 10000 });
     await expect(dialog.getByText("Vérification des fiches déjà existantes")).toHaveCount(0, { timeout: 10000 });
 
     const importButton = dialog.getByRole("button", { name: /Importer \d+ client/ });
@@ -87,10 +87,10 @@ test.describe("Import de fichiers clients", () => {
     const dialog = await openImportModal(page);
     await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/duplicate-fr.csv");
 
-    await expect(dialog.getByText("2. Colonnes")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 2 sur 4 · Colonnes")).toBeVisible({ timeout: 10000 });
     await dialog.getByRole("button", { name: "Continuer" }).click();
 
-    await expect(dialog.getByText("3. Vérification")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 3 sur 4 · Vérification")).toBeVisible({ timeout: 10000 });
     await expect(dialog.getByText("Vérification des fiches déjà existantes")).toHaveCount(0, { timeout: 10000 });
     // COMPLETE est la politique par défaut : la ligne doit être reconnue
     // comme correspondant à une fiche déjà en base.
@@ -112,10 +112,10 @@ test.describe("Import de fichiers clients", () => {
     const dialog = await openImportModal(page);
     await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/with-error-row.csv");
 
-    await expect(dialog.getByText("2. Colonnes")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 2 sur 4 · Colonnes")).toBeVisible({ timeout: 10000 });
     await dialog.getByRole("button", { name: "Continuer" }).click();
 
-    await expect(dialog.getByText("3. Vérification")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 3 sur 4 · Vérification")).toBeVisible({ timeout: 10000 });
     await expect(dialog.getByText("Vérification des fiches déjà existantes")).toHaveCount(0, { timeout: 10000 });
 
     const importButton = dialog.getByRole("button", { name: /Importer \d+ client/ });
@@ -147,9 +147,9 @@ test.describe("Import de fichiers clients", () => {
     const dialog = await openImportModal(page);
     await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/undo-scenario.csv");
 
-    await expect(dialog.getByText("2. Colonnes")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 2 sur 4 · Colonnes")).toBeVisible({ timeout: 10000 });
     await dialog.getByRole("button", { name: "Continuer" }).click();
-    await expect(dialog.getByText("3. Vérification")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 3 sur 4 · Vérification")).toBeVisible({ timeout: 10000 });
     await expect(dialog.getByText("Vérification des fiches déjà existantes")).toHaveCount(0, { timeout: 10000 });
     await dialog.getByRole("button", { name: /Importer \d+ client/ }).click();
     await expect(dialog.getByText("Clients créés")).toBeVisible({ timeout: 15000 });
@@ -191,7 +191,7 @@ test.describe("Import de fichiers clients", () => {
     // de dépôt elle-même (Entrée/Espace sur le div role="button") est du
     // code trivial déjà revu, non ré-exercé ici.
     await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/basic-fr.csv");
-    await expect(dialog.getByText("2. Colonnes")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 2 sur 4 · Colonnes")).toBeVisible({ timeout: 10000 });
 
     const step2 = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
     const step2Issues = step2.violations.filter((violation) => violation.impact === "critical" || violation.impact === "serious");
@@ -200,7 +200,7 @@ test.describe("Import de fichiers clients", () => {
     await dialog.getByRole("button", { name: "Continuer" }).focus();
     await page.keyboard.press("Enter");
 
-    await expect(dialog.getByText("3. Vérification")).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText("Étape 3 sur 4 · Vérification")).toBeVisible({ timeout: 10000 });
     await expect(dialog.getByText("Vérification des fiches déjà existantes")).toHaveCount(0, { timeout: 10000 });
 
     const step3 = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();

@@ -37,6 +37,7 @@ export function ReminderModal({ reminder, professionalSlug, messageTemplate, sen
   return (
     <Modal
       title="Envoyer un rappel"
+      meta={`À ${reminder.clientName}, pour ${reminder.animalName} (${reminder.animalSpecies.toLowerCase()})`}
       description={`Rappel par email — le message sera envoyé à ${reminder.clientName}.`}
       onClose={guardedClose}
       size="md"
@@ -49,41 +50,25 @@ export function ReminderModal({ reminder, professionalSlug, messageTemplate, sen
         </>
       }
     >
-      <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <InfoCard label="Destinataire" value={reminder.clientName} />
-            <InfoCard label="Animal" value={`${reminder.animalName} · ${reminder.animalSpecies}`} />
-          </div>
+      <div className="space-y-3">
+        <label className="block">
+          <span className="mb-2 block text-sm font-bold text-animeo-dark">Message</span>
+          <textarea
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            rows={10}
+            className="w-full resize-y rounded-md border border-animeo-border-strong bg-animeo-surface p-3.5 text-sm leading-relaxed text-animeo-dark outline-none transition focus:border-animeo"
+          />
+        </label>
 
-          <label className="block">
-            <span className="mb-2 block text-xs font-medium text-animeo-muted">Message</span>
-            <textarea
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              rows={10}
-              className="w-full resize-none rounded-2xl border border-animeo-border-strong bg-animeo-surface p-4 text-sm leading-relaxed text-animeo-dark outline-none transition focus:border-animeo"
-            />
-          </label>
-
-          {reminder.clientEmail ? (
-            <div className="rounded-2xl border border-animeo-soft-strong bg-animeo-soft px-4 py-3 text-xs font-semibold leading-relaxed text-animeo-dark">
-              Envoyé à <strong>{reminder.clientEmail}</strong>.
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-xs font-semibold leading-relaxed text-animeo-warning">
-              Aucune adresse email n’est enregistrée pour {reminder.clientName} : l’envoi échouera tant qu’elle n’aura pas été ajoutée à sa fiche client.
-            </div>
-          )}
-        </div>
+        {reminder.clientEmail ? (
+          <p className="text-sm text-animeo-muted">Envoyé par e-mail à <span className="font-medium text-animeo-dark">{reminder.clientEmail}</span>.</p>
+        ) : (
+          <p role="alert" className="rounded-md bg-animeo-warning-soft px-3 py-2.5 text-sm font-medium text-animeo-warning">
+            Aucune adresse e-mail n’est enregistrée pour {reminder.clientName} : ajoutez-la à sa fiche avant d’envoyer.
+          </p>
+        )}
+      </div>
     </Modal>
-  );
-}
-
-function InfoCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-animeo-bg p-4">
-      <p className="text-xs font-medium text-animeo-muted">{label}</p>
-      <p className="mt-1 font-extrabold text-animeo-dark">{value}</p>
-    </div>
   );
 }

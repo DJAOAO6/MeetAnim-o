@@ -37,7 +37,7 @@ export function ChoiceModal({ title, message, choices, cancelLabel = "Annuler", 
       <div className="fixed inset-0 z-[75] flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
         <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="choice-dialog-title" aria-describedby="choice-dialog-message" className="w-full max-w-md rounded-xl bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
           <div className="p-6">
-            <h2 id="choice-dialog-title" className="text-lg font-black text-animeo-dark">{title}</h2>
+            <h2 id="choice-dialog-title" className="text-lg font-semibold text-animeo-dark">{title}</h2>
             <p id="choice-dialog-message" className="mt-2 whitespace-pre-line text-sm leading-relaxed text-animeo-muted">{message}</p>
           </div>
           <div className="grid gap-2 border-t border-animeo-border-soft p-5">
