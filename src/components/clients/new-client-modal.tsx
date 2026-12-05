@@ -123,15 +123,15 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
         {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
 
         <section aria-labelledby="new-client-owner">
-          <h3 id="new-client-owner" className="mb-3 text-base font-black text-animeo-dark">Propriétaire</h3>
+          <h3 id="new-client-owner" className="mb-3 text-sm font-semibold text-animeo-dark">Propriétaire</h3>
           <ClientContactFields draft={contact} onChange={updateContact} />
         </section>
 
         {sections.map((section, index) => (
-          <section key={section.key} aria-labelledby={`${prefixOf(section.key)}-title`} className="rounded-2xl border border-animeo-border-soft p-4">
+          <section key={section.key} aria-labelledby={`${prefixOf(section.key)}-title`} className="border-t border-animeo-border-soft pt-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 id={`${prefixOf(section.key)}-title`} className="text-base font-black text-animeo-dark">{index === 0 ? "Premier animal" : `Animal ${index + 1}`}</h3>
-              <Button type="button" variant="danger" onClick={() => removeSection(section.key)} aria-label={`Retirer ${index === 0 ? "le premier animal" : `l’animal ${index + 1}`}`}>
+              <h3 id={`${prefixOf(section.key)}-title`} className="text-sm font-semibold text-animeo-dark">{index === 0 ? "Premier animal" : `Animal ${index + 1}`}</h3>
+              <Button type="button" variant="secondary" size="sm" onClick={() => removeSection(section.key)} aria-label={`Retirer ${index === 0 ? "le premier animal" : `l’animal ${index + 1}`}`}>
                 Retirer
               </Button>
             </div>

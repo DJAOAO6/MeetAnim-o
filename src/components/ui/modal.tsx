@@ -187,8 +187,8 @@ function ModalBody({ onSubmit, children }: { onSubmit?: (event: FormEvent<HTMLFo
  * « Plus d’options » : le facultatif, replié (règle des fenêtres). Le
  * résumé dit ce qu'on y trouve, sans avoir à l'ouvrir.
  */
-export function ModalMoreOptions({ id, hint, children }: { id: string; hint?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function ModalMoreOptions({ id, hint, defaultOpen = false, children }: { id: string; hint?: string; /** Ouvert d'emblée : quand il contient déjà quelque chose. */ defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="pt-1">
       <button

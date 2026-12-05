@@ -148,7 +148,7 @@ test("créer un client puis son animal sans quitter le rendez-vous, et enregistr
   await page.getByRole("combobox", { name: /rechercher un client par nom/i }).fill("Tournesol");
   await page.getByRole("button", { name: /Créer « Tournesol »/ }).click();
 
-  await expect(page.getByRole("heading", { name: "Création rapide d’un nouveau client" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nouveau client", exact: true })).toBeVisible();
   const clientForm = page.locator("form#quick-create-client");
   await clientForm.getByLabel("Prénom *").fill("E2E-Modal");
   await clientForm.getByLabel("Nom *", { exact: true }).fill("Tournesol");
@@ -157,13 +157,15 @@ test("créer un client puis son animal sans quitter le rendez-vous, et enregistr
 
   // Enchaînement : un client neuf n'a pas d'animal, la fenêtre suivante
   // s'ouvre d'elle-même.
-  await expect(page.getByRole("heading", { name: "Ajout rapide d’un animal" })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "Nouvel animal", exact: true })).toBeVisible({ timeout: 15000 });
   const animalForm = page.locator("form#quick-create-animal");
   // Les mêmes champs que la fiche animal, sans le texte « se complètent depuis la fiche ».
+  // Le facultatif est replié derrière « Plus d’options ».
+  await animalForm.getByRole("button", { name: /Plus d’options/ }).click();
   await expect(animalForm.getByLabel("Antécédents")).toBeVisible();
   await expect(animalForm.getByText(/se complètent depuis la fiche/)).toHaveCount(0);
   await animalForm.getByLabel("Nom *", { exact: true }).fill("Milou");
-  await animalForm.getByLabel("Espèce *").selectOption("Chien");
+  await animalForm.getByRole("radio", { name: "Chien" }).check();
   // Race suggérée selon l'espèce.
   await animalForm.getByLabel("Race").fill("fox terrier à poil d");
   await page.getByRole("option", { name: "Fox Terrier à poil dur" }).click();
@@ -176,7 +178,7 @@ test("créer un client puis son animal sans quitter le rendez-vous, et enregistr
   await animalForm.getByText("Mâle", { exact: true }).click();
   await expect(animalForm.getByRole("radio", { name: "Mâle" })).toBeChecked();
   await page.getByRole("button", { name: "Ajouter l’animal et continuer" }).click();
-  await expect(page.getByRole("heading", { name: "Ajout rapide d’un animal" })).toHaveCount(0, { timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "Nouvel animal", exact: true })).toHaveCount(0, { timeout: 15000 });
 
   // Rien n'a été perdu : la date et l'heure saisies avant sont toujours là.
   await expect(page.getByLabel("Date")).toHaveValue(dateId);

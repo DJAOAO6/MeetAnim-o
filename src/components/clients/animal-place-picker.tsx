@@ -60,11 +60,11 @@ export function AnimalPlacePicker({ value, onChange, currentPlace }: {
   }
   const draft = value.choice === "new" ? value.draft : null;
   const setDraft = (patch: Partial<NewPlaceDraft>) => draft && onChange({ choice: "new", draft: { ...draft, ...patch } });
-  const radio = "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-animeo-border px-3 text-sm font-bold text-animeo-dark has-[:checked]:border-animeo has-[:checked]:bg-animeo-soft";
+  const radio = "flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-animeo-border px-3 text-sm font-medium text-animeo-dark has-[:checked]:border-animeo has-[:checked]:bg-animeo-soft";
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="mb-2 text-xs font-medium text-animeo-muted">Où vit-il ?</legend>
+    <fieldset className="space-y-3 border-t border-animeo-border-soft pt-5">
+      <legend className="mb-2 text-sm font-semibold text-animeo-dark">Où vit-il ?</legend>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className={radio}><input type="radio" name="animal-place" checked={value.choice === "home"} onChange={() => choose("home")} />Chez son propriétaire</label>
         <label className={`${radio} ${options.length === 0 ? "cursor-not-allowed opacity-50" : ""}`}>
@@ -82,7 +82,7 @@ export function AnimalPlacePicker({ value, onChange, currentPlace }: {
       ) : null}
 
       {draft ? (
-        <div className="grid gap-4 rounded-2xl bg-animeo-bg p-4 sm:grid-cols-2">
+        <div className="grid gap-4 border-l-2 border-animeo-border-soft pl-4 sm:grid-cols-2">
           <Field label="Nom du lieu"><input value={draft.name} onChange={(event) => setDraft({ name: event.target.value })} className={inputClassName} placeholder="Ex. Haras du Moulin" required /></Field>
           <Field label="Type">
             <select value={draft.kind} onChange={(event) => setDraft({ kind: event.target.value as AnimalPlaceKind })} className={inputClassName}>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { UserPlus } from "lucide-react";
 import { Field, inputClassName } from "@/components/settings/settings-fields";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
@@ -71,7 +70,8 @@ export function QuickCreateClient({ initialQuery, onCreated, onClose }: {
 
   return (
     <Modal
-      title="Création rapide d’un nouveau client"
+      title="Nouveau client"
+      meta="Choisi pour ce rendez-vous ; sa fiche se complète plus tard"
       description="Le prénom et le nom suffisent — la fiche pourra être complétée plus tard."
       onClose={onClose}
       size="md"
@@ -115,11 +115,6 @@ export function QuickCreateClient({ initialQuery, onCreated, onClose }: {
           </Field>
         </div>
 
-        <p className="flex items-start gap-2 rounded-xl bg-animeo-bg px-4 py-3 text-xs text-animeo-muted">
-          <UserPlus aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-          Le client sera enregistré dans votre fichier et sélectionné pour ce rendez-vous. Vous pourrez compléter sa fiche
-          depuis Clients &amp; animaux.
-        </p>
       </form>
     </Modal>
   );

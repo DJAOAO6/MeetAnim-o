@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { BreedCombobox } from "@/components/ui/breed-combobox";
+import { ModalMoreOptions } from "@/components/ui/modal";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { animalSpeciesList } from "@/data/species";
 import { isKnownBreed } from "@/data/breeds";
 import type { PublicAnimalType } from "@/data/public-booking";
@@ -74,11 +76,11 @@ export function withoutChangedErrors(errors: AnimalFieldErrors, patch: Partial<A
 export function focusFirstAnimalError(idPrefix: string, errors: AnimalFieldErrors) {
   const field = FIELD_ORDER.find((key) => errors[key]);
   if (!field) return;
-  const target = field === "sex" ? document.querySelector<HTMLInputElement>(`#${idPrefix}-sex input`) : document.getElementById(`${idPrefix}-${field}`);
+  const target = field === "sex" || field === "species" ? document.querySelector<HTMLInputElement>(`#${idPrefix}-${field} input`) : document.getElementById(`${idPrefix}-${field}`);
   target?.focus();
 }
 
-const labelClassName = "mb-2 block text-xs font-medium text-animeo-muted";
+const labelClassName = "mb-2 block text-sm font-bold text-animeo-dark";
 
 function FieldBlock({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
@@ -122,18 +124,14 @@ export function AnimalFields({ idPrefix, draft, onChange, errors = {}, previousS
     onChange({ sex: sexOf(base, sex?.neutered ?? false) });
   }
 
+  const speciesChoices = draft.species && !knownSpecies ? [...animalSpeciesList, draft.species] : [...animalSpeciesList];
+  const hasHealthNotes = Boolean(draft.weight || draft.history || draft.conditions || draft.treatments || draft.notes);
+
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <FieldBlock id={id("name")} label="Nom *" error={errors.name}>
           <input id={id("name")} value={draft.name} onChange={(event) => onChange({ name: event.target.value })} className={inputClassName} autoComplete="off" aria-invalid={Boolean(errors.name) || undefined} aria-describedby={describedBy(id("name"), errors.name)} />
-        </FieldBlock>
-        <FieldBlock id={id("species")} label="Espèce *" error={errors.species}>
-          <select id={id("species")} value={draft.species} onChange={(event) => changeSpecies(event.target.value)} className={inputClassName} aria-invalid={Boolean(errors.species) || undefined} aria-describedby={describedBy(id("species"), errors.species)}>
-            {draft.species === "" ? <option value="">Choisir…</option> : null}
-            {animalSpeciesList.map((species) => <option key={species} value={species}>{species}</option>)}
-            {draft.species && !knownSpecies ? <option value={draft.species}>{draft.species}</option> : null}
-          </select>
         </FieldBlock>
         <FieldBlock id={id("breed")} label="Race">
           <BreedCombobox
@@ -147,19 +145,38 @@ export function AnimalFields({ idPrefix, draft, onChange, errors = {}, previousS
         </FieldBlock>
       </div>
 
+      {/* Espèce : cinq choix courts, qui se touchent (règle des fenêtres). */}
+      <div>
+        <span id={id("species-label")} className={labelClassName}>Espèce *</span>
+        <div id={id("species")} role="radiogroup" aria-labelledby={id("species-label")} aria-invalid={Boolean(errors.species) || undefined} aria-describedby={errors.species ? id("species-error") : undefined} className="flex flex-wrap gap-2">
+          {speciesChoices.map((species) => {
+            const selected = draft.species === species;
+            return (
+              <label key={species} className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-sm font-medium text-animeo-dark transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-animeo ${selected ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"}`}>
+                {/* Posé sur toute la pastille, transparent : le clic tombe sur le bouton radio lui-même. */}
+                <input type="radio" name={id("species")} value={species} checked={selected} onChange={() => changeSpecies(species)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full opacity-0" />
+                <SpeciesAvatar species={species} size={30} />
+                {species}
+              </label>
+            );
+          })}
+        </div>
+        {errors.species ? <p id={id("species-error")} className="mt-1.5 text-xs font-bold text-animeo-danger">{errors.species}</p> : null}
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <span id={id("sex-label")} className={labelClassName}>Sexe *</span>
-          <div id={id("sex")} role="radiogroup" aria-labelledby={id("sex-label")} aria-invalid={Boolean(errors.sex) || undefined} aria-describedby={errors.sex ? id("sex-error") : undefined} className="inline-flex gap-1 rounded-xl bg-animeo-bg p-1">
+          <div id={id("sex")} role="radiogroup" aria-labelledby={id("sex-label")} aria-invalid={Boolean(errors.sex) || undefined} aria-describedby={errors.sex ? id("sex-error") : undefined} className="inline-grid grid-cols-2 rounded-lg bg-animeo-bg p-[3px]">
             {(["Mâle", "Femelle"] as const).map((base) => (
-              <label key={base} className={`flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-extrabold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-animeo ${sex?.base === base ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}>
+              <label key={base} className={`flex min-h-10 cursor-pointer items-center justify-center rounded-md px-4 text-sm font-medium transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-animeo ${sex?.base === base ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}>
                 <input type="radio" name={id("sex")} value={base} checked={sex?.base === base} onChange={() => chooseSex(base)} className="sr-only" />
                 {base}
               </label>
             ))}
           </div>
           {sex ? (
-            <label className="mt-2 flex items-center gap-2 text-sm font-bold text-animeo-dark">
+            <label className="mt-2 flex items-center gap-2 text-sm font-medium text-animeo-dark">
               <input type="checkbox" checked={sex.neutered} onChange={(event) => onChange({ sex: sexOf(sex.base, event.target.checked) })} className="h-4 w-4 accent-[var(--theme-brand)]" />
               {neuteredLabel}
             </label>
@@ -175,26 +192,28 @@ export function AnimalFields({ idPrefix, draft, onChange, errors = {}, previousS
         </FieldBlock>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FieldBlock id={id("weight")} label="Poids">
-          <input id={id("weight")} value={draft.weight} onChange={(event) => onChange({ weight: event.target.value })} className={inputClassName} placeholder="Ex. 28 kg" autoComplete="off" />
-        </FieldBlock>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FieldBlock id={id("history")} label="Antécédents">
-          <textarea id={id("history")} value={draft.history} onChange={(event) => onChange({ history: event.target.value })} className={textareaClassName} />
-        </FieldBlock>
-        <FieldBlock id={id("conditions")} label="Pathologies / sensibilités">
-          <textarea id={id("conditions")} value={draft.conditions} onChange={(event) => onChange({ conditions: event.target.value })} className={textareaClassName} />
-        </FieldBlock>
-        <FieldBlock id={id("treatments")} label="Traitements">
-          <textarea id={id("treatments")} value={draft.treatments} onChange={(event) => onChange({ treatments: event.target.value })} className={textareaClassName} />
-        </FieldBlock>
-        <FieldBlock id={id("notes")} label="Notes">
-          <textarea id={id("notes")} value={draft.notes} onChange={(event) => onChange({ notes: event.target.value })} className={textareaClassName} />
-        </FieldBlock>
-      </div>
+      {/* Le facultatif, replié ; ouvert d'emblée s'il contient déjà quelque chose. */}
+      <ModalMoreOptions id={id("more")} hint="Poids, antécédents, pathologies, traitements, notes" defaultOpen={hasHealthNotes}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FieldBlock id={id("weight")} label="Poids">
+            <input id={id("weight")} value={draft.weight} onChange={(event) => onChange({ weight: event.target.value })} className={inputClassName} placeholder="Ex. 28 kg" autoComplete="off" />
+          </FieldBlock>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FieldBlock id={id("history")} label="Antécédents">
+            <textarea id={id("history")} value={draft.history} onChange={(event) => onChange({ history: event.target.value })} className={textareaClassName} />
+          </FieldBlock>
+          <FieldBlock id={id("conditions")} label="Pathologies / sensibilités">
+            <textarea id={id("conditions")} value={draft.conditions} onChange={(event) => onChange({ conditions: event.target.value })} className={textareaClassName} />
+          </FieldBlock>
+          <FieldBlock id={id("treatments")} label="Traitements">
+            <textarea id={id("treatments")} value={draft.treatments} onChange={(event) => onChange({ treatments: event.target.value })} className={textareaClassName} />
+          </FieldBlock>
+          <FieldBlock id={id("notes")} label="Notes">
+            <textarea id={id("notes")} value={draft.notes} onChange={(event) => onChange({ notes: event.target.value })} className={textareaClassName} />
+          </FieldBlock>
+        </div>
+      </ModalMoreOptions>
     </div>
   );
 }

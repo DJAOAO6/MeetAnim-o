@@ -92,7 +92,7 @@ test.describe("CRUD client et animal", () => {
     // Premier animal, dans la même fenêtre.
     const first = dialog.getByRole("region", { name: "Premier animal" });
     await first.getByLabel("Nom *", { exact: true }).fill("Zéphyr");
-    await first.getByLabel("Espèce *").selectOption("Cheval");
+    await first.getByRole("radio", { name: "Cheval" }).check();
     await first.getByText("Mâle", { exact: true }).click();
     await first.getByText("Hongre (castré)").click();
 
@@ -100,7 +100,7 @@ test.describe("CRUD client et animal", () => {
     await dialog.getByRole("button", { name: "Ajouter un autre animal" }).click();
     const second = dialog.getByRole("region", { name: "Animal 2" });
     await second.getByLabel("Nom *", { exact: true }).fill("Amande");
-    await second.getByLabel("Espèce *").selectOption("Chat");
+    await second.getByRole("radio", { name: "Chat" }).check();
     await dialog.getByRole("button", { name: "Créer le client" }).click();
     await expect(second.getByText("Indiquez le sexe de l’animal.")).toBeVisible();
     const sql = neon(process.env.DATABASE_URL!);
@@ -128,8 +128,8 @@ test.describe("CRUD client et animal", () => {
     // Espèce et sexe sont obligatoires : sans eux, refus, message sous chaque champ.
     await dialog.getByRole("button", { name: "Ajouter l’animal" }).click();
     await expect(dialog.getByText("Choisissez l’espèce.")).toBeVisible();
-    await expect(dialog.getByLabel("Espèce *")).toBeFocused();
-    await dialog.getByLabel("Espèce *").selectOption("Chien");
+    await expect(dialog.getByRole("radio", { name: "Chien" })).toBeFocused();
+    await dialog.getByRole("radio", { name: "Chien" }).check();
     await dialog.getByRole("button", { name: "Ajouter l’animal" }).click();
     await expect(dialog.getByText("Indiquez le sexe de l’animal.")).toBeVisible();
     await dialog.getByText("Femelle", { exact: true }).click();
@@ -175,7 +175,7 @@ test.describe("CRUD client et animal", () => {
     await page.waitForTimeout(600);
     await page.getByRole("button", { name: "Modifier la fiche de Mistigri" }).click();
     const dialog = page.locator('section[role="dialog"]');
-    await dialog.getByLabel("Espèce *").selectOption("Chat");
+    await dialog.getByRole("radio", { name: "Chat" }).check();
     await dialog.getByRole("button", { name: "Enregistrer les modifications" }).click();
     await expect(dialog).toHaveCount(0, { timeout: 10000 });
 

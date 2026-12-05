@@ -84,9 +84,9 @@ export function ClientContactFields({ draft, onChange }: {
       <Field label="Nom"><input value={draft.lastName} onChange={(event) => onChange("lastName", event.target.value)} className={inputClassName} required /></Field>
       <Field label="Téléphone"><input value={draft.phone} onChange={(event) => onChange("phone", event.target.value)} className={inputClassName} placeholder="06 12 34 56 78" /></Field>
       <Field label="Email"><input type="email" value={draft.email} onChange={(event) => onChange("email", event.target.value)} className={inputClassName} placeholder="vous@exemple.fr" /></Field>
-      <Field label="Code postal"><input value={draft.postalCode} onChange={(event) => onChange("postalCode", event.target.value)} className={inputClassName} /></Field>
+      <div className="sm:col-span-2"><Field label="Adresse"><input value={draft.address} onChange={(event) => onChange("address", event.target.value)} className={inputClassName} /></Field></div>
+      <Field label="Code postal"><input value={draft.postalCode} onChange={(event) => onChange("postalCode", event.target.value)} className={inputClassName} inputMode="numeric" /></Field>
       <Field label="Ville"><input value={draft.city} onChange={(event) => onChange("city", event.target.value)} className={inputClassName} /></Field>
-      <Field label="Adresse"><input value={draft.address} onChange={(event) => onChange("address", event.target.value)} className={inputClassName} /></Field>
     </div>
   );
 }

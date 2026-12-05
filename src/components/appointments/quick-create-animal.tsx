@@ -56,7 +56,7 @@ export function QuickCreateAnimal({ clientId, clientName, onCreated, onClose }: 
 
   return (
     <Modal
-      title="Ajout rapide d’un animal"
+      title="Nouvel animal"
       meta={`Pour ${clientName}`}
       description={`L’animal sera rattaché à la fiche de ${clientName}. Les champs marqués d’un astérisque sont obligatoires.`}
       onClose={onClose}
