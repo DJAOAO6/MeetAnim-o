@@ -1,7 +1,6 @@
 "use client";
 
 import { sexLabel } from "@/lib/animal-validation";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
@@ -17,6 +16,7 @@ import { fileToCompressedDataUrl } from "@/lib/images/compress-image";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule } from "@/lib/modules";
 import { Pencil } from "lucide-react";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 type AnimalRecordProps = {
   animal: Animal;
@@ -59,9 +59,7 @@ export function AnimalRecord({ animal, clientId, photo, onPhotoChange, onAnimalU
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="shrink-0" style={{ width: 128 }}>
-              <div className={`relative flex items-center justify-center overflow-hidden rounded-xl border-4 border-white bg-gradient-to-br text-6xl shadow-[0_8px_24px_rgb(var(--theme-shadow-rgb)/0.1)] ${animal.avatarBackground}`} style={{ width: 128, height: 128 }} role="img" aria-label={photo ? `Photo de ${animal.name}` : `Pictogramme de ${animal.name}`}>
-                {photo ? <Image src={photo} alt="" fill unoptimized sizes="128px" className="object-cover" /> : animal.avatar}
-              </div>
+              <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={128} className="border-4 border-white shadow-[0_8px_24px_rgb(var(--theme-shadow-rgb)/0.1)]" />
               {/* De vrais boutons, pas du texte seul. Le champ de fichier reste
                   caché : le bouton l'ouvre. -mx-2 : la colonne fait la largeur
                   de la photo, un peu juste pour « Ajouter une photo ». */}

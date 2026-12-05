@@ -1,7 +1,6 @@
 "use client";
 
 import { candidateWords, queryWords, scoreMatch } from "@/lib/fuzzy-match";
-import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -24,6 +23,7 @@ import { notify } from "@/lib/notify";
 import type { Animal, Client } from "@/data/clients";
 import { hasModule } from "@/lib/modules";
 import { pluralizeAnimals } from "@/lib/format";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 type ClientsListProps = {
   clients: Client[];
@@ -600,9 +600,7 @@ function ClientMobileCard({ client, selectionMode, selected, onToggleSelected }:
 function AnimalAvatarStack({ animals }: { animals: Animal[] }) {
   if (animals.length === 0) {
     return (
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-animeo-bg text-animeo-muted">
-        <Icon name="paw" className="h-5 w-5" />
-      </span>
+      <SpeciesAvatar size={44} />
     );
   }
 
@@ -612,17 +610,10 @@ function AnimalAvatarStack({ animals }: { animals: Animal[] }) {
   return (
     <div className="flex shrink-0 -space-x-3">
       {visible.map((animal) => (
-        <span
-          key={animal.id}
-          role="img"
-          aria-label={animal.photo ? `Photo de ${animal.name}` : `Pictogramme de ${animal.name}`}
-          className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border-2 border-white bg-gradient-to-br text-lg shadow-sm ${animal.avatarBackground}`}
-        >
-          {animal.photo ? <Image src={animal.photo} alt="" width={44} height={44} unoptimized className="h-full w-full object-cover" /> : animal.avatar}
-        </span>
+        <SpeciesAvatar key={animal.id} species={animal.species} name={animal.name} photo={animal.photo} size={44} className="border-2 border-white" />
       ))}
       {extra > 0 ? (
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-white bg-animeo-soft text-xs font-black text-animeo-dark shadow-sm">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-animeo-soft text-xs font-semibold text-animeo-dark">
           +{extra}
         </span>
       ) : null}

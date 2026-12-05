@@ -11,6 +11,7 @@ import { formatEuros } from "@/lib/format";
 import type { AvailableAppointmentView } from "@/lib/tour-runs";
 import type { GeocodedAddress } from "@/data/geocoding";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 const STOP_TABS = [
   { id: "appointments", label: "Rendez-vous du jour" },
@@ -18,7 +19,6 @@ const STOP_TABS = [
   { id: "manual", label: "Adresse manuelle" },
 ] as const;
 
-const speciesEmoji: Record<string, string> = { Chien: "🐶", Chat: "🐱", Cheval: "🐴", NAC: "🐹" };
 
 const manualStopTypes: { value: string; label: string }[] = [
   { value: "OTHER", label: "Adresse" },
@@ -116,7 +116,7 @@ export function TourRunAddStopModal({ availableAppointments, onAddAppointments, 
                       <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-animeo-border-soft px-3 py-2.5 hover:bg-animeo-bg">
                         <input type="checkbox" checked={selected.has(appointment.id)} onChange={() => toggleSelected(appointment.id)} className="h-5 w-5 accent-animeo" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-black text-animeo-dark">{appointment.start} — {appointment.animalSpecies ? `${speciesEmoji[appointment.animalSpecies] ?? ""} ` : ""}{appointment.animalName}</p>
+                          <p className="truncate text-sm font-black text-animeo-dark">{appointment.start} — {appointment.animalSpecies ? <SpeciesAvatar species={appointment.animalSpecies} size={20} className="mr-1.5 align-[-5px]" /> : null}{appointment.animalName}</p>
                           <p className="truncate text-xs font-semibold text-animeo-muted">{appointment.clientName}{appointment.city ? ` · ${appointment.city}` : ""} · {formatEuros(appointment.price)}</p>
                         </div>
                       </label>

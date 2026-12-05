@@ -13,8 +13,8 @@ import { formatEuros } from "@/lib/format";
 import { toTelHref } from "@/lib/phone";
 import { buildNavUrl, navProviderLabels, type NavProvider } from "@/lib/tour-maps";
 import type { TourStopView } from "@/lib/tour-runs";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
-const speciesEmoji: Record<string, string> = { Chien: "🐶", Chat: "🐱", Cheval: "🐴", NAC: "🐹" };
 
 // Le même habillage que les boutons secondaires, pour les liens de la ligne
 // d'actions (« Appeler », « Y aller ») : ils s'alignent sur leurs voisins.
@@ -163,7 +163,7 @@ export function TourRunTimeline({ stops, selectedId, onSelect, onReorder, onMove
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-animeo-dark text-[11px] font-black text-white">{index + 1}</span>
                 <p className="truncate text-sm font-black text-animeo-dark">
                   {stop.arrivalTime ? `${stop.arrivalTime} · ` : ""}
-                  {stop.animalSpecies ? `${speciesEmoji[stop.animalSpecies] ?? ""} ` : ""}
+                  {stop.animalSpecies ? <SpeciesAvatar species={stop.animalSpecies} size={20} className="mr-1.5 align-[-5px]" /> : null}
                   {stop.label}
                 </p>
                 {stop.appointmentId ? (

@@ -180,12 +180,12 @@ test.describe("CRUD client et animal", () => {
     await expect(dialog).toHaveCount(0, { timeout: 10000 });
 
     // Sur la fiche, aussitôt, sans recharger.
-    await expect(page.getByRole("img", { name: "Pictogramme de Mistigri" }).first()).toHaveText("🐈");
+    await expect(page.getByRole("img", { name: "Pictogramme de Mistigri" }).first()).toHaveAttribute("data-species", "Chat");
     const [animal] = await sql`SELECT species, avatar, "avatarBackground" FROM "Animal" WHERE id = 'tmp-crud-animal4'`;
     expect(animal).toEqual({ species: "Chat", avatar: "🐈", avatarBackground: "from-[#dcefeb] to-[#f4faf8]" });
 
     // Et dans la liste des clients.
     await page.goto(`/dashboard/clients?q=${testClientLastName}`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("img", { name: "Pictogramme de Mistigri" }).first()).toHaveText("🐈");
+    await expect(page.getByRole("img", { name: "Pictogramme de Mistigri" }).first()).toHaveAttribute("data-species", "Chat");
   });
 });

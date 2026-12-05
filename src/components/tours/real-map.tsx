@@ -14,6 +14,8 @@ export type RealMapPoint = {
   lat: number;
   lng: number;
   label: string;
+  // Silhouette de l'espèce (illustrations de Pauline), en blanc à la place du libellé.
+  glyph?: string;
   title: string;
   color: string;
   badge?: boolean;
@@ -233,7 +235,7 @@ const pinIcon = L.divIcon({
 const iconCache = new Map<string, L.DivIcon>();
 
 function markerIcon(point: RealMapPoint, selected: boolean) {
-  const key = `${point.color}|${point.label}|${selected}|${point.badge ?? false}|${point.dimmed ?? false}|${point.marked ?? false}|${point.approximate ?? false}`;
+  const key = `${point.color}|${point.label}|${point.glyph ?? ""}|${selected}|${point.badge ?? false}|${point.dimmed ?? false}|${point.marked ?? false}|${point.approximate ?? false}`;
   const cached = iconCache.get(key);
   if (cached) return cached;
   const icon = buildMarkerIcon(point, selected);
@@ -252,10 +254,11 @@ const practiceIcon = L.divIcon({
 
 function buildMarkerIcon(point: RealMapPoint, selected: boolean) {
   const size = selected ? 42 : 34;
+  const glyph = point.glyph ? `<span aria-hidden="true" style="display:block;width:64%;height:64%;background:white;-webkit-mask:url(${point.glyph}) center/contain no-repeat;mask:url(${point.glyph}) center/contain no-repeat;"></span>` : point.label;
   const badge = point.badge ? `<span style="position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:9999px;background:#f4b860;border:2px solid white;"></span>` : "";
   return L.divIcon({
     className: "",
-    html: `<span style="position:relative;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${point.color};border:2px ${point.approximate ? "dashed" : "solid"} white;box-shadow:${point.marked ? "0 0 0 3px white,0 0 0 6px var(--theme-heading)," : ""}0 6px 15px rgb(var(--theme-shadow-rgb)/0.28);font-size:${selected ? 18 : 15}px;transition:all .15s ease;${point.dimmed ? "opacity:.35;filter:grayscale(.6);" : ""}">${point.label}${badge}</span>`,
+    html: `<span style="position:relative;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${point.color};border:2px ${point.approximate ? "dashed" : "solid"} white;box-shadow:${point.marked ? "0 0 0 3px white,0 0 0 6px var(--theme-heading)," : ""}0 6px 15px rgb(var(--theme-shadow-rgb)/0.28);font-size:${selected ? 18 : 15}px;transition:all .15s ease;${point.dimmed ? "opacity:.35;filter:grayscale(.6);" : ""}">${glyph}${badge}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -27,6 +26,7 @@ import { notify } from "@/lib/notify";
 import type { Animal, Client } from "@/data/clients";
 import { hasModule } from "@/lib/modules";
 import { pluralizeAnimals } from "@/lib/format";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 type ClientProfileProps = {
   client: Client;
@@ -432,9 +432,7 @@ function AnimalSelector({ animals, clientId, animalPhotos, selectedAnimalId, onS
               } ${isDeleting ? "opacity-50" : ""}`}
             >
               <button type="button" onClick={() => onSelect(animal.id)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br text-2xl ${animal.avatarBackground}`} role="img" aria-label={photo ? `Photo de ${animal.name}` : `Pictogramme de ${animal.name}`}>
-                  {photo ? <Image src={photo} alt="" fill unoptimized sizes="48px" className="object-cover" /> : animal.avatar}
-                </span>
+                <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={48} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-extrabold text-animeo-dark">{animal.name}</span>
                   <span className="mt-0.5 block truncate text-xs font-semibold text-animeo-muted">{animal.species} · {animal.breed}</span>

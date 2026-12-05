@@ -9,7 +9,7 @@ import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { UnifiedSearch, type UnifiedSearchSelection } from "@/components/search/unified-search";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
-import { animalSpeciesList, resolveSpeciesColor } from "@/data/species";
+import { animalSpeciesList, resolveSpeciesColor, speciesArtFor } from "@/data/species";
 import { circleBounds, haversineDistanceKm, pointInGeometry, type GeoBounds, type TerritoryGeometry } from "@/lib/geo";
 import { geocodeClientAddressAction, locateUnlocatedClientsAction } from "@/lib/clients-actions";
 import { notify } from "@/lib/notify";
@@ -40,6 +40,7 @@ import { MapBottomSheet, type SheetSnap } from "@/components/tours/map-bottom-sh
 import type { RealMapBasemap } from "@/components/tours/real-map";
 import { PrepareTourModal } from "@/components/tours/prepare-tour-modal";
 import { APPOINTMENT_LEGEND, appointmentStatusColors, appointmentTitle, MapAppointmentCard, MapAppointmentList, MapModeSwitcher, Segmented, ToursPanel, type PlannedTour } from "@/components/tours/map-modes";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
   ssr: false,
@@ -859,7 +860,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       id: location.key,
       lat: location.coordinates.lat,
       lng: location.coordinates.lng,
-      label: lead?.avatar || initialsOf(client.ownerName),
+      label: lead ? "" : initialsOf(client.ownerName),
+      glyph: lead ? speciesArtFor(lead.species)?.src : undefined,
       title: `${client.ownerName} · ${animalsLine(here)} · ${location.placeName ? `au ${location.placeName}, ${location.city}` : client.city}${client.dueForReminder ? " · À relancer" : ""}${effectiveColor === "visit" && mapMode !== "tours" ? ` · ${visitBucket(client, todayId).label.toLowerCase()}` : ""}${mapMode === "tours" ? zoneLabel : ""}${effectiveColor === "quality" && mapMode !== "tours" ? ` · position ${quality === "precise" ? "précise" : "approximative"}` : ""}${outside ? " · hors du périmètre" : ""}`,
       color: mapMode === "tours" ? (clientZones.length ? "var(--theme-brand)" : "var(--theme-subtle)")
         : effectiveColor === "quality" ? qualityColors[quality === "precise" ? "precise" : "approximate"]
@@ -1981,12 +1983,11 @@ function UnlocatedClientActions({ client }: { client: MapClient }) {
 
 /** Pastille d'un client : l'avatar de son animal représentatif, ou ses initiales. */
 function ClientBadge({ client, species, tint }: { client: MapClient; species: AnimalSpecies[]; tint: number }) {
-  const { theme } = useDashboardTheme();
   const lead = leadAnimal(client, species);
-  const color = lead ? resolveSpeciesColor(theme.speciesColors, lead.species) : "var(--theme-brand)";
+  if (lead) return <SpeciesAvatar species={lead.species} size={44} />;
   return (
-    <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${lead?.avatar ? "text-2xl" : "text-sm font-black text-animeo-dark"}`} style={{ backgroundColor: `color-mix(in srgb, ${color} ${tint}%, white)` }}>
-      {lead?.avatar || initialsOf(client.ownerName)}
+    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-animeo-dark" style={{ backgroundColor: `color-mix(in srgb, var(--theme-brand) ${tint}%, white)` }}>
+      {initialsOf(client.ownerName)}
     </span>
   );
 }

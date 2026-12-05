@@ -8,8 +8,8 @@ import { formatEuros } from "@/lib/format";
 import type { MapClient } from "@/data/tours";
 import type { ServiceSettings } from "@/data/settings";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
-const speciesEmoji: Record<string, string> = { Chien: "🐶", Chat: "🐱", Cheval: "🐴", NAC: "🐹" };
 
 export type ClientAppointmentInput = {
   serviceId: string;
@@ -72,7 +72,7 @@ export function TourRunAddClientAppointmentModal({ client, services, suggestedSt
             <div>
               <h2 id="add-client-appointment-title" className="text-lg font-black text-animeo-dark">Ajouter à cette journée</h2>
               <p className="mt-0.5 text-xs font-semibold text-animeo-muted">
-                {client.species ? `${speciesEmoji[client.species] ?? ""} ` : ""}{client.animalName} — {client.ownerName}
+                {client.species ? <SpeciesAvatar species={client.species} size={20} className="mr-1.5 align-[-5px]" /> : null}{client.animalName} — {client.ownerName}
               </p>
             </div>
             <CloseButton onClick={onClose} />
