@@ -264,7 +264,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
                   rows={3}
                   aria-label="Message affiché aux clients"
                   placeholder="Ex. Le cabinet est exceptionnellement fermé cette semaine. Merci pour votre compréhension !"
-                  className="w-full resize-y rounded-xl border border-animeo-border bg-animeo-bg p-3 text-sm text-animeo-dark outline-none focus:border-animeo focus:bg-white"
+                  className="w-full resize-y rounded-xl border border-animeo-border-strong bg-animeo-surface p-3 text-sm text-animeo-dark outline-none focus:border-animeo"
                 />
                 <p className="mt-1 text-right text-xs text-animeo-muted">{(draft.publicMessage ?? "").length} / {MESSAGE_MAX}</p>
               </section>

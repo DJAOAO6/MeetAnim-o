@@ -71,11 +71,14 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = [
   { id: "planning", label: "Planning du jour", description: "Les rendez-vous d'aujourd'hui, heure par heure.", defaultSpan: 8, minSpan: 6 },
   { id: "requests", label: "Demandes en attente", description: "Les demandes de rendez-vous qui attendent votre réponse.", defaultSpan: 4, minSpan: 3 },
   { id: "stats", label: "Chiffres clés", description: "Rendez-vous du jour, de la semaine, clients, chiffre d'affaires, demandes.", defaultSpan: 12, minSpan: 6 },
-  { id: "reminders", label: "Rappels à envoyer", description: "Les clients à recontacter.", defaultSpan: 4, minSpan: 3 },
-  { id: "nextTour", label: "Prochaine tournée", description: "La tournée à venir et ses arrêts.", defaultSpan: 4, minSpan: 3 },
-  { id: "activitySummary", label: "Mon activité", description: "Animaux suivis, clients actifs, durée moyenne, prestation la plus demandée.", defaultSpan: 4, minSpan: 3 },
-  { id: "activityChart", label: "Rendez-vous par jour", description: "L'activité de la période, jour par jour.", defaultSpan: 8, minSpan: 6 },
-  { id: "animals", label: "Animaux vus", description: "Répartition par espèce des animaux réellement reçus.", defaultSpan: 4, minSpan: 3 },
+  { id: "reminders", label: "Relances à envoyer", description: "Les clients à recontacter.", defaultSpan: 6, minSpan: 3 },
+  { id: "nextTour", label: "Prochaine tournée", description: "La tournée à venir et ses arrêts.", defaultSpan: 6, minSpan: 3 },
+  { id: "activityChart", label: "Rendez-vous par jour", description: "L'activité de la période, jour par jour.", defaultSpan: 12, minSpan: 6 },
+  // Version sobre (décembre 2026) : l'accueil ne garde d'origine que ce qui
+  // sert le matin. « Mon activité » et « Animaux vus » restent dans
+  // « Ajouter un bloc ».
+  { id: "activitySummary", label: "Mon activité", description: "Animaux suivis, clients actifs, durée moyenne, prestation la plus demandée.", defaultSpan: 4, minSpan: 3, hiddenByDefault: true },
+  { id: "animals", label: "Animaux vus", description: "Répartition par espèce des animaux réellement reçus.", defaultSpan: 4, minSpan: 3, hiddenByDefault: true },
   { id: "availabilityCabinet", label: "Ouverture du cabinet", description: "Statut, horaires du jour et accès au gestionnaire de disponibilités.", defaultSpan: 6, minSpan: 3, hiddenByDefault: true },
   { id: "availabilityHome", label: "Ouverture à domicile", description: "Statut, horaires du jour et accès au gestionnaire de disponibilités.", defaultSpan: 6, minSpan: 3, hiddenByDefault: true },
 ];

@@ -4,12 +4,13 @@ export type DashboardThemeMode = "light" | "dark" | "auto";
 
 export type DisplayDensity = "compact" | "normal" | "comfortable";
 
-export type FontChoice = "Nunito Sans" | "Inter" | "DM Sans" | "Manrope";
+// Nunito Sans retirée en décembre 2026 : ses formes rondes, en gras, donnaient
+// un air enfantin à l'outil (retour de Loïc). Inter est la police par défaut.
+export type FontChoice = "Inter" | "DM Sans" | "Manrope";
 
-export const fontChoices: FontChoice[] = ["Nunito Sans", "Inter", "DM Sans", "Manrope"];
+export const fontChoices: FontChoice[] = ["Inter", "DM Sans", "Manrope"];
 
 export const fontFamilyVars: Record<FontChoice, string> = {
-  "Nunito Sans": "var(--font-nunito-sans)",
   Inter: "var(--font-inter)",
   "DM Sans": "var(--font-dm-sans)",
   Manrope: "var(--font-manrope)",
@@ -54,7 +55,7 @@ export const defaultDisplayOptions: DashboardDisplayOptions = {
   density: "normal",
   roundedCards: true,
   smoothAnimations: true,
-  fontFamily: "Nunito Sans",
+  fontFamily: "Inter",
   pawCursor: false,
   pawTrail: false,
   pawColor: "",

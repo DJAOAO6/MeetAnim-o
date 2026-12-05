@@ -115,9 +115,9 @@ test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   const journeys: Array<[string, RegExp, RegExp]> = [
-    ["block-planning", /voir l’agenda complet/i, /\/dashboard\/agenda$/],
+    ["block-planning", /ouvrir l’agenda/i, /\/dashboard\/agenda$/],
     ["block-nextTour", /gérer les tournées|voir la tournée/i, /\/dashboard\/tournees/],
-    ["block-reminders", /voir tous les rappels/i, /\/dashboard\/rappels$/],
+    ["block-reminders", /voir toutes les relances/i, /\/dashboard\/rappels$/],
   ];
 
   for (const [block, linkName, destination] of journeys) {

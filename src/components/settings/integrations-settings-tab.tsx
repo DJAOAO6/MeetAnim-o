@@ -133,7 +133,7 @@ function GoogleCalendarCard({ google }: { google: GoogleIntegrationState }) {
                   value={calendarId}
                   onChange={(event) => changeCalendar(event.target.value)}
                   disabled={saving}
-                  className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm font-semibold text-animeo-dark outline-none transition focus:border-animeo focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {google.availableCalendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
                 </select>

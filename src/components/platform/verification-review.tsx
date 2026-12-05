@@ -74,7 +74,7 @@ export function VerificationReview({ organizationId, organizationName, verificat
             rows={2}
             maxLength={500}
             placeholder="Ex. : numéro introuvable dans l’annuaire de l’Ordre"
-            className="w-full rounded-[12px] border border-animeo-border bg-white px-3 py-2 text-sm text-animeo-dark outline-none focus:border-animeo"
+            className="w-full rounded-md border border-animeo-border bg-white px-3 py-2 text-sm text-animeo-dark outline-none focus:border-animeo"
           />
           <p className="mt-1 text-xs text-animeo-muted">Il sera montré au professionnel, qui pourra corriger son numéro.</p>
         </div>

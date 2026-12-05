@@ -75,7 +75,7 @@ export function PublicPagePreview({ config, professional, device }: { config: Pu
   const simulatedHeight = 1000;
 
   return (
-    <div ref={containerRef} className="flex justify-center overflow-hidden rounded-[22px] border border-animeo-border bg-animeo-bg p-4" data-testid="public-page-preview">
+    <div ref={containerRef} className="flex justify-center overflow-hidden rounded-xl border border-animeo-border bg-animeo-bg p-4" data-testid="public-page-preview">
       {/* Boîte aux dimensions réduites : c'est elle qui occupe la place dans la
           mise en page, la transformation ne changeant pas l'encombrement de
           son contenu. Sans elle, l'aperçu débordait et se retrouvait rogné. */}

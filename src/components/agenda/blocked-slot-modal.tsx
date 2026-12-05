@@ -12,7 +12,7 @@ type BlockedSlotModalProps = {
   onSave: (input: CreateBlockedSlotInput) => Promise<{ ok: boolean; error?: string }>;
 };
 
-const inputClassName = "h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm font-semibold text-animeo-dark outline-none transition focus:border-animeo focus:bg-white";
+const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 const durationOptions = [30, 60, 90, 120, 180];
 const reasonSuggestions = ["Pause déjeuner", "Congés", "Formation", "Absence"];
 

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Eye, EyeOff } from "lucide-react";
 
-const inputClassName = "h-12 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-4 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white";
+const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, undefined);
@@ -41,7 +41,7 @@ export function LoginForm() {
         </label>
 
         {state?.error ? (
-          <p role="alert" className="rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
+          <p role="alert" className="rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
         ) : null}
 
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Connexion…" : "Se connecter"}</Button>

@@ -11,7 +11,7 @@ export function OnboardingBanner() {
   const pathname = usePathname();
   if (pathname === "/dashboard/bienvenue") return null;
   return (
-    <section aria-label="Configuration à terminer" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-animeo-border bg-animeo-soft px-4 py-3 text-animeo-dark">
+    <section aria-label="Configuration à terminer" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-animeo-border bg-animeo-soft px-4 py-3 text-animeo-dark">
       <p className="text-sm">
         <span className="font-black">Votre espace n’est pas encore configuré.</span> Votre page de réservation ouvrira à la fin de la configuration.
       </p>

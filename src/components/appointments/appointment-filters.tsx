@@ -66,7 +66,7 @@ export function AppointmentFilters({ value, resultCount, onChange, onReset }: {
           onChange={(event) => onChange({ search: event.target.value })}
           aria-label="Rechercher un client, un animal ou une prestation"
           placeholder="Rechercher un client, un animal ou une prestation…"
-          className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg pl-10 pr-10 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white"
+          className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface pl-10 pr-10 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
         />
         {value.search ? (
           <button

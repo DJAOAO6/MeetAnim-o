@@ -105,7 +105,7 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
         {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel onNavigate={onNavigate} />)}
         {groups.map((group) => (
           <div key={group.id} role="group" aria-labelledby={`sidebar-group-${group.id}`} className="pt-3 short:pt-1.5">
-            <p id={`sidebar-group-${group.id}`} className="px-3 pb-1 text-[11px] font-black uppercase tracking-[0.12em] text-[var(--theme-sidebar-text)]">{group.label}</p>
+            <p id={`sidebar-group-${group.id}`} className="px-3 pb-1 text-xs font-medium text-[var(--theme-sidebar-text)]">{group.label}</p>
             <div className="space-y-0.5">
               {group.items.map((item) => (
                 <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel onNavigate={onNavigate} />
@@ -170,11 +170,11 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`sidebar-group-${group.id}`}
-        className={`flex min-h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-sm font-extrabold transition ${
+        className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition lg:min-h-10 ${
           hasActive ? "text-[var(--theme-sidebar-text-strong)]" : "text-[var(--theme-sidebar-text)]"
         } hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text-strong)]`}
       >
-        <GroupIcon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
+        <GroupIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         <span className="flex-1 truncate">{group.label}</span>
         <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
       </button>
@@ -190,9 +190,11 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
             catégorie fermée est clippé visuellement mais resterait tabulable
             et lu par les lecteurs d'écran. */}
         <div className={`overflow-hidden ${open ? "visible" : "invisible"}`}>
-          <div className="space-y-0.5 py-1 pl-3">
+          {/* Version sobre : les sous-pages sans icône, leur texte aligné sur
+              celui de la catégorie — une icône par ligne faisait du bruit. */}
+          <div className="space-y-0.5 py-0.5">
             {group.items.map((item) => (
-              <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel onNavigate={onNavigate} />
+              <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel iconless onNavigate={onNavigate} />
             ))}
           </div>
         </div>
@@ -201,7 +203,7 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
   );
 }
 
-function SidebarLink({ entry, pathname, showLabel, onNavigate }: { entry: NavigationEntry; pathname: string; showLabel: boolean; onNavigate: () => void }) {
+function SidebarLink({ entry, pathname, showLabel, iconless = false, onNavigate }: { entry: NavigationEntry; pathname: string; showLabel: boolean; iconless?: boolean; onNavigate: () => void }) {
   const { theme } = useDashboardTheme();
   return (
     <SidebarLinkRow
@@ -211,6 +213,7 @@ function SidebarLink({ entry, pathname, showLabel, onNavigate }: { entry: Naviga
       customAsset={theme.navigationAssets[entry.assetKey]}
       active={isEntryActive(pathname, entry.href)}
       showLabel={showLabel}
+      iconless={iconless && showLabel}
       onNavigate={onNavigate}
     />
   );
@@ -220,7 +223,7 @@ function SidebarLink({ entry, pathname, showLabel, onNavigate }: { entry: Naviga
  * Un lien de la barre : 44 px de haut, son icône, la page courante marquée.
  * Sert à la liste comme au bloc du bas du tiroir (Paramètres, Administration).
  */
-export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, onNavigate }: {
+export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, iconless = false, onNavigate }: {
   label: string;
   href: string;
   icon: LucideIcon;
@@ -228,6 +231,8 @@ export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, acti
   customAsset?: string | null;
   active: boolean;
   showLabel: boolean;
+  /** Sous-page d'une catégorie : sans icône, texte en retrait. */
+  iconless?: boolean;
   onNavigate: () => void;
 }) {
   return (
@@ -237,16 +242,16 @@ export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, acti
       title={showLabel ? undefined : label}
       aria-label={showLabel ? undefined : label}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-11 items-center rounded-[14px] font-bold transition ${showLabel ? "gap-3 px-3" : "justify-center px-0"} ${
+      className={`flex min-h-11 items-center rounded-md text-sm font-medium transition lg:min-h-10 ${iconless ? "pl-10 pr-3" : showLabel ? "gap-3 px-3" : "justify-center px-0"} ${
         active
           ? "bg-[var(--theme-sidebar-active-bg)] text-[var(--theme-sidebar-active-text)]"
           : "text-[var(--theme-sidebar-text)] hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text-strong)]"
       }`}
     >
-      {customAsset ? (
-        <Image src={customAsset} alt="" width={20} height={20} unoptimized className="h-5 w-5 shrink-0 rounded object-cover" />
+      {iconless ? null : customAsset ? (
+        <Image src={customAsset} alt="" width={20} height={20} unoptimized className="h-4.5 w-4.5 shrink-0 rounded object-cover" />
       ) : (
-        <EntryIcon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2} />
+        <EntryIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />
       )}
       {/* Libellé retiré du rendu, pas masqué par une largeur nulle : pendant
           le repli, aucun texte ne peut apparaître tronqué. */}

@@ -164,7 +164,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
       {creating ? (
         <OverlayPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
-            <section role="dialog" aria-modal="true" aria-labelledby="new-document-title" className="w-full max-w-2xl rounded-[18px] bg-white p-6 shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)]">
+            <section role="dialog" aria-modal="true" aria-labelledby="new-document-title" className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)]">
               <h2 id="new-document-title" className="text-lg font-black text-animeo-dark">Nouveau document</h2>
               <label className="mt-4 block max-w-sm">
                 <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Titre</span>
@@ -173,7 +173,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
                   value={newTitle}
                   onChange={(event) => setNewTitle(event.target.value)}
                   placeholder="Ex. Compte rendu — Oslo"
-                  className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm font-semibold text-animeo-dark outline-none focus:border-animeo focus:bg-white"
+                  className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none focus:border-animeo"
                 />
               </label>
               <fieldset className="mt-5">

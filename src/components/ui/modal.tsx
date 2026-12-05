@@ -94,8 +94,8 @@ export function Modal({ title, description, onClose, size = "md", mobile = "shee
           aria-describedby={description ? descriptionId : undefined}
           className={`flex w-full flex-col overflow-hidden bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${
             isSheet
-              ? "max-h-[92dvh] rounded-t-[26px] sm:max-h-[90dvh] sm:rounded-[20px]"
-              : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[20px]"
+              ? "max-h-[92dvh] rounded-t-[26px] sm:max-h-[90dvh] sm:rounded-xl"
+              : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
           } ${fill ? "lg:h-[90dvh]" : ""}`}
         >
           {/* Poignée : signale qu'on est sur une feuille et où la saisir. Purement

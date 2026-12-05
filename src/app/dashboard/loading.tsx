@@ -26,7 +26,7 @@ export default function DashboardLoading() {
       <span className="sr-only">Chargement de votre tableau de bord…</span>
 
       <div className="mb-[var(--dashboard-gap)]">
-        <Block height="168px" className="rounded-[calc(var(--theme-card-radius)+6px)]" />
+        <Block height="168px" className="rounded-[var(--theme-card-radius)]" />
       </div>
 
       <div className="grid grid-cols-1 gap-[var(--dashboard-gap)] md:grid-cols-12">

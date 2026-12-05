@@ -10,7 +10,7 @@ import {
   type StatsSpecies,
 } from "@/data/stats";
 
-const selectClassName = "h-11 w-full rounded-[12px] border border-[var(--theme-border)] bg-animeo-bg px-3 text-sm font-bold text-animeo-dark outline-none transition focus:border-animeo sm:min-w-48";
+const selectClassName = "h-11 w-full rounded-md border border-[var(--theme-border)] bg-animeo-bg px-3 text-sm font-bold text-animeo-dark outline-none transition focus:border-animeo sm:min-w-48";
 
 /**
  * Regroupement de milliers manuel plutôt que toLocaleString("fr-FR") : ce
@@ -78,7 +78,7 @@ export function MetricStrip({ children }: { children: ReactNode }) {
 export function StatMetric({ label, value, detail, icon, positive = false }: { label: string; value: string; detail?: string; icon: IconName; positive?: boolean }) {
   return (
     <div className="flex min-h-28 items-start gap-3 border-b border-[var(--theme-border)] p-4 last:border-b-0 sm:[&:nth-child(odd)]:border-r xl:border-b-0 xl:border-r xl:last:border-r-0 xl:[&:nth-child(odd)]:border-r">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-animeo-soft text-animeo-dark"><Icon name={icon} className="h-4.5 w-4.5" /></span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-animeo-soft text-animeo-dark"><Icon name={icon} className="h-4.5 w-4.5" /></span>
       <span className="min-w-0">
         <span className="block text-xs font-bold text-animeo-muted">{label}</span>
         <span className="mt-1 block text-2xl font-black text-animeo-dark">{value}</span>

@@ -168,7 +168,7 @@ function AccountRow({ account }: { account: PlatformAccountView }) {
             rows={2}
             maxLength={500}
             placeholder="Ex. : demande par téléphone du 23/09, rendez-vous qui ne s’affichent plus"
-            className="w-full rounded-[12px] border border-animeo-border bg-white px-3 py-2 text-sm text-animeo-dark outline-none focus:border-animeo"
+            className="w-full rounded-md border border-animeo-border bg-white px-3 py-2 text-sm text-animeo-dark outline-none focus:border-animeo"
           />
           <p className="mt-2 text-xs text-animeo-muted">
             Vous agirez dans l’espace de {account.firstName} pendant 30 minutes au plus. Le motif et chacune de vos actions seront inscrits au journal de son espace.

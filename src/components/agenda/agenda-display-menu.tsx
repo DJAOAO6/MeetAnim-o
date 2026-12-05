@@ -89,7 +89,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange }: {
           id={panelId}
           role="group"
           aria-labelledby={titleId}
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20.5rem,calc(100vw-2rem))] rounded-[18px] border border-animeo-border bg-white p-4 shadow-[0_18px_40px_rgb(var(--theme-shadow-rgb)/0.16)]"
+          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20.5rem,calc(100vw-2rem))] rounded-xl border border-animeo-border bg-white p-4 shadow-[0_18px_40px_rgb(var(--theme-shadow-rgb)/0.16)]"
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 

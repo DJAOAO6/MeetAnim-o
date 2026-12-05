@@ -2,7 +2,7 @@ import Image from "next/image";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { fileToCompressedDataUrl, ImageTooLargeError } from "@/lib/images/compress-image";
 
-export const inputClassName = "h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white";
+export const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo";
 export const textareaClassName = `${inputClassName} h-auto min-h-28 resize-y py-3`;
 
 /**
@@ -45,7 +45,7 @@ export function SectionTitle({ title, description, action }: { title: string; de
   return (
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h2 className="text-xl font-black text-animeo-dark">{title}</h2>
+        <h2 className="text-base font-semibold text-animeo-dark">{title}</h2>
         {description ? <p className="mt-1 text-sm text-animeo-muted">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -76,14 +76,14 @@ export function ImagePicker({ label, value, onChange, shape = "round" }: { label
   const isImage = value.startsWith("data:image") || value.startsWith("http://") || value.startsWith("https://");
 
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-animeo-bg p-4">
-      <div className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden bg-animeo-soft text-lg font-black text-animeo-dark ${shape === "round" ? "rounded-full" : "rounded-2xl"}`}>
+    <div className="flex items-center gap-4">
+      <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden bg-animeo-soft text-base font-semibold text-animeo-dark ${shape === "round" ? "rounded-full" : "rounded-lg"}`}>
         {isImage ? <Image src={value} alt="Aperçu local" width={64} height={64} unoptimized className="h-full w-full object-cover" /> : value}
       </div>
       <div>
         <p className="text-sm font-extrabold text-animeo-dark">{label}</p>
         <p className="mb-2 text-xs text-animeo-muted">JPG ou PNG · réduite automatiquement</p>
-        <label className="inline-flex cursor-pointer rounded-xl border border-animeo px-3 py-2 text-xs font-extrabold text-animeo transition hover:bg-animeo-soft">
+        <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-animeo-dark">
           {preparing ? "Préparation…" : "Choisir une image"}
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFile} disabled={preparing} className="sr-only" />
         </label>

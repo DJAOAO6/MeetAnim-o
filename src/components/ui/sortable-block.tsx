@@ -36,7 +36,7 @@ export function SortableBlock({ id, editing, toolbar, label, className = "", chi
       ref={setNodeRef}
       data-testid={`block-${id}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`rounded-[22px] p-2 outline-2 outline-dashed outline-offset-2 outline-animeo-border-strong ${isDragging ? "z-30 opacity-80" : ""} ${className}`}
+      className={`rounded-xl p-2 outline-2 outline-dashed outline-offset-2 outline-animeo-border-strong ${isDragging ? "z-30 opacity-80" : ""} ${className}`}
     >
       {/* Barre d'outils dans le flux, pas en superposition : sur téléphone
           elle passe sur deux lignes et recouvrait le haut du bloc — titre et

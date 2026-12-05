@@ -41,7 +41,9 @@ type DashboardCardHeaderProps = {
   icon?: IconName;
   /** Teinte de la pastille d'icône, pour les blocs qui appellent à agir. */
   tone?: "neutral" | "warning";
-  /** Lien ou sélecteur aligné à droite du titre. */
+  /** Nombre d'éléments, écrit à la suite du titre (« Demandes en attente · 2 »). */
+  count?: { value: number; label: string };
+  /** Bouton ou sélecteur aligné à droite du titre. */
   action?: ReactNode;
 };
 
@@ -51,21 +53,35 @@ type DashboardCardHeaderProps = {
  * « gabarit » relevé au diagnostic (G2) sans rien apprendre. Le titre seul
  * suffit ; `icon` et `tone` restent acceptés pour ne pas toucher aux appels.
  */
-export function DashboardCardHeader({ title, eyebrow, subtitle, action }: DashboardCardHeaderProps) {
+export function DashboardCardHeader({ title, eyebrow, subtitle, count, action }: DashboardCardHeaderProps) {
   return (
-    <div className="mb-[var(--dashboard-card-gap)] flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-[var(--dashboard-card-gap)] flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        {eyebrow ? <p className="text-xs font-bold text-animeo-muted">{eyebrow}</p> : null}
+        {eyebrow ? <p className="text-xs text-animeo-muted">{eyebrow}</p> : null}
         {/* Deux lignes plutôt qu'une troncature : un titre coupé à
             « Ouvert aujo… » ne dit plus rien, alors qu'un titre sur deux
             lignes reste lisible et garde une hauteur bornée. */}
-        {title ? <h2 className="line-clamp-2 text-base font-black text-animeo-dark sm:text-[17px]">{title}</h2> : null}
+        {title ? (
+          <h2 className="line-clamp-2 text-[15px] font-semibold text-animeo-dark">
+            {title}
+            {/* Version sobre : le nombre se lit à la suite du titre, en gris,
+                plutôt que dans une pastille de couleur. */}
+            {count ? <span className="font-normal text-animeo-muted"><span aria-hidden="true"> · </span><span className="sr-only">, {count.label} : </span>{count.value}</span> : null}
+          </h2>
+        ) : null}
         {subtitle ? <p className="mt-0.5 truncate text-xs text-animeo-muted">{subtitle}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }
+
+/**
+ * Petit bouton d'en-tête de bloc (« Ouvrir l'agenda »). Un bouton bordé
+ * plutôt qu'un lien texte : retour de Loïc sur la version sobre, un lien seul
+ * se repère mal (décembre 2026). 44 px au doigt, 36 px à la souris.
+ */
+export const dashboardHeaderButtonClassName = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark lg:min-h-9";
 
 /**
  * Absence de données. Volontairement court : une journée sans rendez-vous est
@@ -79,12 +95,12 @@ export function DashboardEmptyState({ icon = "calendar", title, message, action 
   message?: string;
   action?: ReactNode;
 }) {
+  // Version sobre : plus de cadre gris dans la carte, ni de pastille autour
+  // de l'icône — une carte dans la carte, pour dire qu'il n'y a rien.
   return (
-    <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-animeo-bg px-4 py-6 text-center">
-      <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-animeo-dark shadow-sm">
-        <Icon name={icon} className="h-5 w-5" />
-      </span>
-      <p className="mt-2 text-sm font-extrabold text-animeo-dark">{title}</p>
+    <div className="flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+      <Icon name={icon} aria-hidden="true" className="h-5 w-5 text-animeo-muted" />
+      <p className="mt-2 text-sm font-semibold text-animeo-dark">{title}</p>
       {message ? <p className="max-w-sm text-xs text-animeo-muted">{message}</p> : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
@@ -96,8 +112,8 @@ export function DashboardEmptyState({ icon = "calendar", title, message, action 
  * fait qu'on le reconnaît sans le lire.
  */
 export function dashboardFooterLinkClassName(tone: "neutral" | "warning" = "neutral") {
-  const toneClassName = tone === "warning"
-    ? "bg-animeo-warning-soft text-animeo-warning hover:brightness-95"
-    : "bg-animeo-soft text-animeo-dark hover:bg-animeo-soft-strong";
-  return `flex min-h-11 w-full items-center justify-center rounded-2xl px-4 text-sm font-extrabold transition ${toneClassName}`;
+  // `tone` est gardé pour les appels existants ; la version sobre n'a plus
+  // qu'un bouton secondaire, bordé, au pied des cartes — plus de fond jaune.
+  void tone;
+  return "flex min-h-11 w-full items-center justify-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark transition hover:bg-animeo-soft lg:min-h-10";
 }

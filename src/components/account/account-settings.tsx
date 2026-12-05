@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { notify } from "@/lib/notify";
 import { changePasswordAction, revokeOtherSessionsAction, setOwnTwoFactorAction, type AccountOverview, type AccountResult } from "@/lib/auth/account-actions";
 
-const inputClassName = "h-12 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-4 text-sm font-semibold text-animeo-dark outline-none transition focus:border-animeo focus:bg-white";
+const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 
 function Field({ label, name, autoComplete }: { label: string; name: string; autoComplete: string }) {
@@ -21,8 +21,8 @@ function Field({ label, name, autoComplete }: { label: string; name: string; aut
 function Outcome({ result }: { result: AccountResult | undefined }) {
   if (!result) return null;
   return result.ok
-    ? <p role="status" className="rounded-[12px] bg-animeo-soft px-4 py-3 text-sm font-bold text-animeo-dark">{result.message}</p>
-    : <p role="alert" className="rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{result.error}</p>;
+    ? <p role="status" className="rounded-md bg-animeo-soft px-4 py-3 text-sm font-bold text-animeo-dark">{result.message}</p>
+    : <p role="alert" className="rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{result.error}</p>;
 }
 
 /** Un nom lisible pour un navigateur, d'après ce qu'il annonce. */

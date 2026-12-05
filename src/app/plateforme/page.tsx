@@ -99,7 +99,7 @@ export default async function PlatformPage() {
 function AccessRefused({ reason }: { reason: "in-assistance" | "two-factor-required" }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl items-center p-4">
-      <div role="alert" className="w-full rounded-[18px] border border-animeo-warning-border bg-animeo-warning-soft p-6 text-animeo-dark">
+      <div role="alert" className="w-full rounded-xl border border-animeo-warning-border bg-animeo-warning-soft p-6 text-animeo-dark">
         <h1 className="text-xl font-black">Super-administration indisponible</h1>
         {reason === "two-factor-required" ? (
           <p className="mt-2 text-sm">

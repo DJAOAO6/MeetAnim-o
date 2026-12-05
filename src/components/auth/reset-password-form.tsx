@@ -5,7 +5,7 @@ import { resetPassword, type ResetPasswordState } from "@/lib/auth/password-rese
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-const inputClassName = "h-12 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-4 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white";
+const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState<ResetPasswordState, FormData>(resetPassword, undefined);
@@ -27,7 +27,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </label>
 
         {state?.error ? (
-          <p role="alert" className="rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
+          <p role="alert" className="rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
         ) : null}
 
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Enregistrement…" : "Réinitialiser le mot de passe"}</Button>

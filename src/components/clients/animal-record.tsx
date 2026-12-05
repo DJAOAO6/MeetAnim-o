@@ -59,7 +59,7 @@ export function AnimalRecord({ animal, clientId, photo, onPhotoChange, onAnimalU
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="shrink-0" style={{ width: 128 }}>
-              <div className={`relative flex items-center justify-center overflow-hidden rounded-[24px] border-4 border-white bg-gradient-to-br text-6xl shadow-[0_8px_24px_rgb(var(--theme-shadow-rgb)/0.1)] ${animal.avatarBackground}`} style={{ width: 128, height: 128 }} role="img" aria-label={photo ? `Photo de ${animal.name}` : `Pictogramme de ${animal.name}`}>
+              <div className={`relative flex items-center justify-center overflow-hidden rounded-xl border-4 border-white bg-gradient-to-br text-6xl shadow-[0_8px_24px_rgb(var(--theme-shadow-rgb)/0.1)] ${animal.avatarBackground}`} style={{ width: 128, height: 128 }} role="img" aria-label={photo ? `Photo de ${animal.name}` : `Pictogramme de ${animal.name}`}>
                 {photo ? <Image src={photo} alt="" fill unoptimized sizes="128px" className="object-cover" /> : animal.avatar}
               </div>
               {/* De vrais boutons, pas du texte seul. Le champ de fichier reste
@@ -93,7 +93,7 @@ export function AnimalRecord({ animal, clientId, photo, onPhotoChange, onAnimalU
               Modifier
             </Button>
           </div>
-          {photoError ? <p role="alert" className="mt-4 rounded-[14px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{photoError}</p> : null}
+          {photoError ? <p role="alert" className="mt-4 rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{photoError}</p> : null}
         </div>
 
         <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">

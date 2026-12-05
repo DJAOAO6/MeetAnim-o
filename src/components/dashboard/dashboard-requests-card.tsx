@@ -28,12 +28,7 @@ export function DashboardRequestsCard() {
   return (
     <DashboardCard
       title="Demandes en attente"
-      action={pending.length > 0 ? (
-        <span className="rounded-full bg-animeo px-2.5 py-1 text-xs font-black text-white">
-          <span className="sr-only">Demandes en attente : </span>
-          {pending.length}
-        </span>
-      ) : null}
+      count={pending.length > 0 ? { value: pending.length, label: "demandes" } : undefined}
       footer={pending.length > visible.length ? (
         <Button type="button" variant="secondary" className="w-full" onClick={() => openManager()}>
           Voir les {pending.length} demandes
@@ -45,7 +40,7 @@ export function DashboardRequestsCard() {
           {visible.map((appointment) => (
             <li key={appointment.id} className="flex items-center gap-3 py-2.5 first:pt-0">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-extrabold text-animeo-dark">
+                <span className="block truncate text-sm font-medium text-animeo-dark">
                   {appointment.animalName || appointment.clientName}
                 </span>
                 <span className="block truncate text-xs text-animeo-muted">

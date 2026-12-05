@@ -206,7 +206,7 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
               {draft.animals.length === 0 ? <p className="rounded-xl bg-animeo-danger-soft p-3 text-sm font-bold text-animeo-danger">Sélectionnez au moins une espèce.</p> : null}
             </div>
 
-            <aside className="h-fit rounded-[18px] bg-animeo-dark p-5 text-white lg:sticky lg:top-28">
+            <aside className="h-fit rounded-xl bg-animeo-dark p-5 text-white lg:sticky lg:top-28">
               <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-border-strong">Aperçu du prix client</p>
               <div className="mt-5 space-y-3 text-sm">
                 {offersCabinet ? <PriceLine label="Au cabinet" value={draft.cabinetEnabled ? formatEuro(draft.cabinetPrice) : "Non proposé"} /> : null}

@@ -37,13 +37,19 @@ async function freeStartOfDay(dateId: string): Promise<string> {
     const next = String(hour + 1).padStart(2, "0");
     if (!busy.has(current) && !busy.has(next) && !tourStarts.has(current) && !tourStarts.has(next)) return `${current}:00`;
   }
-  throw new Error("Aucune heure libre suivie d'une heure libre aujourd'hui");
+  throw new Error("Aucune heure libre suivie d'une heure libre ce jour-là");
 }
 
-// Le jour courant : c'est celui que l'agenda ouvre par défaut, en vue jour
-// comme en vue semaine — aucune navigation à simuler avant le geste tactile.
-function today(): Date {
-  return new Date();
+/**
+ * Un mercredi dans deux semaines environ, jour ouvert de la démonstration,
+ * ouvert par l'adresse (?date=). Pas le jour courant : un samedi ou un
+ * dimanche, le cabinet est fermé et l'application refuse — à juste titre —
+ * le déplacement, ce qui ferait échouer le test selon le jour où il tourne.
+ */
+function wednesdayAhead(): Date {
+  const day = new Date(Date.now() + 14 * 24 * 3600_000);
+  day.setDate(day.getDate() + ((3 - day.getDay() + 7) % 7));
+  return day;
 }
 
 function toDateId(date: Date): string {
@@ -79,7 +85,7 @@ async function touchGesture(page: Page, from: { x: number; y: number }, to: { x:
 }
 
 test.describe("Agenda tactile", () => {
-  const dateId = toDateId(today());
+  const dateId = toDateId(wednesdayAhead());
 
   test.afterAll(async () => {
     const sql = neon(process.env.DATABASE_URL!);
@@ -101,7 +107,7 @@ test.describe("Agenda tactile", () => {
       VALUES (${`e2e-touch-${Date.now()}`}, ${`${dateId}T00:00:00.000Z`}, ${TEST_START}, 60, ${TEST_CLIENT_NAME}, 'Touchy', 'Séance test', 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now(), now())`;
 
     // Session ouverte par le projet "setup" (tests/auth.setup.ts).
-    await page.goto("/dashboard/agenda");
+    await page.goto(`/dashboard/agenda?date=${dateId}`);
 
     const card = page.getByTestId("agenda-event").filter({ hasText: "Touchy" }).first();
     await expect(card).toBeVisible({ timeout: 20000 });

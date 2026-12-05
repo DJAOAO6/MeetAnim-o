@@ -25,7 +25,7 @@ type ReminderScheduleModalProps = {
   onSave: (value: ReminderFormValue) => void;
 };
 
-const inputClassName = "h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm font-semibold text-animeo-dark outline-none transition focus:border-animeo focus:bg-white";
+const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 
 function defaultDueDateId(): string {
   const inSixMonths = new Date();
@@ -62,7 +62,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
   return (
     <OverlayPortal>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-animeo-deep/55 p-4 backdrop-blur-sm" role="presentation">
-        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[18px] border border-white/20 bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
+        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="schedule-dialog-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-white/20 bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
           <div className="flex items-start justify-between border-b border-animeo-border-soft bg-gradient-to-r from-animeo-soft to-white p-5 sm:p-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-animeo text-white">
@@ -108,7 +108,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
 
               <label className="sm:col-span-2">
                 <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Note facultative</span>
-                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="Ex. suivi de mobilité à prévoir…" className="w-full resize-none rounded-2xl border border-animeo-border bg-animeo-bg p-3.5 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white" />
+                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="Ex. suivi de mobilité à prévoir…" className="w-full resize-none rounded-2xl border border-animeo-border-strong bg-animeo-surface p-3.5 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo" />
               </label>
 
               <div className="sm:col-span-2 rounded-2xl border border-animeo-soft-strong bg-animeo-soft p-4 text-xs font-semibold leading-relaxed text-animeo-dark">

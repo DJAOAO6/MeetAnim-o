@@ -238,7 +238,7 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Rechercher un client ou un animal"
-              className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg pl-10 pr-4 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white"
+              className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface pl-10 pr-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
             />
           </label>
 

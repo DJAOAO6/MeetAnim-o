@@ -30,11 +30,11 @@ export default async function SignupPage({ params }: PageProps<"/inscription/[to
         {lookup.ok ? (
           <SignupForm token={token} email={lookup.invitation.email} organizationName={lookup.invitation.organizationName} />
         ) : (
-          <div role="alert" className="rounded-[18px] border border-animeo-border bg-white p-6 text-center shadow-[0_8px_30px_rgb(var(--theme-shadow-rgb)/0.05)]">
+          <div role="alert" className="rounded-xl border border-animeo-border bg-white p-6 text-center shadow-[0_8px_30px_rgb(var(--theme-shadow-rgb)/0.05)]">
             <h1 className="text-lg font-extrabold text-animeo-dark">{refusals[lookup.reason].title}</h1>
             <p className="mt-2 text-sm text-animeo-muted">{refusals[lookup.reason].text}</p>
             {lookup.reason === "used" ? (
-              <Link href="/login" className="mt-4 inline-flex rounded-[12px] bg-animeo-dark px-4 py-2.5 text-sm font-extrabold text-white">Se connecter</Link>
+              <Link href="/login" className="mt-4 inline-flex rounded-md bg-animeo-dark px-4 py-2.5 text-sm font-extrabold text-white">Se connecter</Link>
             ) : null}
           </div>
         )}

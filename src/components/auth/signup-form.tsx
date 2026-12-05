@@ -5,7 +5,7 @@ import { acceptInvitationAction, type AcceptInvitationState } from "@/lib/platfo
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-const inputClassName = "h-12 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-4 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white";
+const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo";
 const labelClassName = "mb-1.5 block text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted";
 
 /**
@@ -27,7 +27,7 @@ export function SignupForm({ token, email, organizationName }: { token: string; 
         <input type="hidden" name="token" value={token} />
         <div>
           <span className={labelClassName}>Adresse e-mail</span>
-          <p className="flex h-12 items-center rounded-[12px] border border-animeo-border-soft bg-animeo-soft px-4 text-sm font-bold text-animeo-dark">{email}</p>
+          <p className="flex h-12 items-center rounded-md border border-animeo-border-soft bg-animeo-soft px-4 text-sm font-bold text-animeo-dark">{email}</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
@@ -56,7 +56,7 @@ export function SignupForm({ token, email, organizationName }: { token: string; 
         </label>
 
         {state?.error ? (
-          <p role="alert" className="rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
+          <p role="alert" className="rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
         ) : null}
 
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Création de votre espace…" : "Créer mon compte"}</Button>

@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { Icon, type IconName } from "@/components/ui/icon";
+import type { IconName } from "@/components/ui/icon";
 import { ProfileSettingsTab } from "@/components/settings/profile-settings-tab";
 import { PublicProfileSettingsTab, publicProfileFieldsOf } from "@/components/settings/public-profile-settings-tab";
 import type { VerificationStatus } from "@/lib/registration-number";
@@ -295,11 +295,10 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
                         type="button"
                         onClick={() => setActiveTab(section.id)}
                         aria-current={active ? "page" : undefined}
-                        className={`flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-bold transition ${
-                          active ? "bg-animeo-soft text-animeo-dark" : "text-animeo-muted hover:bg-animeo-surface hover:text-animeo-dark"
+                        className={`flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition ${
+                          active ? "bg-animeo-soft font-semibold text-animeo-dark" : "text-animeo-text hover:bg-animeo-surface hover:text-animeo-dark"
                         }`}
                       >
-                        <Icon name={section.icon} className={`h-4 w-4 shrink-0 ${active ? "text-animeo" : ""}`} />
                         <span className="truncate">{section.label}</span>
                       </button>
                     </li>

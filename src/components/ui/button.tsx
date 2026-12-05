@@ -32,7 +32,7 @@ type ButtonProps = ComponentProps<"button"> & {
 // et en sombre, sous du texte blanc — 5,1:1 au moins dans les deux palettes.
 export const buttonVariantClassName: Record<ButtonVariant, string> = {
   primary: "bg-animeo text-white hover:bg-animeo-hover",
-  secondary: "border border-animeo-border bg-animeo-surface text-animeo-dark hover:bg-animeo-soft",
+  secondary: "border border-animeo-border-strong bg-animeo-surface text-animeo-dark hover:bg-animeo-soft",
   danger: "bg-animeo-danger-soft text-animeo-danger hover:bg-animeo-danger-border",
   dangerSolid: "bg-animeo-error text-white hover:brightness-90",
   ghost: "bg-transparent text-animeo-muted hover:bg-animeo-bg hover:text-animeo-dark",
@@ -43,12 +43,12 @@ export const buttonVariantClassName: Record<ButtonVariant, string> = {
 // et n'est destinée qu'aux barres d'outils denses de l'éditeur de documents,
 // jamais à une action principale.
 export const buttonSizeClassName: Record<ButtonSize, string> = {
-  md: "min-h-11 px-5 py-2.5 text-sm",
+  md: "min-h-11 px-4 py-2 text-sm",
   sm: "min-h-9 px-3.5 py-2 text-xs",
 };
 
 /** Ce que tout bouton partage : forme, transition, retour à l'appui, état désactivé. */
-export const buttonBaseClassName = "inline-flex items-center justify-center gap-2 rounded-xl font-extrabold transition enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
+export const buttonBaseClassName = "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Button({ variant = "primary", size = "md", icon, active = false, className = "", children, ...props }: ButtonProps) {
   // Actif : mêmes classes que le bouton à icône qui tient un panneau ouvert.

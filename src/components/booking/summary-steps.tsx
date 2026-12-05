@@ -47,7 +47,7 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
     <form onSubmit={submit}>
       <StepHeading eyebrow="Étape 4 · Confirmation" title="Vérifiez votre demande" />
 
-      <div className="overflow-hidden rounded-[18px] border border-animeo-border">
+      <div className="overflow-hidden rounded-xl border border-animeo-border">
         <div className="bg-animeo-dark p-5 text-white sm:p-6">
           <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-brand">Votre rendez-vous</p>
           <h3 className="mt-2 text-2xl font-black">{animal.name}</h3>
@@ -159,7 +159,7 @@ export function BookingSuccess({ professional, request, service, onReset }: { pr
       <h2 id="booking-step-heading" tabIndex={-1} className="mx-auto mt-4 max-w-xl rounded-md text-2xl font-black text-animeo-dark focus:outline-none focus:ring-2 focus:ring-animeo focus:ring-offset-2 sm:text-3xl">Demande envoyée à {professional.firstName}</h2>
       <p className="mt-2 text-xs font-bold uppercase tracking-wide text-animeo-muted">Référence {reference}</p>
 
-      <div className="mx-auto mt-6 max-w-md rounded-[18px] bg-animeo-soft p-5 text-left">
+      <div className="mx-auto mt-6 max-w-md rounded-xl bg-animeo-soft p-5 text-left">
         <p className="text-lg font-black text-animeo-dark">{request.animal.name} · {service.name}</p>
         {proposed ? (
           <>

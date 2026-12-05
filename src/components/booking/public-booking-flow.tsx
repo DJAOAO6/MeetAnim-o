@@ -463,7 +463,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
           <div className="min-w-0">
         {screen !== "success" ? <BookingProgress current={progressFor(screen)} /> : null}
-        <section className="rounded-[18px] border border-animeo-border bg-white p-4 shadow-[0_14px_45px_rgb(var(--theme-shadow-rgb)/0.08)] sm:p-8">
+        <section className="rounded-xl border border-animeo-border bg-white p-4 shadow-[0_14px_45px_rgb(var(--theme-shadow-rgb)/0.08)] sm:p-8">
           {screen === "consultation" ? (
             <ConsultationStep
               professional={professional}

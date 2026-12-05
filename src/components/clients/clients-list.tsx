@@ -287,7 +287,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Rechercher par nom, animal ou téléphone…"
-              className="h-12 w-full rounded-2xl border border-animeo-border bg-animeo-bg pl-11 pr-4 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white"
+              className="h-12 w-full rounded-2xl border border-animeo-border-strong bg-animeo-surface pl-11 pr-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
             />
           </label>
 

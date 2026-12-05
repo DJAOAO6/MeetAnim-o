@@ -5,7 +5,7 @@ import { verifyTwoFactorCode, resendTwoFactorCode, type TwoFactorState } from "@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-const inputClassName = "h-12 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-4 text-center text-lg font-black tracking-[0.3em] text-animeo-dark outline-none transition placeholder:tracking-normal placeholder:text-sm placeholder:font-semibold placeholder:text-animeo-subtle focus:border-animeo focus:bg-white";
+const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-center text-lg font-black tracking-[0.3em] text-animeo-dark outline-none transition placeholder:tracking-normal placeholder:text-sm placeholder:font-semibold placeholder:text-animeo-subtle focus:border-animeo";
 
 export function TwoFactorForm() {
   const [state, action, pending] = useActionState<TwoFactorState, FormData>(verifyTwoFactorCode, undefined);
@@ -25,15 +25,15 @@ export function TwoFactorForm() {
         </label>
 
         {state?.error ? (
-          <p role="alert" className="rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
+          <p role="alert" className="rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p>
         ) : null}
 
         {resendError ? (
-          <p role="alert" className="rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{resendError}</p>
+          <p role="alert" className="rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{resendError}</p>
         ) : null}
 
         {resent && !resendError ? (
-          <p role="status" className="rounded-[12px] bg-animeo-soft px-4 py-3 text-sm font-bold text-animeo-dark">Un nouveau code vient d’être envoyé.</p>
+          <p role="status" className="rounded-md bg-animeo-soft px-4 py-3 text-sm font-bold text-animeo-dark">Un nouveau code vient d’être envoyé.</p>
         ) : null}
 
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Vérification…" : "Valider"}</Button>

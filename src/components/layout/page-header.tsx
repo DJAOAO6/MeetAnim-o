@@ -20,7 +20,7 @@ export function PageHeader({ title, description, action, hiddenOnMobile = false 
             professionnel » — on sait où l'on est. La description, utile à la
             découverte, cède sa place au contenu sur téléphone. */}
         <div className="min-w-0">
-          <h1 className="text-[26px] font-black leading-tight tracking-tight text-animeo-dark sm:text-[30px]">
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark">
             {title}
           </h1>
           <p className="mt-1.5 hidden max-w-2xl text-sm text-animeo-muted sm:block sm:text-base">

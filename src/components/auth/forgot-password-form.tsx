@@ -6,7 +6,7 @@ import { requestPasswordReset, type RequestResetState } from "@/lib/auth/passwor
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-const inputClassName = "h-12 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-4 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white";
+const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo";
 
 export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState<RequestResetState, FormData>(requestPasswordReset, undefined);
@@ -24,7 +24,7 @@ export function ForgotPasswordForm() {
         </label>
 
         {feedback ? (
-          <p role="status" className={`rounded-[12px] px-4 py-3 text-sm font-bold ${state && "error" in state ? "bg-animeo-danger-soft text-animeo-danger" : "bg-animeo-soft text-animeo-dark"}`}>{feedback}</p>
+          <p role="status" className={`rounded-md px-4 py-3 text-sm font-bold ${state && "error" in state ? "bg-animeo-danger-soft text-animeo-danger" : "bg-animeo-soft text-animeo-dark"}`}>{feedback}</p>
         ) : null}
 
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Envoi…" : "Envoyer le lien"}</Button>

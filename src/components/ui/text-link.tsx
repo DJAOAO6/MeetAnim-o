@@ -9,13 +9,13 @@ type TextLinkProps = ComponentProps<typeof Link> & {
 
 /**
  * Lien de navigation (PLAN-BOUTONS, règle 1.3) : ce qui **ouvre une autre
- * page** reste un texte, à la couleur de la marque, sans soulignement. Deux
- * réglages qu'on ne voit pas : 44 px de haut pour le doigt, et le texte qui
- * fonce au survol. Ce qui **fait** quelque chose est un bouton, pas ceci.
+ * page**. Version sobre (décembre 2026) : dessiné comme un bouton secondaire,
+ * bordé — retour de Loïc, un lien texte seul se repérait mal. Reste un lien
+ * pour le navigateur et les lecteurs d'écran. 44 px au doigt, 36 à la souris.
  */
 export function TextLink({ arrow = false, className = "", children, ...props }: TextLinkProps) {
   return (
-    <Link {...props} className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-animeo no-underline transition-colors hover:text-animeo-hover ${className}`}>
+    <Link {...props} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark no-underline transition-colors hover:bg-animeo-soft lg:min-h-9 ${className}`}>
       {children}
       {arrow ? <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /> : null}
     </Link>

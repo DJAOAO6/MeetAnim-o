@@ -78,7 +78,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
             gauche du viewport. */}
         <div className="flex items-center gap-2" style={{ position: "fixed", right: 16, top: 10, zIndex: 70 }}>
           {/* La recherche de l'en-tête, en plein écran (masquée avec lui sous 768px). */}
-          <MobileSearchButton className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]" />
+          <MobileSearchButton className="flex h-11 w-11 items-center justify-center rounded-md bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]" />
           <NotificationsBell variant="onDark" />
         </div>
       </header>
@@ -149,7 +149,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
             ) : null}
             {user ? (
               <div className="flex items-center gap-3 pl-3 pt-2 short:pt-1">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--theme-sidebar-hover)] text-sm font-black text-[var(--theme-sidebar-text-strong)]">{initialsFor(user.firstName, user.lastName)}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--theme-sidebar-hover)] text-sm font-black text-[var(--theme-sidebar-text-strong)]">{initialsFor(user.firstName, user.lastName)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-extrabold text-[var(--theme-sidebar-text-strong)]">{user.firstName}</span>
                   <span className="block truncate text-xs text-[var(--theme-sidebar-text)]">{roleLabels[user.role] ?? user.role}</span>
@@ -177,9 +177,9 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
               aria-expanded={profileOpen}
               aria-label={showLabels ? undefined : `${user.firstName} — mon compte`}
               title={showLabels ? undefined : `${user.firstName} — mon compte`}
-              className={`flex w-full items-center rounded-[14px] py-2.5 text-left transition hover:bg-[var(--theme-sidebar-hover)] ${showLabels ? "gap-3 px-3" : "justify-center px-0"}`}
+              className={`flex w-full items-center rounded-md py-2.5 text-left transition hover:bg-[var(--theme-sidebar-hover)] ${showLabels ? "gap-3 px-3" : "justify-center px-0"}`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--theme-sidebar-hover)] text-sm font-black text-[var(--theme-sidebar-text-strong)]">{initialsFor(user.firstName, user.lastName)}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--theme-sidebar-hover)] text-sm font-black text-[var(--theme-sidebar-text-strong)]">{initialsFor(user.firstName, user.lastName)}</span>
               {showLabels ? (
                 <>
                   <span className="min-w-0 flex-1">

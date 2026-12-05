@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { DashboardCard, DashboardEmptyState, dashboardFooterLinkClassName } from "@/components/dashboard/dashboard-card";
 import { Icon } from "@/components/ui/icon";
-import { SimulatedMap } from "@/components/tours/simulated-map";
 import { referenceDate } from "@/components/dashboard/dashboard-date";
 import { buildTourMapsLinks } from "@/lib/tour-maps";
 import type { Tour, TourAppointment, Zone } from "@/data/tours";
@@ -44,19 +43,6 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
     nextTour?.startCoordinates ?? null,
     appointments.map((appointment) => ({ coordinates: appointment.coordinates })),
   );
-  // Un arrêt sans position réelle n'apparaît pas sur la carte (simulée) —
-  // jamais de position devinée.
-  const points = appointments
-    .map((appointment, index) => ({ appointment, index }))
-    .filter((entry): entry is { appointment: TourAppointment & { position: { x: number; y: number } }; index: number } => entry.appointment.position !== null)
-    .map(({ appointment, index }) => ({
-      id: appointment.id,
-      x: appointment.position.x,
-      y: appointment.position.y,
-      label: `${index + 1}`,
-      title: `${appointment.time} · ${appointment.animalName} · ${appointment.city}`,
-      accent: "purple" as const,
-    }));
 
   return (
     <DashboardCard
@@ -69,7 +55,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
         nextTour ? (
           <div className="flex flex-wrap gap-2">
             {mapsResult.links.map((link) => (
-              <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-animeo px-4 text-sm font-extrabold text-white transition hover:bg-animeo-hover">
+              <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-animeo px-4 text-sm font-semibold text-white transition hover:bg-animeo-hover lg:min-h-10">
                 <Icon name="car" className="h-4 w-4" />
                 {mapsResult.links.length > 1 ? link.label : "Itinéraire"}
               </a>
@@ -85,12 +71,13 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
         <>
           {/* Les trois repères que l'on cherche avant de partir : combien
               d'arrêts, quelle distance, à quelle heure. */}
-          <dl className="mb-[var(--dashboard-card-gap)] grid grid-cols-3 gap-2 rounded-2xl bg-animeo-bg p-3 text-center">
+          {/* Version sobre : les chiffres à plat, sans cadre gris, et plus de
+              carte simulée — un tracé indicatif n'apprenait rien. */}
+          <dl className="grid grid-cols-3 gap-2">
             <TourFigure value={String(nextTour.appointmentCount)} label="rendez-vous" />
             <TourFigure value={nextTour.estimatedDistanceKm !== null ? `${Math.round(nextTour.estimatedDistanceKm)} km` : "—"} label="distance" />
             <TourFigure value={nextTour.startTime} label={nextTour.day.toLocaleLowerCase("fr-FR")} />
           </dl>
-          <SimulatedMap points={points} heightClassName="h-36" showLabels={false} />
         </>
       ) : (
         <DashboardEmptyState
@@ -107,8 +94,8 @@ function TourFigure({ value, label }: { value: string; label: string }) {
   return (
     <div className="min-w-0">
       <dt className="sr-only">{label}</dt>
-      <dd className="truncate text-base font-black text-animeo-dark">{value}</dd>
-      <p aria-hidden="true" className="truncate text-xs font-bold text-animeo-muted">{label}</p>
+      <p aria-hidden="true" className="truncate text-xs text-animeo-muted">{label}</p>
+      <dd className="truncate text-lg font-semibold tabular-nums text-animeo-dark">{value}</dd>
     </div>
   );
 }

@@ -84,7 +84,7 @@ export function TourRunAddStopModal({ availableAppointments, onAddAppointments, 
   return (
     <OverlayPortal>
       <div className="fixed inset-0 z-[70] flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
-        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="add-stop-title" className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
+        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="add-stop-title" className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
           <div className="flex items-center justify-between border-b border-animeo-border-soft p-5">
             <h2 id="add-stop-title" className="text-lg font-black text-animeo-dark">Ajouter un arrêt</h2>
             <CloseButton onClick={onClose} />

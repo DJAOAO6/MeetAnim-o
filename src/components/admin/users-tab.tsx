@@ -29,7 +29,7 @@ function reportRefusal(result: TeamChangeResult) {
   if (!result.ok) notify.error(result.error);
 }
 
-const inputClassName = "h-11 w-full rounded-[12px] border border-animeo-border bg-animeo-bg px-3 text-sm font-semibold text-animeo-dark outline-none transition focus:border-animeo focus:bg-white";
+const inputClassName = "h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 
 export function UsersTab({ users, currentUserId }: { users: AdminUser[]; currentUserId: string }) {
   const [state, action, pending] = useActionState<CreateUserState, FormData>(createUser, undefined);
@@ -82,9 +82,9 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
               <Button type="submit" disabled={pending}>{pending ? "Création…" : "Créer le compte"}</Button>
             </div>
 
-            {state?.error ? <p role="alert" className="sm:col-span-2 xl:col-span-5 rounded-[12px] bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p> : null}
+            {state?.error ? <p role="alert" className="sm:col-span-2 xl:col-span-5 rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{state.error}</p> : null}
             {state?.resetUrl ? (
-              <div className="sm:col-span-2 xl:col-span-5 rounded-[12px] bg-animeo-soft px-4 py-3 text-sm text-animeo-dark">
+              <div className="sm:col-span-2 xl:col-span-5 rounded-md bg-animeo-soft px-4 py-3 text-sm text-animeo-dark">
                 <p className="font-extrabold">Compte créé.</p>
                 <p className="mt-1">Un email d’invitation a été envoyé. Si l’envoi n’aboutit pas (emailing pas encore configuré), transmettez ce lien manuellement — valable 24h :</p>
                 <code className="mt-2 block break-all rounded-lg bg-white px-3 py-2 text-xs">{state.resetUrl}</code>

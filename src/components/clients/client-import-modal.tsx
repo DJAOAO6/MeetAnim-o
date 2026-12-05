@@ -224,7 +224,7 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
           role="dialog"
           aria-modal="true"
           aria-labelledby="client-import-dialog-title"
-          className="flex h-full w-full max-w-4xl flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none sm:h-auto sm:max-h-[92vh] sm:rounded-[18px]"
+          className="flex h-full w-full max-w-4xl flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none sm:h-auto sm:max-h-[92vh] sm:rounded-xl"
         >
           <div className="flex items-start justify-between gap-4 border-b border-animeo-border-soft p-5 sm:p-6">
             <div>

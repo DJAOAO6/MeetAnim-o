@@ -114,7 +114,7 @@ export function ClientSearch({ clients, onSelect, onCreate, onUseWithoutFile, au
           aria-autocomplete="list"
           aria-label="Rechercher un client par nom, téléphone ou e-mail"
           placeholder="Rechercher un client par nom, téléphone ou e-mail"
-          className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg pl-10 pr-10 text-sm font-semibold text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo focus:bg-white"
+          className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface pl-10 pr-10 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
         />
         {query ? (
           <button

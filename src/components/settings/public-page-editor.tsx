@@ -214,7 +214,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
     <div className="grid gap-5 2xl:grid-cols-[240px_minmax(0,1fr)_280px]">
       {/* Sections : colonne de gauche sur grand écran, rangée repliable au-dessus
           de l'aperçu sur les écrans plus étroits. */}
-      <section className="rounded-[22px] border border-animeo-border bg-animeo-surface p-4">
+      <section className="rounded-xl border border-animeo-border bg-animeo-surface p-4">
         <h2 className="mb-3 text-sm font-black uppercase tracking-[0.12em] text-animeo-muted">Sections</h2>
         <DndContext id="public-page-sections" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={config.sections.map((section) => section.id)} strategy={verticalListSortingStrategy}>
@@ -285,7 +285,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
       </section>
 
       {/* Réglages */}
-      <section className="rounded-[22px] border border-animeo-border bg-animeo-surface p-4">
+      <section className="rounded-xl border border-animeo-border bg-animeo-surface p-4">
         <h2 className="mb-1 text-sm font-black uppercase tracking-[0.12em] text-animeo-muted">Réglages</h2>
         <div className="mb-3 flex gap-2">
           <button
@@ -307,7 +307,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
                 value={selectedSection.title ?? ""}
                 onChange={(event) => updateSection(selectedSection.id, { title: event.target.value })}
                 placeholder={sectionDefinition(selectedSection.id)?.label}
-                className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm font-semibold text-animeo-dark outline-none focus:border-animeo focus:bg-white"
+                className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm font-semibold text-animeo-dark outline-none focus:border-animeo"
               />
             </label>
             <OptionRow label="Fond de la section" options={tones} value={selectedSection.tone} onChange={(tone) => updateSection(selectedSection.id, { tone })} />

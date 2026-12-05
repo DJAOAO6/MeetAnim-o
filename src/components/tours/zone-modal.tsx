@@ -24,7 +24,7 @@ type ZoneModalProps = {
   onSave: (value: ZoneFormValue) => void;
 };
 
-const inputClassName = "h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo focus:bg-white";
+const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 const initialEmptyCity: City = { id: "city-initial", name: "", postalCode: "" };
 /** Paliers de rayon, comme sur la carte des clients — mêmes repères. */
 const RADIUS_TIERS = [5, 10, 15, 20, 30, 50];

@@ -32,7 +32,7 @@ export function ConfirmModal({ title, message, confirmLabel = "Confirmer", cance
           aria-modal="true"
           aria-labelledby="confirm-dialog-title"
           aria-describedby="confirm-dialog-message"
-          className="w-full max-w-sm rounded-[18px] bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none"
+          className="w-full max-w-sm rounded-xl bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none"
         >
           <div className="p-6">
             <h2 id="confirm-dialog-title" className="text-lg font-black text-animeo-dark">{title}</h2>

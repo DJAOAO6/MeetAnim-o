@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useAvailabilityState } from "@/components/availability/availability-state-provider";
@@ -39,41 +38,33 @@ export function DashboardHeader() {
         <HeaderActions />
       </div>
 
-      <section className="relative flex min-h-[8.5rem] items-end justify-between overflow-hidden rounded-[calc(var(--theme-card-radius)+6px)] border border-animeo-border bg-animeo-surface">
-        <div className="relative z-10 flex min-w-0 flex-col gap-1.5 self-center p-[var(--dashboard-card-padding)]">
-          <h1 className="text-2xl font-black leading-tight tracking-tight text-animeo-dark sm:text-[30px]">
-            Bonjour {user?.firstName ?? ""}
-          </h1>
-          <p className="text-sm text-animeo-muted sm:text-base">
-            <span className="first-letter:uppercase inline-block">{mounted ? todayFormat.format(new Date()) : "Aujourd’hui"}</span>
-            {summary ? (
-              <>
-                <span aria-hidden="true"> · </span>
-                <span data-testid="dashboard-availability">{summary.text}</span>
-                {" "}
-                <button
-                  type="button"
-                  onClick={summary.manage}
-                  // Cible de 44 px au doigt sans agrandir la ligne : les marges
-                  // négatives rendent la place prise en hauteur.
-                  className="font-extrabold text-animeo underline-offset-4 hover:underline max-sm:-my-3 max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo"
-                >
-                  Gérer<span className="sr-only"> les disponibilités</span>
-                </button>
-              </>
-            ) : null}
-          </p>
-          <div className="mt-3 md:hidden">
-            <Button type="button" onClick={() => openNewAppointment()} icon={<Icon name="calendarPlus" className="h-4.5 w-4.5" />} className="w-full sm:w-auto">
-              Nouveau rendez-vous
-            </Button>
-          </div>
-        </div>
-
-        {/* Décoratif, et seulement quand il y a la place : sur téléphone il
-            prendrait la largeur du texte. */}
-        <div aria-hidden="true" className="pointer-events-none hidden shrink-0 self-end pr-4 lg:block">
-          <Image src="/illustrations/animals-group.webp" alt="" width={320} height={140} priority className="h-[140px] w-auto object-contain object-bottom" />
+      {/* Version sobre (décembre 2026) : le bonjour sans cadre ni
+          illustration. La date est dans la carte date et heure, en haut à
+          droite ; sur téléphone, où cette carte n'est pas, elle reste ici. */}
+      <section className="flex flex-col gap-1.5">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark">
+          Bonjour {user?.firstName ?? ""}
+        </h1>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-animeo-muted">
+          <span className="first-letter:uppercase md:hidden">{mounted ? todayFormat.format(new Date()) : "Aujourd’hui"}</span>
+          {summary ? (
+            <>
+              <span aria-hidden="true" className="md:hidden">·</span>
+              <span data-testid="dashboard-availability" className="first-letter:uppercase">{summary.text}</span>
+              <button
+                type="button"
+                onClick={summary.manage}
+                className="inline-flex min-h-11 items-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark lg:min-h-8"
+              >
+                Gérer les disponibilités
+              </button>
+            </>
+          ) : null}
+        </p>
+        <div className="mt-2 md:hidden">
+          <Button type="button" onClick={() => openNewAppointment()} icon={<Icon name="calendarPlus" className="h-4.5 w-4.5" />} className="w-full sm:w-auto">
+            Nouveau rendez-vous
+          </Button>
         </div>
       </section>
     </header>

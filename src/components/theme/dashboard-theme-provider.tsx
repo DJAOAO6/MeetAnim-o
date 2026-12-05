@@ -6,6 +6,7 @@ import {
   defaultDashboardTheme,
   defaultDisplayOptions,
   defaultPalette,
+  fontChoices,
   fontFamilyVars,
   presetForMode,
   type DashboardDisplayOptions,
@@ -44,6 +45,15 @@ const DashboardThemeContext = createContext<DashboardThemeContextValue | null>(n
 // sur la nouvelle palette froide.
 const legacySecondaryColors = new Set(["#7A4A2A", "#D9B08C"]);
 
+/**
+ * Une police qui n'est plus proposée (Nunito Sans, retirée en décembre 2026)
+ * revient à la police par défaut plutôt que de laisser l'ancienne en place.
+ */
+function normalizeDisplayOptions(value: Partial<DashboardDisplayOptions> | undefined): DashboardDisplayOptions {
+  const options = { ...defaultDisplayOptions, ...(value ?? {}) };
+  return fontChoices.includes(options.fontFamily) ? options : { ...options, fontFamily: defaultDisplayOptions.fontFamily };
+}
+
 function normalizeTheme(value: Partial<DashboardThemeSettings>): DashboardThemeSettings {
   const palette: ThemePalette = value.palette === "classic" ? "classic" : defaultPalette;
   const preset = presetForMode(value.mode === "dark" ? "dark" : "light", palette);
@@ -56,7 +66,7 @@ function normalizeTheme(value: Partial<DashboardThemeSettings>): DashboardThemeS
     ...value,
     ...(secondaryColor ? { secondaryColor } : {}),
     palette,
-    displayOptions: { ...defaultDisplayOptions, ...(value.displayOptions ?? {}) },
+    displayOptions: normalizeDisplayOptions(value.displayOptions),
     navigationAssets: value.navigationAssets ?? {},
     speciesColors: value.speciesColors ?? {},
   };
@@ -202,7 +212,7 @@ export function DashboardThemeProvider({ children }: { children: ReactNode }) {
             : { "--theme-sidebar-active-bg": "var(--theme-soft)", "--theme-sidebar-active-text": theme.primaryColor }),
         }
       : {}),
-    "--theme-card-radius": displayOptions.roundedCards ? (theme.palette === "classic" ? "18px" : "20px") : "8px",
+    "--theme-card-radius": displayOptions.roundedCards ? "8px" : "4px",
     "--theme-font-family": fontFamilyVars[displayOptions.fontFamily],
   } as unknown as CSSProperties;
 

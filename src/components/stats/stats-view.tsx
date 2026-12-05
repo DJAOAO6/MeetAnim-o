@@ -109,7 +109,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {stats.consultationModes.map((mode) => (
-                <div key={mode.label} className="rounded-[14px] border border-[var(--theme-border)] p-4">
+                <div key={mode.label} className="rounded-md border border-[var(--theme-border)] p-4">
                   <div className="flex items-center justify-between"><h3 className="font-extrabold text-animeo-dark">{mode.label}</h3><span className="text-sm font-black text-animeo">{mode.share} %</span></div>
                   <p className="mt-2 text-2xl font-black text-animeo-dark">{mode.consultations}</p>
                   <p className="text-xs text-animeo-muted">consultations</p>
@@ -222,9 +222,9 @@ function DataLine({ label, value }: { label: string; value: string }) {
 }
 
 function CompactValue({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
-  return <div className="rounded-[14px] border border-[var(--theme-border)] bg-animeo-bg p-4"><p className="text-xs font-bold leading-5 text-animeo-muted">{label}</p><p className={`mt-1 text-xl font-black ${accent ? "text-animeo" : "text-animeo-dark"}`}>{value}</p></div>;
+  return <div className="rounded-md border border-[var(--theme-border)] bg-animeo-bg p-4"><p className="text-xs font-bold leading-5 text-animeo-muted">{label}</p><p className={`mt-1 text-xl font-black ${accent ? "text-animeo" : "text-animeo-dark"}`}>{value}</p></div>;
 }
 
 function EmptyState() {
-  return <p className="rounded-[14px] border border-dashed border-[var(--theme-border)] bg-animeo-bg p-6 text-center text-sm font-semibold text-animeo-muted">Aucune donnée sur la période et les filtres sélectionnés.</p>;
+  return <p className="rounded-md border border-dashed border-[var(--theme-border)] bg-animeo-bg p-6 text-center text-sm font-semibold text-animeo-muted">Aucune donnée sur la période et les filtres sélectionnés.</p>;
 }

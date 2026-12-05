@@ -168,8 +168,8 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
   }
 
   const triggerClassName = variant === "onDark"
-    ? "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)] transition hover:opacity-80"
-    : "relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-animeo-border bg-white text-animeo-dark shadow-[0_4px_16px_rgb(var(--theme-shadow-rgb)/0.04)] transition hover:border-animeo hover:text-animeo";
+    ? "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)] transition hover:opacity-80"
+    : "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-animeo-border bg-white text-animeo-dark transition hover:border-animeo hover:text-animeo";
 
   return (
     <div ref={containerRef} className="relative">

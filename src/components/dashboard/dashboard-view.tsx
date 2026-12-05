@@ -254,7 +254,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
       )}
 
       {editing ? (
-        <section className="mt-8 rounded-[22px] border border-dashed border-animeo-border-strong p-5">
+        <section className="mt-8 rounded-xl border border-dashed border-animeo-border-strong p-5">
           <h2 className="text-sm font-black uppercase tracking-[0.12em] text-animeo-muted">Ajouter un bloc</h2>
           {hiddenWidgets.length === 0 ? (
             <p className="mt-3 text-sm text-animeo-muted">Tous les blocs disponibles sont déjà affichés.</p>
@@ -289,7 +289,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
       ) : null}
 
       {visibleWidgets.length === 0 && !editing ? (
-        <div className="rounded-[22px] border border-dashed border-animeo-border-strong p-10 text-center">
+        <div className="rounded-xl border border-dashed border-animeo-border-strong p-10 text-center">
           <p className="text-sm font-extrabold text-animeo-dark">Votre tableau de bord est vide.</p>
           <p className="mt-1 text-sm text-animeo-muted">Ajoutez les blocs qui vous sont utiles depuis « Personnaliser mon tableau de bord ».</p>
         </div>

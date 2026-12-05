@@ -25,7 +25,7 @@ export function PersonalizationPreview({ profile, services, primaryColor, second
       <p className="mb-4 text-xs text-animeo-muted">Voici un aperçu de vos personnalisations.</p>
 
       <div
-        className="overflow-hidden rounded-[18px] border border-animeo-border bg-white shadow-[0_18px_50px_rgb(var(--theme-shadow-rgb)/0.12)]"
+        className="overflow-hidden rounded-xl border border-animeo-border bg-white shadow-[0_18px_50px_rgb(var(--theme-shadow-rgb)/0.12)]"
         style={{ fontFamily: fontFamilyVars[displayOptions.fontFamily] }}
       >
         <div className="flex items-center justify-between gap-3 p-4">

@@ -61,7 +61,7 @@ export function ReminderModal({ reminder, professionalSlug, messageTemplate, sen
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               rows={10}
-              className="w-full resize-none rounded-2xl border border-animeo-border bg-animeo-bg p-4 text-sm font-semibold leading-relaxed text-animeo-dark outline-none transition focus:border-animeo focus:bg-white"
+              className="w-full resize-none rounded-2xl border border-animeo-border-strong bg-animeo-surface p-4 text-sm leading-relaxed text-animeo-dark outline-none transition focus:border-animeo"
             />
           </label>
 

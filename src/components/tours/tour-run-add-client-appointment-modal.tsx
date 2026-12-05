@@ -67,7 +67,7 @@ export function TourRunAddClientAppointmentModal({ client, services, suggestedSt
   return (
     <OverlayPortal>
       <div className="fixed inset-0 z-[70] flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
-        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="add-client-appointment-title" className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
+        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="add-client-appointment-title" className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
           <div className="flex items-center justify-between border-b border-animeo-border-soft p-5">
             <div>
               <h2 id="add-client-appointment-title" className="text-lg font-black text-animeo-dark">Ajouter à cette journée</h2>

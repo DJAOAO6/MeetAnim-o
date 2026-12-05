@@ -61,7 +61,7 @@
   --theme-sidebar-text-strong: #1f2933;
   --theme-logo-plate: transparent;
   --theme-sidebar-hover: #eceef1;
-  --theme-sidebar-active-bg: #f7e2d2;
+  --theme-sidebar-active-bg: #fbefe6;
   /* #a9531c ne donnait que 4,25:1 sur le fond actif ci-dessus (sous le seuil
      AA de 4,5:1 pour du texte de 16 px) : teinte assombrie, 5,53:1. */
   --theme-sidebar-active-text: #8f4515;
@@ -78,7 +78,9 @@
   --theme-soft-strong: #e1e4e8;
   --theme-border: #dfe2e6;
   --theme-border-soft: #eaecef;
-  --theme-border-strong: #e3bfa3;
+  /* Bord des champs et des boutons secondaires (version sobre) : un gris
+     net plutôt que la teinte pêche d'avant. */
+  --theme-border-strong: #c9cfd5;
   --theme-danger: #ad4236;
   /* Rouge plein, sous du texte blanc (5,8:1) : confirmation d'une
      suppression, message d'erreur. Le même en clair et en sombre, comme
@@ -113,8 +115,8 @@
   --theme-tour-text: #55417f;
   --theme-tour-soft: #eeeaf8;
   --theme-shadow-rgb: 31 41 51;
-  --theme-card-radius: 20px;
-  --theme-font-family: var(--font-nunito-sans);
+  --theme-card-radius: 8px;
+  --theme-font-family: var(--font-inter);
   --background: var(--theme-background);
   --foreground: var(--theme-text);
 }
@@ -146,7 +148,7 @@
   --theme-soft-strong: #2f363e;
   --theme-border: #313840;
   --theme-border-soft: #282e35;
-  --theme-border-strong: #6b4a33;
+  --theme-border-strong: #4a525c;
   --theme-danger: #f0968a;
   --theme-danger-soft: #3d2320;
   --theme-danger-border: #5c332d;
@@ -213,7 +215,7 @@
   --theme-tour-text: #55417f;
   --theme-tour-soft: #eeeaf8;
   --theme-shadow-rgb: 24 59 69;
-  --theme-card-radius: 18px;
+  --theme-card-radius: 8px;
 }
 
 [data-palette="classic"][data-theme="dark"] {
@@ -260,6 +262,21 @@
 @theme {
   --text-xs: 0.8125rem;
   --text-xs--line-height: calc(1.125 / 0.8125);
+
+  /* Version sobre (décembre 2026, validée par Loïc) : coins peu arrondis et
+     graisses modérées, pour tout le produit d'un coup. Les classes restent
+     celles des composants ; seules leurs valeurs changent ici.
+     Coins : 6 px pour les champs et boutons, 8 px pour les cartes. */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.625rem;
+  /* Graisses : Inter ne va pas au-delà du demi-gras dans l'interface. Le
+     « gras » des libellés devient moyen, l'extra-gras et le noir des titres
+     deviennent demi-gras. */
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
 }
 
 @theme inline {
@@ -304,7 +321,7 @@
   --color-animeo-error: var(--theme-danger-solid);
   --color-animeo-on-accent: var(--theme-on-accent);
   --color-animeo-info: var(--theme-info-solid);
-  --font-sans: var(--font-nunito-sans);
+  --font-sans: var(--font-inter);
 }
 
 html {
@@ -383,7 +400,7 @@ html {
 }
 
 [data-dashboard-theme] {
-  font-family: var(--theme-font-family), var(--font-nunito-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--theme-font-family), var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
 [data-dashboard-theme][data-animations="off"] * {
@@ -425,7 +442,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-nunito-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
 button,
