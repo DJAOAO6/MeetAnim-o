@@ -116,8 +116,17 @@ function TimelineRow({ appointment, onSelect }: {
             {appointment.animalName}
             <span className="font-normal text-animeo-muted"> · {appointment.clientName}</span>
           </span>
-          <span className="block truncate text-xs text-animeo-muted">
-            {[appointment.serviceName, `${appointment.duration} min`, isHomeVisit ? appointment.location : null].filter(Boolean).join(" · ")}
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-animeo-muted">
+            {/* Sur téléphone, le point et le mot du lieu passent sous le nom :
+                la colonne de droite n'a pas la place. */}
+            <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 sm:hidden">
+              <span className={`h-1.5 w-1.5 rounded-full ${place.dot}`} />
+              {place.label}
+              <span>·</span>
+            </span>
+            <span className="truncate">
+              {[appointment.serviceName, `${appointment.duration} min`, isHomeVisit ? appointment.location : null].filter(Boolean).join(" · ")}
+            </span>
           </span>
         </span>
         <span aria-hidden="true" className="hidden shrink-0 items-center gap-1.5 text-xs text-animeo-muted sm:flex sm:w-20">

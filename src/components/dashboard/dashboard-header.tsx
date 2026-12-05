@@ -45,11 +45,12 @@ export function DashboardHeader() {
         <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark">
           Bonjour {user?.firstName ?? ""}
         </h1>
+        {/* La date sur sa propre ligne, sur téléphone seulement : sur
+            ordinateur, la petite carte de l'en-tête la donne déjà. */}
+        <p className="text-sm text-animeo-muted first-letter:uppercase md:hidden">{mounted ? todayFormat.format(new Date()) : "Aujourd’hui"}</p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-animeo-muted">
-          <span className="first-letter:uppercase md:hidden">{mounted ? todayFormat.format(new Date()) : "Aujourd’hui"}</span>
           {summary ? (
             <>
-              <span aria-hidden="true" className="md:hidden">·</span>
               <span data-testid="dashboard-availability" className="first-letter:uppercase">{summary.text}</span>
               <button
                 type="button"
