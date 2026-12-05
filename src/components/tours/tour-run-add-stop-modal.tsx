@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
-import { CloseButton } from "@/components/ui/close-button";
 import { Tabs } from "@/components/ui/tabs";
-import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { UnifiedSearch, type UnifiedSearchSelection } from "@/components/search/unified-search";
 import { formatEuros } from "@/lib/format";
 import type { AvailableAppointmentView } from "@/lib/tour-runs";
 import type { GeocodedAddress } from "@/data/geocoding";
-import { OverlayPortal } from "@/components/ui/overlay-portal";
+import { Modal, ModalTabsBar } from "@/components/ui/modal";
+import { Field, inputClassName } from "@/components/settings/settings-fields";
+import { Plus } from "lucide-react";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 const STOP_TABS = [
@@ -42,7 +42,6 @@ type TourRunAddStopModalProps = {
 };
 
 export function TourRunAddStopModal({ availableAppointments, onAddAppointments, onAddManual, onSelectClient, onClose }: TourRunAddStopModalProps) {
-  const dialogRef = useModalFocusTrap<HTMLElement>(onClose);
   const [tab, setTab] = useState<"appointments" | "client" | "manual">(availableAppointments.length > 0 ? "appointments" : "client");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
@@ -81,91 +80,92 @@ export function TourRunAddStopModal({ availableAppointments, onAddAppointments, 
     setSubmitting(false);
   }
 
+  const inputClass = inputClassName;
+
   return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
-        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="add-stop-title" className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
-          <div className="flex items-center justify-between border-b border-animeo-border-soft p-5">
-            <h2 id="add-stop-title" className="text-lg font-black text-animeo-dark">Ajouter un arrêt</h2>
-            <CloseButton onClick={onClose} />
-          </div>
+    <Modal
+      title="Ajouter un arrêt"
+      description="Un rendez-vous déjà prévu ce jour, un animal à voir, ou une adresse."
+      onClose={onClose}
+      size="md"
+      summary={tab === "appointments" && selected.size > 0 ? <p className="text-sm text-animeo-muted">{selected.size} rendez-vous choisi{selected.size > 1 ? "s" : ""}</p> : null}
+      footer={tab === "client" ? undefined : (
+        <>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
+          {tab === "appointments" ? (
+            <Button type="button" onClick={submitAppointments} disabled={selected.size === 0 || submitting} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>
+              {submitting ? "Ajout…" : selected.size > 1 ? `Ajouter les ${selected.size} rendez-vous` : "Ajouter le rendez-vous"}
+            </Button>
+          ) : (
+            <Button type="button" onClick={submitManual} disabled={!manualLabel.trim() || submitting} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>
+              {submitting ? "Ajout…" : "Ajouter comme étape"}
+            </Button>
+          )}
+        </>
+      )}
+    >
+      <ModalTabsBar>
+        <Tabs label="Type d’arrêt" variant="underline" tabs={STOP_TABS} value={tab} onChange={setTab} />
+      </ModalTabsBar>
 
-          <div className="border-b border-animeo-border-soft px-5 py-3">
-            <Tabs label="Type d’arrêt" size="sm" tabs={STOP_TABS} value={tab} onChange={setTab} />
+      <div className="pt-4">
+        {tab === "client" ? (
+          <div>
+            <p className="mb-3 text-sm text-animeo-muted">Un rendez-vous à domicile sera créé pour l’animal choisi, à l’heure de votre choix.</p>
+            <UnifiedSearch
+              sources={["animal"]}
+              placeholder="Rechercher un animal ou son propriétaire"
+              onSelect={(selection: UnifiedSearchSelection) => { if (selection.kind === "animal") onSelectClient(selection.animal.id); }}
+              onSubmitFreeText={() => {}}
+            />
           </div>
-
-          <div className="flex-1 overflow-y-auto p-5">
-            {tab === "client" ? (
-              <div>
-                <p className="mb-3 text-sm text-animeo-muted">Choisissez un animal — un rendez-vous à domicile sera créé pour lui, à l’heure de votre choix.</p>
-                <UnifiedSearch
-                  sources={["animal"]}
-                  placeholder="Rechercher un animal ou son propriétaire"
-                  onSelect={(selection: UnifiedSearchSelection) => { if (selection.kind === "animal") onSelectClient(selection.animal.id); }}
-                  onSubmitFreeText={() => {}}
+        ) : null}
+        {tab === "appointments" ? (
+          availableAppointments.length === 0 ? (
+            <p className="text-sm text-animeo-muted">Tous les rendez-vous de ce jour sont déjà dans la tournée.</p>
+          ) : (
+            <ul aria-label="Rendez-vous du jour" className="divide-y divide-animeo-border-soft">
+              {availableAppointments.map((appointment) => (
+                <li key={appointment.id}>
+                  <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
+                    <input type="checkbox" checked={selected.has(appointment.id)} onChange={() => toggleSelected(appointment.id)} className="h-5 w-5 shrink-0 accent-animeo" />
+                    {appointment.animalSpecies ? <SpeciesAvatar species={appointment.animalSpecies} size={32} /> : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-animeo-dark"><span className="tabular-nums">{appointment.start}</span> · {appointment.animalName}</span>
+                      <span className="block truncate text-sm text-animeo-muted">{appointment.clientName}{appointment.city ? ` · ${appointment.city}` : ""} · {formatEuros(appointment.price)}</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+        {tab === "manual" ? (
+          <div className="grid gap-4">
+            <div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+              <Field label="Type">
+                <select id="manual-stop-type" value={manualType} onChange={(event) => setManualType(event.target.value)} className={inputClass}>
+                  {manualStopTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Nom de l’arrêt">
+                <input id="manual-stop-label" type="text" value={manualLabel} onChange={(event) => setManualLabel(event.target.value)} placeholder="Ex. Clinique vétérinaire de Barentin" className={inputClass} />
+              </Field>
+            </div>
+            {manualType !== "BREAK" && manualType !== "MEAL" ? (
+              <Field label="Adresse">
+                <AddressAutocomplete
+                  value={manualQuery}
+                  onQueryChange={(value) => { setManualQuery(value); setManualAddress(null); }}
+                  onSelect={setManualAddress}
+                  placeholder="Rechercher une adresse ou un lieu"
+                  inputClassName={inputClass}
                 />
-              </div>
-            ) : null}
-            {tab === "appointments" ? (
-              availableAppointments.length === 0 ? (
-                <p className="text-sm font-semibold text-animeo-muted">Tous les rendez-vous de ce jour sont déjà dans la tournée.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {availableAppointments.map((appointment) => (
-                    <li key={appointment.id}>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-animeo-border-soft px-3 py-2.5 hover:bg-animeo-bg">
-                        <input type="checkbox" checked={selected.has(appointment.id)} onChange={() => toggleSelected(appointment.id)} className="h-5 w-5 accent-animeo" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-black text-animeo-dark">{appointment.start} — {appointment.animalSpecies ? <SpeciesAvatar species={appointment.animalSpecies} size={20} className="mr-1.5 align-[-5px]" /> : null}{appointment.animalName}</p>
-                          <p className="truncate text-xs font-semibold text-animeo-muted">{appointment.clientName}{appointment.city ? ` · ${appointment.city}` : ""} · {formatEuros(appointment.price)}</p>
-                        </div>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              )
-            ) : tab === "manual" ? (
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="manual-stop-type" className="mb-1.5 block text-xs font-medium text-animeo-muted">Type</label>
-                  <select id="manual-stop-type" value={manualType} onChange={(event) => setManualType(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark">
-                    {manualStopTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="manual-stop-label" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom de l’arrêt</label>
-                  <input id="manual-stop-label" type="text" value={manualLabel} onChange={(event) => setManualLabel(event.target.value)} placeholder="Ex. Clinique vétérinaire de Barentin" className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-semibold text-animeo-dark" />
-                </div>
-                {manualType !== "BREAK" && manualType !== "MEAL" ? (
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-animeo-muted">Adresse</label>
-                    <AddressAutocomplete
-                      value={manualQuery}
-                      onQueryChange={(value) => { setManualQuery(value); setManualAddress(null); }}
-                      onSelect={setManualAddress}
-                      placeholder="Rechercher une adresse ou un lieu"
-                      inputClassName="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-semibold text-animeo-dark"
-                    />
-                  </div>
-                ) : null}
-              </div>
+              </Field>
             ) : null}
           </div>
-
-          <div className="flex justify-end gap-2 border-t border-animeo-border-soft p-5">
-            <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
-            {tab === "appointments" ? (
-              <Button type="button" onClick={submitAppointments} disabled={selected.size === 0 || submitting}>
-                {submitting ? "Ajout…" : `Ajouter (${selected.size})`}
-              </Button>
-            ) : tab === "manual" ? (
-              <Button type="button" onClick={submitManual} disabled={!manualLabel.trim() || submitting}>
-                {submitting ? "Ajout…" : "Ajouter comme étape"}
-              </Button>
-            ) : null}
-          </div>
-        </section>
+        ) : null}
       </div>
-    </OverlayPortal>
+    </Modal>
   );
 }

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalSection } from "@/components/ui/modal";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
 import { UnifiedSearch, type UnifiedSearchSelection } from "@/components/search/unified-search";
 import type { City, Zone, ZoneSector } from "@/data/tours";
@@ -24,7 +24,7 @@ type ZoneModalProps = {
   onSave: (value: ZoneFormValue) => void;
 };
 
-const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
+const inputClassName = "h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 const initialEmptyCity: City = { id: "city-initial", name: "", postalCode: "" };
 /** Paliers de rayon, comme sur la carte des clients — mêmes repères. */
 const RADIUS_TIERS = [5, 10, 15, 20, 30, 50];
@@ -81,7 +81,7 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
   return (
     <Modal
       onSubmit={handleSubmit}
-      title={zone ? "Modifier la zone" : "Créer une zone"}
+      title={zone ? "Modifier la zone" : "Nouvelle zone"}
       description="Décrivez la zone par un secteur (un lieu et un rayon), par la liste de ses communes, ou par les deux."
       onClose={guardedClose}
       size="md"
@@ -92,15 +92,15 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
         </>
       }
     >
-        <div className="space-y-5 p-5 sm:p-6">
-          <label>
-            <span className="mb-2 block text-xs font-medium text-animeo-muted">Nom de la zone</span>
+        <ModalSection title="Zone">
+          <label className="block">
+            <span className="mb-2 block text-sm font-bold text-animeo-dark">Nom de la zone</span>
             <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex. Zone Le Havre" className={inputClassName} required />
           </label>
+        </ModalSection>
 
-          <div className="rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
-            <p className="text-xs font-medium text-animeo-muted">Secteur d’intervention</p>
-            <p className="mt-1 text-xs text-animeo-muted">
+        <ModalSection title="Secteur d’intervention">
+            <p className="text-sm text-animeo-muted">
               Un lieu et un rayon autour de lui. Tout rendez-vous à domicile situé dedans appartient à cette zone, même
               dans une commune que vous n’avez pas listée.
             </p>
@@ -127,7 +127,7 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
                   <p className="text-sm font-bold text-animeo-dark">
                     {sector.radiusKm} km autour de {sector.label}
                   </p>
-                  <Button type="button" variant="danger" onClick={() => setSector(null)}>Retirer le secteur</Button>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setSector(null)}>Retirer le secteur</Button>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {RADIUS_TIERS.map((km) => (
@@ -136,7 +136,7 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
                       type="button"
                       onClick={() => setSector((current) => (current ? { ...current, radiusKm: km } : current))}
                       aria-pressed={sector.radiusKm === km}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${sector.radiusKm === km ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-transparent bg-white text-animeo-muted hover:text-animeo-dark"}`}
+                      className={`min-h-10 rounded-full border px-3.5 text-sm font-medium transition ${sector.radiusKm === km ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-animeo-surface text-animeo-muted hover:text-animeo-dark"}`}
                     >
                       {km} km
                     </button>
@@ -144,16 +144,12 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
                 </div>
               </div>
             ) : null}
-          </div>
+        </ModalSection>
 
-          <div>
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-medium text-animeo-muted">Communes</p>
-              <span className="rounded-full bg-animeo-soft px-2.5 py-1 text-xs font-medium text-animeo-dark">{cities.length} ligne{cities.length > 1 ? "s" : ""}</span>
-            </div>
+        <ModalSection title="Communes" action={<span className="text-sm tabular-nums text-animeo-muted">{cities.length} ligne{cities.length > 1 ? "s" : ""}</span>}>
             <div className="space-y-2">
               {cities.map((city, index) => (
-                <div key={city.id} className="grid grid-cols-[minmax(0,1fr)_120px_44px] gap-2 rounded-2xl bg-animeo-bg p-2">
+                <div key={city.id} className="grid grid-cols-[minmax(0,1fr)_120px_44px] gap-2">
                   <div>
                     <span className="sr-only">Ville {index + 1}</span>
                     <UnifiedSearch
@@ -177,8 +173,7 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
               ))}
             </div>
             <Button type="button" variant="secondary" onClick={addCity} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mt-3">Ajouter une ville</Button>
-          </div>
-        </div>
+        </ModalSection>
 
     </Modal>
   );

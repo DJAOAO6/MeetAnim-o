@@ -124,7 +124,7 @@ test.describe("Éditeur de tournées interactif", () => {
     const addStopDialog = page.locator('[role="dialog"]').first();
     await expect(addStopDialog.getByText("RexE2ETourRun")).toBeVisible({ timeout: 10000 });
     await addStopDialog.getByText("RexE2ETourRun").click();
-    await addStopDialog.getByRole("button", { name: /^Ajouter \(1\)$/ }).click();
+    await addStopDialog.getByRole("button", { name: "Ajouter le rendez-vous", exact: true }).click();
 
     // Scopé à la timeline ("Ma tournée") : le panneau "à placer" en
     // arrière-plan peut afficher le même nom tant que le rafraîchissement

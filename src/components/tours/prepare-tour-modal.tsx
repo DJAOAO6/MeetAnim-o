@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { inputClassName } from "@/components/settings/settings-fields";
 import { createTourFromClientsAction } from "@/lib/tour-runs-actions";
 import { formatFrenchDate } from "@/lib/format";
 import { notify } from "@/lib/notify";
@@ -57,6 +58,8 @@ export function PrepareTourModal({ clientIds, locatedCount, defaultDateId, onClo
   return (
     <Modal
       title="Préparer une tournée"
+      meta={`${locatedCount} client${locatedCount > 1 ? "s choisis" : " choisi"} sur la carte`}
+      size="md"
       description={`${locatedCount} client${locatedCount > 1 ? "s choisis" : " choisi"} : un arrêt par domicile ou par lieu (haras, pension…), dans l’ordre de la sélection. Vous organisez ensuite la journée dans Tournées.`}
       onClose={onClose}
       onSubmit={(event) => { event.preventDefault(); void submit(); }}
@@ -70,25 +73,28 @@ export function PrepareTourModal({ clientIds, locatedCount, defaultDateId, onClo
       }
     >
       <div className="space-y-4">
+        <p className="text-sm text-animeo-muted">Un arrêt par domicile ou par lieu (haras, pension…), dans l’ordre de la sélection. Vous organisez ensuite la journée dans Tournées.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="prepare-tour-date" className="mb-1.5 block text-xs font-medium text-animeo-muted">Date</label>
-          <input id="prepare-tour-date" type="date" value={dateId} onChange={(event) => changeDate(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
+          <label htmlFor="prepare-tour-date" className="mb-2 block text-sm font-bold text-animeo-dark">Date</label>
+          <input id="prepare-tour-date" type="date" value={dateId} onChange={(event) => changeDate(event.target.value)} className={inputClassName} />
+        </div>
+        <div className="sm:col-span-2 sm:row-start-1">
+          <label htmlFor="prepare-tour-name" className="mb-2 block text-sm font-bold text-animeo-dark">Nom</label>
+          <input id="prepare-tour-name" value={name} onChange={(event) => { setName(event.target.value); setNameEdited(true); }} className={inputClassName} />
         </div>
         <div>
-          <label htmlFor="prepare-tour-name" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom</label>
-          <input id="prepare-tour-name" value={name} onChange={(event) => { setName(event.target.value); setNameEdited(true); }} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
+          <label htmlFor="prepare-tour-departure" className="mb-2 block text-sm font-bold text-animeo-dark">Départ du cabinet</label>
+          <input id="prepare-tour-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className={inputClassName} />
         </div>
-        <div>
-          <label htmlFor="prepare-tour-departure" className="mb-1.5 block text-xs font-medium text-animeo-muted">Départ du cabinet</label>
-          <input id="prepare-tour-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
         </div>
         {unlocated > 0 ? (
-          <p className="rounded-xl bg-animeo-bg p-3 text-xs text-animeo-dark">
+          <p className="text-sm text-animeo-muted">
             {unlocated} client{unlocated > 1 ? "s" : ""} sans position ne {unlocated > 1 ? "seront" : "sera"} pas ajouté{unlocated > 1 ? "s" : ""}.
           </p>
         ) : null}
         {tooMany ? (
-          <p role="alert" className="rounded-xl bg-animeo-warning-soft p-3 text-xs font-bold text-animeo-dark">
+          <p role="alert" className="rounded-md bg-animeo-warning-soft px-3 py-2.5 text-sm font-medium text-animeo-dark">
             Une journée compte au plus {MAX_TOUR_FROM_CLIENTS} arrêts : réduisez la sélection ({locatedCount} clients localisés).
           </p>
         ) : null}

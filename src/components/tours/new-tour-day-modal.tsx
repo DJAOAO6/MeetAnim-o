@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { inputClassName } from "@/components/settings/settings-fields";
 import { TourRunEndpointPicker, type EndpointValue } from "@/components/tours/tour-run-endpoint-picker";
 import { createTourRunAction } from "@/lib/tour-runs-actions";
 import { findTourPatternForDateAction, type TourPatternMatch } from "@/lib/tours-actions";
@@ -95,6 +96,7 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
     <Modal
       title="Nouvelle journée"
       onClose={onClose}
+      size="md"
       footer={
         <>
           <Button variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
@@ -106,24 +108,26 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
     >
       <div className="space-y-4">
           <div>
-            <label htmlFor="new-tour-day-date" className="mb-1.5 block text-xs font-medium text-animeo-muted">Date</label>
-            <input id="new-tour-day-date" type="date" value={dateId} onChange={(event) => setDateId(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
+            <label htmlFor="new-tour-day-date" className="mb-2 block text-sm font-bold text-animeo-dark">Date</label>
+            <input id="new-tour-day-date" type="date" value={dateId} onChange={(event) => setDateId(event.target.value)} className={inputClassName} />
           </div>
 
           {matchedPattern && !patternApplied ? (
-            <div className="rounded-xl bg-animeo-soft p-3 text-xs text-animeo-dark">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-animeo pl-3 text-sm text-animeo-dark">
               <p>Cette date correspond au motif « {matchedPattern.name} ».</p>
-              <Button type="button" variant="secondary" onClick={applyPattern} className="mt-1.5">Reprendre ses réglages</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={applyPattern}>Reprendre ses réglages</Button>
             </div>
           ) : null}
 
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
           <div>
-            <label htmlFor="new-tour-day-name" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom</label>
-            <input id="new-tour-day-name" type="text" value={name} onChange={(event) => setName(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
+            <label htmlFor="new-tour-day-name" className="mb-2 block text-sm font-bold text-animeo-dark">Nom</label>
+            <input id="new-tour-day-name" type="text" value={name} onChange={(event) => setName(event.target.value)} className={inputClassName} />
           </div>
           <div>
-            <label htmlFor="new-tour-day-departure" className="mb-1.5 block text-xs font-medium text-animeo-muted">Heure de départ</label>
-            <input id="new-tour-day-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
+            <label htmlFor="new-tour-day-departure" className="mb-2 block text-sm font-bold text-animeo-dark">Heure de départ</label>
+            <input id="new-tour-day-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className={inputClassName} />
+          </div>
           </div>
           <TourRunEndpointPicker label="Départ" value={start} onChange={setStart} savedPlaces={savedPlaces} departureKnown={departureKnown} departureLabel={departureLabel} />
           <TourRunEndpointPicker label="Arrivée" value={end} onChange={setEnd} savedPlaces={savedPlaces} departureKnown={departureKnown} departureLabel={departureLabel} allowMirrorStart />

@@ -212,3 +212,15 @@ export function ModalMoreOptions({ id, hint, defaultOpen = false, children }: { 
     </section>
   );
 }
+
+/**
+ * Rangée d'onglets d'une fenêtre : collée sous l'en-tête, elle reste en
+ * place quand le contenu défile.
+ */
+export function ModalTabsBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky -top-5 z-10 -mx-5 -mt-5 mb-1 border-b border-animeo-border-soft bg-animeo-surface px-5 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6">
+      {children}
+    </div>
+  );
+}

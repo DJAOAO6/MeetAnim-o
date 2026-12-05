@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { Modal, ModalSection } from "@/components/ui/modal";
+import { Modal, ModalSection, ModalTabsBar } from "@/components/ui/modal";
 import { SplitButton } from "@/components/ui/split-button";
 import { Switch } from "@/components/ui/switch";
 import { notify } from "@/lib/notify";
@@ -239,7 +239,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
         }
       >
         {/* Les onglets restent en haut quand la semaine défile. */}
-        <div className="sticky -top-5 z-10 -mx-5 -mt-5 border-b border-animeo-border-soft bg-animeo-surface px-5 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6">
+        <ModalTabsBar>
           <Tabs
             label="Rubriques des disponibilités"
             idPrefix="disponibilites"
@@ -252,7 +252,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
             value={section}
             onChange={setSection}
           />
-        </div>
+        </ModalTabsBar>
 
         {section === "hours" ? (
           <TabPanel idPrefix="disponibilites" tab="hours">

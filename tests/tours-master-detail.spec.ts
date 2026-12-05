@@ -61,7 +61,7 @@ test.describe("Paramètres — zones et tournées récurrentes", () => {
     await expect(zonesPanel).toBeVisible({ timeout: 10000 });
     await zonesPanel.getByRole("button", { name: "Nouvelle zone" }).click();
 
-    let dialog = page.locator('[role="dialog"]').filter({ hasText: "Créer une zone" });
+    let dialog = page.getByRole("dialog", { name: "Nouvelle zone" });
     await dialog.getByPlaceholder("Ex. Zone Le Havre").fill(zoneAName);
     // Recherche unifiée (phase 3 quater) : plus de champs "Ville"/"Code
     // postal" en texte libre — une commune choisie renseigne les deux.
@@ -76,7 +76,7 @@ test.describe("Paramètres — zones et tournées récurrentes", () => {
     await page.getByRole("button", { name: "Nouvelle tournée", exact: true }).click();
     // Le formulaire de tournée, et lui seul : en développement, Next ajoute
     // son propre panneau role="dialog" (avertissements), caché mais présent.
-    dialog = page.locator('[role="dialog"][aria-labelledby="tour-dialog-title"]');
+    dialog = page.getByRole("dialog", { name: "Nouvelle tournée" });
     await dialog.locator('input[placeholder="Ex. Secteur Dieppe"]').fill(tourName);
     await dialog.getByRole("button", { name: zoneAName, exact: true }).click();
     await dialog.getByRole("button", { name: "Créer la tournée" }).click();
@@ -92,7 +92,7 @@ test.describe("Paramètres — zones et tournées récurrentes", () => {
     await card.getByRole("button", { name: "Modifier", exact: true }).click();
     // Le formulaire de tournée, et lui seul : en développement, Next ajoute
     // son propre panneau role="dialog" (avertissements), caché mais présent.
-    dialog = page.locator('[role="dialog"][aria-labelledby="tour-dialog-title"]');
+    dialog = page.getByRole("dialog", { name: "Modifier la tournée" });
     await expect(dialog.locator('input[value="' + tourName + '"]')).toBeVisible({ timeout: 10000 });
     await dialog.getByRole("button", { name: "Annuler" }).click();
   });
@@ -109,7 +109,7 @@ test.describe("Paramètres — zones et tournées récurrentes", () => {
 
     // Créer une deuxième zone directement depuis le panneau, sans quitter l'écran.
     await panel.getByRole("button", { name: "Nouvelle zone" }).click();
-    const zoneDialog = page.locator('[role="dialog"]').filter({ hasText: "Créer une zone" });
+    const zoneDialog = page.getByRole("dialog", { name: "Nouvelle zone" });
     await zoneDialog.getByPlaceholder("Ex. Zone Le Havre").fill(zoneBName);
     await zoneDialog.getByPlaceholder("Rechercher une ville").fill("Dieppe");
     await zoneDialog.getByRole("option", { name: /Dieppe/ }).first().click();

@@ -85,7 +85,7 @@ test.describe("Ajouter un arrêt — rechercher un client", () => {
 
     // Le formulaire de création de rendez-vous (phase 3 bis) s'ouvre, préempli.
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText(testAnimalName)).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByText(testAnimalName).first()).toBeVisible({ timeout: 10000 });
     await dialog.getByRole("button", { name: "Ajouter à la tournée" }).click();
 
     await expect(page.getByText(/Rendez-vous créé et ajouté/)).toBeVisible({ timeout: 15000 });

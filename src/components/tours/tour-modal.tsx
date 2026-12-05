@@ -3,19 +3,16 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
-import { CloseButton } from "@/components/ui/close-button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { Icon } from "@/components/ui/icon";
-import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
-import { Toggle } from "@/components/settings/settings-fields";
+import { Modal, ModalMoreOptions, ModalSection } from "@/components/ui/modal";
+import { Switch } from "@/components/ui/switch";
 import { ZoneModal, type ZoneFormValue } from "@/components/tours/zone-modal";
 import { notify } from "@/lib/notify";
 import { saveZoneAction } from "@/lib/tours-actions";
 import type { GeocodedAddress } from "@/data/geocoding";
 import type { Tour, Zone } from "@/data/tours";
-import { OverlayPortal } from "@/components/ui/overlay-portal";
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 
 export type TourFormValue = {
   id?: string;
@@ -93,7 +90,6 @@ export function TourModal({ tour, zones, departureLabel, onClose, onSave, onZone
   function guardedClose() {
     guard(onClose);
   }
-  const dialogRef = useModalFocusTrap<HTMLElement>(guardedClose);
 
   const filteredZones = useMemo(() => {
     const trimmed = zoneQuery.trim().toLocaleLowerCase("fr-FR");
@@ -162,168 +158,175 @@ export function TourModal({ tour, zones, departureLabel, onClose, onSave, onZone
     });
   }
 
+  const segment = (active: boolean) => `flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-medium transition ${active ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`;
+
   return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-animeo-deep/55 p-4 backdrop-blur-sm" role="presentation">
-        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-dialog-title" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
-          <div className="flex items-start justify-between border-b border-animeo-border-soft bg-gradient-to-r from-animeo-soft to-white p-5 sm:p-6">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-animeo text-white"><Icon name="tournees" className="h-6 w-6" /></div>
-              <div>
-                <p className="text-xs font-medium text-animeo">Consultations à domicile</p>
-                <h2 id="tour-dialog-title" className="mt-1 text-2xl font-medium text-animeo-dark">{tour ? "Modifier la tournée" : "Créer une tournée"}</h2>
-                <p className="mt-1 text-sm text-animeo-muted">Une ou plusieurs zones, un rythme, un point de départ.</p>
+    <>
+      <Modal
+        title={tour ? "Modifier la tournée" : "Nouvelle tournée"}
+        meta="Consultations à domicile"
+        description="Une ou plusieurs zones, un rythme, un point de départ."
+        onClose={guardedClose}
+        onSubmit={handleSubmit}
+        size="md"
+        footer={
+          <>
+            {tour && onDelete ? (
+              <Button type="button" variant="danger" onClick={() => setDeleteConfirmOpen(true)} icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="sm:mr-auto">
+                Supprimer la tournée
+              </Button>
+            ) : null}
+            <Button type="button" variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
+            <Button type="submit" disabled={saving} icon={<Check aria-hidden="true" className="h-4 w-4" />}>{saving ? "Enregistrement…" : tour ? "Enregistrer" : "Créer la tournée"}</Button>
+          </>
+        }
+      >
+        <ModalSection title="Tournée">
+          <div className="grid gap-4">
+            <Field label="Nom de la tournée">
+              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex. Secteur Dieppe" className={inputClassName} required />
+            </Field>
+
+            <Field label="Zones">
+              <input
+                value={zoneQuery}
+                onChange={(event) => setZoneQuery(event.target.value)}
+                placeholder="Rechercher ou créer une zone"
+                className={inputClassName}
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {filteredZones.map((zone) => {
+                  const selected = zoneIds.includes(zone.id);
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      onClick={() => toggleZone(zone.id)}
+                      aria-pressed={selected}
+                      className={`min-h-10 rounded-full border px-3.5 text-sm font-medium transition ${selected ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-animeo-surface text-animeo-muted hover:text-animeo-dark"}`}
+                    >
+                      {zone.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {zoneQuery.trim() && !exactZoneMatch ? (
+                <Button type="button" variant="secondary" size="sm" onClick={() => setZoneDraftName(zoneQuery.trim())} disabled={creatingZone} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mt-2">
+                  {creatingZone ? "Création…" : `Créer la zone "${zoneQuery.trim()}"`}
+                </Button>
+              ) : null}
+              {zoneIds.length === 0 ? <p className="mt-1.5 text-xs font-medium text-animeo-danger">Sélectionnez au moins une zone.</p> : null}
+            </Field>
+          </div>
+        </ModalSection>
+
+        <ModalSection title="Quand">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <div role="group" aria-label="Type de tournée" className="inline-grid grid-cols-2 rounded-lg bg-animeo-bg p-[3px]">
+                <button type="button" onClick={() => setIsRecurring(true)} aria-pressed={isRecurring} className={segment(isRecurring)}>Récurrente</button>
+                <button type="button" onClick={() => setIsRecurring(false)} aria-pressed={!isRecurring} className={segment(!isRecurring)}>Ponctuelle</button>
               </div>
             </div>
-            <CloseButton onClick={guardedClose} label="Fermer la fenêtre" />
-          </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-              <Field label="Nom de la tournée" wide>
-                <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex. Secteur Dieppe" className={inputClassName} required />
-              </Field>
-
-              <Field label="Zones" wide>
-                <input
-                  value={zoneQuery}
-                  onChange={(event) => setZoneQuery(event.target.value)}
-                  placeholder="Rechercher ou créer une zone"
-                  className={inputClassName}
-                />
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {filteredZones.map((zone) => {
-                    const selected = zoneIds.includes(zone.id);
-                    return (
-                      <button
-                        key={zone.id}
-                        type="button"
-                        onClick={() => toggleZone(zone.id)}
-                        aria-pressed={selected}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${selected ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-transparent bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`}
-                      >
-                        {zone.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                {zoneQuery.trim() && !exactZoneMatch ? (
-                  <Button type="button" variant="secondary" onClick={() => setZoneDraftName(zoneQuery.trim())} disabled={creatingZone} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mt-2">
-                    {creatingZone ? "Création…" : `Créer la zone "${zoneQuery.trim()}"`}
-                  </Button>
-                ) : null}
-                {zoneIds.length === 0 ? <p className="mt-1.5 text-xs font-semibold text-animeo-danger">Sélectionnez au moins une zone.</p> : null}
-              </Field>
-
-              <Field label="Type" wide>
-                <div className="inline-flex rounded-xl bg-animeo-soft p-1">
-                  <button type="button" onClick={() => setIsRecurring(true)} aria-pressed={isRecurring} className={`rounded-lg px-5 py-2 text-sm font-medium transition ${isRecurring ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted"}`}>Récurrente</button>
-                  <button type="button" onClick={() => setIsRecurring(false)} aria-pressed={!isRecurring} className={`rounded-lg px-5 py-2 text-sm font-medium transition ${!isRecurring ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted"}`}>Ponctuelle</button>
-                </div>
-              </Field>
-
-              {isRecurring ? (
-                <>
-                  <Field label="Récurrence">
-                    <select value={recurrence} onChange={(event) => setRecurrence(event.target.value as Tour["recurrence"])} className={inputClassName}>
-                      <option value="Toutes les semaines">Toutes les semaines</option>
-                      <option value="Toutes les deux semaines">Une semaine sur deux</option>
-                      <option value="Tous les mois">Tous les mois</option>
+            {isRecurring ? (
+              <>
+                <Field label="Récurrence">
+                  <select value={recurrence} onChange={(event) => setRecurrence(event.target.value as Tour["recurrence"])} className={inputClassName}>
+                    <option value="Toutes les semaines">Toutes les semaines</option>
+                    <option value="Toutes les deux semaines">Une semaine sur deux</option>
+                    <option value="Tous les mois">Tous les mois</option>
+                  </select>
+                </Field>
+                {recurrence !== "Tous les mois" ? (
+                  <Field label="Jour">
+                    <select value={day} onChange={(event) => setDay(event.target.value)} className={inputClassName}>
+                      {days.map((item) => <option key={item} value={item}>{item.toLocaleLowerCase("fr-FR")}</option>)}
                     </select>
                   </Field>
-                  {recurrence !== "Tous les mois" ? (
-                    <Field label="Jour">
-                      <select value={day} onChange={(event) => setDay(event.target.value)} className={inputClassName}>
-                        {days.map((item) => <option key={item} value={item}>{item.toLocaleLowerCase("fr-FR")}</option>)}
-                      </select>
-                    </Field>
-                  ) : null}
-                </>
-              ) : null}
+                ) : null}
+              </>
+            ) : null}
 
-              {needsAnchorDate ? (
-                <Field label={isRecurring ? "Date de la première occurrence" : "Date"}>
-                  <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClassName} required />
-                </Field>
-              ) : null}
+            {needsAnchorDate ? (
+              <Field label={isRecurring ? "Date de la première occurrence" : "Date"}>
+                <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClassName} required />
+              </Field>
+            ) : null}
 
+            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
               <Field label="Heure de début">
                 <input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClassName} required />
               </Field>
-
               <Field label="Heure de fin">
                 <input type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={inputClassName} required />
               </Field>
-
-              <Field label="Point de départ" wide>
-                <div className="inline-flex rounded-xl bg-animeo-soft p-1">
-                  <button type="button" onClick={() => setStartType("Cabinet")} aria-pressed={startType === "Cabinet"} className={`rounded-lg px-5 py-2 text-sm font-medium transition ${startType === "Cabinet" ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted"}`}>{departureLabel}</button>
-                  <button type="button" onClick={() => setStartType("Adresse personnalisée")} aria-pressed={startType === "Adresse personnalisée"} className={`rounded-lg px-5 py-2 text-sm font-medium transition ${startType === "Adresse personnalisée" ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted"}`}>Adresse personnalisée</button>
-                </div>
-                {startType === "Adresse personnalisée" ? (
-                  <div className="mt-2">
-                    <AddressAutocomplete
-                      value={startAddressQuery}
-                      onQueryChange={(value) => { setStartAddressQuery(value); setStartAddress(null); }}
-                      onSelect={(result) => { setStartAddress(result); setStartAddressQuery(result.label); }}
-                      placeholder="Rechercher une adresse"
-                      inputClassName={inputClassName}
-                    />
-                  </div>
-                ) : null}
-              </Field>
-
-              <Field label="Arrêts max (optionnel)">
-                <input type="number" min={1} value={maxStops} onChange={(event) => setMaxStops(event.target.value)} placeholder="Aucune limite" className={inputClassName} />
-              </Field>
-
-              <Field label="Statut">
-                <Toggle checked={status === "Active"} onChange={(checked) => setStatus(checked ? "Active" : "Inactive")} label={status === "Active" ? "Active" : "Inactive"} />
-              </Field>
-
-              <Field label="Note (optionnel)" wide>
-                <textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex. l'écurie n'ouvre qu'à 14 h" rows={2} className={`${inputClassName} h-auto py-2.5`} />
-              </Field>
             </div>
+          </div>
+        </ModalSection>
 
-            <div className="flex flex-col-reverse gap-2 border-t border-animeo-border-soft p-5 sm:flex-row sm:items-center sm:justify-end sm:p-6">
-              {tour && onDelete ? (
-                <Button type="button" variant="danger" onClick={() => setDeleteConfirmOpen(true)} icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="sm:mr-auto">
-                  Supprimer la tournée
-                </Button>
-              ) : null}
-              <Button type="button" variant="secondary" onClick={guardedClose}>Annuler</Button>
-              <Button type="submit" disabled={saving}>{saving ? "Enregistrement…" : tour ? "Enregistrer" : "Créer la tournée"}</Button>
+        <ModalSection title="Point de départ">
+          <div role="group" aria-label="Point de départ" className="inline-grid grid-cols-2 rounded-lg bg-animeo-bg p-[3px]">
+            <button type="button" onClick={() => setStartType("Cabinet")} aria-pressed={startType === "Cabinet"} className={segment(startType === "Cabinet")}>{departureLabel}</button>
+            <button type="button" onClick={() => setStartType("Adresse personnalisée")} aria-pressed={startType === "Adresse personnalisée"} className={segment(startType === "Adresse personnalisée")}>Autre adresse</button>
+          </div>
+          {startType === "Adresse personnalisée" ? (
+            <div className="mt-3">
+              <AddressAutocomplete
+                value={startAddressQuery}
+                onQueryChange={(value) => { setStartAddressQuery(value); setStartAddress(null); }}
+                onSelect={(result) => { setStartAddress(result); setStartAddressQuery(result.label); }}
+                placeholder="Rechercher une adresse"
+                inputClassName={inputClassName}
+              />
             </div>
-          </form>
-        </section>
+          ) : null}
+        </ModalSection>
 
-        {zoneDraftName !== null ? (
-          <ZoneModal defaultName={zoneDraftName} onClose={() => setZoneDraftName(null)} onSave={saveNewZone} />
-        ) : null}
+        <ModalMoreOptions id="tour-options" hint="Nombre d’arrêts, statut, note" defaultOpen={Boolean(maxStops.trim() || note.trim()) || status !== "Active"}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Arrêts au plus">
+              <input type="number" min={1} value={maxStops} onChange={(event) => setMaxStops(event.target.value)} placeholder="Aucune limite" className={inputClassName} />
+            </Field>
+            <div>
+              <span id="tour-status-label" className="mb-2 block text-sm font-bold text-animeo-dark">Statut</span>
+              <span className="flex min-h-11 items-center gap-3">
+                <Switch checked={status === "Active"} onChange={(checked) => setStatus(checked ? "Active" : "Inactive")} labelledBy="tour-status-label tour-status-value" />
+                <span id="tour-status-value" className="text-sm text-animeo-dark">{status === "Active" ? "Active" : "Inactive"}</span>
+              </span>
+            </div>
+          </div>
+          <Field label="Note">
+            <textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex. l'écurie n'ouvre qu'à 14 h" rows={2} className={`${inputClassName} h-auto py-2.5`} />
+          </Field>
+        </ModalMoreOptions>
+      </Modal>
 
-        {tour && onDelete && deleteConfirmOpen ? (
-          <ConfirmModal
-            title="Supprimer cette tournée ?"
-            message={
-              tour.appointmentCount > 0
-                ? `« ${tour.name} » contient ${tour.appointmentCount} rendez-vous à sa prochaine occurrence. Ils resteront dans votre agenda mais ne seront plus rattachés à une tournée. Cette action est irréversible.`
-                : `« ${tour.name} » sera définitivement supprimée. Cette action est irréversible.`
-            }
-            confirmLabel="Supprimer la tournée"
-            onConfirm={() => onDelete(tour)}
-            onClose={() => setDeleteConfirmOpen(false)}
-          />
-        ) : null}
-      </div>
-    </OverlayPortal>
+      {zoneDraftName !== null ? (
+        <ZoneModal defaultName={zoneDraftName} onClose={() => setZoneDraftName(null)} onSave={saveNewZone} />
+      ) : null}
+
+      {tour && onDelete && deleteConfirmOpen ? (
+        <ConfirmModal
+          title="Supprimer cette tournée ?"
+          message={
+            tour.appointmentCount > 0
+              ? `« ${tour.name} » contient ${tour.appointmentCount} rendez-vous à sa prochaine occurrence. Ils resteront dans votre agenda mais ne seront plus rattachés à une tournée. Cette action est irréversible.`
+              : `« ${tour.name} » sera définitivement supprimée. Cette action est irréversible.`
+          }
+          confirmLabel="Supprimer la tournée"
+          onConfirm={() => onDelete(tour)}
+          onClose={() => setDeleteConfirmOpen(false)}
+        />
+      ) : null}
+    </>
   );
 }
 
-function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className={wide ? "sm:col-span-2" : ""}>
-      <span className="mb-2 block text-xs font-medium text-animeo-muted">{label}</span>
+    <label className="block">
+      <span className="mb-2 block text-sm font-bold text-animeo-dark">{label}</span>
       {children}
     </label>
   );

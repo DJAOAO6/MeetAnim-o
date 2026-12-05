@@ -20,37 +20,35 @@ export function TourRunOptimizeModal({ comparison, applying, onApply, onDismiss 
     <Modal
       title="Proposition d’optimisation"
       onClose={onDismiss}
+      size="md"
+      summary={
+        gainDistance > 0 || gainDuration > 0
+          ? <p className="text-sm font-semibold text-animeo-positive">Gain : −{formatDistanceMeters(Math.max(gainDistance, 0))} · −{formatDurationSeconds(Math.max(gainDuration, 0))}</p>
+          : <p className="text-sm text-animeo-muted">Votre ordre est déjà optimal, ou presque.</p>
+      }
       footer={
         <>
-          <Button variant="secondary" onClick={onDismiss}>Garder ma tournée</Button>
+          <Button variant="secondary" onClick={onDismiss}>Garder mon ordre</Button>
           <Button onClick={onApply} disabled={applying}>{applying ? "Application…" : "Appliquer la proposition"}</Button>
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-animeo-bg p-4">
-              <p className="text-xs font-medium text-animeo-muted">Votre tournée</p>
-              <p className="mt-2 text-xl font-black text-animeo-dark">{formatDistanceMeters(comparison.current.distanceMeters)}</p>
-              <p className="text-sm font-bold text-animeo-muted">{formatDurationSeconds(comparison.current.durationSeconds)} de route</p>
-            </div>
-            <div className="rounded-2xl bg-animeo-soft p-4">
-              <p className="text-xs font-medium text-animeo-dark">Proposition 1002 Pattes</p>
-              <p className="mt-2 text-xl font-black text-animeo-dark">{formatDistanceMeters(comparison.proposed.distanceMeters)}</p>
-              <p className="text-sm font-bold text-animeo-dark">{formatDurationSeconds(comparison.proposed.durationSeconds)} de route</p>
-            </div>
-          </div>
+      <div className="grid grid-cols-2 divide-x divide-animeo-border-soft">
+        <div className="pr-4">
+          <p className="text-sm text-animeo-muted">Votre tournée</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-animeo-dark">{formatDistanceMeters(comparison.current.distanceMeters)}</p>
+          <p className="text-sm tabular-nums text-animeo-muted">{formatDurationSeconds(comparison.current.durationSeconds)} de route</p>
+        </div>
+        <div className="pl-4">
+          <p className="text-sm text-animeo-muted">Proposition</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-animeo-dark">{formatDistanceMeters(comparison.proposed.distanceMeters)}</p>
+          <p className="text-sm tabular-nums text-animeo-muted">{formatDurationSeconds(comparison.proposed.durationSeconds)} de route</p>
+        </div>
+      </div>
 
-          {gainDistance > 0 || gainDuration > 0 ? (
-            <p className="mt-4 rounded-xl bg-animeo-positive-soft px-4 py-3 text-sm font-extrabold text-animeo-hover">
-              Gain potentiel : −{formatDistanceMeters(Math.max(gainDistance, 0))} · −{formatDurationSeconds(Math.max(gainDuration, 0))}
-            </p>
-          ) : (
-            <p className="mt-4 rounded-xl bg-animeo-bg px-4 py-3 text-sm font-semibold text-animeo-muted">Votre ordre actuel est déjà optimal ou proche de l’optimum.</p>
-          )}
-
-          {comparison.unassigned.length > 0 ? (
-            <p className="mt-3 text-xs font-semibold text-animeo-danger">{comparison.unassigned.length} arrêt(s) n’ont pas pu être placés dans la fenêtre horaire disponible et resteront à leur position actuelle.</p>
-          ) : null}
-            </Modal>
+      {comparison.unassigned.length > 0 ? (
+        <p className="mt-4 text-sm font-medium text-animeo-danger">{comparison.unassigned.length} arrêt(s) n’ont pas pu être placés dans la fenêtre horaire disponible et resteront à leur position actuelle.</p>
+      ) : null}
+    </Modal>
   );
 }

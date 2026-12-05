@@ -38,7 +38,7 @@ export function TourRunRemoveStopModal({ stopLabel, submitting, onRemoveFromTour
       }
     >
       <p className="text-sm leading-relaxed text-animeo-muted">
-        Ce choix ne concerne que cet arrêt de la tournée.
+        Retirer l’arrêt garde le rendez-vous dans l’agenda : seule la tournée l’oublie. Annuler le rendez-vous le supprime complètement.
       </p>
     </Modal>
   );
