@@ -54,7 +54,9 @@ test("la fenêtre est centrée, pas un tiroir latéral, et se ferme par Échap",
   const leftGap = box.x;
   const rightGap = 1440 - (box.x + box.width);
   expect(Math.abs(leftGap - rightGap), "la fenêtre doit être centrée").toBeLessThanOrEqual(4);
-  expect(box.width, "assez large pour deux colonnes").toBeGreaterThan(880);
+  // Règle des fenêtres (décembre 2026) : un formulaire tient sur une colonne de 720 px.
+  expect(box.width, "largeur d’un formulaire").toBeGreaterThan(700);
+  expect(box.width).toBeLessThanOrEqual(720);
   expect(box.height).toBeLessThanOrEqual(950 * 0.92);
 
   await page.keyboard.press("Escape");

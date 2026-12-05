@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Building2, Car, Check, ChevronDown, MapPin, PawPrint, Plus, Route, UserPlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Building2, Check, ChevronDown, House, MapPin, Plus, Route, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Field, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { ClientSearch } from "@/components/appointments/client-search";
-import { AppointmentAvailabilityIndicator } from "@/components/appointments/appointment-availability-indicator";
 import { useDurationOptions, visitLines, type AppointmentDraft, type AppointmentPlace, type VisitLine } from "@/components/appointments/use-appointment-draft";
 import { chainVisitStarts, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { appointmentStatusLabels, type AppointmentStatus } from "@/data/appointments";
@@ -19,32 +18,9 @@ import type { GeocodedAddress } from "@/data/geocoding";
 import type { ServiceSettings } from "@/data/settings";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { ModalSection } from "@/components/ui/modal";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { hasModule } from "@/lib/modules";
-
-/**
- * Section numérotée du formulaire. Le numéro dans sa pastille n'est pas un
- * ornement : il dit combien d'étapes restent, ce qui change tout quand on
- * remplit le formulaire en parlant au téléphone.
- */
-export function FormSection({ step, title, description, children }: {
-  step: number;
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-animeo-border bg-white p-4 sm:p-5">
-      <header className="mb-4 flex items-start gap-3">
-        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-animeo text-xs font-black text-white">{step}</span>
-        <div className="min-w-0">
-          <h3 className="text-sm font-black text-animeo-dark">{title}</h3>
-          {description ? <p className="mt-0.5 text-xs text-animeo-muted">{description}</p> : null}
-        </div>
-      </header>
-      {children}
-    </section>
-  );
-}
 
 /* ------------------------------------------------------------------ 1 */
 
@@ -73,15 +49,15 @@ export function ClientAnimalSection({ draft, clients, multiple = false, onToggle
   const freeform = !draft.clientId && draft.clientName.trim().length > 0;
 
   return (
-    <FormSection step={1} title="Client & animal" description="Cherchez une fiche existante, ou créez-la sans quitter ce rendez-vous.">
+    <ModalSection title="Client et animal">
       {draft.clientId ? (
-        <div className="flex items-center gap-3 rounded-xl border border-animeo-border bg-animeo-soft px-3.5 py-3">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-black text-animeo-dark">
+        <div className="flex items-center gap-3 rounded-lg border border-animeo-border py-2 pl-3 pr-1.5">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-animeo-bg text-sm font-semibold text-animeo-muted">
             {initialsFor(...splitFullName(draft.clientName))}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-extrabold text-animeo-dark">{draft.clientName}</span>
-            <span className="block truncate text-xs text-animeo-muted">
+            <span className="block truncate text-sm font-semibold text-animeo-dark">{draft.clientName}</span>
+            <span className="block truncate text-sm text-animeo-muted">
               {[draft.clientPhone, selectedClient?.email].filter(Boolean).join(" · ") || "Aucune coordonnée enregistrée"}
             </span>
           </span>
@@ -90,13 +66,13 @@ export function ClientAnimalSection({ draft, clients, multiple = false, onToggle
           </IconButton>
         </div>
       ) : freeform ? (
-        <div className="flex items-center gap-3 rounded-xl border border-dashed border-animeo-border-strong bg-animeo-bg px-3.5 py-3">
+        <div className="flex items-center gap-3 rounded-lg border border-dashed border-animeo-border-strong py-2 pl-3 pr-1.5">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-animeo-muted">
             <UserPlus className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-extrabold text-animeo-dark">{draft.clientName}</span>
-            <span className="block text-xs text-animeo-muted">Sans fiche client — seul le nom sera enregistré.</span>
+            <span className="block truncate text-sm font-semibold text-animeo-dark">{draft.clientName}</span>
+            <span className="block text-sm text-animeo-muted">Sans fiche client — seul le nom sera enregistré.</span>
           </span>
           <IconButton label="Choisir un autre client" onClick={onClearClient} tooltipAlign="end">
             <X aria-hidden="true" className="h-5 w-5" />
@@ -105,7 +81,7 @@ export function ClientAnimalSection({ draft, clients, multiple = false, onToggle
       ) : (
         <>
           <ClientSearch clients={clients} onSelect={onSelectClient} onCreate={onCreateClient} onUseWithoutFile={onUseWithoutFile} />
-          <Button type="button" variant="secondary" onClick={() => onCreateClient("")} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />} className="mt-3 w-full">
+          <Button type="button" variant="ghost" onClick={() => onCreateClient("")} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />} className="mt-2">
             Créer un nouveau client
           </Button>
         </>
@@ -136,71 +112,48 @@ export function ClientAnimalSection({ draft, clients, multiple = false, onToggle
 
       {draft.clientId ? (
         <div className="mt-4">
-          <p className="mb-2 text-xs font-medium text-animeo-muted">{multiple ? "Animaux" : "Animal"}</p>
-          {multiple && animals.length > 1 ? (
-            <p className="-mt-1 mb-2 text-xs text-animeo-muted">Plusieurs animaux vus à la suite ? Cochez-les : les rendez-vous s’enchaînent.</p>
-          ) : null}
-
-          {animals.length > 0 && multiple ? (
-            <div role="group" aria-label="Animaux du rendez-vous" className="grid gap-2 sm:grid-cols-2">
-              {animals.map((animal) => {
-                const checked = selectedIds.includes(animal.id);
-                return (
-                  <label
-                    key={animal.id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-animeo ${checked ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-animeo-bg hover:bg-white"}`}
-                  >
-                    <input type="checkbox" checked={checked} onChange={() => onToggleAnimal?.(animal)} className="sr-only" />
-                    <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${checked ? "bg-animeo text-white" : "bg-white text-animeo-dark"}`}>
-                      {checked ? <Check className="h-4 w-4" /> : <PawPrint className="h-4 w-4" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-extrabold text-animeo-dark">{animal.name}</span>
-                      <span className="block truncate text-xs text-animeo-muted">
-                        {[animal.species, animal.breed, animal.age].filter(Boolean).join(" · ")}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          ) : animals.length > 0 ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {animals.map((animal) => {
-                const selected = animal.id === draft.animalId;
-                return (
-                  <button
-                    key={animal.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => onSelectAnimal(animal)}
-                    className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${selected ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-animeo-bg hover:bg-white"}`}
-                  >
-                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-animeo-dark">
-                      <PawPrint className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-extrabold text-animeo-dark">{animal.name}</span>
-                      <span className="block truncate text-xs text-animeo-muted">
-                        {[animal.species, animal.breed, animal.age].filter(Boolean).join(" · ")}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-xl bg-animeo-bg px-3.5 py-3 text-sm text-animeo-muted">
-              Aucun animal enregistré pour ce client.
-            </p>
-          )}
-
-          <Button type="button" variant="secondary" onClick={onCreateAnimal} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mt-2 w-full">
-            Ajouter un animal
-          </Button>
+          <p className="mb-2 text-sm text-animeo-muted">
+            {multiple && animals.length > 1 ? "Pour quel animal ? Plusieurs à la suite : touchez-les tous, les rendez-vous s’enchaînent." : "Pour quel animal ?"}
+          </p>
+          <div role="group" aria-label={multiple ? "Animaux du rendez-vous" : "Animal du rendez-vous"} className="flex flex-wrap gap-2">
+            {animals.map((animal) => {
+              const selected = multiple ? selectedIds.includes(animal.id) : animal.id === draft.animalId;
+              const detail = [animal.species, animal.breed, animal.age].filter(Boolean).join(" · ");
+              const pillClass = `flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-sm font-medium text-animeo-dark transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-animeo ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"}`;
+              const content = (
+                <>
+                  <SpeciesAvatar species={animal.species} size={34} />
+                  <span className="min-w-0">
+                    <span className="block truncate">{animal.name}</span>
+                    <span className="sr-only">{detail}</span>
+                  </span>
+                  {selected ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo" /> : null}
+                </>
+              );
+              return multiple ? (
+                <label key={animal.id} title={detail} className={pillClass}>
+                  <input type="checkbox" checked={selected} onChange={() => onToggleAnimal?.(animal)} className="sr-only" />
+                  {content}
+                </label>
+              ) : (
+                <button key={animal.id} type="button" title={detail} aria-pressed={selected} onClick={() => onSelectAnimal(animal)} className={pillClass}>
+                  {content}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={onCreateAnimal}
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-animeo-border-strong px-3.5 text-sm font-medium text-animeo-muted transition hover:text-animeo-dark"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Ajouter un animal
+            </button>
+          </div>
+          {animals.length === 0 ? <p className="mt-2 text-sm text-animeo-muted">Aucun animal enregistré pour ce client.</p> : null}
         </div>
       ) : null}
-    </FormSection>
+    </ModalSection>
   );
 }
 
@@ -212,10 +165,9 @@ export type VisitPlanHandlers = {
   onMoveLine: (index: number, delta: -1 | 1) => void;
 };
 
-export function AppointmentDetailsSection({ draft, services, appointmentId, onSelectService, onUpdate, visit }: {
+export function AppointmentServiceSection({ draft, services, onSelectService, onUpdate, visit }: {
   draft: AppointmentDraft;
   services: ServiceSettings[];
-  appointmentId?: string;
   onSelectService: (service: ServiceSettings) => void;
   onUpdate: (change: Partial<AppointmentDraft>) => void;
   /** Visite (plusieurs animaux cochés) : un déroulé remplace prestation, durée et prix. */
@@ -225,12 +177,20 @@ export function AppointmentDetailsSection({ draft, services, appointmentId, onSe
   const activeServices = services.filter((service) => service.active || service.name === draft.serviceName);
   const lines = visitLines(draft);
   const isVisit = Boolean(visit) && lines.length > 1;
-  const totalDuration = isVisit ? lines.reduce((total, line) => total + line.duration, 0) : draft.duration;
+
+  if (isVisit && visit) {
+    return (
+      <ModalSection title="Prestations">
+        <VisitPlan lines={lines} start={draft.start} services={activeServices} handlers={visit} />
+      </ModalSection>
+    );
+  }
 
   return (
-    <FormSection step={2} title="Rendez-vous" description={isVisit ? "Un rendez-vous par animal, enchaînés : réglez la durée de chacun." : "Durée et tarif viennent de la prestation, et restent modifiables."}>
-      <div className="grid gap-4">
-        {isVisit ? null : <Field label="Prestation">
+    <ModalSection title="Prestation">
+      {/* Prestation, puis sa durée et son prix, déjà remplis et modifiables. */}
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7.5rem] [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
+        <LabelledField label="Prestation" hideLabel>
           {activeServices.length > 0 ? (
             <select
               value={draft.serviceName}
@@ -244,8 +204,8 @@ export function AppointmentDetailsSection({ draft, services, appointmentId, onSe
               {activeServices.map((service) => <option key={service.id} value={service.name}>{service.name}</option>)}
             </select>
           ) : (
-            // Aucune prestation réglée : plutôt qu'un menu vide, on dit où
-            // les créer, et on laisse saisir un nom libre pour ne pas bloquer.
+            // Aucune prestation réglée : plutôt qu'un menu vide, on laisse
+            // saisir un nom libre pour ne pas bloquer, et on dit où les créer.
             <>
               <input
                 value={draft.serviceName}
@@ -255,44 +215,41 @@ export function AppointmentDetailsSection({ draft, services, appointmentId, onSe
                 required
               />
               <span className="mt-1.5 block text-xs text-animeo-muted">
-                Aucune prestation n’est encore enregistrée — vous pouvez les définir dans Prestations.
+                Aucune prestation enregistrée : vous pouvez les créer dans Paramètres › Prestations.
               </span>
             </>
           )}
-        </Field>}
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Date">
-            <input type="date" value={draft.date} onChange={(event) => onUpdate({ date: event.target.value })} className={inputClassName} required />
-          </Field>
-          <Field label="Heure">
-            <input type="time" value={draft.start} onChange={(event) => onUpdate({ start: event.target.value })} className={inputClassName} required />
-          </Field>
-          {isVisit ? null : <><Field label="Durée">
-            <select value={draft.duration} onChange={(event) => onUpdate({ duration: Number(event.target.value) })} className={inputClassName}>
-              {durations.map((duration) => <option key={duration} value={duration}>{formatDuration(duration)}</option>)}
-            </select>
-          </Field>
-          <Field label="Prix">
-            <div className="relative">
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={draft.price}
-                onChange={(event) => onUpdate({ price: Number(event.target.value) })}
-                className={`${inputClassName} pr-9`}
-              />
-              <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-black text-animeo-muted">€</span>
-            </div>
-          </Field></>}
-        </div>
-
-        {isVisit && visit ? <VisitPlan lines={lines} start={draft.start} services={activeServices} handlers={visit} /> : null}
-
-        <AppointmentAvailabilityIndicator date={draft.date} start={draft.start} duration={totalDuration} mode={draft.place === "cabinet" ? "cabinet" : "home"} excludeId={appointmentId} />
+        </LabelledField>
+        <LabelledField label="Durée">
+          <select value={draft.duration} onChange={(event) => onUpdate({ duration: Number(event.target.value) })} className={inputClassName}>
+            {durations.map((duration) => <option key={duration} value={duration}>{formatDuration(duration)}</option>)}
+          </select>
+        </LabelledField>
+        <LabelledField label="Prix">
+          <div className="relative">
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={draft.price}
+              onChange={(event) => onUpdate({ price: Number(event.target.value) })}
+              className={`${inputClassName} pr-9`}
+            />
+            <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-animeo-muted">€</span>
+          </div>
+        </LabelledField>
       </div>
-    </FormSection>
+    </ModalSection>
+  );
+}
+
+/** Libellé discret au-dessus du champ : la section porte déjà le titre. */
+function LabelledField({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: ReactNode }) {
+  return (
+    <label className="block min-w-0">
+      <span className={hideLabel ? "sr-only" : "mb-1.5 block text-sm text-animeo-muted"}>{label}</span>
+      {children}
+    </label>
   );
 }
 
@@ -306,8 +263,8 @@ function VisitPlan({ lines, start, services, handlers }: { lines: VisitLine[]; s
   const total = lines.reduce((sum, line) => sum + line.duration, 0);
   const end = minutesToTime(timeToMinutes(start) + total);
   return (
-    <section aria-label="Déroulé de la visite" className="rounded-2xl border border-animeo-border bg-animeo-bg p-3 sm:p-4">
-      <p className="mb-3 text-xs font-medium text-animeo-muted">Déroulé</p>
+    <section aria-label="Déroulé de la visite">
+      <p className="mb-3 text-sm text-animeo-muted">Un rendez-vous par animal, enchaînés dans cet ordre.</p>
       <ol className="grid gap-2">
         {lines.map((line, index) => (
           <VisitPlanRow
@@ -321,7 +278,7 @@ function VisitPlan({ lines, start, services, handlers }: { lines: VisitLine[]; s
           />
         ))}
       </ol>
-      <p className="mt-3 text-sm font-bold text-animeo-dark" aria-live="polite">
+      <p className="mt-3 text-sm font-medium text-animeo-dark" aria-live="polite">
         Durée totale : {formatDuration(total)} · fin à {end}
       </p>
     </section>
@@ -332,10 +289,10 @@ function VisitPlanRow({ line, index, count, startLabel, services, handlers }: { 
   const durations = useDurationOptions(services, line.duration);
   const name = line.animalName;
   return (
-    <li className="grid gap-2 rounded-xl border border-animeo-border-soft bg-white p-3">
+    <li className="grid gap-2 rounded-lg border border-animeo-border p-3">
       <div className="flex items-center gap-2">
-        <span className="w-12 shrink-0 text-sm font-black tabular-nums text-animeo-dark">{startLabel}</span>
-        <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-animeo-dark">{name}</span>
+        <span className="w-12 shrink-0 text-sm font-semibold tabular-nums text-animeo-dark">{startLabel}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-animeo-dark">{name}</span>
         <span className="flex shrink-0 gap-2">
           <IconButton label={`Monter ${name}`} tooltip="Monter" onClick={() => handlers.onMoveLine(index, -1)} disabled={index === 0} tooltipAlign="end">
             <ArrowUp aria-hidden="true" className="h-5 w-5" />
@@ -374,7 +331,7 @@ function VisitPlanRow({ line, index, count, startLabel, services, handlers }: { 
   );
 }
 
-function formatDuration(minutes: number): string {
+export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -383,10 +340,11 @@ function formatDuration(minutes: number): string {
 
 /* ------------------------------------------------------------------ 3 */
 
-const places: Array<{ value: AppointmentPlace; label: string; icon: typeof Building2 }> = [
-  { value: "cabinet", label: "Cabinet", icon: Building2 },
-  { value: "home", label: "Domicile", icon: Car },
-  { value: "tour", label: "Tournée", icon: Route },
+/** Icône, point de couleur et mot : la même façon de dire le lieu que l'accueil et l'agenda. */
+const places: Array<{ value: AppointmentPlace; label: string; icon: typeof Building2; dot: string }> = [
+  { value: "cabinet", label: "Cabinet", icon: Building2, dot: "bg-animeo" },
+  { value: "home", label: "Domicile", icon: House, dot: "bg-animeo-home" },
+  { value: "tour", label: "Tournée", icon: Route, dot: "bg-animeo-tour" },
 ];
 
 export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode, onSelectPlace, onUpdate }: {
@@ -429,8 +387,8 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
   }
 
   return (
-    <FormSection step={3} title="Lieu">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Lieu du rendez-vous">
+    <ModalSection title="Où">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2" role="group" aria-label="Lieu du rendez-vous">
         {/* Sans cabinet, il n'y a pas de bouton « Cabinet » ; sans
             déplacements, pas de domicile ni de tournée. */}
         {/* « Tournée » n'existe qu'avec le module Tournées. */}
@@ -443,9 +401,10 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
               type="button"
               aria-pressed={selected}
               onClick={() => onSelectPlace(place.value)}
-              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-extrabold transition ${selected ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium text-animeo-dark transition sm:justify-start ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"}`}
             >
-              <PlaceIcon aria-hidden="true" className="h-4 w-4" />
+              <PlaceIcon aria-hidden="true" className={`h-4 w-4 shrink-0 max-sm:hidden ${selected ? "text-animeo" : "text-animeo-muted"}`} strokeWidth={1.75} />
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${place.dot}`} />
               {place.label}
             </button>
           );
@@ -453,7 +412,7 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
       </div>
 
       {draft.place === "cabinet" ? (
-        <p className="mt-4 flex items-start gap-2 rounded-xl bg-animeo-bg px-3.5 py-3 text-sm text-animeo-muted">
+        <p className="mt-3 flex items-start gap-2 text-sm text-animeo-muted">
           <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           {cabinetAddress || "L’adresse du cabinet n’est pas encore renseignée dans Paramètres › Mon cabinet."}
         </p>
@@ -508,7 +467,7 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
           </Field>
         </div>
       )}
-    </FormSection>
+    </ModalSection>
   );
 }
 
@@ -523,25 +482,24 @@ export function AppointmentOptionsSection({ draft, reminderSummary, onUpdate }: 
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="rounded-2xl border border-animeo-border bg-white">
+    <section className="pt-1">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-controls="appointment-options"
-        className="flex w-full items-center gap-3 p-4 text-left sm:p-5"
+        className="flex min-h-14 w-full items-center gap-3 text-left"
       >
-        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-animeo text-xs font-black text-white">4</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-black text-animeo-dark">Options</span>
-          <span className="block text-xs text-animeo-muted">Statut, notes, rappels, répétition — facultatif</span>
+          <span className="block text-sm font-semibold text-animeo-dark">Plus d’options</span>
+          <span className="block text-sm text-animeo-muted">Statut, notes internes, rappels</span>
         </span>
-        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform ${open ? "" : "-rotate-90"}`} />
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       <div id="appointment-options" className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
         <div className={`overflow-hidden ${open ? "visible" : "invisible"}`}>
-          <div className="grid gap-4 border-t border-animeo-border-soft p-4 sm:p-5">
+          <div className="grid gap-4 pb-1 pt-3">
             <Field label="Statut">
               <select
                 value={draft.status}
@@ -564,7 +522,7 @@ export function AppointmentOptionsSection({ draft, reminderSummary, onUpdate }: 
             {/* Les rappels sont réglés pour tout le cabinet, pas rendez-vous
                 par rendez-vous : afficher ici des cases à cocher donnerait
                 l'illusion d'un réglage qui n'est stocké nulle part. */}
-            <div className="rounded-xl bg-animeo-bg px-3.5 py-3">
+            <div className="rounded-lg bg-animeo-bg px-3.5 py-3">
               <p className="text-xs font-medium text-animeo-muted">Rappels</p>
               <p className="mt-1.5 text-sm text-animeo-dark">{reminderSummary}</p>
               <p className="mt-1 text-xs text-animeo-muted">Ce réglage s’applique à tous vos rendez-vous, depuis Paramètres › Disponibilités.</p>

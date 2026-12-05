@@ -2,16 +2,17 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import {
-  AppointmentDetailsSection,
   AppointmentLocationSection,
   AppointmentOptionsSection,
+  AppointmentServiceSection,
   ClientAnimalSection,
 } from "@/components/appointments/appointment-form-sections";
-import { AppointmentSummaryPanel } from "@/components/appointments/appointment-summary-panel";
+import { AppointmentWhenSection } from "@/components/appointments/appointment-when-section";
+import { AppointmentFooterSummary } from "@/components/appointments/appointment-footer-summary";
 import { QuickCreateAnimal } from "@/components/appointments/quick-create-animal";
 import { QuickCreateClient } from "@/components/appointments/quick-create-client";
 import { useFreshClientDirectory } from "@/components/search/client-directory-context";
@@ -30,7 +31,7 @@ import { notify } from "@/lib/notify";
 import type { AppointmentPrefill, VisitOutcome } from "@/components/appointments/appointments-context";
 import type { Appointment } from "@/data/appointments";
 import type { ClientPickerAnimal, ClientPickerOption } from "@/data/clients";
-import type { ServiceSettings } from "@/data/settings";
+import type { AvailabilitySettings, ServiceSettings } from "@/data/settings";
 import type { PracticeMode } from "@/lib/practice-mode";
 
 export type AppointmentModalContext = {
@@ -38,6 +39,8 @@ export type AppointmentModalContext = {
   cabinetAddress: string;
   practiceMode: PracticeMode;
   reminderSummary: string;
+  /** Horaires d'ouverture : la fenêtre propose les heures libres du jour choisi. */
+  availability?: AvailabilitySettings;
 };
 
 /**
@@ -46,8 +49,8 @@ export type AppointmentModalContext = {
  * Le parcours vise un cas précis : poser un rendez-vous pendant un appel
  * téléphonique. D'où trois partis pris — la recherche de client accepte le
  * téléphone et le nom de l'animal, un client ou un animal inconnu se crée
- * sans quitter la fenêtre, et l'aperçu de droite se relit à voix haute avant
- * de valider.
+ * sans quitter la fenêtre, et le résumé du bas se relit à voix haute avant
+ * de valider. Une colonne, dans l'ordre d'un appel : qui, quoi, quand, où.
  *
  * Le brouillon vit ici, au-dessus des sous-fenêtres de création rapide :
  * ouvrir « Créer un client » au milieu de la saisie ne perd donc rien.
@@ -81,7 +84,7 @@ export function AppointmentModal(props: AppointmentModalProps) {
 
 function AppointmentModalForm({ appointment, template, defaultDate, prefill, context, clients, onSave, onSaveVisit, onClose, onCreated }: AppointmentModalProps & { clients: ClientPickerOption[] }) {
   const router = useRouter();
-  const { services, cabinetAddress, practiceMode, reminderSummary } = context;
+  const { services, cabinetAddress, practiceMode, reminderSummary, availability } = context;
   const prefillClient = prefill?.clientId ? clients.find((client) => client.id === prefill.clientId) : undefined;
   const { draft, update, selectClient, clearClient, selectAnimal, selectService, selectPlace, useFreeformClient, setFreeformAnimal, toggleVisitAnimal, updateVisitLine, selectVisitLineService, moveVisitLine } = useAppointmentDraft({ appointment, template, defaultDate, prefill, prefillClient, services, practiceMode });
   // Plusieurs animaux à la suite : seulement à la création, et si la page sait enregistrer une visite.
@@ -243,79 +246,75 @@ function AppointmentModalForm({ appointment, template, defaultDate, prefill, con
     <>
       <Modal
         title={title}
-        description={appointment ? "Modifiez ce rendez-vous — le créneau est revérifié à l’enregistrement." : "Planifiez un rendez-vous en quelques clics."}
+        description={appointment ? "Le créneau est revérifié à l’enregistrement." : undefined}
         onClose={onClose}
-        size="2xl"
-        mobile="fullscreen"
+        size="md"
+        summary={<AppointmentFooterSummary draft={draft} visit={isVisit ? lines : undefined} />}
         footer={
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
-            <Button type="submit" form="appointment-form" disabled={pending}>
-              {pending ? (
-                <><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Enregistrement…</>
-              ) : (
-                <><CalendarPlus aria-hidden="true" className="h-4 w-4" /> {appointment ? "Enregistrer les modifications" : isVisit ? `Créer ${lines.length} rendez-vous` : "Créer le rendez-vous"}</>
-              )}
+          <>
+            <Button type="button" variant="secondary" onClick={onClose} data-cancel>Annuler</Button>
+            <Button type="submit" form="appointment-form" disabled={pending} icon={pending ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Check aria-hidden="true" className="h-4 w-4" />}>
+              {pending ? "Enregistrement…" : appointment ? "Enregistrer les modifications" : isVisit ? `Créer ${lines.length} rendez-vous` : "Créer le rendez-vous"}
             </Button>
-          </div>
+          </>
         }
       >
-        <form id="appointment-form" onSubmit={submit} className="grid gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <div className="grid min-w-0 gap-4">
-            {error ? (
-              <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p>
-            ) : null}
+        <form id="appointment-form" onSubmit={submit}>
+          {error ? (
+            <p role="alert" className="mb-5 rounded-lg bg-animeo-danger-soft px-4 py-3 text-sm font-medium text-animeo-danger">{error}</p>
+          ) : null}
 
-            <ClientAnimalSection
-              draft={draft}
-              clients={allClients}
-              multiple={canVisit}
-              onToggleAnimal={toggleVisitAnimal}
-              onSelectClient={selectClient}
-              onClearClient={clearClient}
-              onSelectAnimal={selectAnimal}
-              onCreateClient={(query) => setCreatingClient(query)}
-              onCreateAnimal={() => setCreatingAnimal(true)}
-              onUseWithoutFile={useFreeformClient}
-              onFreeformAnimal={setFreeformAnimal}
-            />
+          <ClientAnimalSection
+            draft={draft}
+            clients={allClients}
+            multiple={canVisit}
+            onToggleAnimal={toggleVisitAnimal}
+            onSelectClient={selectClient}
+            onClearClient={clearClient}
+            onSelectAnimal={selectAnimal}
+            onCreateClient={(query) => setCreatingClient(query)}
+            onCreateAnimal={() => setCreatingAnimal(true)}
+            onUseWithoutFile={useFreeformClient}
+            onFreeformAnimal={setFreeformAnimal}
+          />
 
-            <AppointmentDetailsSection
-              draft={draft}
-              services={services}
-              appointmentId={appointment?.id}
-              onSelectService={(service) => selectService(service, draft.place)}
-              onUpdate={update}
-              visit={canVisit ? { onUpdateLine: updateVisitLine, onSelectLineService: selectVisitLineService, onMoveLine: moveVisitLine } : undefined}
-            />
+          <AppointmentServiceSection
+            draft={draft}
+            services={services}
+            onSelectService={(service) => selectService(service, draft.place)}
+            onUpdate={update}
+            visit={canVisit ? { onUpdateLine: updateVisitLine, onSelectLineService: selectVisitLineService, onMoveLine: moveVisitLine } : undefined}
+          />
 
-            <AppointmentLocationSection
-              draft={draft}
-              cabinetAddress={cabinetAddress}
-              practiceMode={practiceMode}
-              onSelectPlace={(place: AppointmentPlace) => selectPlace(place, selectedService)}
-              onUpdate={update}
-            />
+          <AppointmentWhenSection
+            date={draft.date}
+            start={draft.start}
+            duration={totalDuration}
+            mode={draft.place === "cabinet" ? "cabinet" : "home"}
+            availability={availability}
+            original={appointment ? { date: appointment.date, start: appointment.start, duration: appointment.duration } : undefined}
+            onUpdate={update}
+          />
 
-            {geoWarnings.length > 0 ? (
-              <div className="grid gap-2">
-                {geoWarnings.map((warning) => (
-                  <p key={warning.direction} role="alert" className="rounded-xl bg-animeo-warning-soft px-3.5 py-2.5 text-sm font-bold text-animeo-warning">
-                    {formatGeoWarningMessage(warning.direction, warning.neighborLabel, warning.travelMinutes, warning.gapMinutes)}
-                  </p>
-                ))}
-              </div>
-            ) : null}
+          <AppointmentLocationSection
+            draft={draft}
+            cabinetAddress={cabinetAddress}
+            practiceMode={practiceMode}
+            onSelectPlace={(place: AppointmentPlace) => selectPlace(place, selectedService)}
+            onUpdate={update}
+          />
 
-            <AppointmentOptionsSection draft={draft} reminderSummary={reminderSummary} onUpdate={update} />
-          </div>
+          {geoWarnings.length > 0 ? (
+            <div className="grid gap-2 border-b border-animeo-border-soft py-5">
+              {geoWarnings.map((warning) => (
+                <p key={warning.direction} role="alert" className="rounded-lg bg-animeo-warning-soft px-3.5 py-2.5 text-sm font-medium text-animeo-warning">
+                  {formatGeoWarningMessage(warning.direction, warning.neighborLabel, warning.travelMinutes, warning.gapMinutes)}
+                </p>
+              ))}
+            </div>
+          ) : null}
 
-          {/* L'aperçu reste visible pendant la saisie sur grand écran ; sur
-              téléphone il vient après le formulaire, juste avant le bouton,
-              là où on le relit avant de valider. */}
-          <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-            <AppointmentSummaryPanel draft={draft} cabinetAddress={cabinetAddress} visit={isVisit ? lines : undefined} />
-          </div>
+          <AppointmentOptionsSection draft={draft} reminderSummary={reminderSummary} onUpdate={update} />
         </form>
       </Modal>
 

@@ -17,7 +17,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { hasModule } from "@/lib/modules";
 import { getReminders } from "@/lib/reminders";
 import { getServices } from "@/lib/services-actions";
-import { getBusinessProfile, getReminderSettings } from "@/lib/business-profile-actions";
+import { getAvailability, getBusinessProfile, getReminderSettings } from "@/lib/business-profile-actions";
 import { describeReminderSetting } from "@/lib/appointment-reminders";
 import { AssistanceBanner } from "@/components/platform/assistance-banner";
 import { OnboardingBanner } from "@/components/onboarding/onboarding-banner";
@@ -72,7 +72,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   // Pas l'annuaire des clients : il ne quitte le serveur qu'à la demande,
   // quand quelqu'un cherche un client ou ouvre un rendez-vous (RGPD-08,
   // ClientDirectoryProvider).
-  const [appointments, reminders, services, businessProfile, reminderSettings, organization] = await Promise.all([
+  const [appointments, reminders, services, businessProfile, reminderSettings, organization, availability] = await Promise.all([
     getAppointments(appointmentRange),
     // Rappels clients : un module. Sans lui, ni widget ni cloche n'en parlent.
     hasModule(user.modules, "REMINDERS") ? getReminders() : Promise.resolve([]),
@@ -80,6 +80,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     getBusinessProfile(),
     getReminderSettings(),
     currentOrganization(),
+    // Horaires d'ouverture : la fenêtre de rendez-vous propose les heures libres.
+    getAvailability(),
   ]);
 
   const cabinetAddress = composeCabinetAddress(businessProfile.address, businessProfile.postalCode, businessProfile.city);
@@ -144,6 +146,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                   cabinetAddress,
                   practiceMode: businessProfile.practiceMode,
                   reminderSummary: describeReminderSetting(reminderSettings),
+                  availability,
                 }}
               />
               <DashboardFloatingActions />

@@ -22,6 +22,11 @@ type ModalProps = {
   /** Barre d'actions, collée en bas et toujours atteignable. */
   footer?: ReactNode;
   /**
+   * Résumé de ce qui sera fait, à gauche de la barre d'actions (au-dessus
+   * sur téléphone) : on le relit au moment de valider.
+   */
+  summary?: ReactNode;
+  /**
    * Écran large : hauteur fixe, et le contenu gère lui-même son défilement
    * (liste + fiche qui défilent chacune de leur côté). Sans effet en dessous.
    */
@@ -36,15 +41,18 @@ type ModalProps = {
   children: ReactNode;
 };
 
+/**
+ * Trois largeurs seulement (règle des fenêtres, validée par Loïc le
+ * 2026-12-05) : petite pour une question, moyenne pour un formulaire, large
+ * pour une liste à parcourir. Les anciens noms restent acceptés et tombent
+ * sur la largeur de leur famille.
+ */
 const sizeClassName: Record<ModalSize, string> = {
-  sm: "sm:max-w-sm",
-  md: "sm:max-w-lg",
-  lg: "sm:max-w-2xl",
-  xl: "sm:max-w-4xl",
-  // Modules à deux colonnes (formulaire + aperçu, liste + détail) : en
-  // dessous de cette largeur, les deux colonnes ne tiennent pas et la
-  // fenêtre retombe sur une colonne inutilement étroite.
-  "2xl": "sm:max-w-[1100px]",
+  sm: "sm:max-w-[440px]",
+  md: "sm:max-w-[720px]",
+  lg: "sm:max-w-[720px]",
+  xl: "sm:max-w-[960px]",
+  "2xl": "sm:max-w-[960px]",
 };
 
 /**
@@ -62,7 +70,7 @@ const sizeClassName: Record<ModalSize, string> = {
  * fermeture par Échap, blocage du défilement de la page derrière, liaison
  * aria du titre et de la description.
  */
-export function Modal({ title, description, onClose, size = "md", mobile = "sheet", footer, fill = false, onSubmit, children }: ModalProps) {
+export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, fill = false, onSubmit, children }: ModalProps) {
   const dialogRef = useModalFocusTrap<HTMLElement>(onClose);
   const titleId = useId();
   const descriptionId = useId();
@@ -76,7 +84,9 @@ export function Modal({ title, description, onClose, size = "md", mobile = "shee
     return () => { document.body.style.overflow = previous; };
   }, []);
 
-  const isSheet = mobile === "sheet";
+  // Sur téléphone, une fenêtre prend tout l'écran ; seules les petites
+  // (une question, une décision) restent une feuille posée en bas.
+  const isSheet = (mobile ?? (size === "sm" ? "sheet" : "fullscreen")) === "sheet";
 
   return (
     <OverlayPortal>
@@ -102,11 +112,11 @@ export function Modal({ title, description, onClose, size = "md", mobile = "shee
               visuelle, la fermeture passe par le bouton et par Échap. */}
           {isSheet ? <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-animeo-border sm:hidden" /> : null}
 
-          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-animeo-border-soft p-5 sm:p-6">
-            <div className="min-w-0">
-              <h2 id={titleId} className="truncate text-lg font-black text-animeo-dark">{title}</h2>
-              {description ? <p id={descriptionId} className="mt-1 text-sm text-animeo-muted">{description}</p> : null}
-            </div>
+          {/* En-tête : le titre et la croix, rien d'autre. La description reste
+              lue par les lecteurs d'écran (aria-describedby), sans encombrer. */}
+          <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-animeo-border-soft py-2 pl-5 pr-3 sm:min-h-16 sm:pl-6 sm:pr-4">
+            <h2 id={titleId} className="min-w-0 truncate text-lg font-semibold text-animeo-dark">{title}</h2>
+            {description ? <p id={descriptionId} className="sr-only">{description}</p> : null}
             <CloseButton onClick={onClose} />
           </header>
 
@@ -116,17 +126,38 @@ export function Modal({ title, description, onClose, size = "md", mobile = "shee
             {footer ? (
               // pb calculé : sur les téléphones à barre gestuelle, la dernière
               // rangée d'actions tombe sinon sous la zone tactile du système.
+              // Plein écran sur téléphone : la croix vaut « Annuler », le bouton
+              // marqué data-cancel s'efface et l'action principale reste seule.
               <footer
-                className="flex shrink-0 flex-col-reverse gap-2 border-t border-animeo-border-soft bg-animeo-surface p-5 sm:flex-row sm:justify-end sm:p-6"
-                style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
+                className={`flex shrink-0 flex-col gap-3 border-t border-animeo-border-soft bg-animeo-surface-alt px-5 py-3.5 sm:flex-row sm:items-center sm:px-6 ${isSheet ? "" : "max-sm:[&_[data-cancel]]:hidden"}`}
+                style={{ paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" }}
               >
-                {footer}
+                {summary ? <div className="min-w-0 sm:flex-1">{summary}</div> : null}
+                <div className={`flex flex-col-reverse gap-2 sm:flex-row sm:justify-end ${summary ? "" : "sm:flex-1"}`}>{footer}</div>
               </footer>
             ) : null}
           </ModalBody>
         </section>
       </div>
     </OverlayPortal>
+  );
+}
+
+/**
+ * Une partie d'une fenêtre : un titre et son contenu, séparée de la suivante
+ * par un trait fin. Pas de carte dans la fenêtre, pas de pastille numérotée.
+ */
+export function ModalSection({ title, action, children, className = "" }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  // Pas de nom accessible sur la section : son titre suffit à s'y repérer,
+  // et le champ qui porte le même mot (« Prestation ») reste le seul à le porter.
+  return (
+    <section className={`border-b border-animeo-border-soft py-5 first:pt-0 last:border-b-0 last:pb-0 ${className}`}>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold text-animeo-dark">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }
 
