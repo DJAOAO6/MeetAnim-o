@@ -317,7 +317,7 @@ export function UnifiedSearch({ onSelect, onSubmitFreeText, placeholder = "Reche
       </div>
 
       {open && hasAnyGroup ? (
-        <div id={listboxId} role="listbox" aria-label="Résultats de recherche" className="absolute z-10 mt-1.5 max-h-96 w-full overflow-y-auto rounded-xl border border-animeo-border bg-white py-1.5 shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]">
+        <div id={listboxId} role="listbox" aria-label="Résultats de recherche" className="absolute z-10 mt-1.5 max-h-96 w-full overflow-y-auto rounded-xl border border-animeo-border bg-white py-1.5 shadow-menu">
           {showClientsGroup ? (
             <div role="group" aria-label="Clients">
               <GroupLabel>Clients</GroupLabel>
@@ -416,7 +416,7 @@ export function UnifiedSearch({ onSelect, onSubmitFreeText, placeholder = "Reche
                     >
                       <span className="flex w-full items-center justify-between gap-2 text-sm font-extrabold text-animeo-dark">
                         {place.label}
-                        <span className="shrink-0 text-xs font-bold uppercase tracking-[0.08em] text-animeo-muted">{placeTypeLabels[place.type]}</span>
+                        <span className="shrink-0 text-xs font-medium text-animeo-muted">{placeTypeLabels[place.type]}</span>
                       </span>
                       <span className="text-xs font-semibold text-animeo-muted">
                         {wantsClients ? `Clients à moins de ${DEFAULT_PERIMETER_RADIUS_KM} km` : place.postalCode ? `${place.postalCode} · ${place.context}` : place.context}
@@ -461,6 +461,6 @@ export function UnifiedSearch({ onSelect, onSubmitFreeText, placeholder = "Reche
 }
 
 function GroupLabel({ children }: { children: React.ReactNode }) {
-  return <p role="presentation" className="px-4 pb-1.5 pt-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">{children}</p>;
+  return <p role="presentation" className="px-4 pb-1.5 pt-2 text-xs font-medium text-animeo-muted">{children}</p>;
 }
 

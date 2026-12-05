@@ -71,15 +71,15 @@ export function PrepareTourModal({ clientIds, locatedCount, defaultDateId, onClo
     >
       <div className="space-y-4">
         <div>
-          <label htmlFor="prepare-tour-date" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Date</label>
+          <label htmlFor="prepare-tour-date" className="mb-1.5 block text-xs font-medium text-animeo-muted">Date</label>
           <input id="prepare-tour-date" type="date" value={dateId} onChange={(event) => changeDate(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
         </div>
         <div>
-          <label htmlFor="prepare-tour-name" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Nom</label>
+          <label htmlFor="prepare-tour-name" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom</label>
           <input id="prepare-tour-name" value={name} onChange={(event) => { setName(event.target.value); setNameEdited(true); }} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
         </div>
         <div>
-          <label htmlFor="prepare-tour-departure" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Départ du cabinet</label>
+          <label htmlFor="prepare-tour-departure" className="mb-1.5 block text-xs font-medium text-animeo-muted">Départ du cabinet</label>
           <input id="prepare-tour-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
         </div>
         {unlocated > 0 ? (

@@ -250,7 +250,7 @@ function DocumentsHistory({ animal, clientId }: { animal: Animal; clientId: stri
                 <span className="block truncate font-extrabold text-animeo-dark">{document.title}</span>
                 <span className="mt-0.5 block text-xs font-semibold text-animeo-muted">{document.updatedAt}</span>
               </span>
-              <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-black uppercase tracking-[0.06em] ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
+              <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
                 {document.status}
               </span>
             </Link>

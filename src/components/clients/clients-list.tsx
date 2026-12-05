@@ -424,7 +424,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
                 largeur. */}
             <div className="hidden overflow-x-auto xl:block">
               <table className="w-full min-w-[880px] border-collapse text-left">
-                <thead className="bg-animeo-surface-alt text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">
+                <thead className="bg-animeo-surface-alt text-xs font-medium text-animeo-muted">
                   <tr>
                     {selectionMode ? (
                       <th className="w-12 px-6 py-3.5">

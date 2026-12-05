@@ -127,18 +127,18 @@ export function TourRunAddStopModal({ availableAppointments, onAddAppointments, 
             ) : tab === "manual" ? (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="manual-stop-type" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Type</label>
+                  <label htmlFor="manual-stop-type" className="mb-1.5 block text-xs font-medium text-animeo-muted">Type</label>
                   <select id="manual-stop-type" value={manualType} onChange={(event) => setManualType(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark">
                     {manualStopTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="manual-stop-label" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Nom de l’arrêt</label>
+                  <label htmlFor="manual-stop-label" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom de l’arrêt</label>
                   <input id="manual-stop-label" type="text" value={manualLabel} onChange={(event) => setManualLabel(event.target.value)} placeholder="Ex. Clinique vétérinaire de Barentin" className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-semibold text-animeo-dark" />
                 </div>
                 {manualType !== "BREAK" && manualType !== "MEAL" ? (
                   <div>
-                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Adresse</label>
+                    <label className="mb-1.5 block text-xs font-medium text-animeo-muted">Adresse</label>
                     <AddressAutocomplete
                       value={manualQuery}
                       onQueryChange={(value) => { setManualQuery(value); setManualAddress(null); }}

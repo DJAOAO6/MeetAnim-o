@@ -140,6 +140,10 @@ test.describe("Agenda tactile", () => {
     const dragFrom = { x: dragBox.x + dragBox.width / 2, y: dragBox.y + dragBox.height / 2 };
     // 72 px = une heure de planning (HOUR_HEIGHT).
     await touchGesture(page, dragFrom, { x: dragFrom.x, y: dragFrom.y + 72 }, 700);
+    // Décaler un rendez-vous se confirme toujours (décembre 2026).
+    const confirmMove = page.getByRole("dialog", { name: "Décaler ce rendez-vous ?" });
+    await expect(confirmMove).toBeVisible();
+    await confirmMove.getByRole("button", { name: "Décaler" }).click();
     await expect
       .poll(async () => readStart(dateId), { timeout: 15000, message: "l'appui long doit replanifier le rendez-vous" })
       .not.toBe(TEST_START);

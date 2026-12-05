@@ -6,6 +6,7 @@ import { DashboardCard, DashboardEmptyState, dashboardFooterLinkClassName } from
 import { relativeDayLabel } from "@/components/dashboard/dashboard-date";
 import type { Reminder } from "@/data/reminders";
 import { Mail } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
 
 export function DashboardRemindersCard({ reminders }: { reminders: Reminder[] }) {
   const dueReminders = useMemo(
@@ -16,12 +17,12 @@ export function DashboardRemindersCard({ reminders }: { reminders: Reminder[] })
 
   return (
     <DashboardCard
-      icon="bell"
+      icon="send"
       tone="warning"
       // « Relances » : le nom de la page depuis la phase 5.
       title="Relances à envoyer"
       count={{ value: dueReminders.length, label: "relances en attente" }}
-      footer={<Link href="/dashboard/rappels" className={dashboardFooterLinkClassName()}>Voir toutes les relances</Link>}
+      footer={<Link href="/dashboard/rappels" className={dashboardFooterLinkClassName()}><Icon name="send" className="h-4 w-4" />Voir toutes les relances</Link>}
     >
       {visible.length > 0 ? (
         <ul className="-mx-2 divide-y divide-animeo-border-soft">

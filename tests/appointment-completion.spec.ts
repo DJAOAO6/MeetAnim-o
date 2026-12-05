@@ -64,6 +64,8 @@ test("repasser en « Annulé » retire la consultation", async ({ page }) => {
   await sheet.getByRole("button", { name: "Modifier" }).click();
   await sheet.getByLabel("Statut").selectOption("cancelled");
   await sheet.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  // Action importante : elle se confirme (décembre 2026).
+  await page.getByRole("dialog", { name: "Annuler ce rendez-vous ?" }).getByRole("button", { name: "Annuler le rendez-vous", exact: true }).click();
   await expect.poll(async () => (await sql`SELECT status::text AS status FROM "Appointment" WHERE id = ${APPOINTMENT_ID}`)[0].status).toBe("CANCELLED");
   const [row] = await sql`SELECT "completedAt" FROM "Appointment" WHERE id = ${APPOINTMENT_ID}`;
   expect(row.completedAt).toBeNull();

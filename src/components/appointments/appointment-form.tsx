@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Field, fieldDescribedBy, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
 import { appointmentStatusLabels, type Appointment, type AppointmentStatus } from "@/data/appointments";
 import type { ClientPickerOption } from "@/data/clients";
@@ -15,6 +16,13 @@ import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import { durationOptions } from "@/data/durations";
 import { ArrowLeft } from "lucide-react";
+
+const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+/** « vendredi 5 décembre » pour une date AAAA-MM-JJ (midi : pas de bascule de fuseau). */
+function formatDay(dateId: string): string {
+  return dayFormatter.format(new Date(`${dateId.slice(0, 10)}T12:00:00`));
+}
 
 export function AppointmentForm({ appointment, clients, defaultDate, onSave, onBack, backLabel = "Tous les rendez-vous", onDirtyChange }: {
   appointment?: Appointment;
@@ -28,6 +36,7 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
   backLabel?: string;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
+  const confirm = useConfirm();
   const [draft, setDraft] = useState<Omit<Appointment, "id">>(() => appointment ?? {
     date: defaultDate ?? toLocalDateId(new Date()),
     start: "09:00",
@@ -178,6 +187,32 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    // Annuler ou décaler un rendez-vous existant : le client en est touché,
+    // la confirmation est obligatoire (une date modifiée par mégarde ne
+    // passe plus inaperçue).
+    if (appointment) {
+      const cancelling = draft.status === "cancelled" && appointment.status !== "cancelled";
+      const moved = draft.date.slice(0, 10) !== appointment.date.slice(0, 10) || draft.start !== appointment.start;
+      if (cancelling) {
+        const ok = await confirm({
+          title: "Annuler ce rendez-vous ?",
+          message: `${appointment.animalName} (${appointment.clientName}), le ${formatDay(appointment.date)} à ${appointment.start}. Le créneau redeviendra libre.`,
+          confirmLabel: "Annuler le rendez-vous",
+          cancelLabel: "Garder",
+        });
+        if (!ok) return;
+      } else if (moved) {
+        const ok = await confirm({
+          title: "Décaler ce rendez-vous ?",
+          message: `${appointment.animalName} (${appointment.clientName})
+Du ${formatDay(appointment.date)} à ${appointment.start}
+Au ${formatDay(draft.date)} à ${draft.start}`,
+          confirmLabel: "Décaler",
+          destructive: false,
+        });
+        if (!ok) return;
+      }
+    }
     setPending(true);
     const result = await onSave({
       id: appointment?.id,
@@ -241,7 +276,7 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
                     required
                   />
                   {clientPickerOpen && clientMatches.length > 0 ? (
-                    <div className="absolute inset-x-0 top-[calc(100%+4px)] z-10 max-h-56 overflow-y-auto rounded-xl border border-animeo-border bg-white p-1.5 shadow-[0_16px_35px_rgb(var(--theme-shadow-rgb)/0.14)]">
+                    <div className="absolute inset-x-0 top-[calc(100%+4px)] z-10 max-h-56 overflow-y-auto rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
                       {clientMatches.map((client) => (
                         <button
                           key={client.id}

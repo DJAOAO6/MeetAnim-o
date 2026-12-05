@@ -24,12 +24,12 @@ export function DashboardPlanning() {
 
   return (
     <DashboardCard
-      icon="calendar"
+      icon="agenda"
       title="Planning du jour"
       // Le nombre de rendez-vous suit le titre ; la date est dans la carte
       // date et heure, en haut de page.
       count={todayAppointments.length > 0 ? { value: todayAppointments.length, label: "rendez-vous" } : undefined}
-      action={<Link href="/dashboard/agenda" className={dashboardHeaderButtonClassName}>Ouvrir l’agenda</Link>}
+      action={<Link href="/dashboard/agenda" className={dashboardHeaderButtonClassName}><Icon name="agenda" className="h-4 w-4" />Ouvrir l’agenda</Link>}
     >
       {todayAppointments.length > 0 ? (
         <ol className="-mx-[var(--dashboard-card-padding)] divide-y divide-animeo-border-soft border-t border-animeo-border-soft">

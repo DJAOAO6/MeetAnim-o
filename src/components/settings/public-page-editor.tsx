@@ -215,7 +215,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
       {/* Sections : colonne de gauche sur grand écran, rangée repliable au-dessus
           de l'aperçu sur les écrans plus étroits. */}
       <section className="rounded-xl border border-animeo-border bg-animeo-surface p-4">
-        <h2 className="mb-3 text-sm font-black uppercase tracking-[0.12em] text-animeo-muted">Sections</h2>
+        <h2 className="mb-3 text-sm font-medium text-animeo-muted">Sections</h2>
         <DndContext id="public-page-sections" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={config.sections.map((section) => section.id)} strategy={verticalListSortingStrategy}>
             <ul className="space-y-2">
@@ -286,7 +286,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
 
       {/* Réglages */}
       <section className="rounded-xl border border-animeo-border bg-animeo-surface p-4">
-        <h2 className="mb-1 text-sm font-black uppercase tracking-[0.12em] text-animeo-muted">Réglages</h2>
+        <h2 className="mb-1 text-sm font-medium text-animeo-muted">Réglages</h2>
         <div className="mb-3 flex gap-2">
           <button
             type="button"

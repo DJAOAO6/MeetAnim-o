@@ -138,7 +138,7 @@ export function ServicesSettingsShortcut() {
 function PriceBlock({ label, enabled, price }: { label: string; enabled: boolean; price: number }) {
   return (
     <div className={`rounded-2xl p-4 ${enabled ? "bg-animeo-soft" : "bg-animeo-surface-alt"}`}>
-      <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">{label}</p>
+      <p className="text-xs font-medium text-animeo-muted">{label}</p>
       <div className="mt-2 flex items-end justify-between">
         <span className={`text-lg font-black ${enabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{enabled ? `${price} €` : "Désactivé"}</span>
         <span className={`h-2.5 w-2.5 rounded-full ${enabled ? "bg-animeo" : "bg-animeo-subtle"}`} />

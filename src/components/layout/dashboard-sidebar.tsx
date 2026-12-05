@@ -192,7 +192,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
             </button>
 
             {profileOpen ? (
-              <div className="absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-[0_16px_40px_rgb(var(--theme-shadow-rgb)/0.35)]">
+              <div className="absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-menu">
                 <Link
                   href="/dashboard/compte"
                   onClick={() => { setProfileOpen(false); setMobileOpen(false); }}

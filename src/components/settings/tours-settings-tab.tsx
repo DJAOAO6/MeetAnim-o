@@ -19,6 +19,7 @@ import type { Tour, Zone } from "@/data/tours";
 import type { SavedPlaceView, TourPreferencesView } from "@/lib/tour-runs";
 import type { GeocodedAddress } from "@/data/geocoding";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm-provider";
 
 type ToursSettingsTabProps = {
   initialTours: Tour[];
@@ -209,6 +210,7 @@ export function ToursSettingsTab({ initialTours, initialZones, initialSavedPlace
 const placeTypeLabels = { CABINET: "Cabinet", HOME: "Domicile", CLINIC: "Clinique", STABLE: "Écurie", OTHER: "Autre" } as const;
 
 function SavedPlacesSection({ savedPlaces }: { savedPlaces: SavedPlaceView[] }) {
+  const confirm = useConfirm();
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [label, setLabel] = useState("");
@@ -237,6 +239,13 @@ function SavedPlacesSection({ savedPlaces }: { savedPlaces: SavedPlaceView[] }) 
   }
 
   async function handleDelete(id: string) {
+    const place = savedPlaces.find((candidate) => candidate.id === id);
+    const ok = await confirm({
+      title: "Supprimer ce lieu ?",
+      message: `« ${place?.label ?? "Ce lieu"} » ne sera plus proposé comme départ ou arrivée des tournées.`,
+      confirmLabel: "Supprimer",
+    });
+    if (!ok) return;
     const result = await deleteSavedPlaceAction(id);
     if (!result.ok) {
       notify.error(result.error);

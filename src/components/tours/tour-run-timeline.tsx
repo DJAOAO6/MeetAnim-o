@@ -281,16 +281,16 @@ function StopDetailPanel({ stop, onEditSchedule, onEditTimeWindow }: {
     <div className="mx-2 mb-3 space-y-2 rounded-xl bg-animeo-bg p-3">
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label htmlFor={`stop-start-${stop.id}`} className="mb-1 block text-xs font-extrabold uppercase tracking-[0.06em] text-animeo-muted">Heure</label>
+          <label htmlFor={`stop-start-${stop.id}`} className="mb-1 block text-xs font-medium text-animeo-muted">Heure</label>
           <input id={`stop-start-${stop.id}`} type="time" value={start} onChange={(event) => setStart(event.target.value)} onBlur={commitStart} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
         </div>
         <div>
-          <label htmlFor={`stop-duration-${stop.id}`} className="mb-1 block text-xs font-extrabold uppercase tracking-[0.06em] text-animeo-muted">Durée (min)</label>
+          <label htmlFor={`stop-duration-${stop.id}`} className="mb-1 block text-xs font-medium text-animeo-muted">Durée (min)</label>
           <input id={`stop-duration-${stop.id}`} type="number" min={5} step={5} value={duration} onChange={(event) => setDuration(event.target.value)} onBlur={commitDuration} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
         </div>
       </div>
       <div>
-        <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.06em] text-animeo-muted">Créneau imposé (optionnel — utilisé par « Optimiser »)</p>
+        <p className="mb-1 text-xs font-medium text-animeo-muted">Créneau imposé (optionnel — utilisé par « Optimiser »)</p>
         <div className="grid grid-cols-2 gap-2">
           <input aria-label={`Créneau imposé, début, ${stop.label}`} type="time" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} onBlur={commitWindow} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
           <input aria-label={`Créneau imposé, fin, ${stop.label}`} type="time" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} onBlur={commitWindow} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />

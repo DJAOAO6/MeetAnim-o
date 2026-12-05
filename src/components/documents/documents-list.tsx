@@ -139,7 +139,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
                 </div>
                 <div className="p-4">
                   <div className="flex items-center gap-2">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-black uppercase tracking-[0.06em] ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
                       {document.status}
                     </span>
                   </div>
@@ -167,7 +167,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
             <section role="dialog" aria-modal="true" aria-labelledby="new-document-title" className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)]">
               <h2 id="new-document-title" className="text-lg font-black text-animeo-dark">Nouveau document</h2>
               <label className="mt-4 block max-w-sm">
-                <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Titre</span>
+                <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Titre</span>
                 <input
                   autoFocus
                   value={newTitle}
@@ -177,7 +177,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
                 />
               </label>
               <fieldset className="mt-5">
-                <legend className="mb-2 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Format</legend>
+                <legend className="mb-2 block text-xs font-medium text-animeo-muted">Format</legend>
                 <div className="flex flex-wrap gap-2">
                   {FORMAT_OPTIONS.map((format) => (
                     <button
@@ -200,7 +200,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
 
               {templates.length > 0 && pageSize === "A4_PORTRAIT" ? (
                 <fieldset className="mt-5">
-                  <legend className="mb-2 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Modèle</legend>
+                  <legend className="mb-2 block text-xs font-medium text-animeo-muted">Modèle</legend>
                   <div className="grid max-h-96 grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
                     <button
                       type="button"
@@ -229,7 +229,7 @@ export function DocumentsList({ documents, templates }: DocumentsListProps) {
                         <div className="px-2.5 py-2">
                           <p className="truncate text-xs font-extrabold text-animeo-dark">{template.name}</p>
                           {template.species ? (
-                            <span className="mt-1 inline-block rounded-full bg-animeo-bg px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-animeo-muted">{template.species}</span>
+                            <span className="mt-1 inline-block rounded-full bg-animeo-bg px-1.5 py-0.5 text-xs font-medium text-animeo-muted">{template.species}</span>
                           ) : null}
                         </div>
                       </button>

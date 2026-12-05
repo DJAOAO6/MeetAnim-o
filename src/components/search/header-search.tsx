@@ -132,7 +132,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
     const labelId = `${listboxId}-group-${offset}`;
     return (
       <div role="group" aria-labelledby={labelId}>
-        <p id={labelId} role="presentation" className="px-4 pb-1 pt-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-animeo-muted">{label}</p>
+        <p id={labelId} role="presentation" className="px-4 pb-1 pt-2.5 text-[11px] font-medium text-animeo-muted">{label}</p>
         {list.map((option, rank) => {
           const position = offset + rank;
           return (
@@ -207,14 +207,14 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
         hidden={!expanded || options.length === 0}
         className={fullscreen
           ? "mt-3 min-h-0 overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5"
-          : "absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5 shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]"}
+          : "absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5 shadow-menu"}
       >
         {renderGroup("Clients", groups.clients, 0)}
         {renderGroup("Animaux", groups.animals, groups.clients.length)}
         {renderGroup("Vous cherchiez peut-être", groups.approximate, groups.clients.length + groups.animals.length)}
       </div>
       {expanded && options.length === 0 ? (
-        <p aria-hidden="true" className={fullscreen ? "mt-4 px-1 text-sm text-animeo-muted" : "absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-animeo-border bg-white px-4 py-3 text-sm text-animeo-muted shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]"}>
+        <p aria-hidden="true" className={fullscreen ? "mt-4 px-1 text-sm text-animeo-muted" : "absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-animeo-border bg-white px-4 py-3 text-sm text-animeo-muted shadow-menu"}>
           Aucun client ni animal ne correspond. Entrée : chercher dans la liste des clients.
         </p>
       ) : null}

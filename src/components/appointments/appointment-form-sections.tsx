@@ -136,7 +136,7 @@ export function ClientAnimalSection({ draft, clients, multiple = false, onToggle
 
       {draft.clientId ? (
         <div className="mt-4">
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">{multiple ? "Animaux" : "Animal"}</p>
+          <p className="mb-2 text-xs font-medium text-animeo-muted">{multiple ? "Animaux" : "Animal"}</p>
           {multiple && animals.length > 1 ? (
             <p className="-mt-1 mb-2 text-xs text-animeo-muted">Plusieurs animaux vus à la suite ? Cochez-les : les rendez-vous s’enchaînent.</p>
           ) : null}
@@ -307,7 +307,7 @@ function VisitPlan({ lines, start, services, handlers }: { lines: VisitLine[]; s
   const end = minutesToTime(timeToMinutes(start) + total);
   return (
     <section aria-label="Déroulé de la visite" className="rounded-2xl border border-animeo-border bg-animeo-bg p-3 sm:p-4">
-      <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Déroulé</p>
+      <p className="mb-3 text-xs font-medium text-animeo-muted">Déroulé</p>
       <ol className="grid gap-2">
         {lines.map((line, index) => (
           <VisitPlanRow
@@ -565,7 +565,7 @@ export function AppointmentOptionsSection({ draft, reminderSummary, onUpdate }: 
                 par rendez-vous : afficher ici des cases à cocher donnerait
                 l'illusion d'un réglage qui n'est stocké nulle part. */}
             <div className="rounded-xl bg-animeo-bg px-3.5 py-3">
-              <p className="text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Rappels</p>
+              <p className="text-xs font-medium text-animeo-muted">Rappels</p>
               <p className="mt-1.5 text-sm text-animeo-dark">{reminderSummary}</p>
               <p className="mt-1 text-xs text-animeo-muted">Ce réglage s’applique à tous vos rendez-vous, depuis Paramètres › Disponibilités.</p>
             </div>

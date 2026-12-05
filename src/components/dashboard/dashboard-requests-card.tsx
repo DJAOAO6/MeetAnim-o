@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { DashboardCard, DashboardEmptyState } from "@/components/dashboard/dashboard-card";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
@@ -27,10 +28,12 @@ export function DashboardRequestsCard() {
 
   return (
     <DashboardCard
+      icon="calendarClock"
+      tone={pending.length > 0 ? "warning" : "neutral"}
       title="Demandes en attente"
       count={pending.length > 0 ? { value: pending.length, label: "demandes" } : undefined}
       footer={pending.length > visible.length ? (
-        <Button type="button" variant="secondary" className="w-full" onClick={() => openManager()}>
+        <Button type="button" variant="secondary" className="w-full" onClick={() => openManager()} icon={<Icon name="calendarClock" className="h-4 w-4" />}>
           Voir les {pending.length} demandes
         </Button>
       ) : null}
@@ -47,7 +50,7 @@ export function DashboardRequestsCard() {
                   {dayFormat.format(new Date(`${appointment.date}T12:00:00`))}, {appointment.start.replace(":", " h ")} · {appointment.mode === "cabinet" ? "cabinet" : "à domicile"}
                 </span>
               </span>
-              <Button type="button" variant="secondary" onClick={() => openManager()} aria-label={`Répondre à la demande — ${appointment.animalName || appointment.clientName}`}>
+              <Button type="button" variant="secondary" onClick={() => openManager()} aria-label={`Répondre à la demande — ${appointment.animalName || appointment.clientName}`} icon={<Icon name="reply" className="h-4 w-4" />}>
                 Répondre
               </Button>
             </li>

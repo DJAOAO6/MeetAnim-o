@@ -78,7 +78,7 @@ function MiniCalendar({ weekDates, onSelectDate }: { weekDates: Date[]; onSelect
     <Card className="p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Calendrier</p>
+          <p className="text-xs font-medium text-animeo">Calendrier</p>
           <h2 className="mt-1 truncate font-extrabold capitalize text-animeo-dark">{title}</h2>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -136,14 +136,14 @@ function NextAppointment() {
     .sort((first, second) => `${first.date} ${first.start}`.localeCompare(`${second.date} ${second.start}`))[0];
 
   if (!appointment) {
-    return <Card className="p-5"><p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Prochain rendez-vous</p><p className="mt-4 text-sm font-bold text-animeo-muted">Aucun rendez-vous à venir.</p></Card>;
+    return <Card className="p-5"><p className="text-xs font-medium text-animeo">Prochain rendez-vous</p><p className="mt-4 text-sm font-bold text-animeo-muted">Aucun rendez-vous à venir.</p></Card>;
   }
 
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Prochain rendez-vous</p>
+          <p className="text-xs font-medium text-animeo">Prochain rendez-vous</p>
           <p className="mt-2 text-2xl font-black text-animeo-dark">{appointment.start}</p>
         </div>
         <span className="rounded-full bg-animeo-positive-soft px-3 py-1 text-xs font-black text-animeo-dark">{appointment.mode === "cabinet" ? "Cabinet" : "Domicile"}</span>
@@ -181,7 +181,7 @@ function TodayTour({ tours, tourAppointments }: { tours: Tour[]; tourAppointment
   if (todaysTours.length === 0) {
     return (
       <Card className="p-5 sm:col-span-2 xl:col-span-1">
-        <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo-tour">Tournée du jour</p>
+        <p className="text-xs font-medium text-animeo-tour">Tournée du jour</p>
         <p className="mt-3 text-sm font-bold text-animeo-muted">Aucune tournée prévue ce jour-là.</p>
       </Card>
     );
@@ -191,7 +191,7 @@ function TodayTour({ tours, tourAppointments }: { tours: Tour[]; tourAppointment
     return (
       <Card className="p-5 sm:col-span-2 xl:col-span-1">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo-tour">Tournées du jour</p>
+          <p className="text-xs font-medium text-animeo-tour">Tournées du jour</p>
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-animeo-tour-soft text-animeo-tour">
             <Icon name="tournees" className="h-5 w-5" />
           </div>
@@ -219,7 +219,7 @@ function TodayTour({ tours, tourAppointments }: { tours: Tour[]; tourAppointment
     <Card className="p-5 sm:col-span-2 xl:col-span-1">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo-tour">Tournée du jour</p>
+          <p className="text-xs font-medium text-animeo-tour">Tournée du jour</p>
           <h2 className="mt-2 text-lg font-extrabold text-animeo-dark">{tour.name}</h2>
         </div>
         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-animeo-tour-soft text-animeo-tour">

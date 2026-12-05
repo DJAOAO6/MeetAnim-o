@@ -13,8 +13,8 @@ type CloseButtonProps = Omit<ComponentProps<typeof IconButton>, "label" | "child
  */
 export function CloseButton({ label = "Fermer", tooltipSide = "bottom", tooltipAlign = "end", ...props }: CloseButtonProps) {
   return (
-    <IconButton {...props} label={label} tooltipSide={tooltipSide} tooltipAlign={tooltipAlign}>
-      <X aria-hidden="true" className="h-5 w-5" />
+    <IconButton {...props} variant="quiet" label={label} tooltipSide={tooltipSide} tooltipAlign={tooltipAlign}>
+      <X aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
     </IconButton>
   );
 }

@@ -106,7 +106,7 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
     >
       <div className="space-y-4">
           <div>
-            <label htmlFor="new-tour-day-date" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Date</label>
+            <label htmlFor="new-tour-day-date" className="mb-1.5 block text-xs font-medium text-animeo-muted">Date</label>
             <input id="new-tour-day-date" type="date" value={dateId} onChange={(event) => setDateId(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
           </div>
 
@@ -118,11 +118,11 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
           ) : null}
 
           <div>
-            <label htmlFor="new-tour-day-name" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Nom</label>
+            <label htmlFor="new-tour-day-name" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom</label>
             <input id="new-tour-day-name" type="text" value={name} onChange={(event) => setName(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
           </div>
           <div>
-            <label htmlFor="new-tour-day-departure" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Heure de départ</label>
+            <label htmlFor="new-tour-day-departure" className="mb-1.5 block text-xs font-medium text-animeo-muted">Heure de départ</label>
             <input id="new-tour-day-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
           </div>
           <TourRunEndpointPicker label="Départ" value={start} onChange={setStart} savedPlaces={savedPlaces} departureKnown={departureKnown} departureLabel={departureLabel} />

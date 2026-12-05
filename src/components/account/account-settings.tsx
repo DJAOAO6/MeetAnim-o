@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { notify } from "@/lib/notify";
 import { changePasswordAction, revokeOtherSessionsAction, setOwnTwoFactorAction, type AccountOverview, type AccountResult } from "@/lib/auth/account-actions";
+import { useConfirm } from "@/components/ui/confirm-provider";
 
 const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
@@ -12,7 +13,7 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", ti
 function Field({ label, name, autoComplete }: { label: string; name: string; autoComplete: string }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">{label}</span>
+      <span className="mb-1.5 block text-xs font-medium text-animeo-muted">{label}</span>
       <input type="password" name={name} autoComplete={autoComplete} required className={inputClassName} />
     </label>
   );
@@ -34,6 +35,7 @@ function deviceLabel(userAgent: string | null): string {
 }
 
 export function AccountSettings({ overview }: { overview: AccountOverview }) {
+  const confirm = useConfirm();
   const [passwordResult, changePassword, changingPassword] = useActionState<AccountResult | undefined, FormData>(changePasswordAction, undefined);
   const [twoFactorPassword, setTwoFactorPassword] = useState("");
   const [twoFactorResult, setTwoFactorResult] = useState<AccountResult | undefined>();
@@ -48,7 +50,13 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
     });
   }
 
-  function revokeOthers() {
+  async function revokeOthers() {
+    const ok = await confirm({
+      title: "Déconnecter les autres appareils ?",
+      message: "Chaque autre appareil devra se reconnecter avec le mot de passe. Celui-ci reste connecté.",
+      confirmLabel: "Déconnecter",
+    });
+    if (!ok) return;
     startRevoking(async () => {
       const result = await revokeOtherSessionsAction();
       if (result.ok) notify.success(result.message);
@@ -79,7 +87,7 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
         </p>
         <div className="mt-4 space-y-3">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">Mot de passe actuel, pour confirmer</span>
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Mot de passe actuel, pour confirmer</span>
             <input type="password" value={twoFactorPassword} onChange={(event) => setTwoFactorPassword(event.target.value)} autoComplete="current-password" className={inputClassName} />
           </label>
           <Outcome result={twoFactorResult} />

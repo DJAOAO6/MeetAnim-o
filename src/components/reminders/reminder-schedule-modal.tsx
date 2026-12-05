@@ -69,7 +69,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
                 <Icon name="calendar" className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-animeo">Rappel lié à un animal</p>
+                <p className="text-xs font-medium text-animeo">Rappel lié à un animal</p>
                 <h2 id="schedule-dialog-title" className="mt-1 text-2xl font-black text-animeo-dark">
                   {reminder ? "Modifier le rappel" : "Programmer un rappel"}
                 </h2>
@@ -107,7 +107,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
               </Field>
 
               <label className="sm:col-span-2">
-                <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Note facultative</span>
+                <span className="mb-2 block text-xs font-medium text-animeo-muted">Note facultative</span>
                 <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="Ex. suivi de mobilité à prévoir…" className="w-full resize-none rounded-2xl border border-animeo-border-strong bg-animeo-surface p-3.5 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo" />
               </label>
 
@@ -132,7 +132,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label>
-      <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">{label}</span>
+      <span className="mb-2 block text-xs font-medium text-animeo-muted">{label}</span>
       {children}
     </label>
   );

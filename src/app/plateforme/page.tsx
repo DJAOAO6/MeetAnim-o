@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PlatformView } from "@/components/platform/platform-view";
 import { InvitationsPanel } from "@/components/platform/invitations-panel";
+import { ConfirmProvider } from "@/components/ui/confirm-provider";
 import { getRecentInvitations } from "@/lib/platform/invitations";
 import { platformAccess } from "@/lib/platform/access";
 import { getPlatformOverview, getRecentAssistances } from "@/lib/platform/overview";
@@ -41,7 +42,7 @@ export default async function PlatformPage() {
     <main className="mx-auto min-h-screen max-w-5xl bg-animeo-bg p-4 sm:p-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-animeo-muted">Super-administration</p>
+          <p className="text-xs font-medium text-animeo-muted">Super-administration</p>
           <h1 className="text-2xl font-black text-animeo-dark">Espaces professionnels</h1>
           <p className="mt-1 text-sm text-animeo-muted">
             {organizations.length} espace{organizations.length > 1 ? "s" : ""} professionnel{organizations.length > 1 ? "s" : ""}. Pour voir le contenu d’un espace, assistez l’un de ses comptes.
@@ -75,9 +76,12 @@ export default async function PlatformPage() {
       ) : null}
 
       <div className="mb-6">
-        <InvitationsPanel
-          invitations={invitations.map((invitation) => ({ ...invitation, createdAt: invitation.createdAt.toISOString(), expiresAt: invitation.expiresAt.toISOString() }))}
-        />
+        {/* Hors de l'espace professionnel : sa propre fenêtre de confirmation. */}
+        <ConfirmProvider>
+          <InvitationsPanel
+            invitations={invitations.map((invitation) => ({ ...invitation, createdAt: invitation.createdAt.toISOString(), expiresAt: invitation.expiresAt.toISOString() }))}
+          />
+        </ConfirmProvider>
       </div>
 
       <PlatformView

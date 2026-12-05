@@ -1294,7 +1294,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                 <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               </button>
               {viewsOpen ? (
-                <div role="group" aria-label="Mes vues" className="absolute right-0 z-30 mt-1.5 w-72 rounded-xl border border-animeo-border bg-white p-1.5 shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]">
+                <div role="group" aria-label="Mes vues" className="absolute right-0 z-30 mt-1.5 w-72 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
                   <button type="button" onClick={() => applyMapQuery("")} aria-current={!viewQuery ? "true" : undefined} className="flex min-h-11 w-full items-center rounded-lg px-2.5 text-left text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg aria-[current=true]:bg-animeo-soft">
                     Tous mes clients
                   </button>
@@ -1349,7 +1349,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                 <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               </button>
               {speciesPanelOpen ? (
-                <div role="group" aria-label="Filtrer par espèce" className="absolute right-0 z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]">
+                <div role="group" aria-label="Filtrer par espèce" className="absolute right-0 z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
                   {animalSpeciesList.map((species) => (
                     <label key={species} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg">
                       <input type="checkbox" checked={selectedSpecies.includes(species)} onChange={() => toggleSpecies(species)} className="h-4 w-4 shrink-0 rounded border-animeo-border text-animeo focus:ring-animeo" />
@@ -1408,7 +1408,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                   <button type="button" onClick={clearPerimeter} aria-label="Retirer le filtre de périmètre" className="inline-flex items-center px-2.5 text-animeo-muted transition hover:bg-animeo-soft-strong hover:text-animeo-dark"><X aria-hidden="true" className="h-3.5 w-3.5" /></button>
                 </div>
                 {radiusPanelOpen ? (
-                  <div role="group" aria-label="Choisir le rayon du périmètre" className="absolute z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]">
+                  <div role="group" aria-label="Choisir le rayon du périmètre" className="absolute z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
                     {radiusTiers.map((km) => {
                       const count = perimeterTierCounts[km] ?? 0;
                       const active = Math.round(perimeterRadiusKm) === km;
@@ -1551,7 +1551,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                     Localisation : {qualitySummary.reliablePercent} % fiable
                   </button>
                   {qualityOpen ? (
-                    <div role="group" aria-label="Qualité des positions" className="absolute left-0 z-30 mt-1.5 w-80 rounded-xl border border-animeo-border bg-white p-3 text-sm shadow-[0_14px_35px_rgb(var(--theme-shadow-rgb)/0.15)]">
+                    <div role="group" aria-label="Qualité des positions" className="absolute left-0 z-30 mt-1.5 w-80 rounded-xl border border-animeo-border bg-white p-3 text-sm shadow-menu">
                       <p className="text-xs text-animeo-muted">Sur {qualitySummary.total} client{qualitySummary.total > 1 ? "s" : ""} :</p>
                       <ul className="mt-1.5 space-y-1">
                         {(["precise", "approximate", "unknown"] as const).map((quality) => (
@@ -1862,7 +1862,7 @@ function SaveViewModal({ existingNames, onSave, onClose }: { existingNames: stri
         </>
       }
     >
-      <label htmlFor="map-view-name" className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Nom</label>
+      <label htmlFor="map-view-name" className="mb-1.5 block text-xs font-medium text-animeo-muted">Nom</label>
       <input id="map-view-name" autoFocus maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Chevaux à relancer, Autour de Caen…" className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm text-animeo-dark" />
       {replaces ? <p className="mt-2 text-xs text-animeo-muted">Une vue porte déjà ce nom : elle sera mise à jour.</p> : null}
     </Modal>

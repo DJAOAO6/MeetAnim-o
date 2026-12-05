@@ -124,7 +124,7 @@ export function ClientImportStepReview({
       </div>
 
       <div>
-        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">En cas de doublon avec une fiche existante</p>
+        <p className="mb-3 text-xs font-medium text-animeo-muted">En cas de doublon avec une fiche existante</p>
         <div className="space-y-2">
           {POLICY_OPTIONS.map((option) => (
             <label key={option.value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${conflictPolicy === option.value ? "border-animeo bg-animeo-soft" : "border-animeo-border-soft bg-white hover:bg-animeo-bg"}`}>
@@ -140,7 +140,7 @@ export function ClientImportStepReview({
 
       {hasUnrecognizedSpecies ? (
         <label className="block max-w-xs">
-          <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Espèce par défaut si non reconnue</span>
+          <span className="mb-2 block text-xs font-medium text-animeo-muted">Espèce par défaut si non reconnue</span>
           <select
             value={defaultSpecies}
             onChange={(event) => onDefaultSpeciesChange(event.target.value as AnimalSpecies)}
@@ -165,7 +165,7 @@ export function ClientImportStepReview({
 
         <div className="max-h-[420px] overflow-y-auto rounded-2xl border border-animeo-border-soft">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="sticky top-0 bg-animeo-bg text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">
+            <thead className="sticky top-0 bg-animeo-bg text-xs font-medium text-animeo-muted">
               <tr>
                 <th className="px-4 py-3">Ligne</th>
                 <th className="px-4 py-3">Client / animal</th>

@@ -53,10 +53,17 @@ type DashboardCardHeaderProps = {
  * « gabarit » relevé au diagnostic (G2) sans rien apprendre. Le titre seul
  * suffit ; `icon` et `tone` restent acceptés pour ne pas toucher aux appels.
  */
-export function DashboardCardHeader({ title, eyebrow, subtitle, count, action }: DashboardCardHeaderProps) {
+export function DashboardCardHeader({ title, eyebrow, subtitle, icon, tone = "neutral", count, action }: DashboardCardHeaderProps) {
   return (
     <div className="mb-[var(--dashboard-card-gap)] flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
+      {/* L'icône du bloc revient (retour de Loïc, décembre 2026) : petite,
+          dans un carré doux, elle situe la carte avant qu'on lise son titre. */}
+      {icon ? (
+        <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${tone === "warning" ? "bg-animeo-warning-soft text-animeo-warning" : "bg-animeo-soft text-animeo"}`}>
+          <Icon name={icon} className="h-4 w-4" />
+        </span>
+      ) : null}
+      <div className="min-w-0 flex-1">
         {eyebrow ? <p className="text-xs text-animeo-muted">{eyebrow}</p> : null}
         {/* Deux lignes plutôt qu'une troncature : un titre coupé à
             « Ouvert aujo… » ne dit plus rien, alors qu'un titre sur deux
@@ -115,5 +122,5 @@ export function dashboardFooterLinkClassName(tone: "neutral" | "warning" = "neut
   // `tone` est gardé pour les appels existants ; la version sobre n'a plus
   // qu'un bouton secondaire, bordé, au pied des cartes — plus de fond jaune.
   void tone;
-  return "flex min-h-11 w-full items-center justify-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark transition hover:bg-animeo-soft lg:min-h-10";
+  return "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark transition hover:bg-animeo-soft lg:min-h-10";
 }

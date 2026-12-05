@@ -127,8 +127,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, onCl
     if (action === "edit") { onEdit(appointment); return; }
     if (action === "duplicate") { onDuplicate(appointment); return; }
     if (action === "confirm") { await onStatusChange(appointment, "confirmed"); return; }
-    // Refuser une demande : pas de confirmation, comme depuis l'agenda —
-    // c'est la réponse attendue, et le client en est prévenu.
+    // Refuser une demande : confirmé par onStatusChange (useConfirmCancellation).
     if (action === "decline") { await onStatusChange(appointment, "cancelled"); return; }
     if (action === "reschedule") {
       notify.info("Choisissez le nouvel horaire puis enregistrez : le client reçoit la proposition.");

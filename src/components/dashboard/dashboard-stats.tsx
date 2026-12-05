@@ -4,12 +4,13 @@ import { useMemo } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { Card } from "@/components/ui/card";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { formatEuros } from "@/lib/format";
 import { hasPermission } from "@/lib/auth/permissions";
 import { dateId, referenceDate, startOfWeek, weekDatesFrom } from "@/components/dashboard/dashboard-date";
 import type { Client } from "@/data/clients";
 
-type Kpi = { label: string; value: string; detail: string };
+type Kpi = { label: string; value: string; detail: string; icon: IconName };
 
 export function DashboardStats({ clients }: { clients: Client[] }) {
   const { appointments } = useAppointments();
@@ -40,15 +41,15 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
   }, [appointments, clients]);
 
   const cards: Kpi[] = [
-    { label: "Aujourd’hui", value: String(stats.todayCount), detail: "rendez-vous" },
-    { label: "Cette semaine", value: String(stats.weekCount), detail: "rendez-vous, du lundi au dimanche" },
-    { label: "Ce mois-ci", value: String(stats.monthCount), detail: "rendez-vous depuis le 1er" },
-    { label: "Nouveaux clients", value: String(stats.newClients), detail: "ce mois-ci" },
+    { label: "Aujourd’hui", value: String(stats.todayCount), detail: "rendez-vous", icon: "calendarCheck" },
+    { label: "Cette semaine", value: String(stats.weekCount), detail: "rendez-vous, du lundi au dimanche", icon: "agenda" },
+    { label: "Ce mois-ci", value: String(stats.monthCount), detail: "rendez-vous depuis le 1er", icon: "calendar" },
+    { label: "Nouveaux clients", value: String(stats.newClients), detail: "ce mois-ci", icon: "userPlus" },
     // Les demandes en attente n'y sont plus : la carte « Demandes en
     // attente », à côté du planning, les nomme une à une. Une donnée montrée
     // deux fois fait douter de toutes les autres — c'est aussi pourquoi le
     // nombre de rappels n'est pas ici.
-    ...(canViewFinances ? [{ label: "Chiffre d’affaires", value: formatEuros(stats.revenue), detail: "ce mois-ci, rendez-vous confirmés" }] : []),
+    ...(canViewFinances ? [{ label: "Chiffre d’affaires", value: formatEuros(stats.revenue), detail: "ce mois-ci, rendez-vous confirmés", icon: "euro" as IconName }] : []),
   ];
 
   return (
@@ -69,10 +70,13 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
  * chiffre, puis détail. Les chiffres tombent donc tous à la même hauteur,
  * quelle que soit la longueur du libellé ou du montant.
  */
-function KpiCell({ label, value, detail }: Kpi) {
+function KpiCell({ label, value, detail, icon }: Kpi) {
   return (
     <div data-testid="kpi-card" className="flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-4">
-      <dt className="truncate text-xs font-bold text-animeo-muted sm:text-sm">{label}</dt>
+      <dt className="flex items-center gap-1.5 text-xs font-bold text-animeo-muted sm:text-sm">
+        <Icon name={icon} className="h-4 w-4 shrink-0" />
+        <span className="truncate">{label}</span>
+      </dt>
       <dd data-testid="kpi-value" className="mt-1.5 text-2xl font-black leading-none tabular-nums text-animeo-dark sm:text-[28px]">{value}</dd>
       <dd className="mt-1.5 text-xs text-animeo-muted">{detail}</dd>
     </div>

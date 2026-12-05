@@ -66,7 +66,7 @@ export function VerificationReview({ organizationId, organizationName, verificat
 
       {rejecting ? (
         <div className="mt-3">
-          <label htmlFor={reasonId} className="mb-1 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Motif du refus</label>
+          <label htmlFor={reasonId} className="mb-1 block text-xs font-medium text-animeo-muted">Motif du refus</label>
           <textarea
             id={reasonId}
             value={reason}

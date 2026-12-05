@@ -39,6 +39,7 @@ import type { Tour, TourAppointment } from "@/data/tours";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { AgendaDisplayMenu } from "@/components/agenda/agenda-display-menu";
 import { isWeekdayShown, type AgendaDisplay } from "@/lib/agenda-display";
+import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -179,6 +180,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   const [display, setDisplay] = useState<AgendaDisplay>(initialDisplay);
   const router = useRouter();
   const { appointments, openManager, openNewAppointment, updateAppointmentStatus, ensureRange } = useAppointments();
+  const confirmCancellation = useConfirmCancellation();
   // Fermer un créneau modifie les horaires : même droit que dans Paramètres.
   const canCloseSlots = hasPermission(useCurrentUser(), "MANAGE_PUBLIC_SETTINGS");
   const [view, setView] = useState<AgendaViewMode>("week");
@@ -561,6 +563,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       notify.info(`Modifiez la date ou l’heure du rendez-vous de ${event.animal ?? "l’animal"}.`);
       return;
     }
+    if (action !== "Accepté") {
+      const appointment = appointments.find((item) => item.id === event.appointmentId);
+      if (appointment && !(await confirmCancellation(appointment))) return;
+    }
     const result = await updateAppointmentStatus(event.appointmentId, action === "Accepté" ? "confirmed" : "cancelled");
     if (!result.ok) {
       notify.error(result.error ?? "Une erreur est survenue.");
@@ -871,7 +877,7 @@ function PendingRequestsPanel({ requests, onAction }: {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-animeo-warning-border bg-white px-2.5 py-1 text-xs font-black uppercase tracking-[0.08em] text-animeo-warning">En attente</span>
+                  <span className="rounded-full border border-animeo-warning-border bg-white px-2.5 py-1 text-xs font-medium text-animeo-warning">En attente</span>
                   {hasSlotOptions(request.appointment)
                     ? <span className="text-xs font-extrabold text-animeo-muted">{request.appointment.slotOptions?.length} horaires proposés</span>
                     : <span className="text-xs font-extrabold capitalize text-animeo-muted">{dateFormatter.format(new Date(`${request.date}T12:00:00`))} · {request.start}</span>}

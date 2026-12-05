@@ -133,7 +133,7 @@ export function ZonesPanel({ zones, tours, onClose, onNewZone, onEditZone, onDel
                 « {reassigning.name} » est utilisée par {tourCountFor(reassigning.id)} tournée{tourCountFor(reassigning.id) > 1 ? "s" : ""}. Choisissez la zone qui les remplacera avant de la supprimer.
               </p>
               <label className="mt-4 block">
-                <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Réassigner vers</span>
+                <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Réassigner vers</span>
                 <select value={targetZoneId} onChange={(event) => setTargetZoneId(event.target.value)} className="h-11 w-full rounded-xl border border-animeo-border bg-animeo-bg px-3.5 text-sm text-animeo-dark">
                   {zones.filter((zone) => zone.id !== reassigning.id).map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
                 </select>

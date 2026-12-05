@@ -52,7 +52,7 @@ const TRAVEL_BUFFERS = [0, 15, 30, 45, 60];
 
 const appOrigin = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-const labelClassName = "mb-1.5 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted";
+const labelClassName = "mb-1.5 block text-xs font-medium text-animeo-muted";
 
 /**
  * Pendant la frappe : minuscules sans accent, et tout le reste devient un
@@ -115,7 +115,7 @@ export function OnboardingWizard({ initialProfile, initialAvailability, initialS
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-animeo-muted">Configuration de votre espace</p>
+      <p className="text-xs font-medium text-animeo-muted">Configuration de votre espace</p>
       <ol className="mt-3 flex gap-1.5" aria-label="Étapes">
         {steps.map((id, index) => (
           <li key={id} aria-current={id === step ? "step" : undefined} className={`h-1.5 flex-1 rounded-full ${index <= stepIndex ? "bg-animeo" : "bg-animeo-border"}`}>

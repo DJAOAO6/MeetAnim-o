@@ -206,7 +206,7 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
   return (
     <div className="space-y-4 border-b border-animeo-border-soft px-5 py-4" data-testid="map-tours-panel">
       <section>
-        <h3 className="text-xs font-extrabold uppercase tracking-wide text-animeo-muted">Tournées prévues</h3>
+        <h3 className="text-xs font-medium text-animeo-muted">Tournées prévues</h3>
         {plannedTours.length > 0 ? (
           <ul className="mt-2 space-y-1.5">
             {plannedTours.map((tour) => {
@@ -234,7 +234,7 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
       </section>
 
       <section>
-        <h3 className="text-xs font-extrabold uppercase tracking-wide text-animeo-muted">Zones</h3>
+        <h3 className="text-xs font-medium text-animeo-muted">Zones</h3>
         <div role="group" aria-label="Filtrer par zone" className="mt-2 flex flex-wrap gap-1.5">
           <button type="button" aria-pressed={filter === null} onClick={() => onFilter(null)} className={chip(filter === null)}>Tous · {totalCount}</button>
           {zones.map((zone) => {

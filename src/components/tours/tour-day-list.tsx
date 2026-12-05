@@ -138,7 +138,7 @@ export function TourDayList({ today, todayDateId, cabinetCoordinates, listData, 
         ) : null}
 
         <section>
-          <h2 className="mb-3 text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">À venir</h2>
+          <h2 className="mb-3 text-xs font-medium text-animeo-muted">À venir</h2>
           {visibleUpcoming.length === 0 ? (
             <EmptyState message="Aucune journée à venir pour l’instant." />
           ) : (
@@ -154,7 +154,7 @@ export function TourDayList({ today, todayDateId, cabinetCoordinates, listData, 
 
         {visiblePastAll.length > 0 ? (
           <section>
-            <h2 className="mb-3 text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">Passées</h2>
+            <h2 className="mb-3 text-xs font-medium text-animeo-muted">Passées</h2>
             <Card className="overflow-hidden p-0">
               <ul>
                 {visiblePast.map((item) => (
@@ -225,7 +225,7 @@ function TodayCard({ tourRun, dateId, cabinetCoordinates, onOpen, onDelete, dele
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-animeo-soft text-animeo-dark"><Icon name="tournees" className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo">Aujourd’hui</p>
+              <p className="text-xs font-medium text-animeo">Aujourd’hui</p>
               <h2 className="truncate text-lg font-black text-animeo-dark">{tourRun.name}</h2>
             </div>
           </div>
@@ -265,7 +265,7 @@ function DateBadge({ dateId, dimmed }: { dateId: string; dimmed: boolean }) {
 
   return (
     <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl ${dimmed ? "bg-animeo-bg text-animeo-muted" : "bg-animeo-soft text-animeo-dark"}`}>
-      <span className="text-[11px] font-extrabold uppercase leading-none tracking-[0.06em]">{weekday}</span>
+      <span className="text-[11px] font-medium leading-none">{weekday}</span>
       <span className="text-sm font-black leading-none">{day}</span>
     </span>
   );

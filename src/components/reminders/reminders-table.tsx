@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import type { Reminder, ReminderStatus } from "@/data/reminders";
+import { CalendarCog, EyeOff, PawPrint, Send } from "lucide-react";
 
 type RemindersTableProps = {
   reminders: Reminder[];
@@ -56,7 +57,7 @@ export function RemindersTable(props: RemindersTableProps) {
           place utile n'est que de 686 px une fois la barre latérale déduite. */}
       <div className="hidden overflow-x-auto xl:block">
         <div className="min-w-[980px]">
-          <div className="grid grid-cols-[38px_1.05fr_.75fr_1fr_.65fr_.9fr_.8fr_170px] items-center gap-3 rounded-t-3xl border-b border-animeo-border-soft bg-animeo-surface-alt px-5 py-3 text-xs font-extrabold uppercase tracking-[0.09em] text-animeo-muted">
+          <div className="grid grid-cols-[38px_1.05fr_.75fr_1fr_.65fr_.9fr_.8fr_170px] items-center gap-3 rounded-t-3xl border-b border-animeo-border-soft bg-animeo-surface-alt px-5 py-3 text-xs font-medium text-animeo-muted">
             <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label="Sélectionner tous les rappels affichés" className="h-4 w-4 accent-animeo-brand" />
             <span>Client</span>
             <span>Animal</span>
@@ -147,15 +148,15 @@ function RowActions({ reminder, onRemind, onEdit, onIgnore }: Pick<RemindersTabl
   return (
     <div className="flex items-center justify-end gap-2">
       {reminder.status === "À relancer" ? (
-        <Button type="button" variant="secondary" onClick={() => onRemind(reminder)}>Relancer</Button>
+        <Button type="button" variant="secondary" onClick={() => onRemind(reminder)} icon={<Send aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />}>Relancer</Button>
       ) : null}
       <ActionMenuButton
         label={`Plus d’actions pour ${reminder.animalName}`}
         sheetTitle={`Rappel de ${reminder.animalName}`}
         items={[
-          { label: "Modifier la date", onSelect: () => onEdit(reminder) },
-          { label: "Ignorer", disabled: reminder.status === "Ignoré", onSelect: () => onIgnore(reminder) },
-          { label: "Voir la fiche animal", href: `/dashboard/clients/${reminder.clientId}` },
+          { label: "Modifier la date", icon: <CalendarCog aria-hidden="true" strokeWidth={1.75} />, onSelect: () => onEdit(reminder) },
+          { label: "Ignorer", icon: <EyeOff aria-hidden="true" strokeWidth={1.75} />, disabled: reminder.status === "Ignoré", onSelect: () => onIgnore(reminder) },
+          { label: "Voir la fiche animal", icon: <PawPrint aria-hidden="true" strokeWidth={1.75} />, href: `/dashboard/clients/${reminder.clientId}` },
         ]}
       />
     </div>

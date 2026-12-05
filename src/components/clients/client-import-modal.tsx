@@ -228,7 +228,7 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
         >
           <div className="flex items-start justify-between gap-4 border-b border-animeo-border-soft p-5 sm:p-6">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-animeo">Import de clients</p>
+              <p className="text-xs font-medium text-animeo">Import de clients</p>
               <h2 id="client-import-dialog-title" className="mt-1 text-xl font-black text-animeo-dark">{STEP_TITLES[step]}</h2>
             </div>
             <CloseButton onClick={requestClose} />

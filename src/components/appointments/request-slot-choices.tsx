@@ -91,7 +91,7 @@ export function RequestSlotChoices({ appointment, onConfirmed, compact = false }
 
   return (
     <section aria-label={`Horaires proposés pour ${appointment.animalName}`} className={compact ? "" : "rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft/60 p-3"}>
-      <p className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">
+      <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-animeo-muted">
         {options.length} horaires proposés — retenez-en un
         <RequestExpiryBadge appointment={appointment} />
       </p>

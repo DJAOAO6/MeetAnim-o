@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 const inputClassName = "h-12 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo";
-const labelClassName = "mb-1.5 block text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted";
+const labelClassName = "mb-1.5 block text-xs font-medium text-animeo-muted";
 
 /**
  * Création du compte à partir d'une invitation. L'adresse est celle de

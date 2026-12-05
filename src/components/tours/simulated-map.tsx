@@ -76,5 +76,5 @@ export function SimulatedMap({ points, selectedId, onSelect, heightClassName = "
 }
 
 function MapLabel({ label, x, y }: { label: string; x: string; y: string }) {
-  return <span className="absolute text-[11px] font-black uppercase tracking-[0.12em] text-[#8da09a]" style={{ left: x, top: y }}>{label}</span>;
+  return <span className="absolute text-[11px] font-medium text-[#8da09a]" style={{ left: x, top: y }}>{label}</span>;
 }

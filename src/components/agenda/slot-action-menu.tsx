@@ -87,7 +87,7 @@ export function SlotActionMenu(props: SlotActionMenuProps) {
       <Modal title="Nouveau créneau" description={`${capitalize(dateFormatter.format(date))} · ${formatMinutes(selection.startMinutes)}`} onClose={onClose} size="sm">
         <div className="grid gap-4">
           <div>
-            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Durée</p>
+            <p className="mb-2 text-xs font-medium text-animeo-muted">Durée</p>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Durée du créneau">
               {props.durations.map((option) => {
                 const selected = option === duration;
@@ -122,7 +122,7 @@ export function SlotActionMenu(props: SlotActionMenuProps) {
   return (
     <SlotPopover anchorRect={props.anchorRect} onClose={onClose}>
       <div className="px-2.5 pb-2 pt-1.5">
-        <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">
+        <p className="text-xs font-medium text-animeo-muted">
           <span className="capitalize">{dateFormatter.format(date)}</span>
         </p>
         <p className="mt-1 text-sm font-black text-animeo-dark">
@@ -189,7 +189,7 @@ function SlotPopover({ anchorRect, onClose, children }: { anchorRect: DOMRect; o
           ref={menuRef}
           role="dialog"
           aria-label="Actions du créneau sélectionné"
-          className="fixed z-[56] w-[264px] rounded-2xl border border-animeo-border bg-animeo-surface p-2 shadow-[0_18px_44px_rgb(var(--theme-shadow-rgb)/0.18)]"
+          className="fixed z-[56] w-[264px] rounded-2xl border border-animeo-border bg-animeo-surface p-2 shadow-menu"
           style={{ top: position?.top ?? -9999, left: position?.left ?? -9999, visibility: position ? "visible" : "hidden" }}
         >
           {children}

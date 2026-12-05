@@ -138,7 +138,7 @@ export function AppointmentRow({ appointment, selected, onSelect, onAction }: {
 export function AppointmentDayGroup({ dateId, count, children }: { dateId: string; count: number; children: React.ReactNode }) {
   return (
     <section className="grid grid-cols-1 gap-1.5">
-      <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">
+      <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-medium text-animeo-muted">
         <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
         <span className="capitalize">{formatDayLabel(dateId)}</span>
         <span className="font-bold normal-case tracking-normal">· {count} rendez-vous</span>

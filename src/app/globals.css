@@ -280,6 +280,10 @@
 }
 
 @theme inline {
+  /* Menus qui s'ouvrent (décembre 2026) : une seule ombre pour tous —
+     menus d'actions, notifications, recherche, listes déroulantes. Inline :
+     la couleur suit le thème de l'élément, pas celui de la racine. */
+  --shadow-menu: 0 12px 32px rgb(var(--theme-shadow-rgb) / 0.14), 0 2px 6px rgb(var(--theme-shadow-rgb) / 0.06);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-animeo: var(--theme-primary);
@@ -653,5 +657,102 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .animate-count-pulse {
     animation: none;
+  }
+}
+
+/* Listes déroulantes (décembre 2026, retour de Loïc : « pas belles, d'origine »).
+   On garde la vraie <select> — clavier, lecteur d'écran, saisie au doigt,
+   formulaires et tests intacts — et on habille sa liste ouverte en CSS
+   (« customizable select », appearance: base-select). Chrome et Edge 135+,
+   Safari 27 ; ailleurs, la liste du système, comme avant.
+   Dans @layer base : les classes Tailwind posées sur une liste (hauteur,
+   bord, coins) gardent la main sur son aspect fermé. */
+@layer base {
+  @supports (appearance: base-select) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+
+    select:not([multiple]):not([size]) {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    select:not([multiple]):not([size]):disabled {
+      cursor: not-allowed;
+    }
+
+    select::picker-icon {
+      color: var(--theme-muted, #5b6672);
+      transition: rotate 150ms ease-out;
+    }
+
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    /* Même surface que les autres menus qui s'ouvrent (--shadow-menu). */
+    ::picker(select) {
+      margin-block: 4px;
+      padding: 4px;
+      border: 1px solid var(--theme-border, #dfe2e6);
+      border-radius: 8px;
+      background: var(--theme-surface, #ffffff);
+      color: var(--theme-text, #1f2933);
+      box-shadow:
+        0 12px 32px rgb(var(--theme-shadow-rgb, 31 41 51) / 0.14),
+        0 2px 6px rgb(var(--theme-shadow-rgb, 31 41 51) / 0.06);
+      max-block-size: min(22rem, 60vh);
+    }
+
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 2.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--theme-text, #1f2933);
+    }
+
+    select option:hover,
+    select option:focus-visible {
+      background: var(--theme-soft, #fbefe6);
+      outline: none;
+    }
+
+    select option:checked {
+      font-weight: 600;
+      color: var(--theme-heading, #1f2933);
+    }
+
+    /* La coche de l'option choisie, à droite, dans la couleur d'action. */
+    select option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--theme-primary, #a9531c);
+    }
+
+    select option:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    select optgroup {
+      padding-block-start: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--theme-muted, #5b6672);
+    }
+
+    select optgroup + optgroup {
+      margin-block-start: 0.25rem;
+      border-block-start: 1px solid var(--theme-border, #dfe2e6);
+    }
   }
 }

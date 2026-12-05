@@ -91,7 +91,7 @@ export function MonthDayCell({ date, monthDate, appointments, tours, availabilit
       </div>
 
       {agenda.isClosed ? (
-        <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.06em] text-animeo-subtle">Fermé</span>
+        <span className="mt-1 text-[11px] font-medium text-animeo-subtle">Fermé</span>
       ) : (
         <div className="flex flex-col gap-0.5">
           {visibleItems.map((item) => <CompactAppointment key={item.id} item={item} />)}
@@ -119,7 +119,7 @@ export function MonthCalendarView({ monthDate, appointments, tours, availability
     <div className="overflow-hidden rounded-2xl border border-animeo-border-soft">
       <div className="grid grid-cols-7 border-b border-animeo-border-soft bg-animeo-surface-alt">
         {weekDayLabels.map((label) => (
-          <span key={label} className="border-r border-animeo-border-soft px-2 py-2 text-center text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted last:border-r-0">
+          <span key={label} className="border-r border-animeo-border-soft px-2 py-2 text-center text-xs font-medium text-animeo-muted last:border-r-0">
             {label}
           </span>
         ))}

@@ -47,7 +47,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
   return (
     <DashboardCard
       className="overflow-hidden"
-      icon="map"
+      icon="tournees"
       eyebrow="Prochaine tournée"
       title={nextTour ? nextTour.name : "Aucune tournée programmée"}
       subtitle={nextTour ? (zone?.name ?? "Zone non définie") : undefined}
@@ -60,10 +60,10 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
                 {mapsResult.links.length > 1 ? link.label : "Itinéraire"}
               </a>
             ))}
-            <Link href="/dashboard/tournees" className={`flex-1 ${dashboardFooterLinkClassName()}`}>Voir la tournée</Link>
+            <Link href="/dashboard/tournees" className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir la tournée</Link>
           </div>
         ) : (
-          <Link href="/dashboard/tournees" className={dashboardFooterLinkClassName()}>Gérer les tournées</Link>
+          <Link href="/dashboard/tournees" className={dashboardFooterLinkClassName()}><Icon name="tournees" className="h-4 w-4" />Gérer les tournées</Link>
         )
       }
     >

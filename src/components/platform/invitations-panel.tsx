@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Card } from "@/components/ui/card";
 import { createInvitationAction, revokeInvitationAction } from "@/lib/platform/invitation-actions";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-provider";
 
 export type PlatformInvitationView = {
   id: string;
@@ -24,7 +25,7 @@ const statusLabels: Record<PlatformInvitationView["status"], string> = {
 
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" });
 const inputClassName = "h-11 w-full rounded-md border border-animeo-border bg-white px-3 text-sm text-animeo-dark outline-none focus:border-animeo";
-const labelClassName = "mb-1 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted";
+const labelClassName = "mb-1 block text-xs font-medium text-animeo-muted";
 
 /**
  * Inviter un professionnel à ouvrir son cabinet. L'inscription n'est pas
@@ -35,6 +36,7 @@ const labelClassName = "mb-1 block text-xs font-extrabold uppercase tracking-[0.
  * perdu, il suffit d'inviter à nouveau, ce qui annule le précédent.
  */
 export function InvitationsPanel({ invitations }: { invitations: PlatformInvitationView[] }) {
+  const confirm = useConfirm();
   const [email, setEmail] = useState("");
   const [organizationName, setOrganizationName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +58,15 @@ export function InvitationsPanel({ invitations }: { invitations: PlatformInvitat
     });
   }
 
-  function revoke(id: string) {
+  async function revoke(id: string) {
+    const invitation = invitations.find((candidate) => candidate.id === id);
+    const ok = await confirm({
+      title: "Annuler cette invitation ?",
+      message: `Le lien envoyé à ${invitation?.email ?? "ce confrère"} ne fonctionnera plus.`,
+      confirmLabel: "Annuler l’invitation",
+      cancelLabel: "Garder",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const result = await revokeInvitationAction(id);
       if (!result.ok) setError(result.error);

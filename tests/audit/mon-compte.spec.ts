@@ -80,6 +80,8 @@ test("FONC-03 — changer son mot de passe : l'ancien ne vaut plus, les autres a
   // « Déconnecter les autres appareils » : la session de `page` tombe.
   await freshPage.goto("/dashboard/compte");
   await freshPage.getByRole("button", { name: "Déconnecter les autres appareils" }).click();
+  // Action importante : elle se confirme (décembre 2026).
+  await freshPage.getByRole("dialog", { name: "Déconnecter les autres appareils ?" }).getByRole("button", { name: "Déconnecter", exact: true }).click();
   await expect(freshPage.getByText(/autre session déconnectée|autres sessions déconnectées/)).toBeVisible();
   await page.goto("/dashboard");
   await page.waitForURL("**/login**");

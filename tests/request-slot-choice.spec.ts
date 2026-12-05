@@ -138,6 +138,8 @@ test("refuser une demande à plusieurs horaires libère ses options", async ({ p
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/dashboard/agenda?date=${slots[0].date}`, { waitUntil: "networkidle" });
   await page.locator("article").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Refuser", exact: true }).click();
+  // Action importante : elle se confirme (décembre 2026).
+  await page.getByRole("dialog", { name: "Refuser cette demande ?" }).getByRole("button", { name: "Refuser la demande", exact: true }).click();
   await expect.poll(async () => (await sql`SELECT status::text AS status FROM "Appointment" WHERE id = ${REQUEST_ID}`)[0].status).toBe("CANCELLED");
   const [options] = await sql`SELECT count(*)::int AS n FROM "AppointmentSlotOption" WHERE "appointmentId" = ${REQUEST_ID}`;
   expect(options.n).toBe(0);

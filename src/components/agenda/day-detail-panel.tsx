@@ -50,7 +50,7 @@ export function DayDetailPanel({ date, appointments: allAppointments, tours, ava
     <div className="rounded-2xl border border-animeo-border-soft bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Détail du jour</p>
+          <p className="text-xs font-medium text-animeo">Détail du jour</p>
           <h3 className="mt-1 text-sm font-black text-animeo-dark">{formatDayTitle(date)}</h3>
           <p className="mt-0.5 text-xs font-bold text-animeo-muted">
             {agenda.isClosed ? "Journée fermée" : `${agenda.count} rendez-vous`}

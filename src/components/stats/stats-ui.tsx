@@ -68,7 +68,7 @@ export function StatsFilters({ period, serviceId, species, startDate, endDate, s
 }
 
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block"><span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">{label}</span>{children}</label>;
+  return <label className="block"><span className="mb-1.5 block text-xs font-medium text-animeo-muted">{label}</span>{children}</label>;
 }
 
 export function MetricStrip({ children }: { children: ReactNode }) {

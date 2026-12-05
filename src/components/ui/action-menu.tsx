@@ -92,7 +92,7 @@ export function ActionMenuList({ items, label, onDone, autoFocus = true, id }: {
 function MenuEntry({ item, separated, onDone }: { item: ActionMenuItem; separated: boolean; onDone: () => void }) {
   const unavailable = Boolean(item.disabledReason);
   const role = item.checked === undefined ? "menuitem" : "menuitemradio";
-  const className = `flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${separated ? "mt-1 border-t border-animeo-border-soft" : ""} ${
+  const className = `flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-sm font-medium transition [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 disabled:cursor-not-allowed disabled:opacity-60 ${separated ? "mt-1 border-t border-animeo-border-soft" : ""} ${
     unavailable ? "cursor-not-allowed text-animeo-muted opacity-60"
       : item.destructive ? "text-animeo-danger hover:bg-animeo-danger-soft focus-visible:bg-animeo-danger-soft"
       : item.tone === "positive" ? "text-animeo-positive hover:bg-animeo-soft focus-visible:bg-animeo-soft"
@@ -103,7 +103,7 @@ function MenuEntry({ item, separated, onDone }: { item: ActionMenuItem; separate
       {item.icon}
       <span className="min-w-0">
         {item.label}
-        {item.disabledReason ? <span className="block text-xs font-semibold">{item.disabledReason}</span> : null}
+        {item.disabledReason ? <span className="block text-xs font-normal">{item.disabledReason}</span> : null}
       </span>
     </>
   );
@@ -202,7 +202,7 @@ export function ActionMenu({ open, onClose, items, label, sheetTitle, containerR
     <div
       // Tab quitte le menu : il se referme, le focus suit son cours.
       onKeyDown={(event) => { if (event.key === "Tab") onClose(false); }}
-      className={`absolute z-30 w-max min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-animeo-border bg-animeo-surface p-1.5 text-left shadow-[0_16px_40px_rgb(var(--theme-shadow-rgb)/0.18)] ${
+      className={`absolute z-30 w-max min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-animeo-border bg-animeo-surface p-1.5 text-left shadow-menu ${
         side === "bottom" ? "top-[calc(100%+0.375rem)]" : "bottom-[calc(100%+0.375rem)]"
       } ${align === "end" ? "right-0" : "left-0"}`}
     >

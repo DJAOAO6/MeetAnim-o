@@ -94,12 +94,12 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
     >
         <div className="space-y-5 p-5 sm:p-6">
           <label>
-            <span className="mb-2 block text-xs font-medium uppercase tracking-[0.11em] text-animeo-muted">Nom de la zone</span>
+            <span className="mb-2 block text-xs font-medium text-animeo-muted">Nom de la zone</span>
             <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex. Zone Le Havre" className={inputClassName} required />
           </label>
 
           <div className="rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
-            <p className="text-xs font-medium uppercase tracking-[0.11em] text-animeo-muted">Secteur d’intervention</p>
+            <p className="text-xs font-medium text-animeo-muted">Secteur d’intervention</p>
             <p className="mt-1 text-xs text-animeo-muted">
               Un lieu et un rayon autour de lui. Tout rendez-vous à domicile situé dedans appartient à cette zone, même
               dans une commune que vous n’avez pas listée.
@@ -148,7 +148,7 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
 
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-medium uppercase tracking-[0.11em] text-animeo-muted">Communes</p>
+              <p className="text-xs font-medium text-animeo-muted">Communes</p>
               <span className="rounded-full bg-animeo-soft px-2.5 py-1 text-xs font-medium text-animeo-dark">{cities.length} ligne{cities.length > 1 ? "s" : ""}</span>
             </div>
             <div className="space-y-2">

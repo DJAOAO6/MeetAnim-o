@@ -56,7 +56,7 @@ export function ReminderModal({ reminder, professionalSlug, messageTemplate, sen
           </div>
 
           <label className="block">
-            <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Message</span>
+            <span className="mb-2 block text-xs font-medium text-animeo-muted">Message</span>
             <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
@@ -82,7 +82,7 @@ export function ReminderModal({ reminder, professionalSlug, messageTemplate, sen
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-animeo-bg p-4">
-      <p className="text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">{label}</p>
+      <p className="text-xs font-medium text-animeo-muted">{label}</p>
       <p className="mt-1 font-extrabold text-animeo-dark">{value}</p>
     </div>
   );

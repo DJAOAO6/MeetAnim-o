@@ -5,6 +5,7 @@ import { AgendaEventPopover } from "@/components/agenda/agenda-event-popover";
 import { SlotSelectionLayer } from "@/components/agenda/slot-selection-layer";
 import { selectionFromClick, toMinutes as slotToMinutes, type SelectionBounds, type SlotSelection } from "@/lib/agenda-selection";
 import { useAppointments } from "@/components/appointments/appointments-context";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { ArrowLeftRight, Ban, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Home, MapPin, PawPrint, X } from "lucide-react";
@@ -160,6 +161,11 @@ const eventStyles: Record<EventKind, string> = {
 const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
 const dragDateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
+/** « vendredi 5 décembre » pour une date AAAA-MM-JJ (midi : pas de bascule de fuseau). */
+function dayLabel(dateId: string): string {
+  return dragDateFormatter.format(new Date(`${dateId.slice(0, 10)}T12:00:00`)).toLowerCase();
+}
+
 function toMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
@@ -205,6 +211,7 @@ type DragState =
 
 export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay }: WeekPlannerProps) {
   const { appointments, saveAppointment, moveVisit } = useAppointments();
+  const confirm = useConfirm();
   // Déplacement d'un rendez-vous d'une visite (chantier C6) : en attente du choix « toute la visite » ou « seulement lui ».
   const [pendingVisitMove, setPendingVisitMove] = useState<{ appointmentId: string; day: number; startMinutes: number } | null>(null);
   const [selection, setSelection] = useState<{ event: CalendarEvent; anchorRect: DOMRect } | null>(null);
@@ -588,9 +595,20 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
         notify.error("Ce créneau n’est pas disponible : choisissez un autre horaire.");
         return;
       }
+      const label = dragDateFormatter.format(targetDate);
+      // Un rendez-vous ne change jamais d'horaire sur un simple lâcher :
+      // un glissement involontaire déplacerait le rendez-vous d'un client.
+      const moveConfirmed = await confirm({
+        title: "Décaler ce rendez-vous ?",
+        message: `${original.animalName} (${original.clientName})
+Du ${dayLabel(original.date)} à ${original.start}
+Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
+        confirmLabel: "Décaler",
+        destructive: false,
+      });
+      if (!moveConfirmed) return;
       const result = await saveAppointment({ ...original, date: dateIdOf(targetDate), start: targetStart });
       if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
-      const label = dragDateFormatter.format(targetDate);
       // Le bloc se déplace visuellement, mais confirmer le jour/heure exact
       // en texte reste utile — un agenda chargé rend le nouvel emplacement
       // moins évident qu'il n'y paraît.
@@ -616,6 +634,13 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       }
     } else {
       if (state.currentDuration === state.originDuration) return;
+      const resizeConfirmed = await confirm({
+        title: "Changer la durée ?",
+        message: `${original.animalName} (${original.clientName}), le ${dayLabel(original.date)} à ${original.start} : ${state.originDuration} min → ${state.currentDuration} min.`,
+        confirmLabel: "Changer la durée",
+        destructive: false,
+      });
+      if (!resizeConfirmed) return;
       const result = await saveAppointment({ ...original, duration: state.currentDuration });
       if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
       notify.success(`Durée du rendez-vous de ${original.animalName} mise à jour (${state.currentDuration} min).`);
@@ -712,7 +737,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
 
                 return (
                   <div key={date.toISOString()} className="border-r border-animeo-border px-2 py-3 text-center last:border-r-0" data-testid="agenda-day-heading">
-                    <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">
+                    <p className="text-xs font-medium text-animeo-muted">
                       {dayFormatter.format(date).replace(".", "")}
                     </p>
                     <span className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black ${active ? "bg-animeo text-white" : "text-animeo-dark"}`}>
@@ -1006,7 +1031,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           style={{ top: (range.start - startHour * 60) * pxPerMinute, height: (range.end - range.start) * pxPerMinute }}
         >
           {showClosedZones && !dayAvailability.open && range.start === startHour * 60 && range.end === endHour * 60 ? (
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/85 px-3 py-1 text-xs font-black uppercase tracking-[0.08em] text-animeo-muted">
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-animeo-muted">
               Fermé
             </span>
           ) : null}

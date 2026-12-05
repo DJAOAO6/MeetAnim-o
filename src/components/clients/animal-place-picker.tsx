@@ -64,7 +64,7 @@ export function AnimalPlacePicker({ value, onChange, currentPlace }: {
 
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-2 text-xs font-medium uppercase tracking-[0.08em] text-animeo-muted">Où vit-il ?</legend>
+      <legend className="mb-2 text-xs font-medium text-animeo-muted">Où vit-il ?</legend>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className={radio}><input type="radio" name="animal-place" checked={value.choice === "home"} onChange={() => choose("home")} />Chez son propriétaire</label>
         <label className={`${radio} ${options.length === 0 ? "cursor-not-allowed opacity-50" : ""}`}>

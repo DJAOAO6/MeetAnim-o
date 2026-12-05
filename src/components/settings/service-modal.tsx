@@ -160,7 +160,7 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
               {draft.homeEnabled ? (
                 <div className="rounded-2xl bg-animeo-bg p-4 sm:p-5">
                   <div>
-                    <h3 className="font-black uppercase tracking-[0.08em] text-animeo-dark">Frais de déplacement</h3>
+                    <h3 className="font-medium text-animeo-dark">Frais de déplacement</h3>
                     <p className="mt-1 text-xs text-animeo-muted">Choisissez le calcul appliqué à cette prestation à domicile.</p>
                   </div>
                   <div className="mt-5 space-y-4">
@@ -207,7 +207,7 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
             </div>
 
             <aside className="h-fit rounded-xl bg-animeo-dark p-5 text-white lg:sticky lg:top-28">
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-border-strong">Aperçu du prix client</p>
+              <p className="text-xs font-medium text-animeo-border-strong">Aperçu du prix client</p>
               <div className="mt-5 space-y-3 text-sm">
                 {offersCabinet ? <PriceLine label="Au cabinet" value={draft.cabinetEnabled ? formatEuro(draft.cabinetPrice) : "Non proposé"} /> : null}
                 {offersHome ? <PriceLine label="Consultation domicile" value={draft.homeEnabled ? formatEuro(draft.homePrice) : "Non proposé"} /> : null}

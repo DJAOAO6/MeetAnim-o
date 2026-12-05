@@ -59,19 +59,19 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
         {showForm && canAddAccounts ? (
           <form action={action} className="mb-6 grid gap-3 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4 sm:grid-cols-2 xl:grid-cols-5">
             <label className="block">
-              <span className="mb-1 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Prénom</span>
+              <span className="mb-1 block text-xs font-medium text-animeo-muted">Prénom</span>
               <input name="firstName" required className={inputClassName} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Nom</span>
+              <span className="mb-1 block text-xs font-medium text-animeo-muted">Nom</span>
               <input name="lastName" required className={inputClassName} />
             </label>
             <label className="block xl:col-span-2">
-              <span className="mb-1 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Email</span>
+              <span className="mb-1 block text-xs font-medium text-animeo-muted">Email</span>
               <input type="email" name="email" required className={inputClassName} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Rôle</span>
+              <span className="mb-1 block text-xs font-medium text-animeo-muted">Rôle</span>
               <select name="role" defaultValue="PRACTITIONER" className={inputClassName}>
                 <option value="ADMIN">Administrateur</option>
                 <option value="PRACTITIONER">Praticien</option>
@@ -95,7 +95,7 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] border-collapse text-left">
-            <thead className="text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">
+            <thead className="text-xs font-medium text-animeo-muted">
               <tr>
                 <th className="px-3 py-2.5">Compte</th>
                 <th className="px-3 py-2.5">Rôle</th>
@@ -270,7 +270,7 @@ function UserRow({ user, isSelf }: { user: AdminUser; isSelf: boolean }) {
                 <p className="text-xs font-bold text-animeo-muted">Ce compte est administrateur : il dispose déjà de toutes les permissions.</p>
               ) : (
                 <>
-                  <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Permissions supplémentaires</p>
+                  <p className="mb-3 text-xs font-medium text-animeo-muted">Permissions supplémentaires</p>
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {permissionKeys.map((key) => (
                       <label key={key} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-animeo-dark">

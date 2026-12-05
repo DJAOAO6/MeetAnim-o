@@ -46,7 +46,7 @@ export function PersonalizationPreview({ profile, services, primaryColor, second
 
         <div className="space-y-4 border-t border-animeo-border-soft p-4">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Votre prochaine consultation</p>
+            <p className="text-xs font-medium text-animeo-muted">Votre prochaine consultation</p>
             <div className="mt-2 flex items-center gap-3 rounded-2xl bg-animeo-bg p-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-animeo-dark shadow-sm"><Icon name="paw" className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
@@ -62,7 +62,7 @@ export function PersonalizationPreview({ profile, services, primaryColor, second
 
           <div>
             <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Vos prestations</p>
+              <p className="text-xs font-medium text-animeo-muted">Vos prestations</p>
             </div>
             {visibleServices.length > 0 ? (
               <ul className="mt-2 space-y-2">

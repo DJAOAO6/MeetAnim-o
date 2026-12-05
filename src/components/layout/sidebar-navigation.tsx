@@ -3,16 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  BellRing,
+  Car,
   CalendarDays,
   ChartColumn,
   ChartNoAxesCombined,
   ChevronDown,
   FileText,
-  House,
+  MapPinHouse,
   LayoutDashboard,
   MapPinned,
   Route,
+  Send,
   Users,
   UsersRound,
   type LucideIcon,
@@ -35,9 +36,9 @@ const icons: Record<NavigationIconName, LucideIcon> = {
   layoutDashboard: LayoutDashboard,
   calendarDays: CalendarDays,
   route: Route,
-  bellRing: BellRing,
+  send: Send,
   users: Users,
-  house: House,
+  mapPinHouse: MapPinHouse,
   mapPinned: MapPinned,
   fileText: FileText,
   chartColumn: ChartColumn,
@@ -45,7 +46,7 @@ const icons: Record<NavigationIconName, LucideIcon> = {
 
 const groupIcons: Record<GroupIconName, LucideIcon> = {
   usersRound: UsersRound,
-  route: Route,
+  car: Car,
   chartTrend: ChartNoAxesCombined,
 };
 
@@ -190,11 +191,11 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
             catégorie fermée est clippé visuellement mais resterait tabulable
             et lu par les lecteurs d'écran. */}
         <div className={`overflow-hidden ${open ? "visible" : "invisible"}`}>
-          {/* Version sobre : les sous-pages sans icône, leur texte aligné sur
-              celui de la catégorie — une icône par ligne faisait du bruit. */}
+          {/* Les sous-pages gardent leur icône (demande de Loïc, décembre
+              2026), en retrait sous la catégorie. */}
           <div className="space-y-0.5 py-0.5">
             {group.items.map((item) => (
-              <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel iconless onNavigate={onNavigate} />
+              <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel nested onNavigate={onNavigate} />
             ))}
           </div>
         </div>
@@ -203,7 +204,7 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
   );
 }
 
-function SidebarLink({ entry, pathname, showLabel, iconless = false, onNavigate }: { entry: NavigationEntry; pathname: string; showLabel: boolean; iconless?: boolean; onNavigate: () => void }) {
+function SidebarLink({ entry, pathname, showLabel, nested = false, onNavigate }: { entry: NavigationEntry; pathname: string; showLabel: boolean; nested?: boolean; onNavigate: () => void }) {
   const { theme } = useDashboardTheme();
   return (
     <SidebarLinkRow
@@ -213,7 +214,7 @@ function SidebarLink({ entry, pathname, showLabel, iconless = false, onNavigate 
       customAsset={theme.navigationAssets[entry.assetKey]}
       active={isEntryActive(pathname, entry.href)}
       showLabel={showLabel}
-      iconless={iconless && showLabel}
+      nested={nested && showLabel}
       onNavigate={onNavigate}
     />
   );
@@ -223,7 +224,7 @@ function SidebarLink({ entry, pathname, showLabel, iconless = false, onNavigate 
  * Un lien de la barre : 44 px de haut, son icône, la page courante marquée.
  * Sert à la liste comme au bloc du bas du tiroir (Paramètres, Administration).
  */
-export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, iconless = false, onNavigate }: {
+export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, nested = false, onNavigate }: {
   label: string;
   href: string;
   icon: LucideIcon;
@@ -231,8 +232,8 @@ export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, acti
   customAsset?: string | null;
   active: boolean;
   showLabel: boolean;
-  /** Sous-page d'une catégorie : sans icône, texte en retrait. */
-  iconless?: boolean;
+  /** Sous-page d'une catégorie : en retrait sous elle. */
+  nested?: boolean;
   onNavigate: () => void;
 }) {
   return (
@@ -242,13 +243,13 @@ export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, acti
       title={showLabel ? undefined : label}
       aria-label={showLabel ? undefined : label}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-11 items-center rounded-md text-sm font-medium transition lg:min-h-10 ${iconless ? "pl-10 pr-3" : showLabel ? "gap-3 px-3" : "justify-center px-0"} ${
+      className={`flex min-h-11 items-center rounded-md text-sm font-medium transition lg:min-h-10 ${nested ? "gap-3 pl-7 pr-3" : showLabel ? "gap-3 px-3" : "justify-center px-0"} ${
         active
           ? "bg-[var(--theme-sidebar-active-bg)] text-[var(--theme-sidebar-active-text)]"
           : "text-[var(--theme-sidebar-text)] hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text-strong)]"
       }`}
     >
-      {iconless ? null : customAsset ? (
+      {customAsset ? (
         <Image src={customAsset} alt="" width={20} height={20} unoptimized className="h-4.5 w-4.5 shrink-0 rounded object-cover" />
       ) : (
         <EntryIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />

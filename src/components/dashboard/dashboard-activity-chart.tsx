@@ -90,7 +90,7 @@ export function DashboardActivityChart() {
 
   return (
     <DashboardCard
-      icon="stats"
+      icon="chartLine"
       title="Rendez-vous"
       subtitle={subtitles[period]}
       action={<PeriodSelect value={period} onChange={setPeriod} label="Période du graphique" />}

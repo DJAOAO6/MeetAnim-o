@@ -67,6 +67,8 @@ test.describe("Réglages — Tournées (favoris et préférences)", () => {
 
     // Suppression du lieu ajouté.
     await page.getByText(testPlaceLabel).locator("..").locator("..").getByRole("button", { name: "Supprimer" }).click();
+    // Action importante : elle se confirme (décembre 2026).
+    await page.getByRole("dialog", { name: "Supprimer ce lieu ?" }).getByRole("button", { name: "Supprimer", exact: true }).click();
     await expect(page.getByText(testPlaceLabel)).toHaveCount(0, { timeout: 10000 });
   });
 });

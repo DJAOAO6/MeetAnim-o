@@ -103,7 +103,7 @@ export function BlockedSlotModal({ initialDate, onClose, onSave }: BlockedSlotMo
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label>
-      <span className="mb-2 flex items-center justify-between text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">
+      <span className="mb-2 flex items-center justify-between text-xs font-medium text-animeo-muted">
         {label}
         {hint ? <span className="normal-case tracking-normal text-animeo-subtle">{hint}</span> : null}
       </span>

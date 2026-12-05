@@ -21,7 +21,7 @@ test.afterAll(resetPreferences);
 
 test("les réglages s'appliquent aussitôt et ne s'enregistrent que sur demande", async ({ page }) => {
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  const dayHeaders = page.getByRole("region", { name: "Planning de la semaine" }).locator("p.uppercase");
+  const dayHeaders = page.getByRole("region", { name: "Planning de la semaine" }).getByTestId("agenda-day-heading");
   await expect(dayHeaders).toHaveCount(7);
 
   await page.getByRole("button", { name: "Affichage" }).click();
@@ -53,7 +53,7 @@ test("l'affichage enregistré par un compte ne touche pas celui d'un autre", asy
     const page = await context.newPage();
     await loginAsSecretary(page);
     await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-    await expect(page.getByRole("region", { name: "Planning de la semaine" }).locator("p.uppercase"), "7 jours : l'affichage par défaut").toHaveCount(7);
+    await expect(page.getByRole("region", { name: "Planning de la semaine" }).getByTestId("agenda-day-heading"), "7 jours : l'affichage par défaut").toHaveCount(7);
     await page.getByRole("button", { name: "Affichage" }).click();
     await expect(page.getByRole("button", { name: "30 min" })).toHaveAttribute("aria-pressed", "true");
   } finally {

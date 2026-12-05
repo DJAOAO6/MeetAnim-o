@@ -55,8 +55,9 @@ export function DashboardHeader() {
               <button
                 type="button"
                 onClick={summary.manage}
-                className="inline-flex min-h-11 items-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark lg:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark lg:min-h-8"
               >
+                <Icon name="clock" className="h-4 w-4 text-animeo-muted" />
                 Gérer les disponibilités
               </button>
             </>

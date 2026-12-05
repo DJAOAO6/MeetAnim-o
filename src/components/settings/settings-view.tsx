@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import type { IconName } from "@/components/ui/icon";
+import { BellRing, Building2, CalendarSync, Car, Clock, Globe, LayoutDashboard, PanelsTopLeft, Palette, Stethoscope, type LucideIcon } from "lucide-react";
 import { ProfileSettingsTab } from "@/components/settings/profile-settings-tab";
 import { PublicProfileSettingsTab, publicProfileFieldsOf } from "@/components/settings/public-profile-settings-tab";
 import type { VerificationStatus } from "@/lib/registration-number";
@@ -41,32 +41,32 @@ type SettingsSection =
   | "public" | "booking-page"
   | "appearance" | "navigation" | "integrations";
 
-type SectionEntry = { id: SettingsSection; label: string; icon: IconName; module?: ModuleKey };
+type SectionEntry = { id: SettingsSection; label: string; icon: LucideIcon; module?: ModuleKey };
 
 const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
   {
     label: "Mon activité",
     sections: [
-      { id: "cabinet", label: "Mon cabinet", icon: "clients" },
-      { id: "services", label: "Prestations", icon: "services" },
-      { id: "availability", label: "Disponibilités", icon: "calendar" },
-      { id: "reminders", label: "Rappels", icon: "bell" },
-      { id: "tours", label: "Tournées", icon: "tournees", module: "TOURS" },
+      { id: "cabinet", label: "Mon cabinet", icon: Building2 },
+      { id: "services", label: "Prestations", icon: Stethoscope },
+      { id: "availability", label: "Disponibilités", icon: Clock },
+      { id: "reminders", label: "Rappels", icon: BellRing },
+      { id: "tours", label: "Tournées", icon: Car, module: "TOURS" },
     ],
   },
   {
     label: "Page de réservation",
     sections: [
-      { id: "public", label: "Lien et infos publiques", icon: "externalLink" },
-      { id: "booking-page", label: "Mise en page", icon: "monitor", module: "PUBLIC_PAGE" },
+      { id: "public", label: "Lien et infos publiques", icon: Globe },
+      { id: "booking-page", label: "Mise en page", icon: PanelsTopLeft, module: "PUBLIC_PAGE" },
     ],
   },
   {
     label: "Mon logiciel",
     sections: [
-      { id: "appearance", label: "Apparence", icon: "sun" },
-      { id: "navigation", label: "Menu et accueil", icon: "dashboard" },
-      { id: "integrations", label: "Agenda connecté", icon: "calendarPlus", module: "CALENDAR_SYNC" },
+      { id: "appearance", label: "Apparence", icon: Palette },
+      { id: "navigation", label: "Menu et accueil", icon: LayoutDashboard },
+      { id: "integrations", label: "Agenda connecté", icon: CalendarSync, module: "CALENDAR_SYNC" },
     ],
   },
 ];
@@ -289,6 +289,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
               <ul className="space-y-0.5">
                 {group.sections.map((section) => {
                   const active = section.id === activeTab;
+                  const SectionIcon = section.icon;
                   return (
                     <li key={section.id}>
                       <button
@@ -299,6 +300,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
                           active ? "bg-animeo-soft font-semibold text-animeo-dark" : "text-animeo-text hover:bg-animeo-surface hover:text-animeo-dark"
                         }`}
                       >
+                        <SectionIcon aria-hidden="true" className={`h-4 w-4 shrink-0 ${active ? "text-animeo" : "text-animeo-muted"}`} strokeWidth={1.75} />
                         <span className="truncate">{section.label}</span>
                       </button>
                     </li>

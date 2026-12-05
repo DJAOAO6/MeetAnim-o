@@ -191,7 +191,7 @@ export function BirthDatePicker({ id, value, onChange, inputRef, ariaDescribedBy
       </div>
 
       {open ? (
-        <div role="dialog" aria-label="Choisir une date de naissance" className="absolute left-0 top-[calc(100%+6px)] z-20 w-72 rounded-2xl border border-animeo-border bg-white p-3 shadow-[0_16px_35px_rgb(var(--theme-shadow-rgb)/0.16)]">
+        <div role="dialog" aria-label="Choisir une date de naissance" className="absolute left-0 top-[calc(100%+6px)] z-20 w-72 rounded-2xl border border-animeo-border bg-white p-3 shadow-menu">
           <div className="mb-2 flex items-center justify-between">
             <IconButton label="Précédent" onClick={goPrevious} tooltipSide="bottom" tooltipAlign="start">
               <ChevronLeft aria-hidden="true" className="h-5 w-5" />

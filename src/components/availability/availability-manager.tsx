@@ -503,7 +503,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
         {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
 
         <label className="block">
-          <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Du</span>
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Du</span>
           <input
             type="date"
             value={draft.date}
@@ -519,7 +519,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
 
         {autoReopen ? (
           <label className="block">
-            <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Au (dernier jour fermé)</span>
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Au (dernier jour fermé)</span>
             <input
               type="date"
               value={draft.endDate ?? draft.date}
@@ -534,7 +534,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
         )}
 
         <label className="block">
-          <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Ce qui ferme</span>
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Ce qui ferme</span>
           <select
             value={draft.scope}
             onChange={(event) => setDraft((current) => ({ ...current, scope: event.target.value as ClosureScope }))}
@@ -547,7 +547,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Motif</span>
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Motif</span>
           <select
             value={reasons.includes(draft.reason) ? draft.reason : "Autre"}
             onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))}

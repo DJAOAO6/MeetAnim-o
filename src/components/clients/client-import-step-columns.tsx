@@ -42,7 +42,7 @@ export function ClientImportStepColumns({
     <div className="space-y-6">
       <div className="overflow-x-auto rounded-2xl border border-animeo-border-soft">
         <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-          <thead className="bg-animeo-bg text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">
+          <thead className="bg-animeo-bg text-xs font-medium text-animeo-muted">
             <tr>
               <th className="px-4 py-3">Colonne du fichier</th>
               <th className="px-4 py-3">Champ 1002 Pattes</th>
@@ -78,10 +78,10 @@ export function ClientImportStepColumns({
 
       {mappedFields.length > 0 && previewRows.length > 0 ? (
         <div>
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Aperçu des {previewRows.length} premières lignes</p>
+          <p className="mb-2 text-xs font-medium text-animeo-muted">Aperçu des {previewRows.length} premières lignes</p>
           <div className="overflow-x-auto rounded-2xl border border-animeo-border-soft">
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-              <thead className="bg-animeo-bg text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">
+              <thead className="bg-animeo-bg text-xs font-medium text-animeo-muted">
                 <tr>
                   {mappedFields.map((field) => (
                     <th key={field} className="px-4 py-3">{IMPORT_FIELD_LABELS[field]}</th>

@@ -7,13 +7,14 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { RequestExpiryBadge, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { relativeDayLabel } from "@/components/dashboard/dashboard-date";
 import { useReminders } from "@/components/dashboard/reminders-context";
-import { Icon } from "@/components/ui/icon";
+import { Bell, CalendarClock, CalendarDays, PawPrint, Send } from "lucide-react";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import type { Appointment } from "@/data/appointments";
 import { formatNotificationBadge } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
+import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 
 type NotificationsBellProps = {
   /** "surface" : bouton blanc sur fond clair (HeaderActions). "onDark" : bouton translucide sur le bandeau mobile de la sidebar. */
@@ -50,9 +51,12 @@ function persistStoredIds(key: string, ids: Set<string>) {
   }
 }
 
+const notificationFooterButton = "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark";
+
 export function NotificationsBell({ variant = "surface" }: NotificationsBellProps) {
   const { reminders } = useReminders();
   const { appointments, openManager, updateAppointmentStatus } = useAppointments();
+  const confirmCancellation = useConfirmCancellation();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -97,6 +101,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
   // l'agenda — la demande sort naturellement de pendingAppointments une fois
   // son statut changé (le filtre status === "pending" ne la retient plus).
   async function respondToRequest(appointment: Appointment, status: "confirmed" | "cancelled") {
+    if (status === "cancelled" && !(await confirmCancellation(appointment))) return;
     markRead(`pending:${appointment.id}`);
     const result = await updateAppointmentStatus(appointment.id, status);
     if (!result.ok) {
@@ -121,13 +126,14 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
   );
   // Aucun troncage ici : la liste rendue ci-dessous est exhaustive (panneau
   // défilant), donc ce total correspond toujours à ce qui est réellement
-  // atteignable — plus de badge qui ment sur un .slice(0, 4) local. Le
-  // compteur ne reflète que les notifications non lues (une notification
-  // lue reste visible dans la liste, juste retirée du badge).
+  // atteignable — plus de badge qui ment sur un .slice(0, 4) local.
   const unreadCount = dueReminders.filter((reminder) => !readIds.has(`reminder:${reminder.id}`)).length
     + pendingAppointments.filter((appointment) => !readIds.has(`pending:${appointment.id}`)).length;
   const notificationCount = dueReminders.length + pendingAppointments.length;
-  const badgeLabel = formatNotificationBadge(unreadCount);
+  // Le numéro de la cloche = ce que le menu contient (demande de Loïc,
+  // décembre 2026). Les non lues gardent leur point dans la liste, et la
+  // pastille reste en couleur tant qu'il en reste une.
+  const badgeLabel = formatNotificationBadge(notificationCount);
 
   // Ferme le panneau à chaque changement de route, ajusté pendant le rendu
   // plutôt que dans un effet (pas de setState synchrone dans un effet).
@@ -177,14 +183,14 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
-        aria-label={`Notifications${unreadCount > 0 ? ` — ${unreadCount} non lues` : ""}`}
+        aria-label={`Notifications${notificationCount > 0 ? ` — ${notificationCount}${unreadCount > 0 ? `, dont ${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : ""}` : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         className={triggerClassName}
       >
-        <Icon name="bell" className="h-5 w-5" />
-        {unreadCount > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C1533C] px-1 text-xs font-black leading-none text-white ring-2 ring-white">
+        <Bell aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+        {notificationCount > 0 ? (
+          <span className={`absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-semibold leading-none tabular-nums text-white ring-2 ring-animeo-surface ${unreadCount > 0 ? "bg-[#C1533C]" : "bg-animeo-muted"}`}>
             {badgeLabel}
           </span>
         ) : null}
@@ -192,44 +198,53 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
 
       {/* Discrète, hors flux visuel : signale le changement de compteur aux technologies d'assistance sans dépendre du focus. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {unreadCount > 0 ? `${unreadCount} notification${unreadCount > 1 ? "s" : ""} non lue${unreadCount > 1 ? "s" : ""}` : "Aucune notification non lue"}
+        {notificationCount > 0
+          ? `${notificationCount} notification${notificationCount > 1 ? "s" : ""}${unreadCount > 0 ? `, dont ${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : ""}`
+          : "Aucune notification"}
       </span>
 
       <div
         ref={panelRef}
         tabIndex={-1}
         aria-labelledby={titleId}
-        className={`absolute right-0 top-[calc(100%+10px)] z-[1200] w-[22rem] max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-animeo-border bg-white p-2 shadow-[0_20px_45px_rgb(var(--theme-shadow-rgb)/0.16)] outline-none transition duration-200 ease-out ${
+        className={`absolute right-0 top-[calc(100%+10px)] z-[1200] w-[24rem] max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-animeo-border bg-animeo-surface p-1.5 shadow-menu outline-none transition duration-200 ease-out ${
           open ? "visible translate-y-0 scale-100 opacity-100" : "invisible pointer-events-none -translate-y-2 scale-95 opacity-0"
         }`}
       >
-        <p id={titleId} className="px-3 pb-1 pt-2 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Notifications</p>
+        <p id={titleId} className="flex items-center gap-2 border-b border-animeo-border-soft px-3 pb-2.5 pt-2 text-sm font-semibold text-animeo-dark">
+          <Bell aria-hidden="true" className="h-4 w-4 text-animeo-muted" strokeWidth={1.75} />
+          Notifications
+          {notificationCount > 0 ? <span className="font-normal text-animeo-muted">· {notificationCount}</span> : null}
+        </p>
 
         <div className="max-h-[70vh] overflow-y-auto">
           {notificationCount === 0 ? (
-            <p className="px-3 py-8 text-center text-sm font-bold text-animeo-muted">Aucune notification importante pour le moment.</p>
+            <p className="px-3 py-8 text-center text-sm text-animeo-muted">Aucune notification pour le moment.</p>
           ) : (
             <>
               {pendingAppointments.length > 0 ? (
                 <div className="mb-1">
-                  <p className="px-3 pb-1 pt-2 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Demandes de rendez-vous</p>
+                  <p className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-xs font-medium text-animeo-muted">
+                    <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Demandes de rendez-vous · {pendingAppointments.length}
+                  </p>
                   {pendingAppointments.map((appointment) => {
                     const key = `pending:${appointment.id}`;
                     const unread = !readIds.has(key);
                     return (
-                      <div key={appointment.id} className="group rounded-xl transition hover:bg-animeo-bg">
+                      <div key={appointment.id} className="group rounded-lg transition hover:bg-animeo-bg">
                         <div className="flex items-center gap-1">
                           <div className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
                             {unread ? <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-animeo" /> : <span className="w-1.5 shrink-0" />}
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-animeo-warning-soft text-animeo-warning">
-                              <Icon name="agenda" className="h-4 w-4" />
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-animeo-warning-soft text-animeo-warning">
+                              <CalendarClock aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-extrabold text-animeo-dark">{appointment.animalName}</span>
+                              <span className="block truncate text-sm font-medium text-animeo-dark">{appointment.animalName}</span>
                               <span className="block truncate text-xs text-animeo-muted">{appointment.clientName}</span>
                             </span>
                             {/* Plusieurs horaires proposés : l'heure du premier seul tromperait. */}
-                            <span className="flex shrink-0 flex-col items-end gap-1 text-xs font-bold text-animeo-muted">
+                            <span className="flex shrink-0 flex-col items-end gap-1 text-xs tabular-nums text-animeo-muted">
                               {hasSlotOptions(appointment) ? `${appointment.slotOptions?.length} horaires` : appointment.start}
                               <RequestExpiryBadge appointment={appointment} />
                             </span>
@@ -254,22 +269,25 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
 
               {dueReminders.length > 0 ? (
                 <div>
-                  <p className="px-3 pb-1 pt-2 text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Rappels à relancer</p>
+                  <p className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-xs font-medium text-animeo-muted">
+                    <Send aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Relances à envoyer · {dueReminders.length}
+                  </p>
                   {dueReminders.map((reminder) => {
                     const key = `reminder:${reminder.id}`;
                     const unread = !readIds.has(key);
                     return (
-                      <div key={reminder.id} className="group flex items-center gap-1 rounded-xl transition hover:bg-animeo-bg">
+                      <div key={reminder.id} className="group flex items-center gap-1 rounded-lg transition hover:bg-animeo-bg">
                         <Link href="/dashboard/rappels" onClick={() => { markRead(key); close(); }} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
                           {unread ? <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-animeo" /> : <span className="w-1.5 shrink-0" />}
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-animeo-soft text-animeo-dark">
-                            <Icon name="paw" className="h-4 w-4" />
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-animeo-soft text-animeo">
+                            <PawPrint aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-extrabold text-animeo-dark">{reminder.animalName}</span>
+                            <span className="block truncate text-sm font-medium text-animeo-dark">{reminder.animalName}</span>
                             <span className="block truncate text-xs text-animeo-muted">{reminder.clientName}</span>
                           </span>
-                          <span className="shrink-0 text-xs font-bold text-animeo-muted">{relativeDayLabel(reminder.dueDate)}</span>
+                          <span className="shrink-0 text-xs text-animeo-muted">{relativeDayLabel(reminder.dueDate)}</span>
                         </Link>
                         <CloseButton label={`Masquer la notification de ${reminder.animalName}`} tooltip="Masquer" onClick={() => hideNotification(key)} className="mr-2" />
                       </div>
@@ -282,15 +300,17 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
         </div>
 
         {pendingAppointments.length > 0 || dueReminders.length > 0 ? (
-          <div className="mt-1 flex items-center gap-1">
+          <div className="mt-1 flex items-center gap-2 border-t border-animeo-border-soft px-1.5 pb-0.5 pt-2">
             {pendingAppointments.length > 0 ? (
-              <Link href="/dashboard/agenda" onClick={close} className="flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-sm font-extrabold text-animeo transition hover:bg-animeo-bg">
+              <Link href="/dashboard/agenda" onClick={close} className={notificationFooterButton}>
+                <CalendarDays aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
                 Voir l’agenda
               </Link>
             ) : null}
             {dueReminders.length > 0 ? (
-              <Link href="/dashboard/rappels" onClick={close} className="flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-sm font-extrabold text-animeo transition hover:bg-animeo-bg">
-                Voir tous les rappels
+              <Link href="/dashboard/rappels" onClick={close} className={notificationFooterButton}>
+                <Send aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+                Voir les relances
               </Link>
             ) : null}
           </div>

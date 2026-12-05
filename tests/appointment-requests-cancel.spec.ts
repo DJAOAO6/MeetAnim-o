@@ -103,6 +103,8 @@ test("gestion des rendez-vous : une demande se refuse d'un clic, et un rendez-vo
   await expect(dialog.getByRole("button", { name: /^Accepter la demande de/ }).first()).toBeVisible();
   await expect(dialog.getByRole("button", { name: /^Proposer un autre horaire/ }).first()).toBeVisible();
   await decline.click();
+  // Action importante : elle se confirme (décembre 2026).
+  await page.getByRole("dialog", { name: "Refuser cette demande ?" }).getByRole("button", { name: "Refuser la demande", exact: true }).click();
   await expect(page.getByText("Demande refusée — le créneau est de nouveau libre.")).toBeVisible();
   await remember("PENDING");
 

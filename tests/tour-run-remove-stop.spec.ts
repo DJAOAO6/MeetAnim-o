@@ -131,7 +131,7 @@ test.describe("Écran de journée — retirer un arrêt vs annuler le rendez-vou
     expect(stopsAfterUndo).toHaveLength(1);
   });
 
-  test("retirer un arrêt manuel se fait directement, sans le choix retirer/annuler", async ({ page }) => {
+  test("retirer un arrêt manuel se confirme simplement, sans le choix retirer/annuler", async ({ page }) => {
     const { manualStopId } = await seedTourRunWithStops();
     await login(page);
 
@@ -139,6 +139,8 @@ test.describe("Écran de journée — retirer un arrêt vs annuler le rendez-vou
     await expect(page.getByText(`Tournée ${testOwnerLastName}`).filter({ visible: true })).toBeVisible({ timeout: 10000 });
 
     await page.getByRole("button", { name: /Retirer.*Pause déjeuner E2E/ }).click();
+    // Action importante : elle se confirme (décembre 2026).
+    await page.getByRole("dialog", { name: "Retirer cette étape ?" }).getByRole("button", { name: "Retirer", exact: true }).click();
     await expect(page.getByText(/Que faire de/)).toHaveCount(0);
     await expect(page.getByText(/retiré de la tournée/)).toBeVisible({ timeout: 10000 });
 

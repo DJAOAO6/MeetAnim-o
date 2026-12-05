@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Toaster } from "sonner";
 import { AppointmentsProvider } from "@/components/appointments/appointments-context";
+import { ConfirmProvider } from "@/components/ui/confirm-provider";
 import { GlobalAppointmentsManager } from "@/components/appointments/global-appointments-manager";
 import { CurrentUserProvider } from "@/components/auth/current-user-provider";
 import { DashboardFloatingActions } from "@/components/dashboard/dashboard-floating-actions";
@@ -90,6 +91,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <ClientDirectoryProvider>
       <SidebarProvider>
         <DashboardThemeProvider>
+        {/* Confirmation des actions importantes : voir useConfirm. */}
+        <ConfirmProvider>
         <AppointmentsProvider initialAppointments={appointments} initialRange={appointmentRange}>
           <RemindersProvider initialReminders={reminders}>
             {/* overflow-x-clip : la page elle-même ne défile jamais
@@ -175,6 +178,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </div>
           </RemindersProvider>
         </AppointmentsProvider>
+        </ConfirmProvider>
         </DashboardThemeProvider>
       </SidebarProvider>
       </ClientDirectoryProvider>

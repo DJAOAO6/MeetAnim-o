@@ -50,7 +50,7 @@ export function PropertiesPanel({ readOnly }: { readOnly: boolean }) {
       <div className="space-y-4 p-4">
         <p className="text-sm text-animeo-muted">Sélectionnez un élément pour modifier ses propriétés.</p>
         <div className="border-t border-animeo-border-soft pt-4">
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Fond de page</p>
+          <p className="mb-2 text-xs font-medium text-animeo-muted">Fond de page</p>
           <div className="flex items-center gap-2">
             <div className="w-16">
               <ColorPicker
@@ -93,7 +93,7 @@ export function PropertiesPanel({ readOnly }: { readOnly: boolean }) {
       ) : null}
 
       <div>
-        <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Position</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Position</p>
         <div className="grid grid-cols-2 gap-2">
           <NumberField label="X" ariaLabel="Position X" value={element.x} onChange={(value) => updateElement(element.id, { x: value })} disabled={fieldsDisabled} />
           <NumberField label="Y" ariaLabel="Position Y" value={element.y} onChange={(value) => updateElement(element.id, { y: value })} disabled={fieldsDisabled} />
@@ -101,7 +101,7 @@ export function PropertiesPanel({ readOnly }: { readOnly: boolean }) {
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Taille</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Taille</p>
         <div className="grid grid-cols-2 gap-2">
           <NumberField label="L" ariaLabel="Largeur" value={element.width} onChange={(value) => updateElement(element.id, { width: Math.max(20, value) })} disabled={fieldsDisabled} />
           <NumberField label="H" ariaLabel="Hauteur" value={element.height} onChange={(value) => updateElement(element.id, { height: Math.max(minHeight, value) })} disabled={fieldsDisabled} />
@@ -109,13 +109,13 @@ export function PropertiesPanel({ readOnly }: { readOnly: boolean }) {
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Rotation</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Rotation</p>
         <NumberField label="°" ariaLabel="Rotation" value={element.rotation} onChange={(value) => updateElement(element.id, { rotation: value })} disabled={fieldsDisabled} />
       </div>
 
       {element.type === "shape" ? (
         <div>
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Style</p>
+          <p className="mb-2 text-xs font-medium text-animeo-muted">Style</p>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="mb-1 block text-xs font-bold text-animeo-muted">Remplissage</span>
@@ -171,7 +171,7 @@ export function PropertiesPanel({ readOnly }: { readOnly: boolean }) {
 
       {element.type === "icon" ? (
         <div>
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Style</p>
+          <p className="mb-2 text-xs font-medium text-animeo-muted">Style</p>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="mb-1 block text-xs font-bold text-animeo-muted">Couleur</span>
@@ -189,7 +189,7 @@ export function PropertiesPanel({ readOnly }: { readOnly: boolean }) {
       ) : null}
 
       <div>
-        <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Opacité</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Opacité</p>
         <div className="flex items-center gap-2">
           <input
             aria-label="Opacité"
@@ -264,7 +264,7 @@ function DiagramProperties({ element, readOnly }: { element: DocumentDiagramElem
   return (
     <>
       <div>
-        <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Repères</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Repères</p>
         {placingMarkerPresetId ? (
           <p className="mb-2 rounded-lg bg-animeo-soft px-2.5 py-2 text-xs font-bold text-animeo-dark">Cliquez sur le schéma pour poser le repère…</p>
         ) : null}
@@ -288,7 +288,7 @@ function DiagramProperties({ element, readOnly }: { element: DocumentDiagramElem
 
       {element.markers.length > 0 ? (
         <div>
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Repères posés</p>
+          <p className="mb-2 text-xs font-medium text-animeo-muted">Repères posés</p>
           <ul className="space-y-1">
             {element.markers.map((marker, index) => (
               <li key={marker.id} className="flex items-center justify-between gap-2 rounded-lg bg-animeo-bg px-2.5 py-1.5 text-xs font-semibold text-animeo-dark">
@@ -310,7 +310,7 @@ function DiagramProperties({ element, readOnly }: { element: DocumentDiagramElem
       </label>
 
       <div>
-        <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Renommer les repères</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Renommer les repères</p>
         <div className="space-y-1.5">
           {markerPresets.map((preset) => (
             <label key={preset.id} className="flex items-center gap-1.5">

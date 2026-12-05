@@ -80,13 +80,13 @@ export function BlockedSlotPopover({ slot, anchorRect, onDelete, onClose }: Bloc
         aria-modal="true"
         aria-label="Créneau bloqué"
         style={{ top: placement.top, left: placement.left, width: placement.width }}
-        className={`absolute origin-top overflow-hidden rounded-2xl border border-animeo-border bg-white shadow-[0_24px_55px_rgb(var(--theme-shadow-rgb)/0.28)] transition duration-200 ease-out ${
+        className={`absolute origin-top overflow-hidden rounded-2xl border border-animeo-border bg-white shadow-menu transition duration-200 ease-out ${
           visible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-95 opacity-0"
         }`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-animeo-border-soft p-4">
           <div className="min-w-0">
-            <span className="inline-flex rounded-full bg-animeo-surface-alt px-2.5 py-1 text-xs font-black uppercase tracking-[0.06em] text-animeo-muted">Créneau bloqué</span>
+            <span className="inline-flex rounded-full bg-animeo-surface-alt px-2.5 py-1 text-xs font-medium text-animeo-muted">Créneau bloqué</span>
             <h3 className="mt-2 truncate text-sm font-black text-animeo-dark">{formatDate(slot.date)}</h3>
             <p className="text-sm font-bold text-animeo-muted">{slot.startTime} – {slot.endTime}</p>
           </div>

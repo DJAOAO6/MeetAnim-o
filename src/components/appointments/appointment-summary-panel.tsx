@@ -23,7 +23,7 @@ export function AppointmentSummaryPanel({ draft, cabinetAddress, visit }: { draf
 
   return (
     <aside aria-label="Aperçu du rendez-vous" className="flex h-full flex-col rounded-2xl border border-animeo-border bg-animeo-bg p-5">
-      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">
+      <h3 className="flex items-center gap-2 text-xs font-medium text-animeo-muted">
         <CalendarDays aria-hidden="true" className="h-4 w-4" />
         Aperçu du rendez-vous
       </h3>
@@ -93,7 +93,7 @@ export function AppointmentSummaryPanel({ draft, cabinetAddress, visit }: { draf
 
       {draft.notes.trim() ? (
         <div className="mt-4 rounded-xl border border-animeo-border bg-white p-3">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-muted">Notes</p>
+          <p className="text-xs font-medium text-animeo-muted">Notes</p>
           <p className="mt-1 whitespace-pre-line text-xs text-animeo-dark">{draft.notes}</p>
         </div>
       ) : null}

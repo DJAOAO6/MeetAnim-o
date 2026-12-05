@@ -102,17 +102,17 @@ export function ExceptionalOpeningModal({ date, dateLabel, start, end, practiceM
         {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">De</span>
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">De</span>
             <input type="time" value={draft.start} onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))} className={inputClassName} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">À</span>
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">À</span>
             <input type="time" value={draft.end} onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))} className={inputClassName} />
           </label>
         </div>
         {choices.length > 1 ? (
           <fieldset>
-            <legend className="mb-1.5 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Ouvert pour</legend>
+            <legend className="mb-1.5 text-xs font-medium text-animeo-muted">Ouvert pour</legend>
             <div className="flex flex-wrap gap-2">
               {choices.map((choice) => (
                 <label key={choice} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold ${draft.mode === choice ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border text-animeo-muted"}`}>
@@ -124,7 +124,7 @@ export function ExceptionalOpeningModal({ date, dateLabel, start, end, practiceM
           </fieldset>
         ) : null}
         <label className="block">
-          <span className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Motif (facultatif)</span>
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Motif (facultatif)</span>
           <input type="text" value={draft.reason} maxLength={120} onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))} className={inputClassName} placeholder="Ex. Rattrapage, urgence…" />
         </label>
       </div>

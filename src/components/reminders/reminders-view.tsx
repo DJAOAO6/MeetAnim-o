@@ -42,10 +42,10 @@ const statsConfig: Array<{
   color: string;
   background: string;
 }> = [
-  { key: "due", label: "À relancer", icon: "bell", color: "text-animeo-warning", background: "bg-animeo-warning-soft" },
-  { key: "sent", label: "Rappels envoyés", icon: "calendar", color: "text-animeo-dark", background: "bg-animeo-soft" },
-  { key: "booked", label: "RDV repris", icon: "agenda", color: "text-animeo-hover", background: "bg-animeo-positive-soft" },
-  { key: "upcoming", label: "À venir", icon: "calendar", color: "text-[#8067b0]", background: "bg-[#eeeaf8]" },
+  { key: "due", label: "À relancer", icon: "bellRing", color: "text-animeo-warning", background: "bg-animeo-warning-soft" },
+  { key: "sent", label: "Rappels envoyés", icon: "mailCheck", color: "text-animeo-dark", background: "bg-animeo-soft" },
+  { key: "booked", label: "RDV repris", icon: "calendarCheck", color: "text-animeo-hover", background: "bg-animeo-positive-soft" },
+  { key: "upcoming", label: "À venir", icon: "calendarClock", color: "text-[#8067b0]", background: "bg-[#eeeaf8]" },
 ];
 
 const periodFilters: Array<{ value: PeriodFilter; label: string }> = [
@@ -231,7 +231,7 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
       <Card className="mb-6 p-4 sm:p-5">
         <div className="grid gap-5 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] xl:items-end">
           <label className="relative block">
-            <span className="mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Recherche</span>
+            <span className="mb-2 block text-xs font-medium text-animeo-muted">Recherche</span>
             <Search aria-hidden="true" className="absolute bottom-3 left-3.5 h-5 w-5 text-animeo-muted" />
             <input
               type="search"
@@ -258,7 +258,7 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
             « Lancer les rappels ». Sur téléphone, elle passe en premier. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>Programmer un rappel</Button>
-          <Button type="button" onClick={launchDueReminders} icon={<Icon name="bell" className="h-4 w-4" />} className="order-first sm:order-none">Lancer les rappels</Button>
+          <Button type="button" onClick={launchDueReminders} icon={<Icon name="send" className="h-4 w-4" />} className="order-first sm:order-none">Lancer les rappels</Button>
         </div>
       </div>
 

@@ -96,7 +96,7 @@ export function TourRunEndpointPicker({ label, value, onChange, savedPlaces, dep
 
   return (
     <div>
-      <label htmlFor={selectId} className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">{label}</label>
+      <label htmlFor={selectId} className="mb-1.5 block text-xs font-medium text-animeo-muted">{label}</label>
       <select
         id={selectId}
         value={selectValue}

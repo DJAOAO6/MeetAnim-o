@@ -53,6 +53,7 @@ import type { TourRunMapClientPoint, TourRunMapPoint } from "@/components/tours/
 import type { MapClient } from "@/data/tours";
 import type { ServiceSettings } from "@/data/settings";
 import { ArrowLeft, ChevronLeft, ChevronRight, LocateFixed, Minus, Plus, Sparkles, Users } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm-provider";
 
 // MapLibre s'appuie sur canvas/WebGL — jamais rendu côté serveur (même
 // convention que RealMap/Leaflet pour la carte clients).
@@ -78,6 +79,7 @@ function endpointFrom(value: TourRunView["start"]): EndpointValue {
 }
 
 export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointments, unplacedHomeAppointments, stopsToRemove, cabinet, mapClients, homeServices, onClose }: TourRunEditorProps) {
+  const confirm = useConfirm();
   const router = useRouter();
   // Avant tout retour anticipé (branche "pas encore de tournée" ci-dessous) :
   // les Hooks doivent s'exécuter dans le même ordre à chaque rendu.
@@ -343,8 +345,12 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
   function requestRemoveStop(stopId: string) {
     const stop = tourRun?.stops.find((candidate) => candidate.id === stopId);
     if (!stop) return;
-    if (stop.appointmentId) setRemoveChoiceStopId(stopId);
-    else handleRemoveFromTour(stopId);
+    if (stop.appointmentId) { setRemoveChoiceStopId(stopId); return; }
+    void confirm({
+      title: "Retirer cette étape ?",
+      message: "L’étape quitte la tournée et l’itinéraire est recalculé.",
+      confirmLabel: "Retirer",
+    }).then((ok) => { if (ok) void handleRemoveFromTour(stopId); });
   }
 
   async function handleRemoveFromTour(stopId: string) {
@@ -610,7 +616,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
             signalée pour que l'utilisatrice décide en un clic. */}
         {stopsToRemove.length > 0 ? (
           <div className="mt-3 rounded-xl bg-animeo-danger-soft p-3">
-            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.06em] text-animeo-danger">
+            <p className="mb-2 text-xs font-medium text-animeo-danger">
               {stopsToRemove.length > 1 ? `${stopsToRemove.length} arrêts à retirer` : "1 arrêt à retirer"}
             </p>
             <ul className="space-y-1.5">
@@ -629,7 +635,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
 
         {unplacedHomeAppointments.length > 0 ? (
           <div className="mt-3 rounded-xl bg-animeo-soft p-3">
-            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.06em] text-animeo-dark">
+            <p className="mb-2 text-xs font-medium text-animeo-dark">
               {unplacedHomeAppointments.length > 1 ? `${unplacedHomeAppointments.length} rendez-vous à placer` : "1 rendez-vous à placer"}
             </p>
             <ul className="space-y-1.5">
@@ -644,7 +650,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
         ) : null}
 
         <div className="mt-5">
-          <label htmlFor="tour-run-departure-time-edit" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Heure de départ</label>
+          <label htmlFor="tour-run-departure-time-edit" className="mb-1.5 block text-xs font-medium text-animeo-muted">Heure de départ</label>
           <input
             id="tour-run-departure-time-edit"
             type="time"
@@ -701,7 +707,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
       <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
         <Card className={`${mobileView === "list" ? "block" : "hidden lg:block"} overflow-hidden lg:sticky lg:top-6`}>
           <div className="flex items-center justify-between border-b border-animeo-border-soft p-4">
-            <h3 className="text-sm font-black uppercase tracking-[0.08em] text-animeo-dark">Ma tournée</h3>
+            <h3 className="text-sm font-medium text-animeo-dark">Ma tournée</h3>
             {busy ? <span className="text-xs font-bold text-animeo-muted">Recalcul…</span> : null}
           </div>
           {/* Reste utilisable pendant un recalcul (phase 3 ter, correctif) :
@@ -889,13 +895,13 @@ function AdvancedOptions({ tourRun, busy, onSave }: { tourRun: TourRunView; busy
   return (
     <div className="mt-4 grid gap-4 rounded-2xl bg-animeo-bg p-4 sm:grid-cols-2">
       <div>
-        <label htmlFor="safety-buffer" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Temps de sécurité entre RDV</label>
+        <label htmlFor="safety-buffer" className="mb-1.5 block text-xs font-medium text-animeo-muted">Temps de sécurité entre RDV</label>
         <select id="safety-buffer" value={tourRun.safetyBufferMinutes} disabled={busy} onChange={(event) => onSave({ safetyBufferMinutes: Number(event.target.value) })} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark">
           {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "Aucun" : `${minutes} min`}</option>)}
         </select>
       </div>
       <div>
-        <label htmlFor="optimization-preference" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Optimisation préférée</label>
+        <label htmlFor="optimization-preference" className="mb-1.5 block text-xs font-medium text-animeo-muted">Optimisation préférée</label>
         <select id="optimization-preference" value={tourRun.optimizationPreference} disabled={busy} onChange={(event) => onSave({ optimizationPreference: event.target.value as "TIME" | "DISTANCE" | "BALANCED" })} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark">
           <option value="BALANCED">Équilibrée</option>
           <option value="TIME">Temps</option>

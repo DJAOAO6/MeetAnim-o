@@ -255,7 +255,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
 
       {editing ? (
         <section className="mt-8 rounded-xl border border-dashed border-animeo-border-strong p-5">
-          <h2 className="text-sm font-black uppercase tracking-[0.12em] text-animeo-muted">Ajouter un bloc</h2>
+          <h2 className="text-sm font-medium text-animeo-muted">Ajouter un bloc</h2>
           {hiddenWidgets.length === 0 ? (
             <p className="mt-3 text-sm text-animeo-muted">Tous les blocs disponibles sont déjà affichés.</p>
           ) : (

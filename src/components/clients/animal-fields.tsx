@@ -78,7 +78,7 @@ export function focusFirstAnimalError(idPrefix: string, errors: AnimalFieldError
   target?.focus();
 }
 
-const labelClassName = "mb-2 block text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted";
+const labelClassName = "mb-2 block text-xs font-medium text-animeo-muted";
 
 function FieldBlock({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
   return (

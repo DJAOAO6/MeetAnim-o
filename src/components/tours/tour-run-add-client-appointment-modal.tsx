@@ -84,27 +84,27 @@ export function TourRunAddClientAppointmentModal({ client, services, suggestedSt
             ) : (
               <>
                 <div>
-                  <label htmlFor="client-appointment-service" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Prestation</label>
+                  <label htmlFor="client-appointment-service" className="mb-1.5 block text-xs font-medium text-animeo-muted">Prestation</label>
                   <select id="client-appointment-service" value={serviceId} onChange={(event) => selectService(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark">
                     {services.map((service) => <option key={service.id} value={service.id}>{service.name} — {formatEuros(service.homePrice)}</option>)}
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="client-appointment-start" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Heure</label>
+                    <label htmlFor="client-appointment-start" className="mb-1.5 block text-xs font-medium text-animeo-muted">Heure</label>
                     <input id="client-appointment-start" type="time" value={start} onChange={(event) => setStart(event.target.value)} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark" />
                   </div>
                   <div>
-                    <label htmlFor="client-appointment-duration" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Durée (min)</label>
+                    <label htmlFor="client-appointment-duration" className="mb-1.5 block text-xs font-medium text-animeo-muted">Durée (min)</label>
                     <input id="client-appointment-duration" type="number" min={5} step={5} value={duration} onChange={(event) => setDuration(Number(event.target.value))} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="client-appointment-price" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Prix (€)</label>
+                  <label htmlFor="client-appointment-price" className="mb-1.5 block text-xs font-medium text-animeo-muted">Prix (€)</label>
                   <input id="client-appointment-price" type="number" min={0} step={1} value={price} onChange={(event) => setPrice(Number(event.target.value))} className="min-h-11 w-full rounded-xl border border-animeo-border bg-white px-3 text-sm font-bold text-animeo-dark" />
                 </div>
                 <div>
-                  <label htmlFor="client-appointment-notes" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.08em] text-animeo-muted">Notes (facultatif)</label>
+                  <label htmlFor="client-appointment-notes" className="mb-1.5 block text-xs font-medium text-animeo-muted">Notes (facultatif)</label>
                   <textarea id="client-appointment-notes" value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} className="w-full rounded-xl border border-animeo-border bg-white px-3 py-2 text-sm font-semibold text-animeo-dark" />
                 </div>
                 {error ? <p className="text-xs font-bold text-animeo-danger">{error}</p> : null}

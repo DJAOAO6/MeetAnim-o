@@ -13,7 +13,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
       <body className="bg-animeo-bg text-animeo-text">
         <main className="flex min-h-screen items-center justify-center px-4 py-12">
           <div role="alert" className="w-full max-w-md text-center">
-            <p className="text-sm font-extrabold uppercase tracking-[0.14em] text-animeo">1002 Pattes</p>
+            <p className="text-sm font-medium text-animeo">1002 Pattes</p>
             <h1 className="mt-4 text-2xl font-black text-animeo-dark">Le service est momentanément indisponible</h1>
             <p className="mt-2 text-sm leading-6 text-animeo-muted">Réessayez dans un instant. Si le problème continue, revenez dans quelques minutes.</p>
             <button type="button" onClick={() => retry()} className="mt-6 rounded-xl bg-animeo px-5 py-3 text-sm font-extrabold text-white">

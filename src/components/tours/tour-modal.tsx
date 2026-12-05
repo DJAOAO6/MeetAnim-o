@@ -170,7 +170,7 @@ export function TourModal({ tour, zones, departureLabel, onClose, onSave, onZone
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-animeo text-white"><Icon name="tournees" className="h-6 w-6" /></div>
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-animeo">Consultations à domicile</p>
+                <p className="text-xs font-medium text-animeo">Consultations à domicile</p>
                 <h2 id="tour-dialog-title" className="mt-1 text-2xl font-medium text-animeo-dark">{tour ? "Modifier la tournée" : "Créer une tournée"}</h2>
                 <p className="mt-1 text-sm text-animeo-muted">Une ou plusieurs zones, un rythme, un point de départ.</p>
               </div>
@@ -323,7 +323,7 @@ export function TourModal({ tour, zones, departureLabel, onClose, onSave, onZone
 function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <label className={wide ? "sm:col-span-2" : ""}>
-      <span className="mb-2 block text-xs font-medium uppercase tracking-[0.11em] text-animeo-muted">{label}</span>
+      <span className="mb-2 block text-xs font-medium text-animeo-muted">{label}</span>
       {children}
     </label>
   );

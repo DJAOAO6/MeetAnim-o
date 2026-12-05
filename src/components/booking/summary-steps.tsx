@@ -49,7 +49,7 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
 
       <div className="overflow-hidden rounded-xl border border-animeo-border">
         <div className="bg-animeo-dark p-5 text-white sm:p-6">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-animeo-brand">Votre rendez-vous</p>
+          <p className="text-xs font-medium text-animeo-brand">Votre rendez-vous</p>
           <h3 className="mt-2 text-2xl font-black">{animal.name}</h3>
           <p className="mt-1 text-white/75">{service.name} · {service.duration} min</p>
         </div>
@@ -78,7 +78,7 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
           </SummarySection>
         </div>
         <div className="border-t border-animeo-border bg-animeo-soft p-5 sm:p-6">
-          <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Tarif</p>
+          <p className="mb-3 text-xs font-medium text-animeo-muted">Tarif</p>
           <SummaryLine label="Consultation" value={`${consultationPrice} €`} />
           <div className="mt-4 flex items-center justify-between border-t border-animeo-border pt-4"><span className="font-black text-animeo-dark">Total estimé</span><span className="text-2xl font-black text-animeo-dark">{consultationPrice + travelFee} €</span></div>
         </div>
@@ -110,7 +110,7 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
 }
 
 function SummarySection({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="p-5 sm:p-6 sm:[&:nth-child(2)]:border-l sm:[&:nth-child(2)]:border-animeo-border"><p className="mb-3 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">{title}</p><div className="space-y-2">{children}</div></div>;
+  return <div className="p-5 sm:p-6 sm:[&:nth-child(2)]:border-l sm:[&:nth-child(2)]:border-animeo-border"><p className="mb-3 text-xs font-medium text-animeo-muted">{title}</p><div className="space-y-2">{children}</div></div>;
 }
 
 function SummaryLine({ label, value }: { label: string; value: string }) {
@@ -177,7 +177,7 @@ export function BookingSuccess({ professional, request, service, onReset }: { pr
       </div>
 
       {proposed ? null : <div className="mt-7">
-        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.11em] text-animeo-muted">Ajouter à mon agenda</p>
+        <p className="mb-3 text-xs font-medium text-animeo-muted">Ajouter à mon agenda</p>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <a
             href={googleCalendarHref}

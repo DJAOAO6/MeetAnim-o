@@ -61,14 +61,14 @@ export function VerificationRejected({ note, registrationNumber }: { note: strin
       <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-black text-animeo-dark outline-none">Votre numéro RNA n’a pas pu être validé</h1>
       {note ? (
         <div className="mt-4 rounded-xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark">
-          <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-warning">Motif</p>
+          <p className="text-xs font-medium text-animeo-warning">Motif</p>
           <p className="mt-1 whitespace-pre-line">{note}</p>
         </div>
       ) : null}
       <p className="mt-4 text-sm text-animeo-muted">Corrigez votre numéro si besoin, puis demandez une nouvelle vérification.</p>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <div>
-          <label htmlFor="verification-number" className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.1em] text-animeo-muted">Numéro RNA (Registre national d’aptitude)</label>
+          <label htmlFor="verification-number" className="mb-1.5 block text-xs font-medium text-animeo-muted">Numéro RNA (Registre national d’aptitude)</label>
           <input
             id="verification-number"
             value={number}

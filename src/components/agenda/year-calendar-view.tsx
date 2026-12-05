@@ -137,7 +137,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
   return (
     <div className="flex flex-col gap-4">
       <Card className="p-4">
-        <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Résumé annuel</p>
+        <p className="text-xs font-medium text-animeo">Résumé annuel</p>
         <dl className="mt-3 flex flex-col gap-2 text-sm">
           <SummaryRow icon="document" label="Consultations" value={String(stats.consultations)} />
           <SummaryRow icon="euro" label="Chiffre d’affaires" value={stats.revenueLabel} />
@@ -149,7 +149,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
       </Card>
 
       <Card className="p-4">
-        <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Top zones</p>
+        <p className="text-xs font-medium text-animeo">Top zones</p>
         {topZones.length > 0 ? (
           <ul className="mt-3 flex flex-col gap-2.5">
             {topZones.map((zone) => (
@@ -165,7 +165,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
       </Card>
 
       <Card className="p-4">
-        <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-animeo">Top espèces</p>
+        <p className="text-xs font-medium text-animeo">Top espèces</p>
         {topSpecies.length > 0 ? (
           <ul className="mt-3 flex flex-col gap-2.5">
             {topSpecies.map((species) => (

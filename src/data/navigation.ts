@@ -30,14 +30,14 @@ export type NavigationIconName =
   | "layoutDashboard"
   | "calendarDays"
   | "route"
-  | "bellRing"
+  | "send"
   | "users"
-  | "house"
+  | "mapPinHouse"
   | "mapPinned"
   | "fileText"
   | "chartColumn";
 
-export type GroupIconName = "usersRound" | "route" | "chartTrend";
+export type GroupIconName = "usersRound" | "car" | "chartTrend";
 
 export type NavigationGroup = {
   id: string;
@@ -71,13 +71,13 @@ export const navigationGroups: NavigationGroup[] = [
     label: "Clientèle",
     items: [
       { label: "Clients et animaux", href: "/dashboard/clients", icon: "users", assetKey: "clients" },
-      { label: "Lieux des animaux", href: "/dashboard/clients/lieux", icon: "house", assetKey: "places" },
-      { label: "Relances", href: "/dashboard/rappels", icon: "bellRing", assetKey: "reminders", module: "REMINDERS" },
+      { label: "Lieux des animaux", href: "/dashboard/clients/lieux", icon: "mapPinHouse", assetKey: "places" },
+      { label: "Relances", href: "/dashboard/rappels", icon: "send", assetKey: "reminders", module: "REMINDERS" },
     ],
   },
   {
     id: "tournees",
-    icon: "route",
+    icon: "car",
     label: "Tournées",
     items: [
       { label: "Tournées", href: "/dashboard/tournees", icon: "route", assetKey: "tournees", module: "TOURS" },

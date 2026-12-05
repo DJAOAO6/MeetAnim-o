@@ -6,6 +6,7 @@ import { AppointmentsManagerModal } from "@/components/appointments/appointments
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { notify } from "@/lib/notify";
 import type { Appointment, AppointmentStatus } from "@/data/appointments";
+import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 
 /**
  * Point d'entrée des deux fenêtres de rendez-vous, monté une seule fois pour
@@ -33,6 +34,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
     saveVisit,
     updateAppointmentStatus,
   } = useAppointments();
+  const confirmCancellation = useConfirmCancellation();
 
   // Rendez-vous ouvert en modification, distinct de la sélection dans la
   // liste : on peut consulter une fiche sans entrer en édition, et c'est
@@ -44,6 +46,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
   const [duplicating, setDuplicating] = useState<Appointment | null>(null);
 
   async function handleStatusChange(appointment: Appointment, status: AppointmentStatus) {
+    if (status === "cancelled" && !(await confirmCancellation(appointment))) return;
     const result = await updateAppointmentStatus(appointment.id, status);
     if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
 
