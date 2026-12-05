@@ -64,15 +64,16 @@ export function OrganizationDeletionDialog({ organizationId, organizationName, o
       title={`Supprimer ${organizationName}`}
       description="L’espace est suspendu aussitôt. Ses données sont effacées partout — base, comptes, journaux, Google Agenda, Mailjet — sans retour possible."
       onClose={onClose}
-      size="md"
+      size="sm"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>Annuler</Button>
+          <Button variant="secondary" data-cancel onClick={onClose} disabled={pending}>Annuler</Button>
           <Button variant="dangerSolid" onClick={submit} disabled={pending}>{pending ? "En cours…" : submitLabel}</Button>
         </>
       }
     >
       <div className="space-y-4 text-sm">
+        <p className="rounded-md bg-animeo-danger-soft px-3 py-2.5 font-medium text-animeo-danger">L’espace est suspendu aussitôt. Ses données sont effacées partout (base, comptes, journaux, Google Agenda, Mailjet), sans retour possible.</p>
         {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 font-bold text-animeo-danger">{error}</p> : null}
 
         <section aria-label="Ce qui sera effacé">

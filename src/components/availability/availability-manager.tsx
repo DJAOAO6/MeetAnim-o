@@ -7,6 +7,7 @@ import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal, ModalSection } from "@/components/ui/modal";
 import { SplitButton } from "@/components/ui/split-button";
+import { Switch } from "@/components/ui/switch";
 import { notify } from "@/lib/notify";
 import {
   getAppointmentsInPeriodAction,
@@ -465,7 +466,7 @@ function WeeklyHours({ mode, days, onChange, onCopy }: { mode: AvailabilityMode;
           const dayName = day.label.toLowerCase();
           return (
             <li key={day.label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-animeo-border-soft py-3 last:border-b-0 sm:grid-cols-[auto_6rem_minmax(0,1fr)_auto] sm:gap-x-4">
-              <DaySwitch
+              <Switch
                 checked={open}
                 label={`Ouvert le ${dayName}`}
                 onChange={() => onChange(day.label, (current) => (open ? setDayModeClosed(current, mode) : openDayForMode(current, mode)))}
@@ -540,24 +541,6 @@ function nextSlotTimes(lastEnd?: string): [string, string] {
   const end = Math.min(start + 4 * 60, 23 * 60 + 59);
   const format = (total: number) => `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   return [format(start), format(end)];
-}
-
-function DaySwitch({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={onChange}
-      // 44 px de haut pour le doigt, la piste visible en fait 24.
-      className="group inline-flex min-h-11 w-10 items-center"
-    >
-      <span className={`relative inline-flex h-6 w-10 rounded-full transition ${checked ? "bg-animeo" : "bg-animeo-subtle"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-[left] ${checked ? "left-[18px]" : "left-0.5"}`} />
-      </span>
-    </button>
-  );
 }
 
 /**

@@ -57,7 +57,7 @@ export function ClientEditModal({ client, onClose, onSave, saving }: ClientEditM
       onClose={guardedClose}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={guardedClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
           <Button type="submit" disabled={saving}>
             {saving ? "Enregistrement…" : client ? "Enregistrer les modifications" : "Créer le client"}
           </Button>

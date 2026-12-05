@@ -1859,7 +1859,7 @@ function SaveViewModal({ existingNames, onSave, onClose }: { existingNames: stri
       onSubmit={(event) => { event.preventDefault(); void submit(); }}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button type="submit" disabled={saving || !trimmed}>{saving ? "Enregistrement…" : replaces ? "Mettre à jour" : "Enregistrer"}</Button>
         </>
       }

@@ -18,7 +18,7 @@ export function TourRunOptimizeModal({ comparison, applying, onApply, onDismiss 
 
   return (
     <Modal
-      title="✨ Proposition d’optimisation"
+      title="Proposition d’optimisation"
       onClose={onDismiss}
       footer={
         <>

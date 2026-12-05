@@ -80,10 +80,10 @@ export function AnimalEditModal({ animal, clientId, onClose, onSaved }: AnimalEd
       title={animal ? `Modifier ${animal.name}` : "Ajouter un animal"}
       description="Fiche animal — les champs marqués d’un astérisque sont obligatoires."
       onClose={guardedClose}
-      size="lg"
+      size="md"
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={guardedClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
           <Button type="submit" disabled={saving}>
             {saving ? "Enregistrement…" : animal ? "Enregistrer les modifications" : "Ajouter l’animal"}
           </Button>

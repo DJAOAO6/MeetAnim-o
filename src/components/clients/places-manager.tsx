@@ -132,7 +132,7 @@ function PlaceModal({ initial, onClose, onSaved }: { initial: SavePlaceInput; on
       onSubmit={(event) => { event.preventDefault(); void submit(); }}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button type="submit" disabled={saving || !draft.name.trim() || !draft.city.trim()}>{saving ? "Enregistrement…" : "Enregistrer"}</Button>
         </>
       }

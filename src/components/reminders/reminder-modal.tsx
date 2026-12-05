@@ -39,10 +39,10 @@ export function ReminderModal({ reminder, professionalSlug, messageTemplate, sen
       title="Envoyer un rappel"
       description={`Rappel par email — le message sera envoyé à ${reminder.clientName}.`}
       onClose={guardedClose}
-      size="lg"
+      size="md"
       footer={
         <>
-          <Button variant="secondary" onClick={guardedClose}>Annuler</Button>
+          <Button variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
           <Button onClick={() => onSend(reminder, message)} disabled={!message.trim() || sending || !reminder.clientEmail}>
             {sending ? "Envoi…" : "Envoyer le rappel"}
           </Button>

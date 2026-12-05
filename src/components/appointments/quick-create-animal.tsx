@@ -57,12 +57,13 @@ export function QuickCreateAnimal({ clientId, clientName, onCreated, onClose }: 
   return (
     <Modal
       title="Ajout rapide d’un animal"
+      meta={`Pour ${clientName}`}
       description={`L’animal sera rattaché à la fiche de ${clientName}. Les champs marqués d’un astérisque sont obligatoires.`}
       onClose={onClose}
-      size="lg"
+      size="md"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button type="submit" form="quick-create-animal" disabled={pending}>
             {pending ? "Ajout…" : "Ajouter l’animal et continuer"}
           </Button>

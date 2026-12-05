@@ -106,7 +106,7 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
       title="Nouveau client"
       description="Le propriétaire, puis son animal — les champs marqués d’un astérisque sont obligatoires."
       onClose={guardedClose}
-      size="lg"
+      size="md"
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center">
           {sections.length > 0 ? (
@@ -114,7 +114,7 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
               Enregistrer sans animal
             </Button>
           ) : <span className="sm:mr-auto" />}
-          <Button type="button" variant="secondary" onClick={guardedClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
           <Button type="submit" disabled={saving}>{saving ? "Enregistrement…" : "Créer le client"}</Button>
         </div>
       }

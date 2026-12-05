@@ -62,7 +62,7 @@ export function PrepareTourModal({ clientIds, locatedCount, defaultDateId, onClo
       onSubmit={(event) => { event.preventDefault(); void submit(); }}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button type="submit" disabled={submitting || !name.trim() || tooMany || locatedCount === 0}>
             {submitting ? "Création…" : "Créer la journée"}
           </Button>

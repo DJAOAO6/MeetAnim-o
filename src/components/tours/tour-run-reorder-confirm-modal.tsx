@@ -24,9 +24,10 @@ export function TourRunReorderConfirmModal({ changes, applying, onConfirm, onCan
       title={changes.length > 1 ? `${changes.length} rendez-vous vont changer d'heure` : "1 rendez-vous va changer d'heure"}
       description="Ce nouvel ordre décale les heures ci-dessous. Confirmez pour les appliquer aux rendez-vous."
       onClose={onCancel}
+      size="sm"
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel}>Annuler</Button>
+          <Button variant="secondary" data-cancel onClick={onCancel}>Annuler</Button>
           <Button onClick={onConfirm} disabled={applying}>
             {applying ? "Application…" : "Confirmer les nouveaux horaires"}
           </Button>

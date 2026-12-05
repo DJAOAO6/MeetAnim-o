@@ -97,7 +97,7 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button onClick={submit} disabled={submitting || !name.trim()}>
             {submitting ? "Création…" : "Créer la journée"}
           </Button>

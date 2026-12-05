@@ -74,10 +74,10 @@ export function QuickCreateClient({ initialQuery, onCreated, onClose }: {
       title="Création rapide d’un nouveau client"
       description="Le prénom et le nom suffisent — la fiche pourra être complétée plus tard."
       onClose={onClose}
-      size="lg"
+      size="md"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
           <Button type="submit" form="quick-create-client" disabled={pending}>
             {pending ? "Création…" : "Créer le client et continuer"}
           </Button>

@@ -84,10 +84,10 @@ export function ZoneModal({ zone, defaultName, onClose, onSave }: ZoneModalProps
       title={zone ? "Modifier la zone" : "Créer une zone"}
       description="Décrivez la zone par un secteur (un lieu et un rayon), par la liste de ses communes, ou par les deux."
       onClose={guardedClose}
-      size="lg"
+      size="md"
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={guardedClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
           <Button type="submit">{zone ? "Enregistrer" : "Créer la zone"}</Button>
         </>
       }

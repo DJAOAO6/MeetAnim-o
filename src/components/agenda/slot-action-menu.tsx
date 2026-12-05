@@ -84,7 +84,7 @@ export function SlotActionMenu(props: SlotActionMenuProps) {
 
   if (props.presentation === "sheet") {
     return (
-      <Modal title="Nouveau créneau" description={`${capitalize(dateFormatter.format(date))} · ${formatMinutes(selection.startMinutes)}`} onClose={onClose} size="sm">
+      <Modal title="Nouveau créneau" meta={`${capitalize(dateFormatter.format(date))} · ${formatMinutes(selection.startMinutes)}`} onClose={onClose} size="sm">
         <div className="grid gap-4">
           <div>
             <p className="mb-2 text-xs font-medium text-animeo-muted">Durée</p>

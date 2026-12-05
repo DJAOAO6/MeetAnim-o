@@ -73,7 +73,7 @@ export function ImagePicker({ label, value, onChange, shape = "round" }: { label
     }
   }
 
-  const isImage = value.startsWith("data:image") || value.startsWith("http://") || value.startsWith("https://");
+  const isImage = value.startsWith("data:image") || value.startsWith("http://") || value.startsWith("https://") || value.startsWith("/");
 
   return (
     <div className="flex items-center gap-4">

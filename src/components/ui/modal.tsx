@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
 import { CloseButton } from "@/components/ui/close-button";
@@ -31,6 +32,12 @@ type ModalProps = {
    * Disponibilités) : à côté du titre sur ordinateur, sous lui sur téléphone.
    */
   headerAction?: ReactNode;
+  /**
+   * Le contexte de la fenêtre en quelques mots, sous le titre : la date du
+   * créneau, la personne concernée. Pas une explication (la description,
+   * elle, n'est lue que par les lecteurs d'écran).
+   */
+  meta?: ReactNode;
   /**
    * Écran large : hauteur fixe, et le contenu gère lui-même son défilement
    * (liste + fiche qui défilent chacune de leur côté). Sans effet en dessous.
@@ -75,7 +82,7 @@ const sizeClassName: Record<ModalSize, string> = {
  * fermeture par Échap, blocage du défilement de la page derrière, liaison
  * aria du titre et de la description.
  */
-export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, fill = false, onSubmit, children }: ModalProps) {
+export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, onSubmit, children }: ModalProps) {
   const dialogRef = useModalFocusTrap<HTMLElement>(onClose);
   const titleId = useId();
   const descriptionId = useId();
@@ -120,7 +127,10 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
           {/* En-tête : le titre et la croix, rien d'autre. La description reste
               lue par les lecteurs d'écran (aria-describedby), sans encombrer. */}
           <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-animeo-border-soft py-2 pl-5 pr-3 sm:min-h-16 sm:pl-6 sm:pr-4">
-            <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-semibold text-animeo-dark">{title}</h2>
+            <div className="min-w-0 flex-1">
+              <h2 id={titleId} className="truncate text-lg font-semibold text-animeo-dark">{title}</h2>
+              {meta ? <p className="truncate text-sm text-animeo-muted">{meta}</p> : null}
+            </div>
             {headerAction ? <div className="max-sm:order-last max-sm:basis-full max-sm:pb-1 max-sm:pr-2">{headerAction}</div> : null}
             {description ? <p id={descriptionId} className="sr-only">{description}</p> : null}
             <CloseButton onClick={onClose} />
@@ -171,4 +181,34 @@ export function ModalSection({ title, action, children, className = "" }: { titl
 function ModalBody({ onSubmit, children }: { onSubmit?: (event: FormEvent<HTMLFormElement>) => void; children: ReactNode }) {
   if (!onSubmit) return <>{children}</>;
   return <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">{children}</form>;
+}
+
+/**
+ * « Plus d’options » : le facultatif, replié (règle des fenêtres). Le
+ * résumé dit ce qu'on y trouve, sans avoir à l'ouvrir.
+ */
+export function ModalMoreOptions({ id, hint, children }: { id: string; hint?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="pt-1">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="flex min-h-14 w-full items-center gap-3 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-animeo-dark">Plus d’options</span>
+          {hint ? <span className="block text-sm text-animeo-muted">{hint}</span> : null}
+        </span>
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <div id={id} className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className={`overflow-hidden ${open ? "visible" : "invisible"}`}>
+          <div className="grid gap-4 pb-1 pt-3">{children}</div>
+        </div>
+      </div>
+    </section>
+  );
 }

@@ -55,19 +55,21 @@ export function ExceptionalOpeningModal({ date, dateLabel, start, end, practiceM
     return (
       <Modal
         title="Rouvrir ce créneau"
+        meta={dateLabel}
         description={`${dateLabel} : ce créneau est fermé par « ${closure.reason || "Fermeture"} », de ${closure.start} à ${closure.end}.`}
         onClose={onClose}
-        size="md"
+        size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={onClose} disabled={pending}>Annuler</Button>
+            <Button variant="secondary" data-cancel onClick={onClose} disabled={pending}>Annuler</Button>
             <Button variant="secondary" onClick={() => run(() => onReopenClosures("remove"))} disabled={pending}>Retirer toute la fermeture</Button>
             <Button onClick={() => run(() => onReopenClosures("trim"))} disabled={pending}>Rouvrir de {start} à {end}</Button>
           </>
         }
       >
         {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
-        <p className="text-sm text-animeo-muted">Plutôt qu’une ouverture par-dessus cette fermeture, rouvrez seulement la sélection, ou retirez la fermeture entière.</p>
+        <p className="text-sm font-medium text-animeo-dark">Fermé par « {closure.reason || "Fermeture"} », de {closure.start} à {closure.end}.</p>
+        <p className="mt-1 text-sm text-animeo-muted">Plutôt qu’une ouverture par-dessus cette fermeture, rouvrez seulement la sélection, ou retirez la fermeture entière.</p>
       </Modal>
     );
   }
@@ -88,12 +90,13 @@ export function ExceptionalOpeningModal({ date, dateLabel, start, end, practiceM
   return (
     <Modal
       title="Ouvrir exceptionnellement"
+      meta={dateLabel}
       description={`${dateLabel} : ce créneau sera proposé à la réservation, ce jour-là seulement.`}
       onClose={onClose}
-      size="md"
+      size="sm"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>Annuler</Button>
+          <Button variant="secondary" data-cancel onClick={onClose} disabled={pending}>Annuler</Button>
           <Button onClick={submit} disabled={pending}>{pending ? "Enregistrement…" : "Ouvrir"}</Button>
         </>
       }

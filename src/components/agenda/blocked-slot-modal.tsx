@@ -58,7 +58,7 @@ export function BlockedSlotModal({ initialDate, onClose, onSave }: BlockedSlotMo
       size="sm"
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={guardedClose}>Annuler</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={guardedClose}>Annuler</Button>
           <Button type="submit" disabled={pending}>{pending ? "Blocage…" : "Bloquer ce créneau"}</Button>
         </>
       }
