@@ -604,9 +604,14 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       // Ordinateur (phase 6) : plus de carte autour des commandes. Une ligne
       // pour la période et les actions, une ligne fine pour la légende, puis
       // la grille — contre quatre rangées encadrées auparavant.
-      <div className="mb-4 max-sm:rounded-[var(--theme-card-radius,18px)] max-sm:border max-sm:border-animeo-border max-sm:bg-white max-sm:p-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-3">
-          <div className="flex items-center gap-2 sm:flex-wrap">
+      <div className="@container mb-4 max-sm:rounded-[var(--theme-card-radius,18px)] max-sm:border max-sm:border-animeo-border max-sm:bg-white max-sm:p-3">
+        {/* Une ou deux rangées selon la largeur réellement disponible (la
+            barre latérale ouverte ou non compte), jamais selon la longueur du
+            titre : changer de vue ne fait plus sauter les boutons. 67rem :
+            période, vues, « Affichage » et « Nouveau rendez-vous » côte à
+            côte ; le titre se tronque s'il le faut. */}
+        <div className="flex flex-col gap-3 @min-[67rem]:flex-row @min-[67rem]:items-center @min-[67rem]:justify-between @min-[67rem]:gap-4">
+          <div className="flex min-w-0 items-center gap-2 @min-[67rem]:flex-1">
             {/* Les flèches sont des icônes universelles : seules, à 44 px, leur
                 intitulé en infobulle. */}
             <span className={`contents ${view === "day" ? "max-sm:hidden" : ""}`}>
@@ -630,9 +635,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               trois éléments ne tiennent pas sur une ligne. Sans retour à la
               ligne, « Nouveau rendez-vous » sortait de l'écran — rogné, donc
               inatteignable, alors que la page ne défilait pas latéralement. */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 @min-[67rem]:shrink-0 @min-[67rem]:flex-nowrap">
             <AgendaViewSwitcher value={view} onChange={handleViewChange} />
-            {isGridView ? <AgendaDisplayMenu value={display} onChange={setDisplay} filter={filter} onFilterChange={setFilter} /> : null}
+            <AgendaDisplayMenu value={display} onChange={setDisplay} filter={filter} onFilterChange={setFilter} unavailable={!isGridView} />
 
             {/* Une seule action pleine dans la barre. « Bloquer un créneau »,
                 plus rare, est rangé dans le menu accolé. Sur téléphone, ces

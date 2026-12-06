@@ -28,7 +28,12 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
  * la barre de l'agenda pour ce panneau — il y occupait une ligne entière
  * au-dessus de la grille. À partir de `sm`, il reste dans la barre.
  */
-export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void }) {
+/**
+ * `unavailable` : vues Mois et Année, que ces réglages ne touchent pas. Le
+ * bouton reste à sa place, grisé, plutôt que de disparaître — sa disparition
+ * faisait glisser toute la barre à chaque changement de vue.
+ */
+export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, unavailable = false }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void; unavailable?: boolean }) {
   const [open, setOpen] = useState(false);
   const [saving, startSaving] = useTransition();
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -73,6 +78,8 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange }: {
       <IconButton
         ref={buttonRef}
         label="Affichage"
+        tooltip={unavailable ? "Affichage — réglages des vues Jour et Semaine" : undefined}
+        disabled={unavailable}
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-controls={panelId}
@@ -84,7 +91,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange }: {
         <Settings2 aria-hidden="true" className="h-5 w-5" />
       </IconButton>
 
-      {open ? (
+      {open && !unavailable ? (
         <div
           id={panelId}
           role="group"

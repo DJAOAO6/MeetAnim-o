@@ -54,7 +54,11 @@ async function openSchedule(page: Page) {
 const slotButtons = (page: Page) => page.locator("button", { hasText: /^\d{2}:\d{2}$/ });
 
 async function slotsOn(page: Page, dateId: string): Promise<string[]> {
-  await page.locator(`[role="gridcell"][data-date="${dateId}"]`).click();
+  const day = page.locator(`[role="gridcell"][data-date="${dateId}"]`);
+  // Un jour devenu complet (les créneaux pris étaient ses derniers) n'est
+  // plus sélectionnable : aucun créneau n'y est proposé.
+  if ((await day.getAttribute("aria-disabled")) === "true") return [];
+  await day.click();
   await page.waitForTimeout(500);
   return (await slotButtons(page).allTextContents()).map((text) => text.trim());
 }
