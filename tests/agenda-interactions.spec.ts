@@ -119,7 +119,10 @@ test("cases d'une heure : un clic sur une case libre ouvre les actions pour une 
 
 test("au clavier : flèches entre les créneaux, Entrée ouvre les trois actions", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  // Une semaine à venir, sans « aujourd'hui » : la case clavier part du
+  // premier jour, à la première heure. Sur la semaine en cours, elle part
+  // de maintenant, et un dimanche soir les flèches butent déjà au bord.
+  await page.goto("/dashboard/agenda?date=2027-01-13", { waitUntil: "networkidle" });
   const grid = page.getByRole("region", { name: "Planning de la semaine" });
   await grid.focus();
   const cursor = page.getByTestId("agenda-keyboard-cursor");
