@@ -7,8 +7,9 @@ import { CalendarMonth, type CalendarDayStatus } from "@/components/booking/cale
 import type { BookingDate, BookingMode, PublicService } from "@/data/public-booking";
 import { getOccupiedSlotsAction, type OccupiedSlots } from "@/lib/appointments-actions";
 import { getPublicScheduleAction } from "@/lib/public-schedule";
-import { formatBookingDateLabels, groupSlotsByPeriod, isSlotFree, timeToMinutes } from "@/lib/booking-validation";
+import { formatBookingDateLabels, groupSlotsByPeriod, isSlotFree, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { Button } from "@/components/ui/button";
+import { formatDuration } from "@/lib/agenda-selection";
 import { Calendar, Clock } from "lucide-react";
 
 type ScheduleStepProps = {
@@ -245,26 +246,38 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
     }
   }
 
+  // Rappel du choix à côté de « Continuer » sur téléphone : le calendrier
+  // est alors hors de l'écran, il faut pouvoir relire ce qu'on valide.
+  const summary = multiple ? (
+    <span className="block truncate text-sm font-semibold text-animeo-dark">{choices.length} horaire{choices.length > 1 ? "s" : ""} sur {MAX_SLOT_CHOICES}</span>
+  ) : selectedDate ? (
+    <span className="block">
+      <span className="block truncate text-sm font-semibold text-animeo-dark">{formatBookingDateLabels(selectedDate.id).weekday} {formatBookingDateLabels(selectedDate.id).shortLabel}</span>
+      <span className="block truncate text-xs text-animeo-muted">{time ? `${time} – ${minutesToTime(timeToMinutes(time) + service.duration)}` : "Heure à choisir"}</span>
+    </span>
+  ) : (
+    <span className="block text-xs text-animeo-muted">Date à choisir</span>
+  );
+
   return (
     <form onSubmit={submit}>
-      <StepHeading eyebrow="Étape 2 · Rendez-vous" title="Choisissez votre créneau" />
-      <div className="rounded-2xl bg-animeo-soft p-4 text-sm text-animeo-dark"><strong>{service.name}</strong> · {service.duration} minutes · {mode === "CABINET" ? "Au cabinet" : "À domicile"}</div>
+      <StepHeading eyebrow="Étape 2 · Rendez-vous" title="Choisissez votre créneau" description={`${service.name} · ${formatDuration(service.duration)} · ${mode === "CABINET" ? "au cabinet" : "à domicile"}`} />
 
       {occupiedSlotsError ? (
-        <p role="alert" className="mt-4 rounded-2xl bg-animeo-warning-soft p-3 text-xs font-bold leading-5 text-animeo-warning">Impossible de vérifier les créneaux déjà pris — les jours affichés comme disponibles pourraient en réalité être complets. Une dernière vérification aura lieu avant de continuer.</p>
+        <p role="alert" className="mb-4 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-3.5 py-3 text-sm leading-5 text-animeo-dark">Impossible de vérifier les créneaux déjà pris — les jours affichés comme disponibles pourraient en réalité être complets. Une dernière vérification aura lieu avant de continuer.</p>
       ) : null}
 
       {loadingDates ? (
-        <p className="mt-5 flex items-center gap-2 text-sm font-bold text-animeo-muted">
+        <p className="flex items-center gap-2 text-sm text-animeo-muted">
           <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-animeo/25 border-t-animeo" />
           Recherche des prochaines disponibilités…
         </p>
       ) : bookingDates.length === 0 ? (
-        <p className="mt-5 rounded-2xl bg-animeo-warning-soft p-4 text-sm font-bold text-animeo-warning">Aucun créneau n’est disponible pour le moment. Revenez à l’étape précédente ou contactez directement le professionnel.</p>
+        <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm leading-6 text-animeo-dark">Aucun créneau n’est disponible pour le moment. Revenez à l’étape précédente ou contactez directement le professionnel.</p>
       ) : selectedMonth && windowStartId && windowEndId ? (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <div>
-            <p className="mb-3 text-sm font-black text-animeo-dark">1. Choisissez une date</p>
+            <p className="mb-2 text-sm font-semibold text-animeo-dark">Choisissez une date</p>
             <CalendarMonth
               monthId={selectedMonth}
               onMonthChange={setSelectedMonth}
@@ -277,7 +290,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
             />
 
             {allowMultiple ? (
-              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-animeo-border p-3.5">
+              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-animeo-border p-3.5">
                 <input
                   type="checkbox"
                   checked={multiple}
@@ -286,7 +299,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
                   className="mt-0.5 h-5 w-5 shrink-0 accent-animeo-brand"
                 />
                 <span>
-                  <span className="block text-sm font-extrabold text-animeo-dark">Je suis disponible à plusieurs horaires</span>
+                  <span className="block text-sm font-semibold text-animeo-dark">Je suis disponible à plusieurs horaires</span>
                   <span id="schedule-multiple-help" className="mt-0.5 block text-xs leading-5 text-animeo-muted">Choisissez jusqu’à 3 horaires, par ordre de préférence. Le professionnel retiendra celui qui lui convient.</span>
                 </span>
               </label>
@@ -295,10 +308,10 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
             {/* Légende : un repère sans légende laisse deviner. Affichée
                 seulement quand il y a quelque chose à expliquer. */}
             {showsTourDays ? (
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-animeo-positive-soft/60 px-3 py-2.5 text-xs leading-5 text-animeo-dark">
+              <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-animeo-muted">
                 <span aria-hidden="true" className="mt-1.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-animeo-positive" />
                 <span>
-                  Ces jours-là, nous passons déjà {tourZoneName ? <>dans le secteur <strong className="font-extrabold">{tourZoneName}</strong></> : "dans votre secteur"}.
+                  Ces jours-là, nous passons déjà {tourZoneName ? <>dans le secteur <strong className="font-semibold text-animeo-dark">{tourZoneName}</strong></> : "dans votre secteur"}.
                   C’est plus simple à organiser, mais vous restez libre de choisir une autre date.
                 </span>
               </p>
@@ -307,22 +320,24 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
 
           {selectedDate ? (
             <div ref={timeSectionRef} className="scroll-mt-6">
-              <p className="mb-3 text-sm font-black text-animeo-dark">2. Choisissez une heure</p>
-              <div className="mb-4 flex items-center gap-2 rounded-2xl bg-animeo-bg px-4 py-3 text-sm font-extrabold text-animeo-dark">
-                <Calendar aria-hidden="true" className="h-4 w-4 shrink-0" />
-                {formatBookingDateLabels(selectedDate.id).fullLabel}
-              </div>
+              <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm font-semibold text-animeo-dark">
+                Choisissez une heure
+                <span className="flex items-center gap-1.5 font-normal text-animeo-muted">
+                  <Calendar aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  {formatBookingDateLabels(selectedDate.id).fullLabel}
+                </span>
+              </p>
 
               {periodGroups.length === 0 ? (
-                <p className="rounded-2xl bg-animeo-warning-soft p-4 text-sm font-bold text-animeo-warning">Plus aucun créneau disponible ce jour-là. Choisissez une autre date.</p>
+                <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark">Plus aucun créneau disponible ce jour-là. Choisissez une autre date.</p>
               ) : (
-                <div className="space-y-5">
+                <div className="space-y-4">
                   {periodGroups.map((period) => {
                     const groupHeadingId = `schedule-period-${period}`;
                     return (
                       <div key={period} role="group" aria-labelledby={groupHeadingId}>
-                        <p id={groupHeadingId} className="mb-2 text-xs font-extrabold uppercase tracking-wide text-animeo-muted">{periodLabels[period]}</p>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <p id={groupHeadingId} className="mb-1.5 text-xs font-medium text-animeo-muted">{periodLabels[period]}</p>
+                        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                           {groupedSlots[period].map((slot) => (
                             <button
                               key={slot}
@@ -331,7 +346,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
                               aria-pressed={multiple ? isChosen(slot) : time === slot}
                               // Trois horaires choisis : les autres attendent qu'on en retire un.
                               disabled={multiple && choicesFull && !isChosen(slot)}
-                              className={`touch-manipulation min-h-12 rounded-2xl border-2 px-4 py-3 font-black transition outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${(multiple ? isChosen(slot) : time === slot) ? "border-animeo-dark bg-animeo-dark text-white" : "border-animeo-border text-animeo-dark hover:border-animeo-border-strong"}`}
+                              className={`touch-manipulation min-h-11 rounded-lg border px-1 text-sm font-semibold tabular-nums transition outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${(multiple ? isChosen(slot) : time === slot) ? "border-animeo bg-animeo text-white" : "border-animeo-border bg-white text-animeo-dark hover:border-animeo"}`}
                             >
                               {slot}
                             </button>
@@ -343,13 +358,13 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
                 </div>
               )}
 
-              <p className="mt-4 flex items-center gap-1.5 text-xs leading-5 text-animeo-muted">
+              <p className="mt-3 flex items-center gap-1.5 text-xs leading-5 text-animeo-muted">
                 <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 Seuls les créneaux disponibles sont affichés.
               </p>
             </div>
           ) : (
-            <div className="hidden min-h-40 items-center justify-center rounded-2xl border border-dashed border-animeo-border p-6 text-center text-sm font-bold text-animeo-muted lg:flex">
+            <div className="hidden min-h-40 items-center justify-center rounded-lg border border-dashed border-animeo-border p-6 text-center text-sm text-animeo-muted lg:flex">
               Choisissez d’abord une date
             </div>
           )}
@@ -357,8 +372,8 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       ) : null}
 
       {multiple ? (
-        <section aria-label="Vos horaires" className="mt-6 rounded-2xl border border-animeo-border bg-animeo-bg p-4">
-          <p className="text-sm font-black text-animeo-dark">Vos horaires</p>
+        <section aria-label="Vos horaires" className="mt-6 rounded-lg border border-animeo-border p-4">
+          <p className="text-sm font-semibold text-animeo-dark">Vos horaires</p>
           {choices.length === 0 ? (
             <p className="mt-1 text-sm text-animeo-muted">Choisissez un jour puis une heure : elle s’ajoute ici. Vous pouvez changer de jour entre deux choix.</p>
           ) : (
@@ -366,8 +381,8 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
               {choices.map((choice, index) => {
                 const label = `${formatBookingDateLabels(choice.date).fullLabel} à ${choice.time}`;
                 return (
-                  <li key={`${choice.date}-${choice.time}`} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
-                    <span className="text-sm text-animeo-dark"><strong className="font-extrabold">{choiceRankLabel(index + 1)}</strong> · {label}</span>
+                  <li key={`${choice.date}-${choice.time}`} className="flex items-center justify-between gap-3 rounded-lg bg-animeo-surface-alt px-3 py-1.5">
+                    <span className="text-sm text-animeo-dark"><strong className="font-semibold">{choiceRankLabel(index + 1)}</strong> · {label}</span>
                     <Button type="button" variant="danger" onClick={() => onChoicesChange?.(choices.filter((_, position) => position !== index))} aria-label={`Retirer le ${choiceRankLabel(index + 1)} : ${label}`} className="shrink-0">Retirer</Button>
                   </li>
                 );
@@ -375,13 +390,13 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
             </ol>
           )}
           {/* Trois horaires : les autres créneaux sont désactivés, et on dit pourquoi. */}
-          {choicesFull ? <p role="status" className="mt-2 text-xs font-bold text-animeo-warning">Vous avez choisi 3 horaires : retirez-en un pour en choisir un autre.</p> : null}
+          {choicesFull ? <p role="status" className="mt-2 text-xs font-semibold text-animeo-warning">Vous avez choisi 3 horaires : retirez-en un pour en choisir un autre.</p> : null}
           {choices.length < MIN_SLOT_CHOICES ? <p className="mt-2 text-xs text-animeo-muted">Choisissez au moins 2 horaires — ou décochez la case pour n’en réserver qu’un.</p> : null}
         </section>
       ) : null}
 
-      {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-2xl bg-animeo-danger-soft p-3 text-sm font-bold text-animeo-danger">{revalidationError}</p> : null}
-      <BookingActions ref={actionsRef} onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} />
+      {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{revalidationError}</p> : null}
+      <BookingActions ref={actionsRef} onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} summary={summary} />
     </form>
   );
 }

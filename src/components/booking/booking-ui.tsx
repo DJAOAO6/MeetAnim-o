@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { Button } from "@/components/ui/button";
 
-export const bookingInputClassName = "h-12 w-full rounded-xl border border-animeo-border bg-white px-4 text-base font-semibold text-animeo-text outline-none transition placeholder:text-animeo-muted focus:border-animeo focus:ring-3 focus:ring-animeo/15";
+export const bookingInputClassName = "h-12 w-full rounded-lg border border-animeo-border bg-white px-3.5 text-base text-animeo-text outline-none transition placeholder:text-animeo-muted focus:border-animeo focus:ring-3 focus:ring-animeo/15";
 export const bookingTextareaClassName = `${bookingInputClassName} h-auto min-h-28 resize-y py-3`;
 export const bookingErrorInputClassName = "border-animeo-danger-border focus:border-animeo-danger focus:ring-animeo-danger/15";
 
@@ -22,13 +22,13 @@ export function bookingFieldDescribedBy(id: string, options: { hasHint?: boolean
 export function BookingField({ id, label, required, hint, error, children }: { id: string; label: string; required?: boolean; hint?: string; error?: string | null; children: ReactNode }) {
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between gap-2 text-sm font-extrabold text-animeo-dark">
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-sm font-semibold text-animeo-dark">
         <label htmlFor={id}>
           {label}
           {required ? <span className="ml-1 text-animeo-danger" aria-hidden="true">*</span> : null}
         </label>
         {error ? (
-          <span id={`${id}-error`} className="flex items-center gap-1 text-xs font-bold text-animeo-danger" role="alert">
+          <span id={`${id}-error`} className="flex items-center gap-1 text-xs font-semibold text-animeo-danger" role="alert">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
             {error}
           </span>
@@ -78,8 +78,8 @@ export function StepHeading({ eyebrow, title, description }: { eyebrow: string; 
   return (
     <div className="mb-5">
       <p className="sr-only">{eyebrow}</p>
-      <h2 id="booking-step-heading" tabIndex={-1} className="rounded-md text-xl font-black leading-tight text-animeo-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-animeo focus-visible:ring-offset-2 sm:text-2xl">{title}</h2>
-      {description ? <p className="mt-2 text-sm leading-6 text-animeo-muted sm:text-base">{description}</p> : null}
+      <h2 id="booking-step-heading" tabIndex={-1} className="rounded-md text-xl font-semibold leading-tight text-animeo-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-animeo focus-visible:ring-offset-2 sm:text-2xl">{title}</h2>
+      {description ? <p className="mt-1 text-sm leading-6 text-animeo-muted">{description}</p> : null}
     </div>
   );
 }

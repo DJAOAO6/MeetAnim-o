@@ -174,12 +174,12 @@ test.describe("Réservation publique — bandeau « déjà dans le secteur ce jo
 
   test("affiche le message spécifique quand l'adresse correspond à une zone qui passe le jour choisi", async ({ page }) => {
     await bookUntilAddressStep(page, tourDate);
-    await expect(page.getByText(`✓ Vous êtes déjà dans notre secteur ce jour-là — ${testZoneName}, passage régulier le ${tourWeekday.toLocaleLowerCase("fr-FR")}.`)).toBeVisible();
+    await expect(page.getByText(`Vous êtes déjà dans notre secteur ce jour-là — ${testZoneName}, passage régulier le ${tourWeekday.toLocaleLowerCase("fr-FR")}.`)).toBeVisible();
   });
 
   test("affiche le message générique quand l'adresse correspond à une zone qui ne passe pas ce jour-là", async ({ page }) => {
     await bookUntilAddressStep(page, sameZoneOtherDayDate);
-    await expect(page.getByText(`✓ ${testZoneName} — passage régulier le ${tourWeekday.toLocaleLowerCase("fr-FR")}`)).toBeVisible();
+    await expect(page.getByText(`${testZoneName} — passage régulier le ${tourWeekday.toLocaleLowerCase("fr-FR")}`)).toBeVisible();
     await expect(page.getByText("Vous êtes déjà dans notre secteur ce jour-là")).toHaveCount(0);
   });
 });

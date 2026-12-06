@@ -172,7 +172,7 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
         <IconButton label="Mois précédent" onClick={() => goToMonth(-1)} disabled={!canGoTo(-1)} tooltipSide="bottom" tooltipAlign="start" className="touch-manipulation">
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
         </IconButton>
-        <p className="text-sm font-black capitalize text-animeo-dark">{monthLabel}</p>
+        <p className="text-sm font-semibold capitalize text-animeo-dark">{monthLabel}</p>
         <IconButton label="Mois suivant" onClick={() => goToMonth(1)} disabled={!canGoTo(1)} tooltipSide="bottom" tooltipAlign="end" className="touch-manipulation">
           <ChevronRight aria-hidden="true" className="h-5 w-5" />
         </IconButton>
@@ -184,7 +184,7 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
             annonce redondante pour un lecteur d'écran. */}
         <div aria-hidden="true" className="mb-1 grid grid-cols-7 gap-0.5 sm:gap-1">
           {weekdayHeaders.map((label) => (
-            <span key={label} className="block text-center text-[11px] font-black uppercase text-animeo-muted sm:text-xs">
+            <span key={label} className="block text-center text-xs font-medium text-animeo-muted">
               {label}
             </span>
           ))}
@@ -196,9 +196,8 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
               const status = statusFor(dateId);
               const isSelected = dateId === selectedDateId;
               const isSelectable = status === "available";
-              const { fullLabel, shortLabel } = formatBookingDateLabels(dateId);
+              const { fullLabel } = formatBookingDateLabels(dateId);
               const dayNumber = Number(dateId.slice(-2));
-              const monthAbbrev = shortLabel.split(" ")[1] ?? "";
               // Un jour complet n'est pas réservable : le signaler comme jour
               // de passage ne ferait que désigner une porte fermée.
               const tourDay = isSelectable && Boolean(isTourDay?.(dateId));
@@ -223,20 +222,20 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
                   onFocus={() => setFocusedDateId(dateId)}
                   onKeyDown={(event) => handleKeyDown(event, dateId)}
                   onClick={() => { if (isSelectable) selectDate(dateId); }}
-                  className={`touch-manipulation flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1.5 text-center outline-none transition focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:min-h-14 ${
+                  className={`touch-manipulation flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center outline-none transition focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:min-h-12 ${
                     isSelected
-                      ? "border-animeo-dark bg-animeo-dark text-white"
+                      ? "border-animeo bg-animeo text-white"
                       : tourDay
                         ? "cursor-pointer border-animeo-positive bg-animeo-positive-soft hover:border-animeo-positive"
                         : isSelectable
-                          ? "cursor-pointer border-animeo-border bg-white hover:border-animeo-border-strong"
-                          : "cursor-not-allowed border-transparent bg-transparent text-animeo-muted opacity-40"
+                          ? "cursor-pointer border-animeo-border bg-white hover:border-animeo"
+                          : "cursor-not-allowed border-transparent bg-transparent text-animeo-muted opacity-50"
                   }`}
                 >
-                  <span aria-hidden="true" className={`text-sm font-black sm:text-base ${isSelected ? "text-white" : isSelectable ? "text-animeo-dark" : ""}`}>{dayNumber}</span>
-                  <span aria-hidden="true" className={`text-[11px] font-bold uppercase ${isSelected ? "text-white/75" : "text-animeo-muted"}`}>
-                    {status === "full" ? "Complet" : monthAbbrev}
-                  </span>
+                  <span aria-hidden="true" className={`text-sm font-semibold tabular-nums ${isSelected ? "text-white" : isSelectable ? "text-animeo-dark" : status === "full" ? "line-through" : ""}`}>{dayNumber}</span>
+                  {/* Le mois est déjà en tête du calendrier : la cellule ne
+                      redit que ce qui la distingue, un jour complet. */}
+                  {status === "full" ? <span aria-hidden="true" className="text-[10px] leading-none">Complet</span> : null}
                   {/* Le repère ne tient pas qu'à la couleur : un point le dit
                       aussi, y compris pour qui ne distingue pas les teintes. */}
                   {tourDay ? (

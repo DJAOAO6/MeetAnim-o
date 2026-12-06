@@ -11,7 +11,7 @@ import { breedFieldLabel } from "@/data/breeds";
 import type { GeocodedAddress } from "@/data/geocoding";
 import { computeAgeLabel } from "@/lib/animal-age";
 import { getOccupiedSlotsAction } from "@/lib/appointments-actions";
-import { formatBookingDateLabels, isSlotFree, isWithinZoneSector, timeToMinutes } from "@/lib/booking-validation";
+import { formatBookingDateLabels, isSlotFree, isWithinZoneSector, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, PublicAnimalType, PublicProfessional, PublicService } from "@/data/public-booking";
 
 const species: PublicAnimalType[] = ["Chien", "Chat", "Cheval", "NAC", "Petit ruminant"];
@@ -331,13 +331,9 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
     <form onSubmit={submit} noValidate>
       <StepHeading eyebrow="Étape 3 · Vous & votre animal" title="Quelques informations" />
 
-      <div className="mb-5 flex gap-1.5" aria-hidden="true">
-        {groupOrder.map((group) => (
-          <span key={group} className={`h-1 flex-1 rounded-full transition-colors motion-reduce:transition-none ${isGroupValid(group) ? "bg-animeo" : group === openGroup ? "bg-animeo/40" : "bg-animeo-border-soft"}`} />
-        ))}
-      </div>
-
-      <div className="rounded-2xl border border-animeo-border-soft bg-white">
+      {/* Pas de seconde barre de progression : la pastille de chaque
+          section dit déjà ce qui est rempli. */}
+      <div className="rounded-lg border border-animeo-border bg-white">
         <AccordionGroup
           groupKey="contact"
           index={0}
@@ -449,7 +445,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             )}
           </BookingField>
           {outsideKm !== null && professional.serviceArea ? (
-            <p role="status" className="mt-3 rounded-xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold text-animeo-dark">
+            <p role="status" className="mt-3 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-3.5 py-3 text-sm text-animeo-dark">
               {outsideServiceAreaMessage(outsideKm, professional.serviceArea)}
             </p>
           ) : null}
@@ -507,11 +503,11 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             {/* Bandeau de secteur : effacé dès que des créneaux sont proposés
                 juste en dessous, qui disent la même chose en mieux. */}
             {mode === "HOME" && zone && suggestionCount === 0 ? (
-              <div className="mt-4 rounded-2xl border border-animeo-border-strong bg-animeo-positive-soft p-3.5 text-sm">
+              <div className="mt-4 rounded-lg border border-animeo-positive/30 bg-animeo-positive-soft px-3.5 py-3 text-sm">
                 {zoneRunsOnSelectedDate ? (
-                  <p className="font-black text-animeo-positive">✓ Vous êtes déjà dans notre secteur ce jour-là — {zone.name}, passage régulier le {selectedDateWeekday.toLocaleLowerCase("fr-FR")}.</p>
+                  <p className="font-semibold text-animeo-positive">Vous êtes déjà dans notre secteur ce jour-là — {zone.name}, passage régulier le {selectedDateWeekday.toLocaleLowerCase("fr-FR")}.</p>
                 ) : (
-                  <p className="font-black text-animeo-positive">✓ {zone.name} — passage régulier le{zone.tourDays.length > 1 ? "s" : ""} {zone.tourDays.join(" et ").toLocaleLowerCase("fr-FR")}</p>
+                  <p className="font-semibold text-animeo-positive">{zone.name} — passage régulier le{zone.tourDays.length > 1 ? "s" : ""} {zone.tourDays.join(" et ").toLocaleLowerCase("fr-FR")}</p>
                 )}
               </div>
             ) : null}
@@ -566,7 +562,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
                 onChange={(value) => onAnimalChange({ ...animal, birthDate: value.date, birthDateApproximate: value.approximate })}
                 ariaDescribedBy={bookingFieldDescribedBy("booking-details-birthDate", { hasHint: true })}
               />
-              {ageLabel ? <p className="mt-1.5 text-xs font-semibold text-animeo-muted">{ageLabel}</p> : null}
+              {ageLabel ? <p className="mt-1.5 text-xs text-animeo-muted">{ageLabel}</p> : null}
             </BookingField>
             <div className="sm:col-span-2">
               <BookingField id="booking-details-reason" label="Motif de consultation" required error={fieldError("reason")}>
@@ -595,7 +591,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           {/* Le rendez-vous a été déplacé sur un passage, puis l'adresse a
               quitté ce secteur : le créneau ne correspond plus à rien. */}
           {pickedTour && zoneId !== pickedTour.zoneId ? (
-            <p role="alert" className="mt-4 rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft p-3.5 text-sm font-bold text-animeo-warning">
+            <p role="alert" className="mt-4 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-3.5 py-3 text-sm text-animeo-dark">
               Votre nouvelle adresse n’est plus dans le secteur de « {pickedTour.tourName} ». Choisissez un autre
               créneau ci-dessous, ou revenez à l’étape précédente pour reprendre une date.
             </p>
@@ -620,14 +616,23 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           {/* Confirmation légère : le déplacement doit se voir, sans
               interrompre la saisie en cours. */}
           {pickedTour && zoneId === pickedTour.zoneId ? (
-            <p role="status" className="mt-3 rounded-2xl bg-animeo-positive-soft px-4 py-3 text-sm font-bold text-animeo-positive">
+            <p role="status" className="mt-3 rounded-lg border border-animeo-positive/30 bg-animeo-positive-soft px-3.5 py-3 text-sm font-semibold text-animeo-positive">
               Votre rendez-vous a été déplacé au {pickedTour.dateLabel.toLocaleLowerCase("fr-FR")} à {pickedTour.time},
               pendant le passage du professionnel dans votre secteur.
             </p>
           ) : null}
 
-      {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-2xl bg-animeo-danger-soft p-3 text-sm font-bold text-animeo-danger">{revalidationError}</p> : null}
-      <BookingActions onBack={onBack} loading={revalidating} />
+      {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{revalidationError}</p> : null}
+      <BookingActions
+        onBack={onBack}
+        loading={revalidating}
+        summary={
+          <span className="block">
+            <span className="block truncate text-sm font-semibold text-animeo-dark">{selectedDateWeekday} {formatBookingDateLabels(dateId).shortLabel}</span>
+            <span className="block truncate text-xs text-animeo-muted">{choices && choices.length > 1 ? `${choices.length} horaires proposés` : `${time} – ${minutesToTime(timeToMinutes(time) + service.duration)}`}</span>
+          </span>
+        }
+      />
     </form>
   );
 }
@@ -647,24 +652,24 @@ function AccordionGroup({ groupKey, index, title, summary, isOpen, isValid, onTo
   const panelId = `booking-details-panel-${groupKey}`;
 
   return (
-    <div className="border-b border-animeo-border-soft px-4 last:border-b-0 sm:px-5">
+    <div className="border-b border-animeo-border px-4 last:border-b-0 sm:px-5">
       <button
         type="button"
         id={headerId}
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={panelId}
-        className="flex w-full touch-manipulation items-center justify-between gap-3 rounded-lg py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-1"
+        className="flex min-h-14 w-full touch-manipulation items-center justify-between gap-3 rounded-lg py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-1"
       >
         <span className="flex min-w-0 items-center gap-3">
-          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black transition motion-reduce:transition-none ${
-            isValid ? "bg-animeo text-white" : isOpen ? "border-2 border-animeo text-animeo-dark" : "bg-animeo-border-soft text-animeo-muted"
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition motion-reduce:transition-none ${
+            isValid ? "bg-animeo text-white" : isOpen ? "border border-animeo text-animeo" : "border border-animeo-border text-animeo-muted"
           }`}>
             {isValid ? <CheckMark /> : index + 1}
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-extrabold text-animeo-dark">{title}</span>
-            {!isOpen && summary ? <span className="block truncate text-xs text-animeo-muted">{summary}</span> : null}
+            <span className="block text-base font-semibold text-animeo-dark">{title}</span>
+            {!isOpen && summary ? <span className="block truncate text-sm text-animeo-muted">{summary}</span> : null}
           </span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />

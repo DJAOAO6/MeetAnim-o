@@ -1,13 +1,14 @@
 "use client";
 
 import { choiceRankLabel, type SlotChoice } from "@/lib/slot-requests";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { BookingActions, StepHeading } from "@/components/booking/booking-ui";
 import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, PublicBookingRequest, PublicProfessional, PublicService } from "@/data/public-booking";
 import { buildIcsContent, formatBookingDateLabels, formatBookingReference } from "@/lib/booking-validation";
 import { buildGoogleCalendarLink, buildOutlookCalendarLink } from "@/lib/calendar/client-calendar-links";
 import { Button } from "@/components/ui/button";
-import { CalendarPlus } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Info, MapPin, PawPrint, User } from "lucide-react";
+import { formatDuration } from "@/lib/agenda-selection";
 
 type BookingSummaryProps = {
   professional: PublicProfessional;
@@ -43,78 +44,98 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
     if (privacyAccepted && !submitting) onSubmit();
   }
 
+  const multiple = choices && choices.length > 1 ? choices : null;
+  const total = consultationPrice + travelFee;
+  const place = mode === "HOME"
+    ? [address.address, address.addressExtra, [address.postalCode, address.city].filter(Boolean).join(" ")].filter(Boolean)
+    : [professional.cabinetAddress, [professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ")].filter(Boolean);
+
   return (
     <form onSubmit={submit}>
-      <StepHeading eyebrow="Étape 4 · Confirmation" title="Vérifiez votre demande" />
+      <StepHeading eyebrow="Étape 4 · Confirmation" title="Vérifiez votre demande" description={`${animal.name} · ${service.name} · ${formatDuration(service.duration)}`} />
 
-      <div className="overflow-hidden rounded-xl border border-animeo-border">
-        <div className="bg-animeo-dark p-5 text-white sm:p-6">
-          <p className="text-xs font-medium text-animeo-brand">Votre rendez-vous</p>
-          <h3 className="mt-2 text-2xl font-black">{animal.name}</h3>
-          <p className="mt-1 text-white/75">{service.name} · {service.duration} min</p>
+      {/* Une seule liste, lue de haut en bas : quand, où, qui, combien. */}
+      <dl className="divide-y divide-animeo-border rounded-lg border border-animeo-border bg-white text-sm">
+        <SummaryRow icon={<CalendarDays aria-hidden="true" className="h-4 w-4" />} label={multiple ? "Vos horaires" : "Date"}>
+          {multiple ? (
+            <ol className="space-y-0.5">
+              {multiple.map((choice, index) => (
+                <li key={`${choice.date}-${choice.time}`}><span className="text-animeo-muted">{choiceRankLabel(index + 1)} · </span>{formatBookingDateLabels(choice.date).fullLabel}, {choice.time} – {addMinutes(choice.time, service.duration)}</li>
+              ))}
+            </ol>
+          ) : (
+            <>{date.fullLabel}<span className="block text-animeo-muted">{time} – {addMinutes(time, service.duration)}</span></>
+          )}
+        </SummaryRow>
+        <SummaryRow icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label={mode === "CABINET" ? "Au cabinet" : "À domicile"}>
+          {place.map((line) => <span key={line} className="block">{line}</span>)}
+        </SummaryRow>
+        <SummaryRow icon={<User aria-hidden="true" className="h-4 w-4" />} label="Vos coordonnées">
+          {owner.firstName} {owner.lastName}
+          <span className="block text-animeo-muted">{owner.phone}</span>
+          <span className="block break-all text-animeo-muted">{owner.email}</span>
+        </SummaryRow>
+        <SummaryRow icon={<PawPrint aria-hidden="true" className="h-4 w-4" />} label="Votre animal">
+          {[animal.name, animal.species, animal.breed].filter(Boolean).join(" · ")}
+        </SummaryRow>
+        <div className="px-4 py-3.5 sm:px-5">
+          <dt className="sr-only">Tarif</dt>
+          <dd className="space-y-1.5">
+            <PriceLine label="Consultation" value={consultationPrice} />
+            {travelFee > 0 ? <PriceLine label="Déplacement" value={travelFee} /> : null}
+            <span className="flex items-baseline justify-between gap-3 border-t border-animeo-border pt-2.5">
+              <span className="font-semibold text-animeo-dark">Total estimé</span>
+              <span className="text-lg font-semibold tabular-nums text-animeo-dark">{total} €</span>
+            </span>
+          </dd>
         </div>
-        <div className="grid gap-0 bg-white sm:grid-cols-2">
-          <SummarySection title="Date et lieu">
-            <SummaryLine label="Mode" value={mode === "CABINET" ? "Au cabinet" : "À domicile"} />
-            {choices && choices.length > 1 ? (
-              choices.map((choice, index) => (
-                <SummaryLine key={`${choice.date}-${choice.time}`} label={choiceRankLabel(index + 1)} value={`${formatBookingDateLabels(choice.date).fullLabel} · ${choice.time} – ${addMinutes(choice.time, service.duration)}`} />
-              ))
-            ) : (
-              <>
-                <SummaryLine label="Date" value={date.fullLabel} />
-                <SummaryLine label="Horaire" value={`${time} – ${addMinutes(time, service.duration)}`} />
-              </>
-            )}
-            <div className="mt-3 rounded-xl bg-animeo-bg p-3 text-sm font-bold leading-5 text-animeo-dark">
-              {mode === "HOME" ? <>{address.address}{address.addressExtra ? <><br />{address.addressExtra}</> : null}<br />{address.postalCode} {address.city}</> : <>{professional.cabinetAddress}<br />{professional.cabinetPostalCode} {professional.cabinetCity}</>}
-            </div>
-          </SummarySection>
-          <SummarySection title="Propriétaire">
-            <SummaryLine label="Nom" value={`${owner.firstName} ${owner.lastName}`} />
-            <SummaryLine label="Téléphone" value={owner.phone} />
-            <SummaryLine label="Email" value={owner.email} />
-            <SummaryLine label="Animal" value={`${animal.name} · ${animal.species}${animal.breed ? ` · ${animal.breed}` : ""}`} />
-          </SummarySection>
-        </div>
-        <div className="border-t border-animeo-border bg-animeo-soft p-5 sm:p-6">
-          <p className="mb-3 text-xs font-medium text-animeo-muted">Tarif</p>
-          <SummaryLine label="Consultation" value={`${consultationPrice} €`} />
-          <div className="mt-4 flex items-center justify-between border-t border-animeo-border pt-4"><span className="font-black text-animeo-dark">Total estimé</span><span className="text-2xl font-black text-animeo-dark">{consultationPrice + travelFee} €</span></div>
-        </div>
-      </div>
+      </dl>
 
-      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-animeo-border p-4">
-        <input type="checkbox" checked={privacyAccepted} onChange={(event) => setPrivacyAccepted(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-animeo-brand" required />
+      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-animeo-border p-3.5">
+        <input type="checkbox" checked={privacyAccepted} onChange={(event) => setPrivacyAccepted(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-animeo-brand" required />
         <span className="text-sm leading-6 text-animeo-dark">
           J’accepte l’utilisation de mes informations pour traiter cette demande.{" "}
           <a
             href={`/politique-de-confidentialite/${professional.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-extrabold text-animeo underline underline-offset-2 hover:text-animeo-dark"
+            className="font-semibold text-animeo underline underline-offset-2 hover:text-animeo-dark"
           >
             Politique de confidentialité
           </a>
         </span>
       </label>
-      <p className="mt-3 rounded-2xl bg-animeo-warning-soft p-3 text-sm font-bold text-animeo-warning">
-        {choices && choices.length > 1
-          ? `${professional.firstName} retiendra l’un de ces ${choices.length} horaires ; ils restent réservés pour vous jusque-là.`
-          : `Cette demande sera envoyée en attente de validation par ${professional.firstName}.`}
+      <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-animeo-muted">
+        <Info aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+        {multiple
+          ? `${professional.firstName} retiendra l’un de ces ${multiple.length} horaires ; ils restent réservés pour vous jusque-là.`
+          : `Cette demande sera envoyée en attente de validation par ${professional.firstName}. Vous recevrez un email dès sa réponse.`}
       </p>
-      {submitError ? <p role="alert" aria-live="polite" className="mt-3 rounded-2xl bg-animeo-danger-soft p-3 text-sm font-bold text-animeo-danger">{submitError} Revenez à l’étape précédente pour choisir un autre horaire.</p> : null}
-      <BookingActions onBack={onBack} nextLabel={submitting ? "Réservation en cours…" : "Réserver mon rendez-vous"} nextDisabled={!privacyAccepted} loading={submitting} />
+      {submitError ? <p role="alert" aria-live="polite" className="mt-3 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{submitError} Revenez à l’étape précédente pour choisir un autre horaire.</p> : null}
+      <BookingActions
+        onBack={onBack}
+        nextLabel={submitting ? "Réservation en cours…" : "Réserver mon rendez-vous"}
+        nextDisabled={!privacyAccepted}
+        loading={submitting}
+      />
     </form>
   );
 }
 
-function SummarySection({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="p-5 sm:p-6 sm:[&:nth-child(2)]:border-l sm:[&:nth-child(2)]:border-animeo-border"><p className="mb-3 text-xs font-medium text-animeo-muted">{title}</p><div className="space-y-2">{children}</div></div>;
+function SummaryRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-3 px-4 py-3.5 sm:px-5">
+      <span className="mt-0.5 shrink-0 text-animeo-muted">{icon}</span>
+      <div className="min-w-0 flex-1 sm:flex sm:gap-4">
+        <dt className="text-animeo-muted sm:w-36 sm:shrink-0">{label}</dt>
+        <dd className="mt-0.5 text-animeo-dark sm:mt-0">{children}</dd>
+      </div>
+    </div>
+  );
 }
 
-function SummaryLine({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-start justify-between gap-3 text-sm"><span className="text-animeo-muted">{label}</span><span className="text-right font-extrabold text-animeo-dark">{value}</span></div>;
+function PriceLine({ label, value }: { label: string; value: number }) {
+  return <span className="flex justify-between gap-3"><span className="text-animeo-muted">{label}</span><span className="tabular-nums text-animeo-dark">{value} €</span></span>;
 }
 
 export function BookingSuccess({ professional, request, service, onReset }: { professional: PublicProfessional; request: PublicBookingRequest; service: PublicService; onReset: () => void }) {
@@ -152,67 +173,63 @@ export function BookingSuccess({ professional, request, service, onReset }: { pr
   // Plusieurs horaires (C8) : rien à ajouter à l'agenda tant qu'aucun n'est retenu.
   const proposed = request.slots && request.slots.length > 1 ? request.slots : null;
 
-  return (
-    <div role="status" aria-live="polite" className="py-4 text-center sm:py-8">
-      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-animeo-positive-soft text-4xl text-animeo-positive">✓</div>
-      <span className="mt-5 inline-flex rounded-full bg-animeo-warning-soft px-3 py-1.5 text-xs font-black text-animeo-warning">En attente de validation</span>
-      <h2 id="booking-step-heading" tabIndex={-1} className="mx-auto mt-4 max-w-xl rounded-md text-2xl font-black text-animeo-dark focus:outline-none focus:ring-2 focus:ring-animeo focus:ring-offset-2 sm:text-3xl">Demande envoyée à {professional.firstName}</h2>
-      <p className="mt-2 text-xs font-bold uppercase tracking-wide text-animeo-muted">Référence {reference}</p>
+  const calendarLinkClassName = "flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg border border-animeo-border bg-white px-4 text-sm font-semibold text-animeo-dark outline-none transition hover:border-animeo focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2";
 
-      <div className="mx-auto mt-6 max-w-md rounded-xl bg-animeo-soft p-5 text-left">
-        <p className="text-lg font-black text-animeo-dark">{request.animal.name} · {service.name}</p>
+  return (
+    <div role="status" aria-live="polite" className="py-2 sm:py-4">
+      <div className="flex items-start gap-3.5">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-animeo-positive-soft text-animeo-positive">
+          <Check className="h-5 w-5" strokeWidth={2.5} />
+        </span>
+        <div className="min-w-0">
+          <h2 id="booking-step-heading" tabIndex={-1} className="rounded-md text-xl font-semibold leading-tight text-animeo-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-animeo focus-visible:ring-offset-2">Demande envoyée à {professional.firstName}</h2>
+          <p className="mt-1 text-sm text-animeo-muted">
+            <span className="font-semibold text-animeo-warning">En attente de validation</span> · Référence {reference}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-lg border border-animeo-border p-4 sm:p-5">
+        <p className="text-base font-semibold text-animeo-dark">{request.animal.name} · {service.name}</p>
         {proposed ? (
           <>
             <p className="mt-2 text-sm text-animeo-dark">Votre demande porte sur {proposed.length} horaires. Vous recevrez un email dès que {professional.firstName} en aura retenu un.</p>
             <ol className="mt-2 space-y-1">
               {proposed.map((choice, index) => (
-                <li key={`${choice.date}-${choice.time}`} className="text-sm font-extrabold text-animeo-dark">{choiceRankLabel(index + 1)} · {formatBookingDateLabels(choice.date).fullLabel} à {choice.time}</li>
+                <li key={`${choice.date}-${choice.time}`} className="text-sm text-animeo-dark"><span className="text-animeo-muted">{choiceRankLabel(index + 1)} · </span>{formatBookingDateLabels(choice.date).fullLabel} à {choice.time}</li>
               ))}
             </ol>
           </>
         ) : (
-          <p className="mt-2 text-sm font-extrabold text-animeo-dark">{date.fullLabel} à {request.time}</p>
+          <p className="mt-1.5 text-sm text-animeo-dark">{date.fullLabel} à {request.time}</p>
         )}
-        <p className="mt-1 text-sm text-animeo-muted">{request.mode === "CABINET" ? "Au cabinet" : "À domicile"}{lieu ? ` · ${lieu}` : ""}</p>
+        <p className="mt-0.5 text-sm text-animeo-muted">{request.mode === "CABINET" ? "Au cabinet" : "À domicile"}{lieu ? ` · ${lieu}` : ""}</p>
+        {proposed ? null : <p className="mt-3 border-t border-animeo-border pt-3 text-sm leading-6 text-animeo-muted">{professional.firstName} confirme chaque demande. Vous recevrez un email dès que ce sera fait.</p>}
       </div>
 
-      {proposed ? null : <div className="mt-7">
-        <p className="mb-3 text-xs font-medium text-animeo-muted">Ajouter à mon agenda</p>
-        <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <a
-            href={googleCalendarHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-2xl border border-animeo-border px-5 py-3 text-sm font-extrabold text-animeo-dark outline-none transition hover:bg-animeo-bg focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2"
-          >
+      {proposed ? null : <div className="mt-6">
+        <p className="mb-2 text-sm font-semibold text-animeo-dark">Ajouter à mon agenda</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <a href={googleCalendarHref} target="_blank" rel="noopener noreferrer" className={calendarLinkClassName}>
             <GoogleGIcon />
             Google Agenda
           </a>
-          <a
-            href={icsHref}
-            download={`rendez-vous-${reference}.ics`}
-            className="flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-2xl border border-animeo-border px-5 py-3 text-sm font-extrabold text-animeo-dark outline-none transition hover:bg-animeo-bg focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2"
-          >
+          <a href={icsHref} download={`rendez-vous-${reference}.ics`} className={calendarLinkClassName}>
             <CalendarPlus aria-hidden="true" className="h-4 w-4 shrink-0" />
             Apple Calendar
           </a>
-          <a
-            href={outlookCalendarHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-2xl border border-animeo-border px-5 py-3 text-sm font-extrabold text-animeo-dark outline-none transition hover:bg-animeo-bg focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2"
-          >
+          <a href={outlookCalendarHref} target="_blank" rel="noopener noreferrer" className={calendarLinkClassName}>
             <CalendarPlus aria-hidden="true" className="h-4 w-4 shrink-0" />
             Outlook
           </a>
         </div>
       </div>}
 
-      <Button type="button" onClick={onReset} className="mt-5 touch-manipulation">Retour</Button>
+      <Button type="button" variant="secondary" onClick={onReset} className="mt-6 w-full touch-manipulation sm:w-auto">Faire une autre demande</Button>
     </div>
   );
 }
 
 function GoogleGIcon() {
-  return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-animeo-dark text-[11px] font-black text-white">G</span>;
+  return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-animeo-dark text-[10px] font-semibold text-white">G</span>;
 }
