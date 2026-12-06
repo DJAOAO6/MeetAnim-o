@@ -19,8 +19,17 @@ export default defineConfig({
   // posé dans chaque describe ne sérialise qu'à l'intérieur d'un même
   // fichier/projet, pas entre eux : ceci couvre le cas général une bonne
   // fois plutôt que d'empiler des contournements par fichier.
-  workers: 1,
+  //
+  // E2E_WORKERS : plusieurs navigateurs à la fois, sur demande (voir
+  // scripts/e2e-rapide.mjs) — plus rapide sur une version compilée, mais des
+  // specs se partagent des données (droits du compte de test) : un échec
+  // isolé se revérifie seul avant d'être pris pour un défaut.
+  workers: Number(process.env.E2E_WORKERS ?? 1),
   retries: 0,
+  // Version compilée (npm run test:e2e:rapide) : la suite qui retrouve les
+  // actions serveur par leur nom n'y voit rien — un build ne publie pas ces
+  // noms. Elle reste sur le serveur de développement (npm run test:e2e).
+  testIgnore: process.env.E2E_EXCLUDE_DEV_ONLY === "1" ? /organization-isolation-actions\.spec\.ts/ : undefined,
   reporter: "list",
   use: {
     baseURL: BASE_URL,
@@ -83,7 +92,7 @@ export default defineConfig({
     // pas vers le serveur de développement du port 3000.
     // CRON_SECRET : la route des tâches planifiées, appelée par les tests de
     // suspension d'un espace (le même secret côté test, voir ces specs).
-    env: { NEXT_DIST_DIR: ".next-e2e", NEXT_PUBLIC_APP_URL: BASE_URL, CRON_SECRET: process.env.CRON_SECRET ?? "e2e-cron-local" },
+    env: { NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? ".next-e2e", NEXT_PUBLIC_APP_URL: BASE_URL, CRON_SECRET: process.env.CRON_SECRET ?? "e2e-cron-local" },
     timeout: 120000,
   },
 });

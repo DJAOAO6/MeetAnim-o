@@ -11,6 +11,8 @@
     "db:migrate:local": "node scripts/apply-migrations.mjs",
     "test:db:setup": "node scripts/test-db.mjs",
     "test:e2e": "node scripts/e2e.mjs",
+    "test:e2e:rapide": "node scripts/e2e-rapide.mjs",
+    "test:e2e:echecs": "node scripts/e2e.mjs --last-failed",
     "test:unit": "node --import tsx --test tests-unit/**/*.test.ts",
     "geocode:profile": "node --import tsx prisma/geocode-business-profile.ts",
     "geocode:clients": "node --import tsx prisma/geocode-clients.ts",
