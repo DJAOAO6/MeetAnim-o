@@ -103,7 +103,9 @@ for (const theme of ["clair", "sombre"] as const) {
  * - les marqueurs de la carte ;
  * - les poignées de glisser.
  */
-const TOUCH_EXCEPTIONS = ["[data-testid='agenda-grid-scroller'] *", ".leaflet-marker-icon", ".leaflet-control *", "[data-drag-handle]", ".cursor-grab"];
+// [inert] * : la miniature de l'éditeur de page, qu'on ne vise ni au doigt
+// ni au clavier.
+const TOUCH_EXCEPTIONS = ["[data-testid='agenda-grid-scroller'] *", ".leaflet-marker-icon", ".leaflet-control *", "[data-drag-handle]", ".cursor-grab", "[inert] *"];
 
 const PHONE_PAGES = [
   "/dashboard",
@@ -119,8 +121,7 @@ const PHONE_PAGES = [
   "/dashboard/parametres?tab=reminders",
   "/dashboard/parametres?tab=tours",
   "/dashboard/parametres?tab=public",
-  // « Mise en page » (éditeur de la page de réservation) n'est pas encore
-  // adaptée au doigt : ses réglages font 36 px. Phase 8 de la refonte.
+  "/dashboard/parametres?tab=booking-page",
   "/dashboard/parametres?tab=appearance",
   "/dashboard/parametres?tab=navigation",
   "/dashboard/parametres?tab=integrations",

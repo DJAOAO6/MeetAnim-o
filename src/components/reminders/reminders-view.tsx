@@ -8,7 +8,6 @@ import { ReminderScheduleModal, type ReminderFormValue } from "@/components/remi
 import { RemindersTable } from "@/components/reminders/reminders-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { notify } from "@/lib/notify";
 import { ignoreReminderAction, saveReminderAction, sendReminderAction, sendRemindersBulkAction } from "@/lib/reminders-actions";
@@ -39,13 +38,11 @@ const statsConfig: Array<{
   key: keyof RemindersViewProps["initialStats"];
   label: string;
   icon: IconName;
-  color: string;
-  background: string;
 }> = [
-  { key: "due", label: "À relancer", icon: "bellRing", color: "text-animeo-warning", background: "bg-animeo-warning-soft" },
-  { key: "sent", label: "Rappels envoyés", icon: "mailCheck", color: "text-animeo-dark", background: "bg-animeo-soft" },
-  { key: "booked", label: "RDV repris", icon: "calendarCheck", color: "text-animeo-hover", background: "bg-animeo-positive-soft" },
-  { key: "upcoming", label: "À venir", icon: "calendarClock", color: "text-[#8067b0]", background: "bg-[#eeeaf8]" },
+  { key: "due", label: "À relancer", icon: "bellRing" },
+  { key: "sent", label: "Rappels envoyés", icon: "mailCheck" },
+  { key: "booked", label: "RDV repris", icon: "calendarCheck" },
+  { key: "upcoming", label: "À venir", icon: "calendarClock" },
 ];
 
 const periodFilters: Array<{ value: PeriodFilter; label: string }> = [
@@ -214,45 +211,44 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
         description="Suivez les animaux à relancer et gardez le contact avec vos clients."
       />
 
-      <section aria-label="Statistiques des relances" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Une bande de chiffres comme à l'accueil, plutôt que quatre cartes à
+          icône dans un carré coloré. Seul « À relancer » prend une couleur :
+          c'est le chiffre qui demande d'agir. */}
+      <section aria-label="Statistiques des relances" className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-animeo-border bg-animeo-border xl:grid-cols-4">
         {statsConfig.map((item) => (
-          <Card key={item.key} className="flex items-center gap-4 p-5">
-            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${item.background} ${item.color}`}>
-              <Icon name={item.icon} className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-animeo-muted">{item.label}</p>
-              <p className={`mt-1 text-3xl font-black ${item.color}`}>{stats[item.key]}</p>
-            </div>
-          </Card>
+          <div key={item.key} className="bg-white px-4 py-3.5 sm:px-5">
+            <p className="flex items-center gap-1.5 text-sm text-animeo-muted">
+              <Icon name={item.icon} className="h-4 w-4 shrink-0" />
+              {item.label}
+            </p>
+            <p className={`mt-1 text-2xl font-semibold tabular-nums ${item.key === "due" && stats.due > 0 ? "text-animeo-warning" : "text-animeo-dark"}`}>{stats[item.key]}</p>
+          </div>
         ))}
       </section>
 
-      <Card className="mb-6 p-4 sm:p-5">
-        <div className="grid gap-5 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] xl:items-end">
-          <label className="relative block">
-            <span className="mb-2 block text-xs font-medium text-animeo-muted">Recherche</span>
-            <Search aria-hidden="true" className="absolute bottom-3 left-3.5 h-5 w-5 text-animeo-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher un client ou un animal"
-              className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface pl-10 pr-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
-            />
-          </label>
+      <div className="mb-6 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+        <label className="relative block w-full xl:max-w-sm">
+          <span className="sr-only">Rechercher un client ou un animal</span>
+          <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-animeo-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Rechercher un client ou un animal"
+            className="h-11 w-full rounded-lg border border-animeo-border bg-white pl-10 pr-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
+          />
+        </label>
 
-          <div className="space-y-3">
-            <FilterGroup label="Période" filters={periodFilters} value={periodFilter} onChange={setPeriodFilter} />
-            <FilterGroup label="Statut" filters={statusFilters} value={statusFilter} onChange={setStatusFilter} />
-          </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+          <FilterGroup label="Période" filters={periodFilters} value={periodFilter} onChange={setPeriodFilter} />
+          <FilterGroup label="Statut" filters={statusFilters} value={statusFilter} onChange={setStatusFilter} />
         </div>
-      </Card>
+      </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-extrabold text-animeo-dark">Liste des rappels</h2>
-          <p className="mt-1 text-sm text-animeo-muted">{filteredReminders.length} rappel{filteredReminders.length > 1 ? "s" : ""} affiché{filteredReminders.length > 1 ? "s" : ""}</p>
+          <h2 className="text-lg font-semibold text-animeo-dark">Liste des rappels</h2>
+          <p className="mt-0.5 text-sm text-animeo-muted">{filteredReminders.length} rappel{filteredReminders.length > 1 ? "s" : ""} affiché{filteredReminders.length > 1 ? "s" : ""}</p>
         </div>
         {/* Les deux actions de la liste, côte à côte : une seule pleine,
             « Lancer les rappels ». Sur téléphone, elle passe en premier. */}
@@ -311,19 +307,19 @@ function FilterGroup<T extends string>({ label, filters, value, onChange }: {
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <span className="w-14 shrink-0 text-xs font-extrabold text-animeo-muted">{label}</span>
-      <div className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+      <span aria-hidden="true" className="shrink-0 text-xs text-animeo-muted sm:w-12">{label}</span>
+      <div className="flex flex-wrap gap-1">
         {filters.map((filter) => (
           <button
             key={filter.value}
             type="button"
             onClick={() => onChange(filter.value)}
             aria-pressed={value === filter.value}
-            className={`min-h-11 rounded-xl px-3 py-2 text-xs font-extrabold transition sm:min-h-0 ${
+            className={`min-h-11 rounded-lg border px-3 text-xs font-medium transition sm:min-h-9 ${
               value === filter.value
-                ? "bg-animeo text-white shadow-sm"
-                : "bg-animeo-bg text-animeo-muted hover:bg-animeo-soft hover:text-animeo-dark"
+                ? "border-animeo bg-animeo text-white"
+                : "border-animeo-border bg-white text-animeo-dark hover:border-animeo"
             }`}
           >
             {filter.label}

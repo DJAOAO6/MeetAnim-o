@@ -179,7 +179,7 @@ function UserRow({ user, isSelf }: { user: AdminUser; isSelf: boolean }) {
             </div>
           ) : (
             <>
-              <p className="font-extrabold text-animeo-dark">{user.firstName} {user.lastName}{isSelf ? <span className="ml-1.5 text-xs font-black uppercase text-animeo-muted">(vous)</span> : null}</p>
+              <p className="font-extrabold text-animeo-dark">{user.firstName} {user.lastName}{isSelf ? <span className="ml-1.5 text-xs font-normal text-animeo-muted">(vous)</span> : null}</p>
               <p className="text-xs text-animeo-muted">{user.email}</p>
             </>
           )}

@@ -99,7 +99,7 @@ function OptionRow<T extends string>({ label, options, value, onChange }: { labe
             type="button"
             aria-pressed={value === option.id}
             onClick={() => onChange(option.id)}
-            className={`min-h-9 rounded-xl px-3 text-xs font-extrabold transition ${value === option.id ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`}
+            className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition sm:min-h-9 ${value === option.id ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`}
           >
             {option.label}
           </button>
@@ -258,7 +258,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
                 type="button"
                 aria-pressed={device === item.id}
                 onClick={() => setDevice(item.id)}
-                className={`min-h-9 rounded-xl px-3 text-xs font-extrabold transition ${device === item.id ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`}
+                className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition sm:min-h-9 ${device === item.id ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`}
               >
                 {item.label}
               </button>
@@ -292,7 +292,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
             type="button"
             aria-pressed={selectedId === "theme"}
             onClick={() => setSelectedId("theme")}
-            className={`min-h-9 flex-1 rounded-xl px-3 text-xs font-extrabold transition ${selectedId === "theme" ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted"}`}
+            className={`min-h-11 flex-1 rounded-lg px-3 text-xs font-semibold transition sm:min-h-9 ${selectedId === "theme" ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted"}`}
           >
             Toute la page
           </button>

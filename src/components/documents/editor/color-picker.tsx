@@ -185,7 +185,7 @@ function ColorSwatchRow({
 }) {
   return (
     <div>
-      <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-neutral-500">{label}</p>
+      <p className="mb-1.5 text-xs font-medium text-neutral-500">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {colors.map((color) => {
           const isFavorite = favorites.includes(color);

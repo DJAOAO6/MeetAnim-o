@@ -64,7 +64,7 @@ export function AnatomyProperties({ element, readOnly }: { element: DocumentAnat
   return (
     <>
       <div>
-        <p className="mb-2 text-xs font-extrabold tracking-[0.08em] text-animeo-muted uppercase">Vue</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Vue</p>
         <div className="flex gap-1.5">
           {AVAILABLE_ANATOMY_VIEWS.map((candidate) => (
             <button
@@ -84,7 +84,7 @@ export function AnatomyProperties({ element, readOnly }: { element: DocumentAnat
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-extrabold tracking-[0.08em] text-animeo-muted uppercase">Type d’observation</p>
+        <p className="mb-2 text-xs font-medium text-animeo-muted">Type d’observation</p>
         {placingMarkerPresetId ? (
           <p className="mb-2 rounded-lg bg-animeo-soft px-2.5 py-2 text-xs font-bold text-animeo-dark">
             Choisissez une zone : sur le schéma, par la recherche ou dans la liste.
@@ -110,7 +110,7 @@ export function AnatomyProperties({ element, readOnly }: { element: DocumentAnat
       </div>
 
       <div>
-        <label htmlFor="anatomy-search" className="mb-2 block text-xs font-extrabold tracking-[0.08em] text-animeo-muted uppercase">
+        <label htmlFor="anatomy-search" className="mb-2 block text-xs font-medium text-animeo-muted">
           Rechercher une zone
         </label>
         <input
@@ -150,7 +150,7 @@ export function AnatomyProperties({ element, readOnly }: { element: DocumentAnat
           type="button"
           aria-expanded={listOpen}
           onClick={() => setListOpen(!listOpen)}
-          className="flex w-full items-center justify-between text-xs font-extrabold tracking-[0.08em] text-animeo-muted uppercase"
+          className="flex w-full items-center justify-between text-xs font-medium text-animeo-muted"
         >
           Liste anatomique
           {listOpen ? <Minus aria-hidden="true" className="h-3.5 w-3.5" /> : <Plus aria-hidden="true" className="h-3.5 w-3.5" />}
@@ -185,7 +185,7 @@ export function AnatomyProperties({ element, readOnly }: { element: DocumentAnat
 
       {element.observations.length > 0 ? (
         <div>
-          <p className="mb-2 text-xs font-extrabold tracking-[0.08em] text-animeo-muted uppercase">
+          <p className="mb-2 text-xs font-medium text-animeo-muted">
             Observations ({element.observations.length})
           </p>
           <ul className="space-y-1.5">

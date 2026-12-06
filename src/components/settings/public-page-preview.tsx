@@ -80,7 +80,10 @@ export function PublicPagePreview({ config, professional, device }: { config: Pu
           mise en page, la transformation ne changeant pas l'encombrement de
           son contenu. Sans elle, l'aperçu débordait et se retrouvait rogné. */}
       <div style={{ width: width * scale, height: simulatedHeight * scale }} className="overflow-hidden rounded-xl shadow-[0_10px_30px_rgb(var(--theme-shadow-rgb)/0.12)]">
-        <div style={{ width, height: simulatedHeight, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+        {/* inert : une miniature, pas une page. Sa carte et ses boutons,
+            réduits à quelques pixels, ne se visent ni au doigt ni au
+            clavier ; les réglages sont à côté. */}
+        <div inert style={{ width, height: simulatedHeight, transform: `scale(${scale})`, transformOrigin: "top left" }}>
           <div style={themeStyle} className="h-full overflow-hidden">
             <div className={`mx-auto flex max-w-[1180px] flex-col ${spacing.gap} px-4 ${spacing.section}`}>
               {headerIndex <= servicesIndex ? <BookingHeader professional={professional} /> : null}
