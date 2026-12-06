@@ -39,6 +39,7 @@ function mapSummary(row: SummaryRow): StudioDocumentSummary {
     animalName: row.animal?.name ?? null,
     updatedAt: formatFrenchDate(row.updatedAt),
     thumbnail: row.thumbnail,
+    appointmentId: row.appointmentId,
   };
 }
 

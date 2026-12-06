@@ -228,7 +228,7 @@ async function resetDatabase() {
     prisma.zone.deleteMany(),
     prisma.reminder.deleteMany(),
     prisma.appointment.deleteMany(),
-    prisma.animalDocument.deleteMany(),
+    prisma.clientDocument.deleteMany(),
     prisma.consultation.deleteMany(),
     prisma.animal.deleteMany(),
     prisma.client.deleteMany(),

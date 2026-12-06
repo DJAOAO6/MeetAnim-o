@@ -69,7 +69,7 @@ async function seed(db: SqlTag, marker: string): Promise<Seeded> {
   await db`INSERT INTO "Animal" (id, "organizationId", "clientId", "placeId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt")
     VALUES (${id("animal")}, ${org}, ${id("client")}, ${id("place")}, ${`Filou ${marker}`}, 'Chien', '', '', '', '', '', '', ${marker}, '', '', '', now())`;
   await db`INSERT INTO "Consultation" (id, "organizationId", "animalId", date, service, mode, price, summary) VALUES (${id("consult")}, ${org}, ${id("animal")}, now(), 'Séance', 'CABINET', 60, ${marker})`;
-  await db`INSERT INTO "AnimalDocument" (id, "organizationId", "animalId", name, type, "linkedTo") VALUES (${id("animaldoc")}, ${org}, ${id("animal")}, ${marker}, 'PDF', '')`;
+  await db`INSERT INTO "ClientDocument" (id, "organizationId", "clientId", "animalId", "consultationId", name, "fileName", type, "mimeType", size, data) VALUES (${id("clientdoc")}, ${org}, ${id("client")}, ${id("animal")}, ${id("consult")}, ${marker}, ${`${marker}.pdf`}, 'PDF', 'application/pdf', 8, ${Buffer.from("%PDF-1.4")})`;
   await db`INSERT INTO "StudioDocumentTemplate" (id, "organizationId", name, "contentJson", "updatedAt") VALUES (${id("template")}, ${org}, ${marker}, '{}'::jsonb, now())`;
   await db`INSERT INTO "Appointment" (id, "organizationId", "clientId", "animalId", "clientName", "animalName", "serviceName", date, start, duration, mode, location, price, status, notes, "updatedAt")
     VALUES (${id("rdv")}, ${org}, ${id("client")}, ${id("animal")}, ${`Client ${marker}`}, ${`Filou ${marker}`}, 'Séance', ${day}::date, '10:00', 45, 'DOMICILE', ${`1 rue ${marker}`}, 60, 'CONFIRMED', ${marker}, now())`;

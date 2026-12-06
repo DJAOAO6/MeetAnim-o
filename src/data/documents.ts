@@ -14,6 +14,8 @@ export type StudioDocumentSummary = {
   animalName: string | null;
   updatedAt: string;
   thumbnail: string | null;
+  /** Rendez-vous dont il est le compte rendu : la fiche animal le range sous sa séance. */
+  appointmentId: string | null;
 };
 
 export type StudioDocumentDetail = StudioDocumentSummary & {

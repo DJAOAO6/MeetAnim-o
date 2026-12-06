@@ -1,8 +1,11 @@
 import type { AnimalPlaceAddress, AnimalPlaceRef } from "@/data/places";
+import type { ClientDocumentKind } from "@/lib/client-documents";
 
 export type Consultation = {
   id: string;
   date: string;
+  /** Rendez-vous réalisé qui a créé la séance : son compte rendu du Studio s'y rattache. */
+  appointmentId: string | null;
   service: string;
   mode: "Cabinet" | "Domicile";
   price: string;
@@ -10,11 +13,21 @@ export type Consultation = {
   status: "Terminé" | "Annulé";
 };
 
-export type AnimalDocument = {
+/** Fichier joint à la fiche (sans son contenu, servi par /api/client-documents/[id]). */
+export type ClientDocument = {
   id: string;
   name: string;
+  fileName: string;
+  kind: ClientDocumentKind;
   type: "PDF" | "Image";
-  linkedTo: string;
+  size: number;
+  /** Date d'ajout, déjà mise en forme. */
+  addedOn: string;
+  animalId: string | null;
+  consultationId: string | null;
+  /** Recopiés à la suppression de l'animal ou du client (documents conservés). */
+  formerAnimalName: string | null;
+  formerClientName: string | null;
 };
 
 export type Animal = {
@@ -43,7 +56,6 @@ export type Animal = {
     date: string;
   };
   consultations: Consultation[];
-  documents: AnimalDocument[];
   /** Lieu où vit l'animal s'il ne vit pas chez son propriétaire (phase 8.9). */
   place: AnimalPlaceRef | null;
 };
@@ -64,6 +76,8 @@ export type Client = {
   lastConsultation: string;
   createdAt: string;
   animals: Animal[];
+  /** Documents joints : chargés seulement pour la fiche (getClientById). */
+  documents?: ClientDocument[];
 };
 
 export type ClientPickerAnimal = {

@@ -27,13 +27,6 @@ export type AnimalPlaceAddress = AnimalPlaceRef & {
   longitude: number | null;
 };
 
-/** Un lieu, ses animaux et leurs propriétaires (écran Lieux). */
-export type AnimalPlaceSummary = AnimalPlaceAddress & {
-  notes: string;
-  precision: "EXACT" | "STREET" | "CITY" | null;
-  animals: Array<{ id: string; name: string; species: string; clientId: string; ownerName: string }>;
-};
-
 export type SavePlaceInput = {
   id?: string;
   name: string;

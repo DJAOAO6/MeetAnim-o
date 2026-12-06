@@ -21,7 +21,7 @@ test("ordre : les enfants avant leurs parents, les documents avant leurs auteurs
   const order = (table: string) => ORGANIZATION_TABLES.indexOf(table as (typeof ORGANIZATION_TABLES)[number]);
   for (const [child, parent] of [
     ["AppointmentCalendarEvent", "Appointment"], ["TourStop", "TourRun"], ["TourRun", "SavedPlace"], ["Reminder", "Animal"],
-    ["Consultation", "Animal"], ["AnimalDocument", "Animal"], ["StudioDocument", "Appointment"], ["Animal", "Client"],
+    ["Consultation", "Animal"], ["ClientDocument", "Client"], ["StudioDocument", "Appointment"], ["Animal", "Client"],
     ["Animal", "AnimalPlace"], ["Client", "ClientImport"], ["City", "Zone"], ["Tour", "Zone"],
   ]) {
     assert.ok(order(child) < order(parent), `${child} avant ${parent}`);

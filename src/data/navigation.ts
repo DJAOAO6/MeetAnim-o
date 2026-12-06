@@ -71,7 +71,6 @@ export const navigationGroups: NavigationGroup[] = [
     label: "Clientèle",
     items: [
       { label: "Clients et animaux", href: "/dashboard/clients", icon: "users", assetKey: "clients" },
-      { label: "Lieux des animaux", href: "/dashboard/clients/lieux", icon: "mapPinHouse", assetKey: "places" },
       { label: "Relances", href: "/dashboard/rappels", icon: "send", assetKey: "reminders", module: "REMINDERS" },
     ],
   },
@@ -99,8 +98,8 @@ const allHrefs = [...directEntries, ...navigationGroups.flatMap((group) => group
 
 /**
  * Vrai pour la page affichée, et pour elle seule. Quand deux entrées
- * conviennent (« Lieux des animaux » vit sous l'adresse des clients), la
- * plus précise l'emporte : un seul lien est marqué à la fois.
+ * conviennent (l'une vit sous l'adresse de l'autre), la plus précise
+ * l'emporte : un seul lien est marqué à la fois.
  */
 export function isEntryActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";

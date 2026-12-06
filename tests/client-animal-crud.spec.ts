@@ -112,7 +112,7 @@ test.describe("CRUD client et animal", () => {
 
     const animals = await sql`SELECT a.name, a.species, a.sex FROM "Animal" a JOIN "Client" c ON c.id = a."clientId" WHERE c."lastName" = ${testClientLastName} ORDER BY a.name`;
     expect(animals.map((row) => [row.name, row.species, row.sex])).toEqual([["Amande", "Chat", "Femelle"], ["Zéphyr", "Cheval", "Mâle castré"]]);
-    const pictograms = page.locator("button[aria-pressed]").filter({ has: page.locator("[role='img'][aria-label^='Pictogramme de']") });
+    const pictograms = page.getByRole("tablist", { name: "Animaux" }).getByRole("tab");
     await expect(pictograms).toHaveText([/Amande/, /Zéphyr/]);
   });
 

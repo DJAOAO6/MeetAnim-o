@@ -13,7 +13,9 @@ import { toCsv } from "@/lib/csv-export";
  * - client.json : la fiche, ses animaux (avec leurs consultations et leur
  *   lieu), ses rendez-vous, ses relances, ses comptes rendus (sans le PDF) ;
  * - animaux.csv, rendez-vous.csv : lisibles dans un tableur ;
- * - comptes-rendus/ : les comptes rendus finalisés, en PDF.
+ * - comptes-rendus/ : les comptes rendus finalisés, en PDF ;
+ * - documents-joints/ : les fichiers joints à sa fiche (comptes rendus et
+ *   factures envoyés tels quels).
  *
  * Lu par le client cloisonné de l'appelant : un identifiant d'un autre
  * cabinet ne mène à rien.
@@ -39,15 +41,17 @@ export async function buildClientExport(db: ScopedPrismaClient, clientId: string
       },
       reminders: { select: { lastConsultation: true, delay: true, dueDate: true, status: true, note: true, animal: { select: { name: true } } } },
       studioDocuments: { select: { id: true, title: true, status: true, finalizedAt: true, createdAt: true, pdfBase64: true } },
+      documents: { select: { id: true, name: true, kind: true, fileName: true, createdAt: true, data: true, animal: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!client) return null;
 
-  const { studioDocuments, ...rest } = client;
+  const { studioDocuments, documents, ...rest } = client;
   const files: Zippable = {
     "client.json": strToU8(JSON.stringify({
       ...rest,
       comptesRendus: studioDocuments.map(({ pdfBase64, ...document }) => ({ ...document, pdf: pdfBase64 ? `comptes-rendus/${pdfName(document)}` : null })),
+      documentsJoints: documents.map(({ data: _file, animal, ...document }) => ({ ...document, animal: animal?.name ?? null, fichier: `documents-joints/${attachedName(document)}` })),
     }, null, 2)),
     "animaux.csv": strToU8(toCsv(
       ["Nom", "Espèce", "Race", "Âge", "Date de naissance", "Poids", "Sexe", "Antécédents", "Pathologies", "Traitements", "Notes"],
@@ -63,11 +67,17 @@ export async function buildClientExport(db: ScopedPrismaClient, clientId: string
     if (base64) files[`comptes-rendus/${pdfName(document)}`] = new Uint8Array(Buffer.from(base64, "base64"));
   }
 
+  for (const document of documents) files[`documents-joints/${attachedName(document)}`] = new Uint8Array(document.data);
+
   return { fileName: `donnees-${safeFileName(`${client.firstName}-${client.lastName}`)}.zip`, zip: zipSync(files, { level: 6 }) };
 }
 
 function pdfName(document: { id: string; title: string }): string {
   return `${safeFileName(document.title)}-${document.id}.pdf`;
+}
+
+function attachedName(document: { id: string; fileName: string }): string {
+  return `${document.id}-${safeFileName(document.fileName)}`;
 }
 
 function safeFileName(value: string): string {

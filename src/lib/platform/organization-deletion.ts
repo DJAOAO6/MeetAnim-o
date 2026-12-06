@@ -72,7 +72,7 @@ export async function purgeOrganization(organizationId: string, options: { reque
     counts.TourRun = (await tx.tourRun.deleteMany({ where })).count;
     counts.Reminder = (await tx.reminder.deleteMany({ where })).count;
     counts.Consultation = (await tx.consultation.deleteMany({ where })).count;
-    counts.AnimalDocument = (await tx.animalDocument.deleteMany({ where })).count;
+    counts.ClientDocument = (await tx.clientDocument.deleteMany({ where })).count;
     counts.StudioDocument = (await tx.studioDocument.deleteMany({ where })).count;
     counts.StudioDocumentTemplate = (await tx.studioDocumentTemplate.deleteMany({ where })).count;
     counts.AppointmentSlotOption = (await tx.appointmentSlotOption.deleteMany({ where })).count;

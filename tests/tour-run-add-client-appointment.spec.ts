@@ -82,7 +82,10 @@ test.describe("Carte de tournée — ajouter un client comme rendez-vous", () =>
     await page.getByRole("button", { name: /Afficher les clients du secteur/ }).click();
     const marker = page.getByRole("button", { name: new RegExp(testAnimalName) });
     await expect(marker).toBeVisible({ timeout: 10000 });
-    await marker.click();
+    // Le clic est donné au marqueur lui-même : un client des données de test
+    // peut tomber au même endroit (positions tirées au hasard au peuplement)
+    // et recouvrir celui-ci.
+    await marker.dispatchEvent("click");
 
     await expect(page.getByText(`${testAnimalName} — Prénom ${testOwnerLastName}`)).toBeVisible({ timeout: 5000 });
     await page.getByRole("button", { name: "Ajouter à la tournée", exact: true }).click();

@@ -49,6 +49,12 @@ enum DocumentType {
   IMAGE
 }
 
+enum ClientDocumentKind {
+  COMPTE_RENDU
+  FACTURE
+  AUTRE
+}
+
 enum StudioDocumentStatus {
   DRAFT
   FINALIZED
@@ -206,6 +212,10 @@ enum AuditAction {
   /// Réglages qui touchent ce que voient les clients (profil public,
   /// horaires, prestations, page publique, zones) : audit 2026-10, SEC-31.
   SETTINGS_UPDATED
+  /// Documents joints à la fiche d'un client (2026-12).
+  CLIENT_DOCUMENT_ADDED
+  CLIENT_DOCUMENT_UPDATED
+  CLIENT_DOCUMENT_DELETED
 }
 
 model User {
@@ -255,6 +265,7 @@ model User {
   mapViews                MapView[]
   clientImports           ClientImport[]
   studioDocuments         StudioDocument[]
+  clientDocuments         ClientDocument[]
   studioDocumentTemplates StudioDocumentTemplate[]
   // Invitations envoyées depuis la super-administration.
   sentInvitations         Invitation[]             @relation("InvitationSender")
@@ -443,6 +454,7 @@ model Client {
   appointments    Appointment[]
   reminders       Reminder[]
   studioDocuments StudioDocument[]
+  documents       ClientDocument[]
 
   // Espace professionnel propriétaire (multi-comptes, phase 1).
   organizationId String       @default("org-1002-pattes")
@@ -494,7 +506,7 @@ model Animal {
   place   AnimalPlace? @relation(fields: [placeId], references: [id], onDelete: SetNull)
 
   consultations   Consultation[]
-  documents       AnimalDocument[]
+  documents       ClientDocument[]
   appointments    Appointment[]
   reminders       Reminder[]
   studioDocuments StudioDocument[]
@@ -528,6 +540,9 @@ model Consultation {
   appointmentId String?      @unique
   appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
+  /// Compte rendu, facture… joints à cette séance.
+  documents ClientDocument[]
+
   // Espace professionnel propriétaire (multi-comptes, phase 1).
   organizationId String       @default("org-1002-pattes")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
@@ -536,28 +551,60 @@ model Consultation {
   @@index([organizationId])
 }
 
-model AnimalDocument {
-  id       String       @id @default(cuid())
-  animalId String
-  animal   Animal       @relation(fields: [animalId], references: [id], onDelete: Cascade)
-  name     String
-  type     DocumentType
-  linkedTo String
+/// Documents joints à la fiche d'un client (2026-12) : le compte rendu ou la
+/// facture d'une séance, ou tout autre PDF ou image. Toujours rattachés au
+/// client ; à un animal et à une séance quand ils les concernent.
+///
+/// Le fichier est gardé en base (`data`), comme les autres fichiers de
+/// l'application : pas de stockage objet en phase 1. Les listes ne le
+/// chargent jamais (`select` sans `data`) ; seule l'adresse de
+/// téléchargement le lit (src/app/api/client-documents/[id]/route.ts).
+///
+/// Supprimer un animal ou une séance les laisse sur la fiche du client.
+/// Supprimer le client les conserve aussi (décision de Loïc, 2026-12-06 :
+/// une facture se garde 10 ans) : `clientId` devient vide, et le nom de
+/// l'ancien client est recopié dans `formerClientName` pour les retrouver
+/// sous « Documents conservés ».
+model ClientDocument {
+  id               String  @id @default(cuid())
+  clientId         String?
+  client           Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  /// Nom du client, puis de l'animal, recopiés au moment de leur suppression.
+  formerClientName String?
+  formerAnimalName String?
 
-  createdAt DateTime @default(now())
+  animalId       String?
+  animal         Animal?       @relation(fields: [animalId], references: [id], onDelete: SetNull)
+  consultationId String?
+  consultation   Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+
+  kind     ClientDocumentKind @default(AUTRE)
+  /// Nom affiché, modifiable ; `fileName` garde celui du fichier envoyé.
+  name     String
+  fileName String
+  type     DocumentType
+  mimeType String
+  /// Taille en octets.
+  size     Int
+  data     Bytes
+
+  createdByUserId String?
+  createdByUser   User?    @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
 
   // Espace professionnel propriétaire (multi-comptes, phase 1).
   organizationId String       @default("org-1002-pattes")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
+  @@index([clientId])
   @@index([animalId])
+  @@index([consultationId])
   @@index([organizationId])
 }
 
 // Studio de documents (2026-09) : comptes rendus de consultation et
 // documents professionnels construits dans l'éditeur Konva/Tiptap — sans
-// rapport avec AnimalDocument ci-dessus (coquille jamais utilisée en
-// pratique, conservée telle quelle). `contentJson` n'est jamais sur-normalisé
+// rapport avec ClientDocument ci-dessus (fichiers envoyés tels quels). `contentJson` n'est jamais sur-normalisé
 // en table séparée : un document est une arborescence de pages/éléments,
 // mieux représentée en JSON qu'en lignes relationnelles (même choix que
 // Service.zoneFees / BusinessProfile.availability).
@@ -1325,7 +1372,7 @@ model Organization {
   clients                   Client[]
   animals                   Animal[]
   consultations             Consultation[]
-  animalDocuments           AnimalDocument[]
+  clientDocuments           ClientDocument[]
   studioDocuments           StudioDocument[]
   appointments              Appointment[]
   appointmentSlotOptions    AppointmentSlotOption[]

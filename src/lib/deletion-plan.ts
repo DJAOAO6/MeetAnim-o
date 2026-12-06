@@ -21,7 +21,7 @@ export const ORGANIZATION_TABLES = [
   "TourRun",
   "Reminder",
   "Consultation",
-  "AnimalDocument",
+  "ClientDocument",
   "StudioDocument",
   "StudioDocumentTemplate",
   "AppointmentSlotOption",

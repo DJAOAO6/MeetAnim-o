@@ -7,8 +7,9 @@ config({ path: ".env.local" });
 /**
  * Phase 8.9 : un animal peut vivre ailleurs que chez son propriétaire. Le
  * lieu se crée depuis la fiche de l'animal (« Où vit-il ? »), il est
- * localisé à partir de son adresse (géocodeur IGN réel), et se gère depuis
- * « Lieux des animaux » ; le supprimer ramène l'animal chez son propriétaire.
+ * localisé à partir de son adresse (géocodeur IGN réel). L'écran « Lieux
+ * des animaux » a été retiré en décembre 2026 : l'ancienne adresse ramène
+ * à la liste des clients.
  */
 
 const testEmail = "praticien-test@pf-osteo-animale.fr";
@@ -43,7 +44,7 @@ test.describe("Lieux des animaux", () => {
   });
   test.afterAll(cleanup);
 
-  test("créer le lieu depuis la fiche de l'animal, le gérer, le supprimer", async ({ page }) => {
+  test("créer le lieu depuis la fiche de l'animal", async ({ page }) => {
     test.setTimeout(90000);
     await login(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -65,23 +66,8 @@ test.describe("Lieux des animaux", () => {
     expect(place.kind).toBe("HARAS");
     expect(place.latitude, "localisé à partir de son adresse").not.toBeNull();
 
-    // L'écran des lieux : propriétaires, animaux, notes d'accès.
-    await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
-    // Le lien du bas de la liste : le menu porte le même depuis décembre 2026.
-    await page.getByRole("main").getByRole("link", { name: "Lieux des animaux" }).click();
-    const card = page.getByTestId("place-card").filter({ hasText: PLACE_NAME });
-    await expect(card).toContainText("1 propriétaire · 1 animal");
-    await expect(card.getByRole("link", { name: /TornadeE2E/ })).toHaveAttribute("href", `/dashboard/clients/${CLIENT_ID}`);
-    await card.getByRole("button", { name: `Modifier ${PLACE_NAME}` }).click();
-    await page.getByRole("dialog").getByLabel("Notes d’accès").fill("Portail vert, code 1234");
-    await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
-    await expect(card).toContainText("Portail vert, code 1234");
-
-    await card.getByRole("button", { name: `Supprimer ${PLACE_NAME}` }).click();
-    await expect(page.getByRole("dialog")).toContainText(/Son animal redeviendra «\s?chez son propriétaire\s?»/);
-    await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
-    await expect(card).toHaveCount(0);
-    const [animal] = await sql`SELECT "placeId" FROM "Animal" WHERE id = ${ANIMAL_ID}`;
-    expect(animal.placeId).toBeNull();
+    // L'ancienne adresse de l'écran des lieux ramène à la liste des clients.
+    await page.goto("/dashboard/clients/lieux", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/dashboard\/clients$/);
   });
 });

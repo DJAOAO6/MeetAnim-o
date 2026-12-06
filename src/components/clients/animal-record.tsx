@@ -3,108 +3,159 @@
 import { sexLabel } from "@/lib/animal-validation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent, type ReactNode } from "react";
+import { Building2, Camera, FileText, House, Pencil, Plus, Trash2 } from "lucide-react";
 import { AnimalEditModal } from "@/components/clients/animal-edit-modal";
+import { SessionDocuments, type DocumentsController } from "@/components/clients/client-documents";
+import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { createDocumentAction, getDocumentsForAnimal, getDocumentTemplates } from "@/lib/documents-actions";
+import { deleteAnimalAction } from "@/lib/clients-actions";
 import { pickDefaultTemplate } from "@/lib/documents/templates";
 import { notify } from "@/lib/notify";
-import type { Animal } from "@/data/clients";
+import type { Animal, Consultation } from "@/data/clients";
 import type { StudioDocumentSummary } from "@/data/documents";
 import { fileToCompressedDataUrl } from "@/lib/images/compress-image";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule } from "@/lib/modules";
-import { Pencil } from "lucide-react";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 type AnimalRecordProps = {
   animal: Animal;
+  /** Tous les animaux du client : la fenêtre des documents propose de choisir. */
+  animals: Animal[];
   clientId: string;
   photo?: string;
+  canDelete: boolean;
+  documents: DocumentsController;
   onPhotoChange: (photo: string | null) => void;
   onAnimalUpdated: (animal: Animal) => void;
+  onAnimalDeleted: (animalId: string) => void;
 };
 
-export function AnimalRecord({ animal, clientId, photo, onPhotoChange, onAnimalUpdated }: AnimalRecordProps) {
-  // Comptes rendus : un module (src/lib/modules.ts).
-  const showDocuments = hasModule(useCurrentUser()?.modules, "DOCUMENTS");
+/**
+ * La fiche d'un animal, dans l'ordre où on la lit avant une séance :
+ * qui il est, sa santé, puis ses séances — chacune avec son compte rendu et
+ * sa facture.
+ */
+export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted }: AnimalRecordProps) {
+  // Comptes rendus du Studio : un module (src/lib/modules.ts).
+  const showStudio = hasModule(useCurrentUser()?.modules, "DOCUMENTS");
+  const studio = useStudioDocuments(animal.id, showStudio);
   const photoInputRef = useRef<HTMLInputElement>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, startDeleting] = useTransition();
 
   async function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-
-    if (file.size > 5_000_000) {
-      setPhotoError("La photo doit peser moins de 5 Mo.");
-      return;
-    }
-
+    if (file.size > 5_000_000) return void notify.error("La photo doit peser moins de 5 Mo.");
     try {
-      const resizedPhoto = await fileToCompressedDataUrl(file, { maxDimension: 640, maxBytes: 300_000 });
-      onPhotoChange(resizedPhoto);
-      setPhotoError(null);
+      onPhotoChange(await fileToCompressedDataUrl(file, { maxDimension: 640, maxBytes: 300_000 }));
     } catch {
-      setPhotoError("Cette image n’a pas pu être utilisée. Essayez un fichier JPG, PNG ou WebP.");
+      notify.error("Cette image n’a pas pu être utilisée. Essayez un fichier JPG, PNG ou WebP.");
     }
   }
 
+  function deleteAnimal() {
+    setConfirmingDelete(false);
+    startDeleting(async () => {
+      const result = await deleteAnimalAction(animal.id);
+      if (!result.ok) return void notify.error(result.error);
+      notify.success(`La fiche de ${animal.name} a été supprimée.`);
+      onAnimalDeleted(animal.id);
+    });
+  }
+
+  const menu: ActionMenuItem[] = [
+    { label: photo ? "Remplacer la photo" : "Ajouter une photo", icon: <Camera aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => photoInputRef.current?.click() },
+    ...(photo ? [{ label: "Retirer la photo", onSelect: () => onPhotoChange(null) }] : []),
+    ...(canDelete ? [{ label: `Supprimer ${animal.name}`, icon: <Trash2 aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setConfirmingDelete(true), destructive: true }] : []),
+  ];
+
+  const facts = [animal.age, animal.weight, sexLabel(animal.species, animal.sex)].filter((value) => value && value !== "-" && value.trim() !== "");
+  const reportsBySession = new Map(studio.documents?.filter((document) => document.appointmentId).map((document) => [document.appointmentId!, document]) ?? []);
+  const sessionAppointments = new Set(animal.consultations.map((consultation) => consultation.appointmentId).filter(Boolean));
+  const looseReports = studio.documents?.filter((document) => !document.appointmentId || !sessionAppointments.has(document.appointmentId)) ?? null;
+
   return (
-    <div className="space-y-6">
-      <Card className="overflow-hidden">
-        <div className="bg-gradient-to-r from-animeo-soft to-white p-5 sm:p-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="shrink-0" style={{ width: 128 }}>
-              <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={128} className="border-4 border-white shadow-[0_8px_24px_rgb(var(--theme-shadow-rgb)/0.1)]" />
-              {/* De vrais boutons, pas du texte seul. Le champ de fichier reste
-                  caché : le bouton l'ouvre. -mx-2 : la colonne fait la largeur
-                  de la photo, un peu juste pour « Ajouter une photo ». */}
-              <div className="-mx-2 mt-2 flex flex-col items-center gap-1.5">
-                <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePhoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
-                <Button type="button" variant="secondary" onClick={() => photoInputRef.current?.click()} className="whitespace-nowrap">
-                  {photo ? "Remplacer" : "Ajouter une photo"}
-                </Button>
-                {photo ? <Button type="button" variant="secondary" onClick={() => { onPhotoChange(null); setPhotoError(null); }}>Retirer</Button> : null}
-              </div>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-animeo-muted">Fiche animal</p>
-              <h2 className="mt-1 text-3xl font-black text-animeo-dark">{animal.name}</h2>
-              <p className="mt-1 font-bold text-animeo-muted">{animal.species} · {animal.breed}</p>
-              {animal.place ? (
-                <p className="mt-1 text-sm font-bold text-animeo">
-                  Vit au <Link href="/dashboard/clients/lieux" className="underline underline-offset-4">{animal.place.name}</Link>, {animal.place.city}
-                </p>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <AnimalInfo label="Âge" value={animal.age} />
-                <AnimalInfo label="Poids" value={animal.weight} />
-                <AnimalInfo label="Sexe" value={sexLabel(animal.species, animal.sex)} />
-              </div>
-            </div>
-            </div>
-            <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche de ${animal.name}`} icon={<Pencil aria-hidden="true" className="h-4 w-4" />} className="shrink-0 self-start">
-              Modifier
-            </Button>
+    <div className={`space-y-6 ${deleting ? "opacity-60" : ""}`}>
+      <section aria-labelledby="animal-title" className="rounded-lg border border-animeo-border bg-white">
+        <div className="flex items-start gap-4 p-4 sm:p-5">
+          <button type="button" onClick={() => photoInputRef.current?.click()} aria-label={photo ? `Remplacer la photo de ${animal.name}` : `Ajouter une photo de ${animal.name}`} className="group relative shrink-0 rounded-full">
+            <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={72} />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-animeo-border bg-white text-animeo-muted transition group-hover:text-animeo-dark">
+              <Camera aria-hidden="true" className="h-3.5 w-3.5" />
+            </span>
+          </button>
+          <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePhoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <h2 id="animal-title" className="text-xl font-semibold text-animeo-dark">{animal.name}</h2>
+            <p className="mt-0.5 text-sm text-animeo-muted">{[animal.species, animal.breed].filter(Boolean).join(" · ")}</p>
+            {facts.length > 0 ? (
+              <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-animeo-dark">
+                {facts.map((fact, index) => (
+                  <span key={fact} className="inline-flex gap-x-1.5">
+                    {index > 0 ? <span aria-hidden="true" className="text-animeo-subtle">·</span> : null}
+                    <span>{fact}</span>
+                  </span>
+                ))}
+              </p>
+            ) : null}
+            {animal.place ? <p className="mt-1 text-sm text-animeo-muted">Vit au {animal.place.name}, {animal.place.city}</p> : null}
           </div>
-          {photoError ? <p role="alert" className="mt-4 rounded-md bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{photoError}</p> : null}
+          <div className="flex shrink-0 items-center gap-1">
+            <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche de ${animal.name}`} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>
+              <span className="max-sm:sr-only">Modifier</span>
+            </Button>
+            <ActionMenuButton label={`Plus d’actions pour ${animal.name}`} items={menu} />
+          </div>
         </div>
 
-        <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
-          <HealthInfo title="Antécédents" value={animal.history} />
-          <HealthInfo title="Pathologies / sensibilités" value={animal.conditions} />
-          <HealthInfo title="Traitements" value={animal.treatments} />
-          <HealthInfo title="Notes" value={animal.notes} accent />
+        <dl className="grid border-t border-animeo-border-soft sm:grid-cols-2">
+          <HealthField label="Antécédents" value={animal.history} />
+          <HealthField label="Pathologies, sensibilités" value={animal.conditions} />
+          <HealthField label="Traitements" value={animal.treatments} />
+          <HealthField label="Notes" value={animal.notes} highlight />
+        </dl>
+      </section>
+
+      <section aria-labelledby="sessions-title" className="rounded-lg border border-animeo-border bg-white">
+        <div className="border-b border-animeo-border-soft px-4 py-3 sm:px-5">
+          <h2 id="sessions-title" className="text-base font-semibold text-animeo-dark">
+            Séances{animal.consultations.length > 0 ? <span className="ml-1.5 font-normal text-animeo-muted">{animal.consultations.length}</span> : null}
+          </h2>
+          <p className="mt-0.5 text-sm text-animeo-muted">Joignez à chacune son compte rendu et sa facture.</p>
         </div>
-      </Card>
+        {animal.consultations.length === 0 ? (
+          <p className="px-4 py-5 text-sm text-animeo-muted sm:px-5">
+            Aucune séance pour {animal.name}. Elles s’ajoutent ici quand un rendez-vous est marqué comme réalisé.
+          </p>
+        ) : (
+          <ol className="divide-y divide-animeo-border-soft">
+            {animal.consultations.map((consultation) => {
+              const report = consultation.appointmentId ? reportsBySession.get(consultation.appointmentId) : undefined;
+              return (
+                <SessionItem key={consultation.id} consultation={consultation}>
+                  <SessionDocuments
+                    controller={documents}
+                    animals={animals}
+                    animalId={animal.id}
+                    consultationId={consultation.id}
+                    sessionLabel={`séance du ${consultation.date}`}
+                    studioReport={report ? { href: `/dashboard/documents/${report.id}`, status: report.status } : null}
+                  />
+                </SessionItem>
+              );
+            })}
+          </ol>
+        )}
+      </section>
 
-      <ConsultationHistory animal={animal} />
-
-      {showDocuments ? <DocumentsHistory animal={animal} clientId={clientId} /> : null}
+      {showStudio ? <StudioReports animal={animal} clientId={clientId} documents={looseReports} filedUnderSessions={(studio.documents?.length ?? 0) - (looseReports?.length ?? 0)} /> : null}
 
       {editing ? (
         <AnimalEditModal
@@ -116,145 +167,137 @@ export function AnimalRecord({ animal, clientId, photo, onPhotoChange, onAnimalU
           }}
         />
       ) : null}
+      {confirmingDelete ? (
+        <ConfirmModal
+          title={`Supprimer ${animal.name} ?`}
+          message={`Supprimer définitivement la fiche de ${animal.name} et son historique de séances ? Ses comptes rendus et ses documents restent sur la fiche du client. Cette action est irréversible.`}
+          confirmLabel="Supprimer"
+          onConfirm={deleteAnimal}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function AnimalInfo({ label, value }: { label: string; value: string }) {
+function HealthField({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
+  const filled = value.trim() !== "";
   return (
-    <span className="rounded-xl border border-white bg-white/80 px-3 py-2 text-xs shadow-sm">
-      <strong className="text-animeo-muted">{label} :</strong>{" "}
-      <span className="font-extrabold text-animeo-dark">{value}</span>
-    </span>
-  );
-}
-
-function HealthInfo({ title, value, accent = false }: { title: string; value: string; accent?: boolean }) {
-  return (
-    <div className={`rounded-2xl border p-4 ${accent ? "border-animeo-warning-border bg-animeo-warning-soft" : "border-animeo-border bg-animeo-bg"}`}>
-      <h3 className={`text-sm font-black ${accent ? "text-animeo-warning" : "text-animeo-dark"}`}>{title}</h3>
-      <p className="mt-2 text-sm font-semibold leading-relaxed text-animeo-dark">{value}</p>
+    <div className={`border-animeo-border-soft px-4 py-3 sm:px-5 max-sm:border-t max-sm:first:border-t-0 sm:[&:nth-child(n+3)]:border-t sm:odd:border-r ${highlight && filled ? "bg-animeo-warning-soft/60" : ""}`}>
+      <dt className={`text-xs font-medium ${highlight && filled ? "text-animeo-warning" : "text-animeo-muted"}`}>{label}</dt>
+      <dd className={`mt-1 whitespace-pre-line text-sm ${filled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{filled ? value : "Rien de noté"}</dd>
     </div>
   );
 }
 
-function ConsultationHistory({ animal }: { animal: Animal }) {
+const modeLook: Record<Consultation["mode"], { icon: ReactNode; dot: string }> = {
+  Cabinet: { icon: <Building2 aria-hidden="true" className="h-3.5 w-3.5" />, dot: "bg-animeo" },
+  Domicile: { icon: <House aria-hidden="true" className="h-3.5 w-3.5" />, dot: "bg-animeo-home" },
+};
+
+function SessionItem({ consultation, children }: { consultation: Consultation; children: ReactNode }) {
+  const look = modeLook[consultation.mode];
   return (
-    <Card className="overflow-hidden">
-      <div className="border-b border-animeo-border-soft px-5 py-4 sm:px-6">
-        <h2 className="text-lg font-extrabold text-animeo-dark">Historique des consultations</h2>
-        <p className="mt-0.5 text-sm text-animeo-muted">Suivi propre à {animal.name}</p>
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-sm font-semibold text-animeo-dark">{consultation.date}</h3>
+        <p className="text-sm tabular-nums text-animeo-dark">{consultation.price}</p>
       </div>
-
-      <div className="divide-y divide-animeo-border-soft">
-        {animal.consultations.map((consultation) => (
-          <article key={consultation.id} className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-extrabold text-animeo-dark">{consultation.date}</p>
-                <p className="mt-1 font-extrabold text-animeo-dark">{consultation.service}</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-animeo-positive-soft px-2.5 py-1 text-xs font-black text-animeo-hover">
-                <span className="h-1.5 w-1.5 rounded-full bg-animeo" />
-                {consultation.status}
-              </span>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-black ${consultation.mode === "Cabinet" ? "bg-animeo-soft text-animeo-dark" : "bg-animeo-info-soft text-animeo-dark"}`}>
-                {consultation.mode}
-              </span>
-              <span className="rounded-full bg-animeo-bg px-2.5 py-1 text-xs font-black text-animeo-dark">{consultation.price}</span>
-            </div>
-
-            <p className="mt-3 text-xs font-semibold leading-relaxed text-animeo-muted">{consultation.summary}</p>
-          </article>
-        ))}
-      </div>
-    </Card>
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-animeo-muted">
+        <span>{consultation.service}</span>
+        <span aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1.5">
+          {look.icon}
+          <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden="true" />
+          {consultation.mode}
+        </span>
+        {consultation.status === "Annulé" ? <span className="rounded bg-animeo-bg px-1.5 py-0.5 text-xs font-medium text-animeo-muted">Annulée</span> : null}
+      </p>
+      {consultation.summary ? <p className="mt-2 whitespace-pre-line text-sm text-animeo-dark">{consultation.summary}</p> : null}
+      {children}
+    </li>
   );
 }
 
 /**
- * Comptes rendus du Studio de documents liés à cet animal (étape 5). Seule
- * section de la fiche animal à récupérer ses données après le montage
- * plutôt que via les props serveur déjà chargées (comme `consultations`) :
- * `getDocumentsForAnimal` ne renvoie les documents que d'UN animal, alors
- * que changer d'animal ici est un simple état client (AnimalSelector dans
- * client-profile.tsx, pas une navigation) — y ajouter systématiquement les
- * documents de tous les animaux via getClientById alourdirait toutes les
- * autres consommations de `Animal` (tournées, statistiques, import...) pour
- * un besoin propre à cette seule section.
+ * Comptes rendus du Studio de cet animal. Chargés après le montage : changer
+ * d'animal est un simple état de la fiche, pas une navigation, et les
+ * charger pour tous les animaux alourdirait toutes les autres lectures de
+ * `Animal`.
  */
-function DocumentsHistory({ animal, clientId }: { animal: Animal; clientId: string }) {
-  const router = useRouter();
-  // Associe chaque résultat à l'animal pour lequel il a été chargé plutôt
-  // que de réinitialiser à null en tête d'effet (setState synchrone dans un
-  // effet, cascading renders) : le "Chargement…" se déduit à la lecture en
-  // comparant `loaded.animalId` à l'animal affiché, jamais posé par l'effet.
+function useStudioDocuments(animalId: string, enabled: boolean) {
+  // Le résultat est rangé avec l'animal pour lequel il a été chargé : le
+  // « chargement » se déduit à la lecture, sans remise à zéro dans l'effet.
   const [loaded, setLoaded] = useState<{ animalId: string; documents: StudioDocumentSummary[] } | null>(null);
-  const [creating, setCreating] = useState(false);
-  const documents = loaded?.animalId === animal.id ? loaded.documents : null;
-
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
-    getDocumentsForAnimal(animal.id).then((result) => {
-      if (!cancelled) setLoaded({ animalId: animal.id, documents: result });
+    getDocumentsForAnimal(animalId).then((result) => {
+      if (!cancelled) setLoaded({ animalId, documents: result });
     });
     return () => {
       cancelled = true;
     };
-  }, [animal.id]);
+  }, [animalId, enabled]);
+  return { documents: loaded?.animalId === animalId ? loaded.documents : null };
+}
+
+/** Les comptes rendus du Studio qui ne sont rangés sous aucune séance, et le bouton pour en écrire un. */
+function StudioReports({ animal, clientId, documents, filedUnderSessions }: {
+  animal: Animal;
+  clientId: string;
+  documents: StudioDocumentSummary[] | null;
+  /** Ceux qui sont déjà rangés sous leur séance, plus haut. */
+  filedUnderSessions: number;
+}) {
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
 
   async function handleCreate() {
     setCreating(true);
     const templates = await getDocumentTemplates();
     const template = pickDefaultTemplate(animal.species, templates);
-    const result = await createDocumentAction({
-      title: `Compte rendu — ${animal.name}`,
-      clientId,
-      animalId: animal.id,
-      templateId: template?.id,
-    });
+    const result = await createDocumentAction({ title: `Compte rendu — ${animal.name}`, clientId, animalId: animal.id, templateId: template?.id });
     setCreating(false);
-    if (!result.ok) {
-      notify.error(result.error);
-      return;
-    }
+    if (!result.ok) return void notify.error(result.error);
     router.push(`/dashboard/documents/${result.id}`);
   }
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-animeo-border-soft px-5 py-4 sm:px-6">
-        <div>
-          <h2 className="text-lg font-extrabold text-animeo-dark">Comptes rendus</h2>
-          <p className="mt-0.5 text-sm text-animeo-muted">Studio de documents, propre à {animal.name}</p>
+    <section aria-labelledby="studio-title" className="rounded-lg border border-animeo-border bg-white">
+      <div className="flex flex-col gap-3 border-b border-animeo-border-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="min-w-0">
+          <h2 id="studio-title" className="text-base font-semibold text-animeo-dark">Comptes rendus du Studio</h2>
+          <p className="mt-0.5 text-sm text-animeo-muted">Écrits dans le logiciel, à partir d’un modèle.</p>
         </div>
-        <Button type="button" onClick={handleCreate} disabled={creating} className="shrink-0">
-          {creating ? "…" : "Nouveau compte rendu"}
+        <Button type="button" variant="secondary" onClick={handleCreate} disabled={creating} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="shrink-0">
+          {creating ? "Création…" : "Nouveau compte rendu"}
         </Button>
       </div>
-
       {documents === null ? (
-        <p className="p-5 text-sm font-semibold text-animeo-muted sm:p-6">Chargement…</p>
+        <p className="px-4 py-4 text-sm text-animeo-muted sm:px-5">Chargement…</p>
       ) : documents.length === 0 ? (
-        <p className="p-5 text-sm font-semibold text-animeo-muted sm:p-6">Aucun compte rendu pour {animal.name}.</p>
+        <p className="px-4 py-4 text-sm text-animeo-muted sm:px-5">
+          {filedUnderSessions > 0 ? `Les comptes rendus de ${animal.name} sont rangés sous leur séance.` : `Aucun compte rendu écrit dans le Studio pour ${animal.name}.`}
+        </p>
       ) : (
-        <div className="divide-y divide-animeo-border-soft">
+        <ul className="divide-y divide-animeo-border-soft">
           {documents.map((document) => (
-            <Link key={document.id} href={`/dashboard/documents/${document.id}`} className="flex items-center justify-between gap-3 p-4 transition hover:bg-animeo-bg sm:px-6">
-              <span className="min-w-0">
-                <span className="block truncate font-extrabold text-animeo-dark">{document.title}</span>
-                <span className="mt-0.5 block text-xs font-semibold text-animeo-muted">{document.updatedAt}</span>
-              </span>
-              <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
-                {document.status}
-              </span>
-            </Link>
+            <li key={document.id}>
+              <Link href={`/dashboard/documents/${document.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-animeo-bg sm:px-5">
+                <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-animeo-dark">{document.title}</span>
+                  <span className="block text-xs text-animeo-muted">Modifié le {document.updatedAt}</span>
+                </span>
+                <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
+                  {document.status}
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </Card>
+    </section>
   );
 }

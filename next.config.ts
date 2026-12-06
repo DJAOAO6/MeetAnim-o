@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   // contenu se limite pour l'instant à ce qui ne touche pas aux scripts
   // (cadres, objets, base, formulaires) : une politique stricte des scripts
   // demande des nonces et des essais, à mener à part.
+  // « Lieux des animaux » retiré en décembre 2026 : l'ancienne adresse mène
+  // à la liste des clients plutôt qu'à une page introuvable.
+  async redirects() {
+    return [{ source: "/dashboard/clients/lieux", destination: "/dashboard/clients", permanent: false }];
+  },
   async headers() {
     return [{
       source: "/:path*",

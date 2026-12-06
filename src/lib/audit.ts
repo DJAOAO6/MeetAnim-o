@@ -59,7 +59,10 @@ type AuditAction =
   | "VERIFICATION_REJECTED"
   | "CLIENT_ARCHIVED"
   | "CLIENT_RESTORED"
-  | "SETTINGS_UPDATED";
+  | "SETTINGS_UPDATED"
+  | "CLIENT_DOCUMENT_ADDED"
+  | "CLIENT_DOCUMENT_UPDATED"
+  | "CLIENT_DOCUMENT_DELETED";
 
 // AuditLog.ipAddress n'était jamais renseignée (AUDIT_COMPLET.md P2-29) :
 // lue une fois pour tous les appelants de logAudit(), par request-ip.ts

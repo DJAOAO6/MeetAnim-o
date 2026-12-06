@@ -93,8 +93,8 @@ test.describe("Documents — points d'entrée rendez-vous et fiche animal (étap
     await page.goto("/dashboard/clients/tmp-doc-int-client2");
     await page.waitForTimeout(800);
 
-    await expect(page.getByText("Comptes rendus")).toBeVisible();
-    await expect(page.getByText(`Aucun compte rendu pour ${animalName}.`)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comptes rendus du Studio" })).toBeVisible();
+    await expect(page.getByText(`Aucun compte rendu écrit dans le Studio pour ${animalName}.`)).toBeVisible();
 
     await page.getByRole("button", { name: "Nouveau compte rendu" }).click();
     await page.waitForURL(/\/dashboard\/documents\/[a-z0-9]+/, { timeout: 10000 });

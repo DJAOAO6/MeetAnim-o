@@ -80,15 +80,3 @@ export async function listPlacesAction(): Promise<AnimalPlaceRef[]> {
   const places = await db.animalPlace.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, kind: true, city: true } });
   return places.map((place) => ({ ...place, kind: place.kind as AnimalPlaceKind }));
 }
-
-/** Supprimer un lieu : ses animaux redeviennent « chez leur propriétaire ». */
-export async function deletePlaceAction(id: string): Promise<{ ok: true; animalCount: number } | { ok: false; error: string }> {
-  const user = await requireUser();
-  const db = await currentDb();
-  const place = await db.animalPlace.findUnique({ where: { id }, select: { id: true, _count: { select: { animals: true } } } });
-  if (!place) return { ok: false, error: "Lieu introuvable." };
-  await db.animalPlace.delete({ where: { id } });
-  await logAudit({ userId: user.id, action: "PLACE_DELETED", entityType: "AnimalPlace", entityId: id, metadata: { animalCount: place._count.animals } });
-  revalidatePlaces();
-  return { ok: true, animalCount: place._count.animals };
-}

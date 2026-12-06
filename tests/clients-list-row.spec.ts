@@ -59,7 +59,7 @@ test.describe("Liste et fiche client", () => {
     await page.waitForURL(`**/dashboard/clients/${CLIENT_ID}`);
 
     // Fiche : animaux dans l'ordre alphabétique, accents et majuscules ignorés.
-    const animals = page.locator("button[aria-pressed]").filter({ has: page.locator("[role='img'][aria-label^='Pictogramme de']") });
+    const animals = page.getByRole("tablist", { name: "Animaux" }).getByRole("tab");
     await expect(animals).toHaveText([/Abricot/, /éclair/, /Milo/, /Zeus/]);
 
     // Nouveau rendez-vous : le client et l'animal affichés sont déjà choisis.

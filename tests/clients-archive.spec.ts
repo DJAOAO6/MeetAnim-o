@@ -42,8 +42,10 @@ test.afterAll(cleanup);
 
 test("archiver depuis la fiche : absent de la liste et de la recherche, présent sous « Archivés », puis restauré", async ({ page }) => {
   await page.goto(`/dashboard/clients/${A.id}`);
-  // Sur la fiche, la question est posée dans une fenêtre du logiciel.
-  await page.getByRole("button", { name: "Archiver", exact: true }).click();
+  // Sur la fiche, « Archiver » est rangé dans le menu « ⋯ », et la question
+  // est posée dans une fenêtre du logiciel.
+  await page.getByRole("button", { name: "Plus d’actions pour Archibald Archivable" }).click();
+  await page.getByRole("menuitem", { name: "Archiver" }).click();
   const question = page.getByRole("dialog", { name: "Archiver ce client ?" });
   await expect(question).toContainText("Archiver la fiche de Archibald Archivable ?");
   await expect(question).toContainText("Archibald Archivable a 1 rendez-vous à venir.");

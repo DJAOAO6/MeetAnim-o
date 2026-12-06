@@ -77,15 +77,15 @@ export async function getDeletionInventoryAction(organizationId: string): Promis
   const access = await platformAccess();
   if (!access.ok) return { ok: false, error: ACCESS_ERROR };
   const where = { organizationId };
-  const [users, clients, animals, appointments, studioDocuments, animalDocuments] = await Promise.all([
+  const [users, clients, animals, appointments, studioDocuments, clientDocuments] = await Promise.all([
     prisma.user.count({ where }),
     prisma.client.count({ where }),
     prisma.animal.count({ where }),
     prisma.appointment.count({ where }),
     prisma.studioDocument.count({ where }),
-    prisma.animalDocument.count({ where }),
+    prisma.clientDocument.count({ where }),
   ]);
-  return { ok: true, inventory: { users, clients, animals, appointments, documents: studioDocuments + animalDocuments } };
+  return { ok: true, inventory: { users, clients, animals, appointments, documents: studioDocuments + clientDocuments } };
 }
 
 /** Le nom de l'espace, tapé à l'identique : la confirmation d'un geste irréversible. */

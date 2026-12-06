@@ -13,7 +13,7 @@ export const MAX_ARCHIVE_BATCH = 500;
  * Ce que fait réellement la suppression d'un client (RGPD-03,
  * src/lib/client-erasure.ts), dit avant de la confirmer.
  */
-export const CLIENT_ERASURE_EFFECTS = "Ses rendez-vous à venir sont annulés ; les rendez-vous passés restent dans l’agenda, sans son nom ni son adresse. Ses comptes rendus sont conservés.";
+export const CLIENT_ERASURE_EFFECTS = "Ses rendez-vous à venir sont annulés ; les rendez-vous passés restent dans l’agenda, sans son nom ni son adresse. Ses comptes rendus et ses documents joints sont conservés.";
 
 /**
  * La question posée avant d'archiver. Les rendez-vous à venir sont annoncés

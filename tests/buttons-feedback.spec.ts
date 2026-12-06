@@ -109,7 +109,6 @@ const PHONE_PAGES = [
   "/dashboard",
   "/dashboard/agenda",
   "/dashboard/clients",
-  "/dashboard/clients/lieux",
   "/dashboard/carte",
   "/dashboard/tournees",
   "/dashboard/rappels",

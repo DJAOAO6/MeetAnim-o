@@ -24,7 +24,7 @@ const OTHER_CABINET_CLIENT = "E2E Autre Cabinet";
 let platformId = "";
 
 /** Tables d'un cabinet, dans un ordre qui respecte les clés étrangères. */
-const CABINET_TABLES = ["AppointmentCalendarEvent", "Reminder", "Appointment", "Consultation", "AnimalDocument", "StudioDocument", "Animal", "Client", "Service", "TourStop", "TourRun", "Tour", "City", "Zone", "BlockedSlot", "SavedPlace", "ClientImport", "BusinessProfile", "AuditLog"] as const;
+const CABINET_TABLES = ["AppointmentCalendarEvent", "Reminder", "Appointment", "Consultation", "ClientDocument", "StudioDocument", "Animal", "Client", "Service", "TourStop", "TourRun", "Tour", "City", "Zone", "BlockedSlot", "SavedPlace", "ClientImport", "BusinessProfile", "AuditLog"] as const;
 
 /** Tout ce qu'a créé l'invité : son cabinet et ce qu'il contient. */
 async function removeInvitee() {

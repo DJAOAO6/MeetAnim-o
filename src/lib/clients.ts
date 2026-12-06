@@ -6,11 +6,10 @@ import { formatEuros, formatFrenchDate, initialsFor } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
 import { inactiveClientIds } from "@/lib/scheduler/retention";
-import type { Animal, AnimalDocument, Client, ClientPickerOption, Consultation } from "@/data/clients";
+import type { Animal, Client, ClientDocument, ClientPickerOption, Consultation } from "@/data/clients";
 import type { AnimalPlaceKind } from "@/data/places";
 import type {
   Animal as DbAnimal,
-  AnimalDocument as DbAnimalDocument,
   Client as DbClient,
   Consultation as DbConsultation,
 } from "@/generated/prisma/client";
@@ -20,7 +19,6 @@ export const clientInclude = {
     orderBy: { name: "asc" as const },
     include: {
       consultations: { orderBy: { date: "desc" as const } },
-      documents: { orderBy: { createdAt: "desc" as const } },
       place: { select: { id: true, name: true, kind: true, city: true } },
     },
   },
@@ -29,13 +27,14 @@ export const clientInclude = {
 type DbPlaceRef = { id: string; name: string; kind: string; city: string } | null;
 
 type DbClientWithAnimals = DbClient & {
-  animals: Array<DbAnimal & { consultations: DbConsultation[]; documents: DbAnimalDocument[]; place?: DbPlaceRef }>;
+  animals: Array<DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef }>;
 };
 
 function mapConsultation(consultation: DbConsultation): Consultation {
   return {
     id: consultation.id,
     date: formatFrenchDate(consultation.date),
+    appointmentId: consultation.appointmentId,
     service: consultation.service,
     mode: consultation.mode === "CABINET" ? "Cabinet" : "Domicile",
     price: formatEuros(consultation.price),
@@ -44,16 +43,49 @@ function mapConsultation(consultation: DbConsultation): Consultation {
   };
 }
 
-function mapDocument(document: DbAnimalDocument): AnimalDocument {
+/** Ce que la fiche lit d'un document joint : tout sauf le fichier lui-même. */
+export const clientDocumentSelect = {
+  id: true, name: true, fileName: true, kind: true, type: true, size: true, createdAt: true, animalId: true, consultationId: true,
+  formerAnimalName: true, formerClientName: true,
+} as const;
+
+type DbClientDocumentSummary = {
+  id: string; name: string; fileName: string; kind: ClientDocument["kind"]; type: "PDF" | "IMAGE"; size: number; createdAt: Date; animalId: string | null; consultationId: string | null;
+  formerAnimalName: string | null; formerClientName: string | null;
+};
+
+export function mapClientDocument(document: DbClientDocumentSummary): ClientDocument {
   return {
     id: document.id,
     name: document.name,
+    fileName: document.fileName,
+    kind: document.kind,
     type: document.type === "PDF" ? "PDF" : "Image",
-    linkedTo: document.linkedTo,
+    size: document.size,
+    addedOn: formatFrenchDate(document.createdAt),
+    animalId: document.animalId,
+    consultationId: document.consultationId,
+    formerAnimalName: document.formerAnimalName,
+    formerClientName: document.formerClientName,
   };
 }
 
-export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; documents: DbAnimalDocument[]; place?: DbPlaceRef }): Animal {
+/**
+ * Documents des clients supprimés (décision du 2026-12-06 : une facture se
+ * garde 10 ans), du plus récent au plus ancien.
+ */
+export async function getKeptDocuments(): Promise<ClientDocument[]> {
+  const db = await currentDb();
+  const documents = await db.clientDocument.findMany({ where: { clientId: null }, select: clientDocumentSelect, orderBy: { createdAt: "desc" } });
+  return documents.map(mapClientDocument);
+}
+
+export async function getKeptDocumentCount(): Promise<number> {
+  const db = await currentDb();
+  return db.clientDocument.count({ where: { clientId: null } });
+}
+
+export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef }): Animal {
   return {
     id: animal.id,
     name: animal.name,
@@ -77,7 +109,6 @@ export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; 
       date: animal.reminderDate ? formatFrenchDate(animal.reminderDate) : "-",
     },
     consultations: animal.consultations.map(mapConsultation),
-    documents: animal.documents.map(mapDocument),
     place: animal.place ? { id: animal.place.id, name: animal.place.name, kind: animal.place.kind as AnimalPlaceKind, city: animal.place.city } : null,
   };
 }
@@ -98,7 +129,7 @@ export function mapClient(client: DbClientWithAnimals): Client {
     address: client.address,
     status: client.status === "ACTIF" ? "Actif" : "Inactif",
     archivedAt: client.archivedAt ? client.archivedAt.toISOString() : null,
-    lastConsultation: lastConsultation ? formatFrenchDate(lastConsultation) : "Aucune consultation",
+    lastConsultation: lastConsultation ? formatFrenchDate(lastConsultation) : "Aucune séance",
     createdAt: client.createdAt.toISOString(),
     animals: client.animals.map(mapAnimal),
   };
@@ -164,13 +195,12 @@ export async function getClientById(id: string): Promise<Client | undefined> {
   const db = await currentDb();
   const client = await db.client.findUnique({
     where: { id },
-    include: clientInclude,
+    include: { ...clientInclude, documents: { select: clientDocumentSelect, orderBy: { createdAt: "desc" } } },
   });
 
-  if (client) {
-    const user = await getCurrentUser();
-    await logAudit({ userId: user?.id, action: "CLIENT_VIEWED", entityType: "Client", entityId: client.id });
-  }
+  if (!client) return undefined;
+  const user = await getCurrentUser();
+  await logAudit({ userId: user?.id, action: "CLIENT_VIEWED", entityType: "Client", entityId: client.id });
 
-  return client ? mapClient(client) : undefined;
+  return { ...mapClient(client), documents: client.documents.map(mapClientDocument) };
 }

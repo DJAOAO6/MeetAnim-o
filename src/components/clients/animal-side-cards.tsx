@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
+import { Bell } from "lucide-react";
 import type { Animal } from "@/data/clients";
 
 type AnimalSideCardsProps = {
@@ -21,34 +20,24 @@ type AnimalSideCardsProps = {
  */
 export function AnimalSideCards({ animal, onScheduleReminder, showReminder = true }: AnimalSideCardsProps) {
   if (!showReminder) return null;
+  const planned = animal.reminder.date !== "-";
   return (
-    <aside className="grid gap-6 2xl:sticky 2xl:top-6" aria-label={`Rappel de ${animal.name}`}>
-      <ReminderCard animal={animal} onScheduleReminder={onScheduleReminder} />
-    </aside>
-  );
-}
-
-function ReminderCard({ animal, onScheduleReminder }: { animal: Animal; onScheduleReminder: () => void }) {
-  return (
-    <Card className="overflow-hidden sm:self-start">
-      <div className="bg-animeo-warning-soft p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-bold text-animeo-warning">Prochain rappel</p>
-            <h2 className="mt-2 text-xl font-black text-animeo-dark">{animal.reminder.label}</h2>
-          </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-animeo-warning">
-            <Icon name="bell" className="h-5 w-5" />
-          </div>
+    <section aria-labelledby="animal-reminder-title" className="rounded-lg border border-animeo-border bg-white">
+      <div className="flex items-start gap-3 px-4 py-3">
+        <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${planned ? "bg-animeo-warning-soft text-animeo-warning" : "bg-animeo-bg text-animeo-muted"}`}>
+          <Bell aria-hidden="true" className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="animal-reminder-title" className="text-base font-semibold text-animeo-dark">Prochain rappel de {animal.name}</h2>
+          <p className="mt-0.5 text-sm text-animeo-dark">{animal.reminder.label}</p>
+          {planned ? <p className="text-sm text-animeo-muted">Prévu le {animal.reminder.date}</p> : null}
         </div>
-        <p className="mt-3 text-sm font-bold text-animeo-muted">Prévu le {animal.reminder.date}</p>
-        <p className="mt-2 text-xs leading-relaxed text-animeo-muted">Ce rappel est associé uniquement à {animal.name}, pas à toute la fiche propriétaire.</p>
       </div>
-      <div className="p-4">
-        <Button type="button" variant="secondary" onClick={onScheduleReminder} className="w-full">
+      <div className="border-t border-animeo-border-soft px-4 py-3">
+        <Button type="button" variant="secondary" size="sm" onClick={onScheduleReminder} className="w-full max-sm:min-h-11">
           Programmer un rappel
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }

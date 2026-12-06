@@ -24,13 +24,16 @@ export type ClientErasure = { appointmentIds: string[]; email: string };
  *   tournées : ils ne peuvent plus avoir lieu ;
  * - arrêts de tournée passés anonymisés ;
  * - comptes rendus conservés (dossier du cabinet), ce que l'écran dit ;
+ * - documents joints conservés aussi (décision du 2026-12-06 : une facture
+ *   se garde 10 ans), sous le nom de l'ancien client, dans « Documents
+ *   conservés » ;
  * - animaux, consultations et relances partent en cascade (schéma).
  *
  * Tout dans une transaction : la fiche n'est supprimée que si l'historique a
  * bien été anonymisé. Google et Mailjet viennent après (eraseClientOutside).
  */
 export async function eraseClient(db: ScopedPrismaClient, clientId: string, now: Date = new Date()): Promise<ClientErasure | null> {
-  const client = await db.client.findUnique({ where: { id: clientId }, select: { id: true, email: true } });
+  const client = await db.client.findUnique({ where: { id: clientId }, select: { id: true, email: true, firstName: true, lastName: true, animals: { select: { id: true, name: true } } } });
   if (!client) return null;
 
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -71,6 +74,13 @@ export async function eraseClient(db: ScopedPrismaClient, clientId: string, now:
         }
         await tx.tourRun.update({ where: { id: tourRunId }, data: { routeGeometry: Prisma.DbNull, routeComputedAt: null, totalDistanceMeters: null, totalDurationSeconds: null } });
       }
+    }
+
+    // Les documents joints survivent à la fiche (clientId vidé par la base) :
+    // ils gardent de quoi savoir à qui ils étaient.
+    await tx.clientDocument.updateMany({ where: { clientId }, data: { formerClientName: `${client.firstName} ${client.lastName}`.trim() } });
+    for (const animal of client.animals) {
+      await tx.clientDocument.updateMany({ where: { animalId: animal.id }, data: { formerAnimalName: animal.name } });
     }
 
     await tx.client.delete({ where: { id: clientId } });

@@ -27,7 +27,7 @@ function readers(): Record<(typeof ORGANIZATION_TABLES)[number], Reader> {
     TourRun: prisma.tourRun as unknown as Reader,
     Reminder: prisma.reminder as unknown as Reader,
     Consultation: prisma.consultation as unknown as Reader,
-    AnimalDocument: prisma.animalDocument as unknown as Reader,
+    ClientDocument: prisma.clientDocument as unknown as Reader,
     StudioDocument: prisma.studioDocument as unknown as Reader,
     StudioDocumentTemplate: prisma.studioDocumentTemplate as unknown as Reader,
     Appointment: prisma.appointment as unknown as Reader,
@@ -82,7 +82,9 @@ export function organizationExportStream(organizationId: string): ReadableStream
         const data: Partial<Record<keyof typeof tables, Rows>> = {};
         for (const table of ORGANIZATION_TABLES) {
           data[table] = await tables[table].findMany({ where });
-          add(`donnees/${table}.json`, json(data[table]));
+          // Les fichiers joints partent à part, dans documents-joints/ : leur
+          // contenu n'a rien à faire dans un JSON.
+          add(`donnees/${table}.json`, json(table === "ClientDocument" ? data[table].map(({ data: _file, ...row }) => row) : data[table]));
         }
 
         const [organization, users] = await Promise.all([
@@ -119,6 +121,10 @@ export function organizationExportStream(organizationId: string): ReadableStream
           const base64 = document.pdfBase64?.replace(/^data:[^,]*,/, "");
           if (!base64) continue;
           add(`documents/${safeFileName(document.title)}-${document.id}.pdf`, new Uint8Array(Buffer.from(base64, "base64")), true);
+        }
+        const attached = (data.ClientDocument ?? []) as Array<{ id: string; fileName: string; data: Uint8Array }>;
+        for (const document of attached) {
+          add(`documents-joints/${document.id}-${safeFileName(document.fileName)}`, new Uint8Array(document.data), true);
         }
 
         zip.end();

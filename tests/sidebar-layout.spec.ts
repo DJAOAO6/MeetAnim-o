@@ -82,9 +82,9 @@ test("le contenu récupère l'espace quand la barre se replie", async ({ page })
 
 test("catégories repliables, état actif unique et navigation au clavier", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  // Lieux des animaux vit sous l'adresse des clients : c'est lui, et lui
-  // seul, qui doit être marqué.
-  await page.goto("/dashboard/clients/lieux", { waitUntil: "networkidle" });
+  // La fiche d'un client vit sous l'adresse des clients : « Clients et
+  // animaux », et lui seul, doit être marqué.
+  await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
 
   // La catégorie de la page courante est ouverte : l'élément actif ne peut
   // pas être caché dans un accordéon fermé.
@@ -94,7 +94,7 @@ test("catégories repliables, état actif unique et navigation au clavier", asyn
   // Une seule page active dans toute la navigation.
   const current = page.locator('nav[aria-label="Navigation principale"] [aria-current="page"]');
   await expect(current).toHaveCount(1);
-  await expect(current).toHaveText(/Lieux des animaux/);
+  await expect(current).toHaveText(/Clients et animaux/);
 
   // Les catégories s'ouvrent et se ferment.
   const tours = page.getByRole("button", { name: "Tournées", exact: true });

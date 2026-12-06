@@ -403,7 +403,7 @@ function animalData(data: ValidAnimal) {
   };
 }
 
-const animalInclude = { consultations: { orderBy: { date: "desc" as const } }, documents: { orderBy: { createdAt: "desc" as const } }, place: { select: { id: true, name: true, kind: true, city: true } } };
+const animalInclude = { consultations: { orderBy: { date: "desc" as const } }, place: { select: { id: true, name: true, kind: true, city: true } } };
 
 /** Un lieu cité par le navigateur doit exister dans l'espace courant. */
 async function checkedPlaceId(db: Awaited<ReturnType<typeof currentDb>>, placeId: string | null | undefined): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -517,6 +517,8 @@ export async function deleteAnimalAction(animalId: string): Promise<ClientAction
   const animal = await db.animal.findUnique({ where: { id: animalId }, select: { id: true, clientId: true, name: true } });
   if (!animal) return { ok: false, error: "Animal introuvable." };
 
+  // Ses documents restent sur la fiche du client, avec le nom de l'animal.
+  await db.clientDocument.updateMany({ where: { animalId }, data: { formerAnimalName: animal.name } });
   await db.animal.delete({ where: { id: animalId } });
   await logAudit({ userId: user.id, action: "ANIMAL_DELETED", entityType: "Animal", entityId: animalId, metadata: animalDeletedMetadata(animal.clientId) });
 
