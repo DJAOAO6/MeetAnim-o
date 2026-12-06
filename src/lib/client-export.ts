@@ -51,7 +51,7 @@ export async function buildClientExport(db: ScopedPrismaClient, clientId: string
     "client.json": strToU8(JSON.stringify({
       ...rest,
       comptesRendus: studioDocuments.map(({ pdfBase64, ...document }) => ({ ...document, pdf: pdfBase64 ? `comptes-rendus/${pdfName(document)}` : null })),
-      documentsJoints: documents.map(({ data: _file, animal, ...document }) => ({ ...document, animal: animal?.name ?? null, fichier: `documents-joints/${attachedName(document)}` })),
+      documentsJoints: documents.map(({ data: file, animal, ...document }) => { void file; return { ...document, animal: animal?.name ?? null, fichier: `documents-joints/${attachedName(document)}` }; }),
     }, null, 2)),
     "animaux.csv": strToU8(toCsv(
       ["Nom", "Espèce", "Race", "Âge", "Date de naissance", "Poids", "Sexe", "Antécédents", "Pathologies", "Traitements", "Notes"],

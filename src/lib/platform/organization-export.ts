@@ -84,7 +84,7 @@ export function organizationExportStream(organizationId: string): ReadableStream
           data[table] = await tables[table].findMany({ where });
           // Les fichiers joints partent à part, dans documents-joints/ : leur
           // contenu n'a rien à faire dans un JSON.
-          add(`donnees/${table}.json`, json(table === "ClientDocument" ? data[table].map(({ data: _file, ...row }) => row) : data[table]));
+          add(`donnees/${table}.json`, json(table === "ClientDocument" ? data[table].map(({ data: file, ...row }) => { void file; return row; }) : data[table]));
         }
 
         const [organization, users] = await Promise.all([
