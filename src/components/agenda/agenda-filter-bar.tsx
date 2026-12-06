@@ -27,7 +27,7 @@ export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarP
       {/* Téléphone : une seule rangée qui défile, plutôt que trois lignes de
           pastilles au-dessus de la grille. L'aide reste hors de la rangée,
           sa bulle n'y serait pas coupée. */}
-      <div role="group" aria-label="Légende et filtre des rendez-vous" className="-my-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] sm:my-0 sm:flex-initial sm:flex-wrap sm:overflow-visible sm:py-0">
+      <div role="group" aria-label="Légende et filtre des rendez-vous" className="-my-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] sm:my-0 sm:flex-initial sm:flex-wrap sm:gap-1 sm:overflow-visible sm:py-0">
         {chips.map((option) => {
           const active = value === option.id;
           return (
@@ -37,8 +37,8 @@ export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarP
               aria-pressed={active}
               title={active ? "Afficher tous les types" : `N’afficher que : ${option.label}`}
               onClick={() => onChange(active ? "all" : option.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-xs font-extrabold transition sm:min-h-9 ${
-                active ? "border-animeo bg-animeo text-white" : "border-transparent bg-animeo-bg text-animeo-dark hover:border-animeo-border"
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition sm:min-h-8 sm:px-2.5 ${
+                active ? "border-animeo bg-animeo text-white" : "border-transparent bg-animeo-bg text-animeo-dark hover:border-animeo-border sm:bg-transparent"
               }`}
             >
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${active ? "bg-white" : kindDotColor[option.id]}`} />
@@ -46,7 +46,7 @@ export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarP
             </button>
           );
         })}
-        <span className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-animeo-bg px-3 text-xs font-extrabold text-animeo-muted sm:min-h-9">
+        <span className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-animeo-bg px-3 text-xs font-medium text-animeo-muted sm:min-h-8 sm:bg-transparent sm:px-2.5">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-animeo-subtle" />
           Fermé
         </span>
@@ -63,7 +63,7 @@ export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarP
             type="button"
             aria-label="Aide sur l’agenda"
             aria-describedby={tooltipId}
-            className="flex h-11 w-11 items-center justify-center rounded-full sm:h-9 sm:w-9 text-animeo-muted transition hover:bg-animeo-bg hover:text-animeo-dark focus-visible:outline-2 focus-visible:outline-animeo"
+            className="flex h-11 w-11 items-center justify-center rounded-lg sm:h-8 sm:w-8 text-animeo-muted transition hover:bg-animeo-bg hover:text-animeo-dark focus-visible:outline-2 focus-visible:outline-animeo"
           >
             <CircleHelp aria-hidden="true" className="h-[18px] w-[18px]" />
           </button>

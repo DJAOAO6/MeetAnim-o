@@ -108,7 +108,9 @@ function monthOffsetFor(year: number, monthIndex: number) {
 function formatWeekLabel(dates: Date[]) {
   const first = dates[0];
   const last = dates[dates.length - 1];
-  const monthFormatter = new Intl.DateTimeFormat("fr-FR", { month: "long" });
+  // Mois abrégés (« 30 nov. – 6 déc. 2026 ») : la période tient sur la même
+  // ligne que les vues et « Nouveau rendez-vous ».
+  const monthFormatter = new Intl.DateTimeFormat("fr-FR", { month: "short" });
 
   if (first.getMonth() === last.getMonth()) {
     return `${first.getDate()} – ${last.getDate()} ${monthFormatter.format(last)} ${last.getFullYear()}`;
@@ -598,8 +600,12 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       // avant la grille. 1) la date et « Aujourd'hui » — en vue Jour, les
       // flèches s'effacent, le bandeau des jours de la grille les porte déjà ;
       // 2) les vues et « Affichage », où passe aussi le filtre par type.
-      <Card className="mb-4 p-3 sm:mb-6 sm:p-5">
-        <div className="flex flex-col gap-3 sm:gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
+      //
+      // Ordinateur (phase 6) : plus de carte autour des commandes. Une ligne
+      // pour la période et les actions, une ligne fine pour la légende, puis
+      // la grille — contre quatre rangées encadrées auparavant.
+      <div className="mb-4 max-sm:rounded-[var(--theme-card-radius,18px)] max-sm:border max-sm:border-animeo-border max-sm:bg-white max-sm:p-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-3">
           <div className="flex items-center gap-2 sm:flex-wrap">
             {/* Les flèches sont des icônes universelles : seules, à 44 px, leur
                 intitulé en infobulle. */}
@@ -612,7 +618,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               </IconButton>
             </span>
             <Button type="button" variant="secondary" onClick={goToToday} className="max-sm:order-last max-sm:px-3.5">Aujourd’hui</Button>
-            <h2 className="ml-1 min-w-0 truncate text-base font-extrabold capitalize text-animeo-dark max-sm:flex-1 sm:text-xl">
+            <h2 className="ml-1 min-w-0 truncate text-base font-semibold text-animeo-dark max-sm:flex-1 sm:text-lg">
               {view === "day" ? formatDayLabel(activeDates[0])
                 : view === "week" ? formatWeekLabel(weekDates)
                   : view === "month" ? formatMonthLabel(monthDate)
@@ -652,7 +658,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </div>
 
         {view !== "year" ? (
-          <div className={`mt-4 ${isGridView ? "max-sm:hidden" : ""}`}>
+          <div className={`mt-3 ${isGridView ? "max-sm:hidden" : ""}`}>
             <AgendaFilterBar
               value={filter}
               onChange={setFilter}
@@ -666,18 +672,14 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
             />
           </div>
         ) : null}
-
-
-      </Card>
+      </div>
   );
 
   return (
     <>
-      <PageHeader
-        hiddenOnMobile
-        title="Agenda"
-        description="Votre planning unique pour les rendez-vous au cabinet et à domicile."
-      />
+      {/* Pas de phrase d'introduction : sur l'écran le plus ouvert du
+          logiciel, chaque ligne gagnée est une heure de plus à l'écran. */}
+      <PageHeader hiddenOnMobile title="Agenda" />
 
       {isGridView ? (
         <>
@@ -713,11 +715,8 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
           {toolbarCard}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
-          <Card className="overflow-hidden p-4 sm:p-5">
-            <div className="mb-3">
-              <h2 className="font-extrabold text-animeo-dark">Planning du mois</h2>
-              <p className="mt-0.5 text-xs text-animeo-muted">Cliquez sur un jour pour afficher le détail des rendez-vous.</p>
-            </div>
+          {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
+          <Card className="overflow-hidden p-3 sm:p-4">
             <div
               tabIndex={0}
               role="region"
@@ -743,8 +742,8 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               <DayDetailPanel date={selectedDay} appointments={appointments} tours={tours} availability={availability} onClose={() => setSelectedDay(null)} onViewDay={() => jumpToDay(selectedDay)} />
             </div>
           ) : (
-            <Card className="p-5 text-sm font-bold text-animeo-muted xl:sticky xl:top-6">
-              Sélectionnez un jour dans le calendrier pour voir le détail des rendez-vous.
+            <Card className="p-5 text-sm text-animeo-muted xl:sticky xl:top-6">
+              Cliquez sur un jour pour voir le détail de ses rendez-vous.
             </Card>
           )}
           </div>
@@ -756,7 +755,8 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           {toolbarCard}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
           <div className="flex flex-col gap-4">
-            <YearStatsRibbon year={yearValue} appointments={appointments} tours={tours} />
+            {/* Sur grand écran, « Résumé annuel » à droite donne déjà ces chiffres. */}
+            <div className="xl:hidden"><YearStatsRibbon year={yearValue} appointments={appointments} tours={tours} /></div>
             <Card className="p-4 sm:p-5">
               <YearCalendarView year={yearValue} appointments={appointments} tours={tours} availability={availability} onSelectMonth={jumpToMonth} />
             </Card>
@@ -845,6 +845,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   );
 }
 
+function capitalize(value: string) {
+  return value.charAt(0).toLocaleUpperCase("fr-FR") + value.slice(1);
+}
+
 function navLabel(view: AgendaViewMode, direction: "précédent" | "suivant") {
   const unit = view === "day" ? "le jour" : view === "week" ? "la semaine" : view === "month" ? "le mois" : "l’année";
   const suffix = direction === "précédent" ? (view === "day" || view === "month" ? "précédent" : "précédente") : "suivant" + (view === "week" ? "e" : "");
@@ -859,52 +863,57 @@ function PendingRequestsPanel({ requests, onAction }: {
 
   const dateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
+  // Une liste fine au-dessus du planning plutôt qu'une carte de cartes
+  // jaunes : la demande se traite sans repousser la grille d'un écran.
   return (
-    <Card className="mb-6 p-5 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-black text-animeo-dark">Demandes de rendez-vous</h2>
-            <span className="rounded-full bg-animeo-warning-soft px-2.5 py-1 text-xs font-black text-animeo-warning">{requests.length} en attente</span>
-          </div>
-          <p className="mt-1 text-sm text-animeo-muted">Acceptez, décalez ou refusez les nouvelles demandes reçues.</p>
-        </div>
-      </div>
+    <section aria-labelledby="pending-requests-title" className="mb-5 overflow-hidden rounded-lg border border-animeo-warning-border bg-white">
+      <h2 id="pending-requests-title" className="flex items-center gap-2 border-b border-animeo-warning-border bg-animeo-warning-soft px-4 py-2.5 text-sm font-semibold text-animeo-dark">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-animeo-warning" />
+        Demandes de rendez-vous
+        <span className="font-normal text-animeo-muted">· {requests.length} en attente</span>
+      </h2>
 
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="divide-y divide-animeo-border">
         {requests.map((request) => (
-          <article key={request.id} className="rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft p-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-animeo-warning-border bg-white px-2.5 py-1 text-xs font-medium text-animeo-warning">En attente</span>
+          <article key={request.id} className="px-4 py-3">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 lg:flex lg:items-baseline lg:gap-4">
+                <p className="text-sm text-animeo-dark lg:w-56 lg:shrink-0">
                   {hasSlotOptions(request.appointment)
-                    ? <span className="text-xs font-extrabold text-animeo-muted">{request.appointment.slotOptions?.length} horaires proposés</span>
-                    : <span className="text-xs font-extrabold capitalize text-animeo-muted">{dateFormatter.format(new Date(`${request.date}T12:00:00`))} · {request.start}</span>}
-                  {request.outsideKm !== null ? (
-                    <span className="rounded-full bg-animeo-danger-soft px-2.5 py-1 text-xs font-black text-animeo-danger" title="Adresse au-delà de votre secteur d’intervention">Hors secteur · {request.outsideKm} km</span>
-                  ) : null}
+                    ? <>{request.appointment.slotOptions?.length} horaires proposés</>
+                    : <>{capitalize(dateFormatter.format(new Date(`${request.date}T12:00:00`)))} · <span className="tabular-nums">{request.start}</span></>}
+                </p>
+                <div className="min-w-0">
+                  <h3 className="text-sm text-animeo-dark">
+                    <span className="font-semibold">{request.animal}</span>
+                    <span className="text-animeo-muted"> · {request.client}</span>
+                  </h3>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-animeo-muted">
+                    {request.location}
+                    {request.outsideKm !== null ? (
+                      <span className="font-semibold text-animeo-danger" title="Adresse au-delà de votre secteur d’intervention">Hors secteur · {request.outsideKm} km</span>
+                    ) : null}
+                  </p>
                 </div>
-                <h3 className="mt-2 text-lg font-black text-animeo-dark">{request.animal}</h3>
-                <p className="text-sm font-bold text-animeo-muted">{request.client}</p>
-                <p className="mt-1 text-xs text-animeo-muted">{request.location}</p>
               </div>
               {/* Une seule action pleine, à droite : « Accepter ». Dans le code,
                   les boutons suivent l'ordre de l'écran large — Décaler,
                   Refuser, Accepter — ; sur téléphone, « Accepter » passe en
-                  tête et prend la largeur restante, sous le pouce.
+                  tête, sur toute la largeur, sous le pouce ; les deux autres
+                  se partagent la ligne suivante (à trois sur une ligne,
+                  « Refuser » sortait de l'écran).
                   Plusieurs horaires proposés : pas d'« Accepter », on en
                   retient un ci-dessous. */}
-              <div className="flex shrink-0 items-center gap-2">
-                <Button type="button" variant="secondary" onClick={() => onAction("Décalage demandé", request)} className={hasSlotOptions(request.appointment) ? "flex-1 sm:flex-none" : ""}>Décaler</Button>
-                <Button type="button" variant="danger" onClick={() => onAction("Refusé", request)} className={hasSlotOptions(request.appointment) ? "flex-1 sm:flex-none" : ""}>Refuser</Button>
-                {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="order-first flex-1 sm:order-none sm:flex-none">Accepter</Button>}
+              <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
+                <Button type="button" variant="secondary" onClick={() => onAction("Décalage demandé", request)}>Décaler</Button>
+                <Button type="button" variant="danger" onClick={() => onAction("Refusé", request)}>Refuser</Button>
+                {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="order-first col-span-2 sm:order-none">Accepter</Button>}
               </div>
             </div>
             {hasSlotOptions(request.appointment) ? <div className="mt-3"><RequestSlotChoices appointment={request.appointment} compact /></div> : null}
           </article>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }

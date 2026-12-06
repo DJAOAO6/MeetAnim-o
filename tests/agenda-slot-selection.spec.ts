@@ -210,7 +210,9 @@ test("une zone fermée propose d’autres actions, et prévient avant d’y pose
 
   await expect(menu(page)).toContainText("Cette période est fermée aux réservations.");
   await expect(menu(page).getByRole("menuitem", { name: "Ouvrir exceptionnellement" })).toBeVisible();
-  await expect(menu(page).getByRole("menuitem", { name: "Modifier les horaires" })).toBeVisible();
+  // Nom exact : sans la permission des horaires, « Ouvrir exceptionnellement »
+  // est grisé et sa raison (« … modifier les horaires ») fait partie de son nom.
+  await expect(menu(page).getByRole("menuitem", { name: "Modifier les horaires", exact: true })).toBeVisible();
   // « Bloquer » n'a aucun sens sur une période déjà fermée.
   await expect(menu(page).getByRole("menuitem", { name: "Bloquer le créneau" })).toHaveCount(0);
 

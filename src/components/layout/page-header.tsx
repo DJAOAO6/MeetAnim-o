@@ -3,7 +3,8 @@ import { HeaderActions } from "@/components/layout/header-actions";
 
 type PageHeaderProps = {
   title: string;
-  description: string;
+  /** Facultative : l'agenda s'en passe, la grille vient tout de suite. */
+  description?: string;
   action?: ReactNode;
   /**
    * Téléphone : en-tête lu par les lecteurs d'écran mais pas affiché, quand
@@ -23,9 +24,11 @@ export function PageHeader({ title, description, action, hiddenOnMobile = false 
           <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark">
             {title}
           </h1>
-          <p className="mt-1.5 hidden max-w-2xl text-sm text-animeo-muted sm:block sm:text-base">
-            {description}
-          </p>
+          {description ? (
+            <p className="mt-1.5 hidden max-w-2xl text-sm text-animeo-muted sm:block sm:text-base">
+              {description}
+            </p>
+          ) : null}
         </div>
         <HeaderActions />
       </div>
