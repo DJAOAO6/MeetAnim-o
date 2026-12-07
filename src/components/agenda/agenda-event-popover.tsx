@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useFreshClientDirectory } from "@/components/search/client-directory-context";
 import { createPortal } from "react-dom";
 import { overlayRoot } from "@/components/ui/overlay-portal";
+import { useClosingTransition } from "@/components/ui/use-presence";
 import { AppointmentForm } from "@/components/appointments/appointment-form";
 import { AppointmentSummary } from "@/components/appointments/appointment-summary";
 import { CancelAppointmentDialog } from "@/components/appointments/visit-dialogs";
@@ -17,10 +18,6 @@ type AgendaEventPopoverProps = {
   onClose: () => void;
 };
 
-const POPOVER_WIDTH = 400;
-const POPOVER_MIN_HEIGHT = 600;
-const MARGIN = 14;
-
 /** Le formulaire de modification, une fois l'annuaire des clients relu (RGPD-08 : il ne part plus avec la page). */
 function AppointmentFormWithDirectory(props: Omit<ComponentProps<typeof AppointmentForm>, "clients">) {
   const { clients, fresh } = useFreshClientDirectory();
@@ -28,8 +25,16 @@ function AppointmentFormWithDirectory(props: Omit<ComponentProps<typeof Appointm
   return <AppointmentForm {...props} clients={clients} />;
 }
 
-export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }: AgendaEventPopoverProps) {
-  const [visible, setVisible] = useState(false);
+/**
+ * Fiche d'un rendez-vous ouverte depuis l'agenda ou le planning du jour.
+ * Lot 2 (A10, maquette validée) : un panneau ancré à droite sur toute la
+ * hauteur, plutôt qu'une bulle posée sur la grille — l'agenda reste visible
+ * à gauche, le créneau choisi entouré. Plein écran sur téléphone.
+ * `anchorRect` reste accepté (appelants), il ne sert plus au placement.
+ */
+export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: AgendaEventPopoverProps) {
+  // Échap, clic à côté, croix : le panneau coulisse avant de partir.
+  const { closing, close: onClose } = useClosingTransition(closeNow);
   const [mode, setMode] = useState<"view" | "edit">("view");
   const popoverRef = useRef<HTMLDivElement>(null);
   // Confirmation d'annulation ouverte : la fiche ne se referme ni au clic
@@ -37,20 +42,6 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const confirmingRef = useRef(false);
   useEffect(() => { confirmingRef.current = confirmingCancel; }, [confirmingCancel]);
-
-  const placement = useMemo(() => {
-    const width = Math.min(POPOVER_WIDTH, window.innerWidth - MARGIN * 2);
-    const left = Math.min(Math.max(anchorRect.left, MARGIN), window.innerWidth - width - MARGIN);
-    const desiredHeight = Math.min(POPOVER_MIN_HEIGHT, window.innerHeight - MARGIN * 2);
-    const top = Math.max(MARGIN, Math.min(anchorRect.bottom + 8, window.innerHeight - desiredHeight - MARGIN));
-    const maxHeight = window.innerHeight - top - MARGIN;
-    return { top, left, width, maxHeight };
-  }, [anchorRect]);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setVisible(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
 
   // La fiche prend le focus à l'ouverture et le rend en se fermant (audit du
   // 2026-12-07, A13 : « Modifier » n'était pas atteignable au clavier). Tab
@@ -80,20 +71,11 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
       else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
-    function handleScroll(event: Event) {
-      if (confirmingRef.current) return;
-      if (popoverRef.current && event.target instanceof Node && popoverRef.current.contains(event.target)) return;
-      onClose();
-    }
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", onClose);
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", onClose);
     };
   }, [onClose]);
 
@@ -102,22 +84,19 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
     if (!result.ok) return result;
     // Annulé depuis le formulaire : la fiche se ferme, le créneau libéré
     // apparaît aussitôt dans l'agenda.
-    if (input.status === "cancelled" && appointment.status !== "cancelled") { onClose(); return result; }
+    if (input.status === "cancelled" && appointment.status !== "cancelled") { closeNow(); return result; }
     setMode("view");
     return result;
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[70]" role="presentation">
+    <div data-closing={closing || undefined} className="anim-veil fixed inset-0 z-[70] bg-animeo-deep/20" role="presentation">
       <div
         ref={popoverRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Rendez-vous de ${appointment.animalName}`}
-        style={{ top: placement.top, left: placement.left, width: placement.width, maxHeight: placement.maxHeight }}
-        className={`absolute flex origin-top flex-col overflow-hidden rounded-lg border border-animeo-border bg-animeo-bg shadow-menu transition duration-200 ease-out ${
-          visible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-95 opacity-0"
-        }`}
+        className="anim-panel absolute inset-y-0 right-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-animeo-surface shadow-[-16px_0_40px_rgb(var(--theme-shadow-rgb)/0.18)] sm:w-[440px] sm:border-l sm:border-animeo-border"
       >
         {mode === "view" ? (
           <AppointmentSummary appointment={appointment} onEdit={() => setMode("edit")} onBack={onClose} onCancel={() => setConfirmingCancel(true)} />
@@ -136,7 +115,7 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
             ? `${appointment.animalName} (${appointment.clientName}), ${appointment.start}. Le rendez-vous passe en « annulé » et sa consultation est retirée du dossier de l’animal.`
             : `${appointment.animalName} (${appointment.clientName}), ${appointment.start}. Le rendez-vous reste dans l’historique, le créneau redevient libre, et le client en est prévenu.`}
           confirmLabel={appointment.status === "pending" ? "Refuser la demande" : "Annuler le rendez-vous"}
-          onCancelled={onClose}
+          onCancelled={closeNow}
           onClose={() => setConfirmingCancel(false)}
         />
       ) : null}

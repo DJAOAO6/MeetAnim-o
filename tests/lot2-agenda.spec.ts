@@ -42,7 +42,9 @@ test("créneau en attente : Accepter en premier, Décaler et Refuser côte à c�
   await expect(sheet.getByRole("button", { name: "Accepter la demande" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Décaler" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Refuser la demande" })).toBeVisible();
+  await sheet.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   await sheet.screenshot(shot("fiche-attente"));
+  await page.screenshot(shot("fiche-panneau"));
 });
 
 test("rendez-vous confirmé : Consultation réalisée en premier", async ({ page }) => {
