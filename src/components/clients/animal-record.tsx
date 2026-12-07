@@ -29,6 +29,8 @@ type AnimalRecordProps = {
   onPhotoChange: (photo: string | null) => void;
   onAnimalUpdated: (animal: Animal) => void;
   onAnimalDeleted: (animalId: string) => void;
+  /** Glissé entre la fiche et les séances (téléphone : le prochain rappel, A15). */
+  afterIdentity?: ReactNode;
 };
 
 /**
@@ -36,7 +38,7 @@ type AnimalRecordProps = {
  * qui il est, sa santé, puis ses séances — chacune avec son compte rendu et
  * sa facture.
  */
-export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted }: AnimalRecordProps) {
+export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted, afterIdentity }: AnimalRecordProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -75,10 +77,10 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
 
   return (
     <div className={`space-y-6 ${deleting ? "opacity-60" : ""}`}>
-      <section aria-labelledby="animal-title" className="rounded-lg border border-animeo-border bg-white">
-        <div className="flex items-start gap-4 p-4 sm:p-5">
+      <section id="fiche-identite" aria-labelledby="animal-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white">
+        <div className="flex items-start gap-3 p-4 sm:gap-4 sm:p-5">
           <button type="button" onClick={() => photoInputRef.current?.click()} aria-label={photo ? `Remplacer la photo de ${animal.name}` : `Ajouter une photo de ${animal.name}`} className="group relative shrink-0 rounded-full">
-            <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={72} />
+            <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={72} className="max-sm:h-14! max-sm:w-14!" />
             <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-animeo-border bg-white text-animeo-muted transition group-hover:text-animeo-dark">
               <Camera aria-hidden="true" className="h-3.5 w-3.5" />
             </span>
@@ -99,7 +101,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
             ) : null}
             {animal.place ? <p className="mt-1 text-sm text-animeo-muted">Vit au {animal.place.name}, {animal.place.city}</p> : null}
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 max-sm:flex-col">
             <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche de ${animal.name}`} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>
               <span className="max-sm:sr-only">Modifier</span>
             </Button>
@@ -115,7 +117,9 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
         </dl>
       </section>
 
-      <section aria-labelledby="sessions-title" className="rounded-lg border border-animeo-border bg-white">
+      {afterIdentity}
+
+      <section id="fiche-seances" aria-labelledby="sessions-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white">
         <div className="border-b border-animeo-border-soft px-4 py-3 sm:px-5">
           <h2 id="sessions-title" className="text-base font-semibold text-animeo-dark">
             Séances{animal.consultations.length > 0 ? <span className="ml-1.5 font-normal text-animeo-muted">{animal.consultations.length}</span> : null}

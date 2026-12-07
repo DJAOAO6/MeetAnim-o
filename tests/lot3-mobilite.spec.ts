@@ -69,3 +69,21 @@ test.describe("A18 — relances", () => {
     await expect(page.getByText(/En retard de/)).toHaveCount(0);
   });
 });
+
+test.describe("A15 — fiche client téléphone", () => {
+  test("gestes en tête, sommaire collant, rappel sous l'animal", async ({ page }) => {
+    const [client] = await sql`SELECT c.id FROM "Client" c WHERE c.phone IS NOT NULL AND c.address <> '' AND c."archivedAt" IS NULL AND EXISTS (SELECT 1 FROM "Animal" a WHERE a."clientId" = c.id) ORDER BY c."createdAt" LIMIT 1`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/dashboard/clients/${client.id}`, { waitUntil: "networkidle" });
+    const quick = page.getByTestId("client-quick-actions");
+    await expect(quick.getByRole("link", { name: "Appeler" })).toHaveAttribute("href", /^tel:/);
+    await expect(quick.getByRole("link", { name: "Itinéraire" })).toHaveAttribute("href", /google\.com\/maps\/dir/);
+    await expect(quick.getByRole("button", { name: "Nouveau rendez-vous" })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Sections de la fiche" });
+    await expect(nav.getByRole("link", { name: /Séances/ })).toBeVisible();
+    await page.screenshot(shot("fiche-telephone"));
+    await nav.getByRole("link", { name: /Documents/ }).click();
+    await expect(nav).toBeInViewport();
+    await page.screenshot(shot("fiche-telephone-documents"));
+  });
+});

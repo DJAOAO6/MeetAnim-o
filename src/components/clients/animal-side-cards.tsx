@@ -7,6 +7,8 @@ type AnimalSideCardsProps = {
   onScheduleReminder: () => void;
   /** Faux sans le module Rappels clients (src/lib/modules.ts). */
   showReminder?: boolean;
+  /** Deux emplacements selon l'écran (A15) : un identifiant de titre chacun. */
+  titleId?: string;
 };
 
 /**
@@ -18,17 +20,17 @@ type AnimalSideCardsProps = {
  * (DocumentsHistory, animal-record.tsx) : la carte est retirée plutôt que
  * de répéter la même liste.
  */
-export function AnimalSideCards({ animal, onScheduleReminder, showReminder = true }: AnimalSideCardsProps) {
+export function AnimalSideCards({ animal, onScheduleReminder, showReminder = true, titleId = "animal-reminder-title" }: AnimalSideCardsProps) {
   if (!showReminder) return null;
   const planned = animal.reminder.date !== "-";
   return (
-    <section aria-labelledby="animal-reminder-title" className="rounded-lg border border-animeo-border bg-white">
+    <section aria-labelledby={titleId} className="rounded-lg border border-animeo-border bg-white">
       <div className="flex items-start gap-3 px-4 py-3">
         <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${planned ? "bg-animeo-warning-soft text-animeo-warning" : "bg-animeo-bg text-animeo-muted"}`}>
           <Bell aria-hidden="true" className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <h2 id="animal-reminder-title" className="text-base font-semibold text-animeo-dark">Prochain rappel de {animal.name}</h2>
+          <h2 id={titleId} className="text-base font-semibold text-animeo-dark">Prochain rappel de {animal.name}</h2>
           <p className="mt-0.5 text-sm text-animeo-dark">{animal.reminder.label}</p>
           {planned ? <p className="text-sm text-animeo-muted">Prévu le {animal.reminder.date}</p> : null}
         </div>
