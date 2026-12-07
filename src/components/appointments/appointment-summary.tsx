@@ -43,7 +43,7 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
   // crée la consultation au dossier et propose un rappel, et le compte rendu
   // rouvre celui qui existe déjà. Deux implémentations d'un même geste
   // auraient fini par diverger.
-  const { complete, completing, createDocument, creatingDocument, canCreateDocument, reminderDialog } = useAppointmentActions(onBack);
+  const { complete, completing, reminderDialog } = useAppointmentActions(onBack);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -107,11 +107,6 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
         {appointment.status === "confirmed" ? (
           <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing} className="mb-2 w-full">
             {completing ? "…" : "Consultation réalisée"}
-          </Button>
-        ) : null}
-        {appointment.status === "completed" && canCreateDocument ? (
-          <Button type="button" variant="secondary" icon={<Icon name="document" className="h-4 w-4" />} onClick={() => createDocument(appointment)} disabled={creatingDocument} className="mb-2 w-full">
-            {creatingDocument ? "…" : "Créer le compte rendu"}
           </Button>
         ) : null}
         <Button type="button" onClick={onEdit} className="w-full">Modifier</Button>

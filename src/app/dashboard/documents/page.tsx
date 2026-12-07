@@ -1,16 +1,11 @@
-import type { Metadata } from "next";
-import { DocumentsList } from "@/components/documents/documents-list";
-import { getDocuments, getDocumentTemplates } from "@/lib/documents-actions";
-import { requireUser } from "@/lib/auth/dal";
-import { ModuleClosed } from "@/components/modules/module-closed";
-import { hasModule } from "@/lib/modules";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Documents" };
-
-export default async function DocumentsPage() {
-  const moduleUser = await requireUser();
-  if (!hasModule(moduleUser.modules, "DOCUMENTS")) return <ModuleClosed moduleKey="DOCUMENTS" />;
-  const [documents, templates] = await Promise.all([getDocuments(), getDocumentTemplates()]);
-
-  return <DocumentsList documents={documents} templates={templates} />;
+/**
+ * Documents et Studio sont retirés du logiciel (décision de Loïc, 7 décembre
+ * 2026) ; une autre fonctionnalité les remplacera. Une ancienne adresse
+ * enregistrée ramène à l'accueil plutôt qu'à une page introuvable. Les
+ * données restent en base.
+ */
+export default function RetiredDocumentsPage(): never {
+  redirect("/dashboard");
 }

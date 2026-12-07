@@ -154,31 +154,22 @@ function DocumentEditingDialogs({ controller, animals, editing, removing, onClos
  * Sous une séance : son compte rendu et sa facture. Présents, ils s'ouvrent
  * d'un clic ; absents, un bouton ouvre directement le choix du fichier.
  */
-export function SessionDocuments({ controller, animals, animalId, consultationId, sessionLabel, studioReport }: {
+export function SessionDocuments({ controller, animals, animalId, consultationId, sessionLabel }: {
   controller: DocumentsController;
   animals: Animal[];
   animalId: string;
   consultationId: string;
   /** « séance du 9 décembre 2025 », pour les messages. */
   sessionLabel: string;
-  /** Compte rendu écrit dans le Studio pour le rendez-vous de cette séance. */
-  studioReport?: { href: string; status: string } | null;
 }) {
   const attached = controller.documents.filter((document) => document.consultationId === consultationId);
   const { editing, setEditing, removing, setRemoving, remove } = useDocumentEditing(controller);
-  const hasReport = Boolean(studioReport) || attached.some((document) => document.kind === "COMPTE_RENDU");
+  const hasReport = attached.some((document) => document.kind === "COMPTE_RENDU");
   // Sans le droit Finances, pas de facture à joindre (décision du 2026-12-07).
   const hasInvoice = !canHandleInvoices(useCurrentUser()) || attached.some((document) => document.kind === "FACTURE");
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      {studioReport ? (
-        <a href={studioReport.href} className="inline-flex min-h-11 sm:min-h-9 max-w-full items-center gap-2 rounded-md border border-animeo-border bg-white px-2.5 text-sm text-animeo-dark transition hover:border-animeo-border-strong">
-          <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo" />
-          <span className="font-medium">Compte rendu</span>
-          <span className="text-animeo-muted">· Studio, {studioReport.status.toLocaleLowerCase("fr-FR")}</span>
-        </a>
-      ) : null}
       {attached.map((document) => (
         <span key={document.id} className="inline-flex min-h-11 sm:min-h-9 max-w-full items-center rounded-md border border-animeo-border bg-white pl-2.5 text-sm text-animeo-dark">
           <a href={documentUrl(document)} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-2 py-1.5 hover:underline" title={document.name}>

@@ -202,7 +202,10 @@ export function ActionMenu({ open, onClose, items, label, sheetTitle, containerR
     <div
       // Tab quitte le menu : il se referme, le focus suit son cours.
       onKeyDown={(event) => { if (event.key === "Tab") onClose(false); }}
-      className={`absolute z-30 w-max min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-animeo-border bg-animeo-surface p-1.5 text-left shadow-menu ${
+      // z-[35] : au-dessus de l'en-tête collant de la grille de l'agenda
+      // (z-[32], qui masquait « Bloquer un créneau »), sous les boutons
+      // flottants, la barre latérale et les fenêtres (z-40 et plus).
+      className={`absolute z-[35] w-max min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-animeo-border bg-animeo-surface p-1.5 text-left shadow-menu ${
         side === "bottom" ? "top-[calc(100%+0.375rem)]" : "bottom-[calc(100%+0.375rem)]"
       } ${align === "end" ? "right-0" : "left-0"}`}
     >

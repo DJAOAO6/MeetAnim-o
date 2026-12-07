@@ -60,8 +60,8 @@ export async function deleteClientDocumentAction(documentId: string): Promise<{ 
   const db = await currentDb();
   const existing = await db.clientDocument.findFirst({ where: { id: documentId, ...visibleDocumentsWhere(user) }, select: { clientId: true, kind: true, createdByUserId: true } });
   if (!existing) return { ok: false, error: "Document introuvable." };
-  // Même règle que les comptes rendus du Studio : on retire les siens ; ceux
-  // des autres, avec la permission de gérer les documents.
+  // On retire les siens ; ceux des autres, avec la permission de gérer les
+  // documents.
   if (existing.createdByUserId !== user.id && !hasPermission(user, "MANAGE_DOCUMENTS")) {
     return { ok: false, error: "Vous ne pouvez retirer que les documents que vous avez ajoutés." };
   }

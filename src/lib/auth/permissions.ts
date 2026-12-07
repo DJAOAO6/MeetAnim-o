@@ -6,7 +6,7 @@ export const permissionLabels: Record<PermissionKey, string> = {
   DELETE_CLIENTS: "Supprimer des clients et animaux",
   VIEW_FINANCES: "Voir les statistiques financières",
   MANAGE_PUBLIC_SETTINGS: "Modifier les paramètres publics (profil, personnalisation)",
-  MANAGE_DOCUMENTS: "Supprimer et finaliser des comptes rendus et modèles",
+  MANAGE_DOCUMENTS: "Retirer les documents joints par d’autres comptes",
 };
 
 export type PermissionCheckable = { role: "ADMIN" | "PRACTITIONER" | "SECRETARY"; permissions: string[] } | null | undefined;

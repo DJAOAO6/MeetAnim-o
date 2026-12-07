@@ -17,7 +17,6 @@ const PAGES = [
   ["clients", "/dashboard/clients"],
   ["carte clients", "/dashboard/carte"],
   ["tournées", "/dashboard/tournees"],
-  ["documents", "/dashboard/documents"],
 ] as const;
 
 async function metrics(page: Page) {

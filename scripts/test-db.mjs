@@ -89,6 +89,5 @@ function run(label, command, args) {
 
 run("Migrations", "node", ["scripts/apply-migrations.mjs"]);
 run("Données de test (comptes, prestations, clients fictifs)", "npx", ["tsx", "prisma/seed.ts"]);
-run("Modèles de comptes rendus", "npx", ["tsx", "prisma/seed-document-templates.ts"]);
 
 console.log("\n✓ Base de test prête. Lancer les tests : npm run test:e2e\n");

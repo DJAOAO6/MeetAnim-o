@@ -99,6 +99,10 @@ test.describe("Éditeur de tournées interactif", () => {
 
   test("créer une tournée, ajouter un rendez-vous et une adresse manuelle, persistance après rechargement", async ({ page }) => {
     await seedAppointment();
+    // A02 : en version compilée, le fichier d'appui de MapLibre n'était pas
+    // publié ; le fond de carte restait vide.
+    const mapErrors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error" && /Worker failed to load/.test(message.text())) mapErrors.push(message.text()); });
     await login(page);
 
     // Point d'entrée normal depuis la refonte "liste de journées datées"
@@ -117,6 +121,10 @@ test.describe("Éditeur de tournées interactif", () => {
 
     // L'éditeur se recharge (router.refresh) avec la tournée créée.
     await expect(page.getByText(`Tournée ${testOwnerLastName}`).filter({ visible: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator(".maplibregl-canvas").first()).toBeAttached({ timeout: 10000 });
+    await page.waitForTimeout(1500);
+    expect(mapErrors, "le fichier d'appui de la carte se charge").toEqual([]);
+    await expect(page.getByText("Le fond de carte n’a pas pu se charger.")).toHaveCount(0);
 
     // Ajout du rendez-vous du jour (le panneau "à placer", en arrière-plan,
     // affiche aussi ce nom — on scope à la modale pour lever l'ambiguïté).

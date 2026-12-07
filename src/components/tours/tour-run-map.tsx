@@ -4,8 +4,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // maplibre-gl 6 ne fournit plus d'export par défaut : espace de noms.
 import * as maplibregl from "maplibre-gl";
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDurationSeconds, getMapStyleUrl } from "@/lib/maps/map-utils";
+import { Button } from "@/components/ui/button";
 
 export type TourRunMapPoint = {
   id: string;
@@ -149,6 +150,14 @@ function legPillElement(label: string): HTMLDivElement {
   return element;
 }
 
+// En version compilée, MapLibre déduit l'adresse de son fichier d'appui
+// (« worker ») de celle du bout de code compilé qui l'embarque : il n'y est
+// pas, et le fond de carte restait vide. `new URL(…, import.meta.url)` fait
+// publier ce fichier par le compilateur et en donne l'adresse réelle.
+if (typeof window !== "undefined") {
+  maplibregl.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+}
+
 /**
  * Carte interactive MapLibre pour l'éditeur de tournées — distincte de
  * RealMap (Leaflet, carte clients) : bibliothèques différentes par choix
@@ -168,6 +177,10 @@ export function TourRunMap({ points, routeGeometry, selectedId, onSelect, height
   const onSelectRef = useRef(onSelect);
   const onClientSelectRef = useRef(onClientSelect);
   const onPointDragRef = useRef(onPointDrag);
+  // Fond de carte impossible à charger (réseau, fichier d'appui) : on le dit,
+  // on propose de réessayer ; la liste des arrêts, à côté, reste utilisable.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -190,7 +203,11 @@ export function TourRunMap({ points, routeGeometry, selectedId, onSelect, height
       zoom: defaultCenter ? 10 : 5,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    // Seules les erreurs d'avant le chargement comptent : une tuile manquante
+    // plus tard ne rend pas la carte inutilisable.
+    map.on("error", () => { if (!loadedRef.current) setFailed(true); });
     map.on("load", () => {
+      setFailed(false);
       map.addSource(ROUTE_SOURCE_ID, { type: "geojson", data: EMPTY_ROUTE });
       map.addLayer({
         id: ROUTE_LAYER_ID,
@@ -220,7 +237,7 @@ export function TourRunMap({ points, routeGeometry, selectedId, onSelect, height
     // Une seule instance pour la vie du composant — points/routeGeometry sont gérés par les effets ci-dessous ;
     // defaultCenter n'est lu qu'à ce montage initial, jamais pour recentrer une carte déjà ouverte.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   // Marqueurs : diff plutôt que recréation totale (évite un flash à chaque changement d'arrêt).
   useEffect(() => {
@@ -358,6 +375,13 @@ export function TourRunMap({ points, routeGeometry, selectedId, onSelect, height
   return (
     <div className={`relative overflow-hidden rounded-2xl border border-animeo-border ${heightClassName}`}>
       <div ref={containerRef} className="h-full w-full" />
+      {failed ? (
+        <div role="status" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-animeo-surface-alt/95 p-6 text-center">
+          <p className="text-sm font-semibold text-animeo-dark">Le fond de carte n’a pas pu se charger.</p>
+          <p className="max-w-xs text-sm text-animeo-muted">Vos arrêts restent dans la liste. Vérifiez la connexion, puis réessayez.</p>
+          <Button type="button" variant="secondary" onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>Réessayer</Button>
+        </div>
+      ) : null}
       {overlay ? (
         <div className="pointer-events-none absolute bottom-4 right-4 z-10 w-[min(300px,calc(100%-2rem))]">
           <div className="pointer-events-auto">{overlay}</div>

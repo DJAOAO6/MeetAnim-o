@@ -88,7 +88,6 @@ export const navigationGroups: NavigationGroup[] = [
     icon: "chartTrend",
     label: "Suivi",
     items: [
-      { label: "Documents", href: "/dashboard/documents", icon: "fileText", assetKey: "documents", module: "DOCUMENTS" },
       { label: "Statistiques", href: "/dashboard/statistiques", icon: "chartColumn", assetKey: "stats", requiresFinances: true, module: "STATISTICS" },
     ],
   },

@@ -15,8 +15,7 @@
     "test:e2e:echecs": "node scripts/e2e.mjs --last-failed",
     "test:unit": "node --import tsx --test tests-unit/**/*.test.ts",
     "geocode:profile": "node --import tsx prisma/geocode-business-profile.ts",
-    "geocode:clients": "node --import tsx prisma/geocode-clients.ts",
-    "seed:document-templates": "node --import tsx prisma/seed-document-templates.ts"
+    "geocode:clients": "node --import tsx prisma/geocode-clients.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -25,19 +24,10 @@
     "@neondatabase/serverless": "^1.1.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
-    "@tiptap/extension-text-align": "^3.31.3",
-    "@tiptap/extension-text-style": "^3.31.3",
-    "@tiptap/pm": "^3.31.3",
-    "@tiptap/react": "^3.31.3",
-    "@tiptap/starter-kit": "^3.31.3",
     "bcryptjs": "^3.0.3",
-    "dompurify": "^3.4.15",
     "dotenv": "^17.4.2",
     "fflate": "^0.8.3",
-    "html-to-image": "^1.11.13",
     "jose": "^6.2.10",
-    "jspdf": "^4.2.1",
-    "konva": "^10.3.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.46.0",
     "maplibre-gl": "^6.15.0",
@@ -45,14 +35,11 @@
     "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-konva": "^19.2.6",
     "react-leaflet": "^5.0.0",
     "read-excel-file": "^9.3.10",
-    "sanitize-html": "^2.17.7",
     "sonner": "^2.0.8",
     "supercluster": "^9.1.0",
-    "zod": "^4.4.3",
-    "zustand": "^5.0.15"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -65,7 +52,6 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/sanitize-html": "^2.16.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prisma": "^7.10.0",

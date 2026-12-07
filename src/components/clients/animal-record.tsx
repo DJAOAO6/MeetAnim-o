@@ -10,12 +10,9 @@ import { SessionDocuments, type DocumentsController } from "@/components/clients
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { createDocumentAction, getDocumentsForAnimal, getDocumentTemplates } from "@/lib/documents-actions";
 import { deleteAnimalAction } from "@/lib/clients-actions";
-import { pickDefaultTemplate } from "@/lib/documents/templates";
 import { notify } from "@/lib/notify";
 import type { Animal, Consultation } from "@/data/clients";
-import type { StudioDocumentSummary } from "@/data/documents";
 import { fileToCompressedDataUrl } from "@/lib/images/compress-image";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule } from "@/lib/modules";
@@ -40,9 +37,6 @@ type AnimalRecordProps = {
  * sa facture.
  */
 export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted }: AnimalRecordProps) {
-  // Comptes rendus du Studio : un module (src/lib/modules.ts).
-  const showStudio = hasModule(useCurrentUser()?.modules, "DOCUMENTS");
-  const studio = useStudioDocuments(animal.id, showStudio);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -77,9 +71,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
   ];
 
   const facts = [animal.age, animal.weight, sexLabel(animal.species, animal.sex)].filter((value) => value && value !== "-" && value.trim() !== "");
-  const reportsBySession = new Map(studio.documents?.filter((document) => document.appointmentId).map((document) => [document.appointmentId!, document]) ?? []);
   const sessionAppointments = new Set(animal.consultations.map((consultation) => consultation.appointmentId).filter(Boolean));
-  const looseReports = studio.documents?.filter((document) => !document.appointmentId || !sessionAppointments.has(document.appointmentId)) ?? null;
 
   return (
     <div className={`space-y-6 ${deleting ? "opacity-60" : ""}`}>
@@ -137,7 +129,6 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
         ) : (
           <ol className="divide-y divide-animeo-border-soft">
             {animal.consultations.map((consultation) => {
-              const report = consultation.appointmentId ? reportsBySession.get(consultation.appointmentId) : undefined;
               return (
                 <SessionItem key={consultation.id} consultation={consultation}>
                   <SessionDocuments
@@ -146,7 +137,6 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
                     animalId={animal.id}
                     consultationId={consultation.id}
                     sessionLabel={`séance du ${consultation.date}`}
-                    studioReport={report ? { href: `/dashboard/documents/${report.id}`, status: report.status } : null}
                   />
                 </SessionItem>
               );
@@ -155,7 +145,6 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
         )}
       </section>
 
-      {showStudio ? <StudioReports animal={animal} clientId={clientId} documents={looseReports} filedUnderSessions={(studio.documents?.length ?? 0) - (looseReports?.length ?? 0)} /> : null}
 
       {editing ? (
         <AnimalEditModal
@@ -216,88 +205,5 @@ function SessionItem({ consultation, children }: { consultation: Consultation; c
       {consultation.summary ? <p className="mt-2 whitespace-pre-line text-sm text-animeo-dark">{consultation.summary}</p> : null}
       {children}
     </li>
-  );
-}
-
-/**
- * Comptes rendus du Studio de cet animal. Chargés après le montage : changer
- * d'animal est un simple état de la fiche, pas une navigation, et les
- * charger pour tous les animaux alourdirait toutes les autres lectures de
- * `Animal`.
- */
-function useStudioDocuments(animalId: string, enabled: boolean) {
-  // Le résultat est rangé avec l'animal pour lequel il a été chargé : le
-  // « chargement » se déduit à la lecture, sans remise à zéro dans l'effet.
-  const [loaded, setLoaded] = useState<{ animalId: string; documents: StudioDocumentSummary[] } | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    getDocumentsForAnimal(animalId).then((result) => {
-      if (!cancelled) setLoaded({ animalId, documents: result });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [animalId, enabled]);
-  return { documents: loaded?.animalId === animalId ? loaded.documents : null };
-}
-
-/** Les comptes rendus du Studio qui ne sont rangés sous aucune séance, et le bouton pour en écrire un. */
-function StudioReports({ animal, clientId, documents, filedUnderSessions }: {
-  animal: Animal;
-  clientId: string;
-  documents: StudioDocumentSummary[] | null;
-  /** Ceux qui sont déjà rangés sous leur séance, plus haut. */
-  filedUnderSessions: number;
-}) {
-  const router = useRouter();
-  const [creating, setCreating] = useState(false);
-
-  async function handleCreate() {
-    setCreating(true);
-    const templates = await getDocumentTemplates();
-    const template = pickDefaultTemplate(animal.species, templates);
-    const result = await createDocumentAction({ title: `Compte rendu — ${animal.name}`, clientId, animalId: animal.id, templateId: template?.id });
-    setCreating(false);
-    if (!result.ok) return void notify.error(result.error);
-    router.push(`/dashboard/documents/${result.id}`);
-  }
-
-  return (
-    <section aria-labelledby="studio-title" className="rounded-lg border border-animeo-border bg-white">
-      <div className="flex flex-col gap-3 border-b border-animeo-border-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="min-w-0">
-          <h2 id="studio-title" className="text-base font-semibold text-animeo-dark">Comptes rendus du Studio</h2>
-          <p className="mt-0.5 text-sm text-animeo-muted">Écrits dans le logiciel, à partir d’un modèle.</p>
-        </div>
-        <Button type="button" variant="secondary" onClick={handleCreate} disabled={creating} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="shrink-0">
-          {creating ? "Création…" : "Nouveau compte rendu"}
-        </Button>
-      </div>
-      {documents === null ? (
-        <p className="px-4 py-4 text-sm text-animeo-muted sm:px-5">Chargement…</p>
-      ) : documents.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-animeo-muted sm:px-5">
-          {filedUnderSessions > 0 ? `Les comptes rendus de ${animal.name} sont rangés sous leur séance.` : `Aucun compte rendu écrit dans le Studio pour ${animal.name}.`}
-        </p>
-      ) : (
-        <ul className="divide-y divide-animeo-border-soft">
-          {documents.map((document) => (
-            <li key={document.id}>
-              <Link href={`/dashboard/documents/${document.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-animeo-bg sm:px-5">
-                <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-animeo-dark">{document.title}</span>
-                  <span className="block text-xs text-animeo-muted">Modifié le {document.updatedAt}</span>
-                </span>
-                <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${document.status === "Finalisé" ? "bg-animeo-positive-soft text-animeo-hover" : "bg-animeo-warning-soft text-animeo-warning"}`}>
-                  {document.status}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

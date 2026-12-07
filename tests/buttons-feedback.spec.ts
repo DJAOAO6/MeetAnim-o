@@ -114,7 +114,6 @@ const PHONE_PAGES = [
   "/dashboard/carte",
   "/dashboard/tournees",
   "/dashboard/rappels",
-  "/dashboard/documents",
   "/dashboard/parametres",
   "/dashboard/parametres?tab=services",
   "/dashboard/parametres?tab=availability",

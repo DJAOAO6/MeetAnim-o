@@ -41,7 +41,6 @@ const PAGES = [
   ["tournées", "/dashboard/tournees"],
   ["rappels", "/dashboard/rappels"],
   ["prestations", "/dashboard/parametres?tab=services"],
-  ["documents", "/dashboard/documents"],
   ["réglages", "/dashboard/parametres"],
 ] as const;
 

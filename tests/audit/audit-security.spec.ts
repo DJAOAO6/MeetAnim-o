@@ -163,35 +163,6 @@ test("après déconnexion, l'ancien jeton de session ne doit plus ouvrir l'espac
 });
 
 // ---------------------------------------------------------------------------
-// Documents : HTML actif enregistré sans validation
-// ---------------------------------------------------------------------------
-
-test("un document ne doit pas pouvoir exécuter de script chez celui qui l'ouvre", async ({ browser }) => {
-  const cookie = practitionerCookie();
-  const ids = await actionIds("/dashboard", cookie);
-  const created = await callAction(ids.createDocumentAction, [{ title: "AUDIT-XSS" }], { path: "/dashboard", cookie });
-  const documentId = (created.value as { id?: string; document?: { id: string } } | undefined)?.id
-    ?? (created.value as { document?: { id: string } } | undefined)?.document?.id;
-  expect(documentId, `création du document : ${created.raw.slice(0, 200)}`).toBeTruthy();
-
-  const editorIds = await actionIds(`/dashboard/documents/${documentId}`, cookie);
-  const content = {
-    formatVersion: 1, pageSize: "A4_PORTRAIT",
-    pages: [{ id: "page-1", elements: [{ id: "t1", type: "text", x: 40, y: 40, width: 300, height: 80, rotation: 0, html: `<p>Bonjour</p><img src="x" onerror="window.__auditXss = 1">` }] }],
-  };
-  const saved = await callAction(editorIds.saveDocumentAction, [documentId, { content }], { path: `/dashboard/documents/${documentId}`, cookie });
-  console.log("enregistrement du contenu piégé :", JSON.stringify(saved.value));
-
-  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
-  const page = await context.newPage();
-  await page.goto(`${BASE}/dashboard/documents/${documentId}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1500);
-  const executed = await page.evaluate(() => (window as unknown as { __auditXss?: number }).__auditXss === 1);
-  await context.close();
-  expect(executed, "le script du document s'est exécuté dans la session de celui qui l'ouvre").toBe(false);
-});
-
-// ---------------------------------------------------------------------------
 // Photos : une vraie photo de téléphone, par la vraie interface
 // ---------------------------------------------------------------------------
 

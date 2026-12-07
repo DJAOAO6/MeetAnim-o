@@ -35,7 +35,7 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
   const tone = statusTone(appointment.status);
   const end = minutesToTime(timeToMinutes(appointment.start) + appointment.duration);
   const PlaceIcon = appointment.mode === "cabinet" ? Building2 : Car;
-  const { complete, completing, createDocument, creatingDocument, canCreateDocument } = actions;
+  const { complete, completing } = actions;
 
   return (
     // Écran large : la fiche tient dans sa colonne. Les informations défilent
@@ -164,13 +164,6 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
 
         {appointment.status === "completed" && appointment.completedAutomatically ? (
           <p className="rounded-xl bg-animeo-bg px-3 py-2 text-xs font-bold text-animeo-muted">Réalisé automatiquement une fois l’heure passée.</p>
-        ) : null}
-
-        {appointment.status === "completed" && canCreateDocument ? (
-          <Button type="button" variant="secondary" onClick={() => createDocument(appointment)} disabled={creatingDocument}>
-            <FileText aria-hidden="true" className="h-4 w-4" />
-            {creatingDocument ? "Ouverture…" : "Créer le compte rendu"}
-          </Button>
         ) : null}
 
         {appointment.status !== "pending" ? (
