@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import { Building2, House } from "lucide-react";
 import { useEffect, useRef, type FormEvent } from "react";
+import { SPECIES_INK, SpeciesGlyph } from "@/components/ui/species-avatar";
+import { speciesArtFor } from "@/data/species";
 import { BookingActions, StepHeading } from "@/components/booking/booking-ui";
 import { ownServicePhoto } from "@/data/service-photos";
 import type { BookingMode, PublicProfessional, PublicService } from "@/data/public-booking";
@@ -22,14 +25,6 @@ type ConsultationStepProps = {
   onNext: () => void;
 };
 
-function availabilityLabel(service: PublicService, mode: PracticeMode) {
-  const cabinet = service.cabinetEnabled && hasCabinet(mode);
-  const home = service.homeEnabled && visitsHomes(mode);
-  if (cabinet && home) return "Cabinet ou domicile";
-  if (home) return "À domicile uniquement";
-  return "Au cabinet uniquement";
-}
-
 export function ConsultationStep({ professional, serviceId, mode, onServiceChange, onModeChange, postalCode, onPostalCodeChange, tourZone, onNext }: ConsultationStepProps) {
   const service = professional.services.find((item) => item.id === serviceId);
   /**
@@ -38,11 +33,21 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
    * champ de plus pour rien avant de choisir sa date.
    */
   const hasTours = professional.zones.some((zone) => zone.tourDays.length > 0);
-  const locationRef = useRef<HTMLDivElement>(null);
+  const selectedCardRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const skipNextScroll = useRef(true);
-  const skipNextActionsScroll = useRef(true);
+  // Vrai seulement quand le visiteur vient de cliquer un lieu lui-même : un
+  // lieu posé d'office (un seul possible) ne fait jamais défiler la page.
+  const pickedModeByHand = useRef(false);
 
+  /**
+   * Défilement automatique (revu au lot 4, à la demande de Loïc) : jamais de
+   * saut vers un endroit périmé. On attend que la mise en page soit stable —
+   * la carte précédente se referme, la nouvelle s'ouvre — puis on ne bouge
+   * que du strict nécessaire (`nearest`) pour montrer la carte choisie en
+   * entier, lieux compris. Les marges de défilement de la carte tiennent
+   * compte de la barre « Continuer » collée en bas sur téléphone.
+   */
   useEffect(() => {
     if (skipNextScroll.current) {
       // Ne pas défiler au premier rendu : seulement quand l'utilisateur
@@ -51,20 +56,29 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
       skipNextScroll.current = false;
       return;
     }
-    if (serviceId) locationRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!serviceId) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => selectedCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [serviceId]);
 
-  // Une fois prestation + mode choisis, l'étape est complète : amène le
-  // bouton "Continuer" à l'écran plutôt que de laisser l'utilisateur le
-  // chercher en bas de page (mêmes règles que le défilement vers "Où ?"
-  // ci-dessus — jamais au premier rendu/restauration d'une session).
+  // Lieu choisi à la main, sur ordinateur : « Continuer » vient à l'écran
+  // s'il n'y est pas. Sur téléphone, la barre est déjà collée en bas : rien
+  // ne bouge.
   useEffect(() => {
-    if (skipNextActionsScroll.current) {
-      skipNextActionsScroll.current = false;
-      return;
-    }
-    if (serviceId && mode) actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!pickedModeByHand.current || !serviceId || !mode) return;
+    pickedModeByHand.current = false;
+    if (!window.matchMedia("(min-width: 640px)").matches) return;
+    const frame = requestAnimationFrame(() => actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
   }, [serviceId, mode]);
+
+  function pickMode(next: BookingMode) {
+    pickedModeByHand.current = true;
+    onModeChange(next);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,37 +126,46 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
           sans ouvrir chaque carte (refonte de décembre 2026 — les grandes
           cartes à photo ronde ne laissaient voir que deux prestations à la
           fois sur téléphone, et le prix n'apparaissait qu'après le choix). */}
+      {/* Une carte par prestation : case ronde, image, détail avec les lieux
+          en icônes, prix. Le choix du lieu s'ouvre DANS la prestation choisie
+          (lot 4, A26), avec le prix propre à chaque lieu. */}
       <div className="space-y-2">
         {professional.services.map((item, index) => {
           const selected = serviceId === item.id;
-          const only = availabilityLabel(item, professional.practiceMode);
+          const places = servicePlaces(item, professional.practiceMode);
+          const photo = ownServicePhoto(item.photoUrl);
           return (
+            <div key={item.id} ref={selected ? selectedCardRef : undefined} className={`scroll-mt-4 scroll-mb-28 rounded-lg border transition sm:scroll-mb-4 ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"}`}>
             <button
-              key={item.id}
               type="button"
               onClick={() => selectService(item.id)}
               aria-pressed={selected}
-              className={`flex w-full items-center gap-3 rounded-lg border p-2.5 pr-4 text-left outline-none transition touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:gap-4 ${
-                selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"
-              }`}
+              className="flex w-full items-center gap-2.5 rounded-lg p-2.5 pr-3 text-left sm:gap-3 sm:pr-4 outline-none touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:gap-4"
             >
-              {/* Seulement la photo du praticien : la même photo de chien sur
-                  trois prestations faisait gabarit (audit du 2026-12-07). */}
-              {ownServicePhoto(item.photoUrl) ? (
+              <span aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 rounded-full border-2 transition-[border-width,border-color] ${selected ? "border-[6px] border-animeo" : "border-animeo-border-strong bg-white"}`} />
+              {/* La photo du praticien si elle existe, sinon la silhouette de
+                  l'espèce : chaque prestation garde une image, sans répéter
+                  la même photo générique (audit du 2026-12-07). */}
+              {photo ? (
                 <Image
-                  src={ownServicePhoto(item.photoUrl)!}
+                  src={photo}
                   alt=""
                   unoptimized
                   priority={index < 3}
                   width={56}
                   height={56}
-                  className="h-14 w-14 shrink-0 rounded-md bg-animeo-soft object-cover"
+                  className="h-10 w-10 shrink-0 rounded-md bg-animeo-soft object-cover sm:h-14 sm:w-14"
                 />
-              ) : null}
+              ) : (
+                <span aria-hidden="true" data-testid="service-species-art" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md sm:h-14 sm:w-14" style={{ backgroundColor: speciesArtFor(item.animalTypes[0])?.tint ?? "var(--theme-surface-alt)" }}>
+                  <SpeciesGlyph species={item.animalTypes[0]} className="h-[70%] w-[70%]" color={SPECIES_INK} />
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold leading-tight text-animeo-dark">{item.name}</span>
-                <span className="mt-0.5 block text-sm text-animeo-muted">
-                  {[item.animalTypes.join(", "), formatDuration(item.duration), only === "Cabinet ou domicile" ? null : only].filter(Boolean).join(" · ")}
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-animeo-muted">
+                  <span>{[item.animalTypes.join(", "), formatDuration(item.duration)].filter(Boolean).join(" · ")}</span>
+                  {places.length ? <PlaceIcons places={places} /> : null}
                 </span>
                 {/* La description ne s'ouvre que pour la prestation choisie :
                     dix descriptions ouvertes noieraient la liste. */}
@@ -150,16 +173,13 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               </span>
               <span className="shrink-0 self-start pt-1 text-right text-base font-semibold tabular-nums text-animeo-dark">{fromPrice(item, professional.practiceMode)}</span>
             </button>
-          );
-        })}
-      </div>
-
-      {service ? (
-        <div ref={locationRef} className="mt-5 animate-gentle-reveal scroll-mt-6">
+            {selected && service ? (
+        <div className="animate-gentle-reveal px-2.5 pb-3 sm:pl-[3.4rem] sm:pr-4">
           {singleMode ? null : <p className="mb-2 text-sm font-semibold text-animeo-dark">Où ?</p>}
-          <div className={singleMode ? "hidden" : "grid grid-cols-2 gap-2"}>
+          <div className={singleMode ? "hidden" : "grid gap-2 sm:grid-cols-2"}>
             {offersCabinet ? (
             <ModeCard
+              place="CABINET"
               title="Au cabinet"
               ariaLabel="Consultation au cabinet"
               // L'adresse complète est dans « Adresse du cabinet », à côté :
@@ -169,19 +189,20 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               selected={mode === "CABINET"}
               disabled={!cabinetOpen}
               disabledLabel={!service.cabinetEnabled ? `Non proposée au cabinet` : "Cabinet fermé pour le moment"}
-              onClick={() => onModeChange("CABINET")}
+              onClick={() => pickMode("CABINET")}
             />
             ) : null}
             {offersHome ? (
             <ModeCard
+              place="HOME"
               title="À domicile"
               ariaLabel="Consultation à domicile"
-              detail="Chez vous"
+              detail={service.travelFeeMode === "zone" ? "+ déplacement selon votre secteur" : service.travelFeeMode === "fixed" && service.fixedTravelFee > 0 ? "Chez vous, déplacement compris" : "Chez vous"}
               price={priceFor(service, "HOME")}
               selected={mode === "HOME"}
               disabled={!homeOpen}
               disabledLabel={!service.homeEnabled ? "Proposée uniquement au cabinet" : "Domicile fermé pour le moment"}
-              onClick={() => onModeChange("HOME")}
+              onClick={() => pickMode("HOME")}
             />
             ) : null}
           </div>
@@ -221,7 +242,11 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
             </div>
           ) : null}
         </div>
-      ) : null}
+            ) : null}
+            </div>
+          );
+        })}
+      </div>
 
       <BookingActions ref={actionsRef} nextDisabled={!serviceId || !mode} summary={summary} />
     </form>
@@ -260,11 +285,51 @@ function fromPrice(service: PublicService, practiceMode: PracticeMode): string {
   return `${varies ? "dès " : ""}${lowest} €`;
 }
 
-function ModeCard({ title, ariaLabel, detail, price, selected, disabled, disabledLabel, onClick }: { title: string; ariaLabel: string; detail: React.ReactNode; price: string; selected: boolean; disabled: boolean; disabledLabel: string; onClick: () => void }) {
+type Place = "CABINET" | "HOME";
+
+/** Les lieux où la prestation se pratique, parmi ceux du professionnel. */
+function servicePlaces(service: PublicService, mode: PracticeMode): Place[] {
+  const places: Place[] = [];
+  if (service.cabinetEnabled && hasCabinet(mode)) places.push("CABINET");
+  if (service.homeEnabled && visitsHomes(mode)) places.push("HOME");
+  return places;
+}
+
+const PLACE_ICON = { CABINET: Building2, HOME: House } as const;
+const PLACE_WORD = { CABINET: "cabinet", HOME: "domicile" } as const;
+const PLACE_ONLY = { CABINET: "au cabinet uniquement", HOME: "à domicile uniquement" } as const;
+
+/** « · [bâtiment] cabinet · [maison] domicile » : icône et mot, jamais l'icône seule. */
+function PlaceIcons({ places }: { places: Place[] }) {
+  // Un seul bloc insécable : sur téléphone, il passe entier à la ligne.
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} aria-label={ariaLabel} className={`flex min-h-[4.5rem] flex-col justify-center rounded-lg border p-3 text-left outline-none transition touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:p-4 ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"} disabled:cursor-not-allowed disabled:bg-animeo-surface-alt disabled:opacity-65`}>
-      <span className="block text-base font-semibold text-animeo-dark">{title}</span>
-      <span className="mt-0.5 block text-sm text-animeo-muted">{disabled ? disabledLabel : <>{detail}{detail ? " · " : ""}<span className="font-semibold text-animeo-dark">{price}</span></>}</span>
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span aria-hidden="true" className="max-sm:hidden">·</span>
+      {places.map((place) => {
+        const Icon = PLACE_ICON[place];
+        return (
+          <span key={place} className="inline-flex items-center gap-1">
+            <Icon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.8} />
+            {places.length === 1 ? PLACE_ONLY[place] : PLACE_WORD[place]}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function ModeCard({ place, title, ariaLabel, detail, price, selected, disabled, disabledLabel, onClick }: { place: Place; title: string; ariaLabel: string; detail: React.ReactNode; price: string; selected: boolean; disabled: boolean; disabledLabel: string; onClick: () => void }) {
+  const Icon = PLACE_ICON[place];
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} aria-label={ariaLabel} className={`flex min-h-[3.5rem] items-start gap-3 rounded-lg border bg-white p-3 text-left outline-none transition touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 ${selected ? "border-animeo ring-1 ring-animeo" : "border-animeo-border hover:border-animeo-border-strong"} disabled:cursor-not-allowed disabled:bg-animeo-surface-alt disabled:opacity-65`}>
+      <span aria-hidden="true" className={`mt-0.5 h-[18px] w-[18px] shrink-0 rounded-full border-2 ${selected ? "border-[6px] border-animeo" : "border-animeo-border-strong"}`} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-base font-semibold text-animeo-dark"><Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />{title}</span>
+          {disabled ? null : <span className="text-base font-semibold tabular-nums text-animeo-dark">{price}</span>}
+        </span>
+        <span className="mt-0.5 block text-sm text-animeo-muted">{disabled ? disabledLabel : detail}</span>
+      </span>
     </button>
   );
 }
