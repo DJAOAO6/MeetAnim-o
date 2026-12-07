@@ -32,6 +32,15 @@ type SidebarContextValue = {
   updatePreferences: (change: Partial<SidebarPreferences>) => void;
   /** Vrai quand l'appareil a une souris : sans elle, le survol n'existe pas. */
   pointerFine: boolean;
+  /**
+   * Largeur de tablette (768–1279 px) : la barre est une colonne étroite,
+   * icône et nom court, quel que soit le réglage « déplié / réduit », qui ne
+   * vaut qu'à partir de 1280 px (lot 1 de la refonte, A07).
+   */
+  tablet: boolean;
+  /** Tablette : menu complet ouvert par-dessus le contenu, avec un voile. */
+  tabletOpen: boolean;
+  closeTabletMenu: () => void;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
@@ -82,6 +91,19 @@ function subscribePointer(onChange: () => void): () => void {
 
 function readPointerFine(): boolean {
   return window.matchMedia(POINTER_QUERY).matches;
+}
+
+/** Même borne que `TABLET_RAIL` dans globals.css, qui fixe la largeur avant l'hydratation. */
+const TABLET_QUERY = "(min-width: 768px) and (max-width: 1279.98px)";
+
+function subscribeTablet(onChange: () => void): () => void {
+  const query = window.matchMedia(TABLET_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function readTablet(): boolean {
+  return window.matchMedia(TABLET_QUERY).matches;
 }
 
 function write(key: string, value: string) {
@@ -156,9 +178,16 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   // réglage des paramètres écrivent tous deux ici, donc ils ne peuvent pas se
   // contredire — et le réglage n'est pas un vœu pieux qu'un état stocké
   // ailleurs viendrait écraser au chargement suivant.
-  const collapsed = preferences.defaultState === "collapsed";
+  const tablet = useSyncExternalStore(subscribeTablet, readTablet, () => false);
+  const collapsed = tablet || preferences.defaultState === "collapsed";
 
   const [hoverExpanded, setHoverExpanded] = useState(false);
+  const [tabletOpenState, setTabletOpen] = useState(false);
+  // Repassée en largeur d'ordinateur, la tablette n'a plus de menu par-dessus.
+  const tabletOpen = tablet && tabletOpenState;
+  const tabletOpenRef = useRef(tabletOpen);
+  useEffect(() => { tabletOpenRef.current = tabletOpen; }, [tabletOpen]);
+
   const [openGroup, setOpenGroupState] = useState<string | null>(null);
   const [groupChosen, setGroupChosen] = useState(false);
 
@@ -168,6 +197,14 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   // pas quitté la barre après un repli demandé au bouton.
   const hoverSuppressed = useRef(false);
 
+  // Fermeture du menu de tablette : même verrou qu'au repli de l'ordinateur,
+  // sinon une souris restée dessus le redéplierait aussitôt au survol.
+  const closeTabletMenu = useCallback(() => {
+    hoverSuppressed.current = true;
+    setHoverExpanded(false);
+    setTabletOpen(false);
+  }, []);
+
   // Le survol n'a de sens qu'avec un vrai pointeur : au doigt, il n'existe
   // pas d'état « la souris est dessus », et un menu qui s'ouvrirait au
   // premier contact gênerait plus qu'il n'aiderait.
@@ -175,6 +212,8 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Largeur permanente uniquement : le survol n'entre jamais dans ce calcul.
+    // Sur tablette, globals.css impose 88 px (!important) dès le premier
+    // affichage ; la valeur écrite ici ne vaut qu'à partir de 1280 px.
     document.body.style.setProperty("--sidebar-width", collapsed ? "76px" : "260px");
     document.body.dataset.sidebar = collapsed ? "collapsed" : "expanded";
   }, [collapsed]);
@@ -186,6 +225,12 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
 
   const toggleCollapsed = useCallback(() => {
     setHoverExpanded(false);
+    // Tablette : le bouton ouvre ou referme le menu complet par-dessus le
+    // contenu, sans toucher au réglage de l'ordinateur ni décaler la page.
+    if (readTablet()) {
+      if (tabletOpenRef.current) { hoverSuppressed.current = true; setTabletOpen(false); } else setTabletOpen(true);
+      return;
+    }
     const current = preferencesSnapshot();
     const next = current.defaultState === "collapsed" ? "expanded" : "collapsed";
     // Le bouton est dans la barre : en la repliant, le contenu change sous
@@ -247,8 +292,8 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SidebarContextValue>(() => ({
     collapsed,
     groupChosen,
-    hoverExpanded: collapsed && hoverExpanded,
-    showLabels: !collapsed || hoverExpanded,
+    hoverExpanded: (collapsed && hoverExpanded) || tabletOpen,
+    showLabels: !collapsed || hoverExpanded || tabletOpen,
     toggleCollapsed,
     openGroup,
     setOpenGroup,
@@ -257,7 +302,10 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     preferences,
     updatePreferences,
     pointerFine,
-  }), [collapsed, groupChosen, hoverExpanded, toggleCollapsed, openGroup, setOpenGroup, handleGroupHover, handleSidebarHover, preferences, updatePreferences, pointerFine]);
+    tablet,
+    tabletOpen,
+    closeTabletMenu,
+  }), [collapsed, groupChosen, hoverExpanded, toggleCollapsed, openGroup, setOpenGroup, handleGroupHover, handleSidebarHover, preferences, updatePreferences, pointerFine, tablet, tabletOpen, closeTabletMenu]);
 
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
 }

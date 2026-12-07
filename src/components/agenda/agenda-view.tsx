@@ -4,7 +4,7 @@ import type { Appointment } from "@/data/appointments";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
@@ -665,7 +665,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </div>
 
         {view !== "year" ? (
-          <div className={`mt-3 ${isGridView ? "max-sm:hidden" : ""}`}>
+          // Tablette comprise (lot 1, A07) : en Jour et Semaine, la barre des
+          // types passe dans « Affichage » ; la grille gagne une ligne.
+          <div className={`mt-3 ${isGridView ? "max-xl:hidden" : ""}`}>
             <AgendaFilterBar
               value={filter}
               onChange={setFilter}
@@ -870,21 +872,39 @@ function PendingRequestsPanel({ requests, onAction }: {
   requests: PendingRequest[];
   onAction: (action: string, event: PendingRequest) => void;
 }) {
+  // Tablette (768–1279 px) : repliées en une ligne, pour que la grille
+  // commence en haut de l'écran (lot 1, A07, validé par Loïc). Téléphone et
+  // ordinateur : toujours dépliées, comme avant.
+  const [open, setOpen] = useState(false);
   if (requests.length === 0) return null;
 
   const dateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const countLabel = `${requests.length} ${requests.length > 1 ? "demandes" : "demande"} en attente`;
 
   // Une liste fine au-dessus du planning plutôt qu'une carte de cartes
   // jaunes : la demande se traite sans repousser la grille d'un écran.
   return (
     <section aria-labelledby="pending-requests-title" className="mb-5 overflow-hidden rounded-lg border border-animeo-warning-border bg-white">
-      <h2 id="pending-requests-title" className="flex items-center gap-2 border-b border-animeo-warning-border bg-animeo-warning-soft px-4 py-2.5 text-sm font-semibold text-animeo-dark">
+      <h2 id="pending-requests-title" className="flex items-center gap-2 border-b border-animeo-warning-border bg-animeo-warning-soft px-4 py-2.5 text-sm font-semibold text-animeo-dark md:max-xl:hidden">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-animeo-warning" />
         Demandes de rendez-vous
         <span className="font-normal text-animeo-muted">· {requests.length} en attente</span>
       </h2>
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        aria-controls="pending-requests-list"
+        className={`hidden min-h-12 w-full items-center gap-2.5 bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark md:max-xl:flex ${open ? "border-b border-animeo-warning-border" : ""}`}
+      >
+        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-animeo-warning" />
+        <span className="shrink-0 font-semibold">{countLabel}</span>
+        <span className="min-w-0 flex-1 truncate text-animeo-muted">{requests.map((request) => request.animal).join(", ")}</span>
+        <span className="shrink-0 font-semibold text-animeo-dark">{open ? "Replier" : "Traiter"}</span>
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-animeo-dark transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
 
-      <div className="divide-y divide-animeo-border">
+      <div id="pending-requests-list" className={`divide-y divide-animeo-border ${open ? "" : "md:max-xl:hidden"}`}>
         {requests.map((request) => (
           <article key={request.id} className="px-4 py-3">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

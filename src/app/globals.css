@@ -460,6 +460,25 @@ body {
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
+/* TABLET_RAIL — tablette (768–1279 px) : colonne étroite de 88 px, icône et
+   nom court (lot 1, A07). Imposée ici plutôt que par le script, pour que la
+   page s'affiche à la bonne largeur dès le premier rendu. Même borne que
+   TABLET_QUERY dans sidebar-provider.tsx. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  body {
+    --sidebar-width: 88px !important;
+  }
+}
+
+/* Boutons flottants (lot 1, A06, règle 4) : un menu, une liste de
+   suggestions ou une fenêtre ouverte les efface. Le contenu de la page vit
+   dans <main class="isolate"> : aucun z-index de menu ne peut passer
+   au-dessus d'eux, il faut donc qu'ils s'écartent. */
+body:has([role="menu"], [role="listbox"]:not([hidden]), [role="dialog"], [aria-modal="true"]) [data-floating-actions] {
+  visibility: hidden;
+  opacity: 0;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;

@@ -68,14 +68,16 @@ type SidebarNavigationProps = {
  * Quand la barre est réduite sans être survolée, les catégories disparaissent
  * au profit d'une simple colonne d'icônes : un accordéon sans libellé ne veut
  * plus rien dire. Le nom de chaque page reste accessible en infobulle et par
- * aria-label, jamais coupé à moitié.
+ * aria-label, jamais coupé à moitié. Sur tablette (`stacked`), chaque icône
+ * garde son nom court écrit dessous : Loïc reconnaît les pages à leur nom
+ * autant qu'à leur icône (lot 1, décembre 2026).
  *
  * Dans le tiroir du téléphone (`flat`), pas d'accordéon : tous les liens sont
  * visibles sous des titres qui ne se cliquent pas. Au doigt, déplier une
  * catégorie pour trouver une page est un geste de trop.
  */
 export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceLabels = false, flat = false }: SidebarNavigationProps) {
-  const { showLabels: contextLabels, openGroup, groupChosen, setOpenGroup, handleGroupHover } = useSidebar();
+  const { showLabels: contextLabels, openGroup, groupChosen, setOpenGroup, handleGroupHover, tablet } = useSidebar();
   const showLabels = contextLabels || forceLabels;
 
   const modules = useCurrentUser()?.modules ?? [];
@@ -86,11 +88,11 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
   if (!showLabels) {
     return (
       <nav aria-label="Navigation principale" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden">
-        {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel={false} onNavigate={onNavigate} />)}
+        {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel={false} stacked={tablet} onNavigate={onNavigate} />)}
         {groups.map((group) => (
           <div key={group.id} className="space-y-1 border-t border-[var(--theme-sidebar-border)] pt-1">
             {group.items.map((item) => (
-              <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel={false} onNavigate={onNavigate} />
+              <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel={false} stacked={tablet} onNavigate={onNavigate} />
             ))}
           </div>
         ))}
@@ -204,7 +206,7 @@ function NavigationGroupRow({ group, pathname, open, onToggle, onHover, onNaviga
   );
 }
 
-function SidebarLink({ entry, pathname, showLabel, nested = false, onNavigate }: { entry: NavigationEntry; pathname: string; showLabel: boolean; nested?: boolean; onNavigate: () => void }) {
+function SidebarLink({ entry, pathname, showLabel, nested = false, stacked = false, onNavigate }: { entry: NavigationEntry; pathname: string; showLabel: boolean; nested?: boolean; stacked?: boolean; onNavigate: () => void }) {
   const { theme } = useDashboardTheme();
   return (
     <SidebarLinkRow
@@ -215,6 +217,7 @@ function SidebarLink({ entry, pathname, showLabel, nested = false, onNavigate }:
       active={isEntryActive(pathname, entry.href)}
       showLabel={showLabel}
       nested={nested && showLabel}
+      stackedLabel={stacked && !showLabel ? entry.shortLabel ?? entry.label : undefined}
       onNavigate={onNavigate}
     />
   );
@@ -224,7 +227,7 @@ function SidebarLink({ entry, pathname, showLabel, nested = false, onNavigate }:
  * Un lien de la barre : 44 px de haut, son icône, la page courante marquée.
  * Sert à la liste comme au bloc du bas du tiroir (Paramètres, Administration).
  */
-export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, nested = false, onNavigate }: {
+export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, nested = false, stackedLabel, onNavigate }: {
   label: string;
   href: string;
   icon: LucideIcon;
@@ -234,8 +237,33 @@ export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, acti
   showLabel: boolean;
   /** Sous-page d'une catégorie : en retrait sous elle. */
   nested?: boolean;
+  /** Colonne étroite de la tablette : nom court écrit sous l'icône. */
+  stackedLabel?: string;
   onNavigate: () => void;
 }) {
+  const colors = active
+    ? "bg-[var(--theme-sidebar-active-bg)] text-[var(--theme-sidebar-active-text)]"
+    : "text-[var(--theme-sidebar-text)] hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text-strong)]";
+  if (stackedLabel) {
+    return (
+      <Link
+        href={href}
+        onClick={onNavigate}
+        title={stackedLabel === label ? undefined : label}
+        aria-current={active ? "page" : undefined}
+        className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-center transition ${colors}`}
+      >
+        {customAsset ? (
+          <Image src={customAsset} alt="" width={20} height={20} unoptimized className="h-5 w-5 shrink-0 rounded object-cover" />
+        ) : (
+          <EntryIcon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+        )}
+        {/* Nom complet pour les lecteurs d'écran, nom court à l'écran. */}
+        <span aria-hidden={stackedLabel === label ? undefined : true} className="max-w-full truncate text-[11px] font-medium leading-tight">{stackedLabel}</span>
+        {stackedLabel === label ? null : <span className="sr-only">{label}</span>}
+      </Link>
+    );
+  }
   return (
     <Link
       href={href}

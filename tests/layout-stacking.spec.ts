@@ -21,8 +21,8 @@ async function topmost(page: Page, x: number, y: number) {
 
 test("à 800 px, le menu déplié au survol passe au-dessus de la recherche de la carte", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });
+  // À 800 px, la colonne étroite de la tablette est là d'office (lot 1, A07).
   await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Réduire le menu" }).click();
   const aside = page.locator("aside.dashboard-sidebar");
   const collapsed = (await aside.boundingBox())!;
   await page.mouse.move(collapsed.x + collapsed.width / 2, collapsed.y + 320);

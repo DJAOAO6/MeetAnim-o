@@ -33,6 +33,11 @@ function isActive(pathname: string, href: string) {
 export function DashboardSidebar({ showAdmin = false, showStatistics = true, showPlatform = false }: { showAdmin?: boolean; showStatistics?: boolean; showPlatform?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { collapsed, hoverExpanded, showLabels: contextLabels, toggleCollapsed, handleSidebarHover, tablet, tabletOpen, closeTabletMenu } = useSidebar();
+  // Tiroir du téléphone ou menu de la tablette posé par-dessus la page : même
+  // voile, même piège de focus, même fermeture (Échap, voile, page choisie).
+  const drawerOpen = mobileOpen || tabletOpen;
+  function closeDrawer() { setMobileOpen(false); closeTabletMenu(); }
 
   // Ouverture demandée par la barre de navigation du bas (composant frère,
   // monté par le layout) — voir MobileBottomNav.
@@ -45,13 +50,13 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
   // et revient à ce qui l'a ouvert (audit du 2026-12-07, A13).
   const asideRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!drawerOpen) return;
     const aside = asideRef.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusables = () => Array.from(aside?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter((element) => element.offsetParent !== null);
     focusables()[0]?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") { setMobileOpen(false); return; }
+      if (event.key === "Escape") { setMobileOpen(false); closeTabletMenu(); return; }
       if (event.key !== "Tab") return;
       const items = focusables();
       if (items.length === 0) return;
@@ -63,11 +68,10 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
     }
     document.addEventListener("keydown", onKeyDown);
     return () => { document.removeEventListener("keydown", onKeyDown); opener?.focus({ preventScroll: true }); };
-  }, [mobileOpen]);
+  }, [drawerOpen, closeTabletMenu]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  const { collapsed, hoverExpanded, showLabels: contextLabels, toggleCollapsed, handleSidebarHover } = useSidebar();
   // Sous 768 px la barre est un tiroir de 260 px : le repli n'y a pas cours,
   // et une colonne d'icônes seules dans un tiroir large serait absurde.
   const showLabels = contextLabels || mobileOpen;
@@ -107,6 +111,8 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
       </header>
 
       {mobileOpen ? <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-50 bg-animeo-dark/45 backdrop-blur-[2px] md:hidden" /> : null}
+      {/* Tablette : le menu complet s'ouvre par-dessus la page, sans la décaler (lot 1, A07). */}
+      {tabletOpen ? <button type="button" aria-label="Fermer le menu" onClick={closeTabletMenu} className="fixed inset-0 z-[55] hidden bg-animeo-dark/45 md:block" /> : null}
 
       <aside
         ref={asideRef}
@@ -123,7 +129,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         // Survol d'une barre réduite : elle reprend sa pleine largeur par
         // -dessus le contenu (ombre portée, z-index au-dessus), sans toucher
         // à --sidebar-width — le contenu reste donc parfaitement immobile.
-        className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out md:z-40 ${
+        className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-40"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
           // Les deux ombres se décident dans la même branche : laisser un
           // md:shadow-none dans la partie fixe rendait l'ordre des deux
           // utilitaires dépendant de l'ordre de génération de Tailwind, et
@@ -136,7 +142,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         style={{ backgroundColor: "var(--theme-sidebar)" }}
       >
         <div className={`mb-6 flex min-h-11 items-center gap-2 max-md:short:mb-3 ${showLabels ? "justify-between px-1" : "flex-col"}`}>
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} aria-label="1002 Pattes — Accueil" className="min-w-0">
+          <Link href="/dashboard" onClick={closeDrawer} aria-label="1002 Pattes — Accueil" className="min-w-0">
             <AnimeoLogo size={showLabels ? "sidebar" : "mark"} tone="light" priority />
           </Link>
 
@@ -144,12 +150,13 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label={collapsed ? "Déployer le menu" : "Réduire le menu"}
-            title={collapsed ? "Déployer le menu" : "Réduire le menu"}
-            aria-pressed={!collapsed}
+            aria-label={tablet ? (tabletOpen ? "Refermer le menu" : "Déployer le menu") : collapsed ? "Déployer le menu" : "Réduire le menu"}
+            title={tablet ? (tabletOpen ? "Refermer le menu" : "Déployer le menu") : collapsed ? "Déployer le menu" : "Réduire le menu"}
+            aria-pressed={tablet ? undefined : !collapsed}
+            aria-expanded={tablet ? tabletOpen : undefined}
             className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--theme-sidebar-text-strong)] transition hover:bg-[var(--theme-sidebar-hover)] md:flex"
           >
-            {collapsed ? <PanelLeftOpen aria-hidden="true" className="h-5 w-5" /> : <PanelLeftClose aria-hidden="true" className="h-5 w-5" />}
+            {(tablet ? !tabletOpen : collapsed) ? <PanelLeftOpen aria-hidden="true" className="h-5 w-5" /> : <PanelLeftClose aria-hidden="true" className="h-5 w-5" />}
           </button>
 
           <button type="button" onClick={() => setMobileOpen(false)} aria-label="Fermer le menu" className="dashboard-sidebar-close flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]">
@@ -157,7 +164,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
           </button>
         </div>
 
-        <SidebarNavigation pathname={pathname} showStatistics={showStatistics} onNavigate={() => setMobileOpen(false)} forceLabels={mobileOpen} flat={mobileOpen} />
+        <SidebarNavigation pathname={pathname} showStatistics={showStatistics} onNavigate={closeDrawer} forceLabels={mobileOpen} flat={mobileOpen} />
 
         {mobileOpen ? (
           // Tiroir du téléphone : les réglages et le compte sont visibles,
@@ -196,7 +203,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
             {/* Paramètres en accès direct, au-dessus du compte : il n'était
                 atteignable qu'en ouvrant le sous-menu du profil (refonte de
                 décembre 2026, diagnostic G5). */}
-            <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={isActive(pathname, "/dashboard/parametres")} showLabel={showLabels} onNavigate={() => setMobileOpen(false)} />
+            <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={isActive(pathname, "/dashboard/parametres")} showLabel={showLabels} stackedLabel={tablet && !showLabels ? "Paramètres" : undefined} onNavigate={closeDrawer} />
             <button
               type="button"
               onClick={() => setProfileOpen((current) => !current)}
@@ -221,7 +228,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
               <div className="absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-menu">
                 <Link
                   href="/dashboard/compte"
-                  onClick={() => { setProfileOpen(false); setMobileOpen(false); }}
+                  onClick={() => { setProfileOpen(false); closeDrawer(); }}
                   aria-current={isActive(pathname, "/dashboard/compte") ? "page" : undefined}
                   className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
                 >
@@ -230,7 +237,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
                 </Link>
                 <Link
                   href="/dashboard/aide"
-                  onClick={() => { setProfileOpen(false); setMobileOpen(false); }}
+                  onClick={() => { setProfileOpen(false); closeDrawer(); }}
                   aria-current={isActive(pathname, "/dashboard/aide") ? "page" : undefined}
                   className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
                 >
@@ -240,7 +247,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
                 {showAdmin ? (
                   <Link
                     href="/dashboard/admin"
-                    onClick={() => { setProfileOpen(false); setMobileOpen(false); }}
+                    onClick={() => { setProfileOpen(false); closeDrawer(); }}
                     aria-current={isActive(pathname, "/dashboard/admin") ? "page" : undefined}
                     className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
                   >
@@ -251,7 +258,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
                 {showPlatform ? (
                   <Link
                     href="/plateforme"
-                    onClick={() => { setProfileOpen(false); setMobileOpen(false); }}
+                    onClick={() => { setProfileOpen(false); closeDrawer(); }}
                     className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
                   >
                     <Shield aria-hidden="true" className="h-4 w-4" />

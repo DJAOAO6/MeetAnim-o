@@ -1,0 +1,78 @@
+# Contrat visuel de 1002 Pattes
+
+Référence de la refonte à partir du lot 1 (validé par Loïc le 7 décembre 2026, maquette « Lot 1 : menu tablette et boutons flottants »). Ce qui est écrit ici s'applique à tout écran refait ; un écart demande une raison et l'accord de Loïc.
+
+Les valeurs vivent dans le code, pas ici : `src/app/globals.css` (variables `--theme-*` et `--color-animeo-*`), `src/data/dashboard-theme.ts` (quatre palettes), `src/components/ui/` (composants). Ce document dit **comment s'en servir**.
+
+## 1. Principes
+
+- **Sobre et lisible avant tout.** Une page se comprend en un regard : un titre, une action principale, le contenu. Pas de collection de cartes pour remplir.
+- **Pas d'effet « fait par IA ».** Ni dégradé décoratif, ni carte à liseré coloré à gauche, ni émoji, ni ombre lourde, ni texte en capitales espacées.
+- **Les noms à côté des icônes.** Une icône seule n'est admise que si son sens est universel (flèches, fermer, recherche, cloche) et qu'elle a un intitulé en infobulle et pour les lecteurs d'écran. Le menu n'est jamais réduit à des icônes seules sur tablette (décision du 7 décembre).
+- **Rien ne recouvre un contenu.** Un élément fixe (bouton flottant, barre d'enregistrement, en-tête collant) a sa place réservée.
+- **Les fonctionnalités restent.** Une refonte change la présentation, jamais les droits, le cloisonnement ou les données.
+
+## 2. Couleurs
+
+- Toujours les variables du thème (`bg-animeo-surface`, `text-animeo-muted`, `border-animeo-border`, `var(--theme-sidebar-*)`…), jamais une couleur écrite en dur dans un composant : les quatre palettes, le mode sombre et les couleurs personnalisées doivent suivre.
+- **Une seule couleur pleine par écran** pour l'action principale (`bg-animeo`, la terre cuite du logo dans Ardoise). Les autres boutons sont en contour.
+- Sens réservés : `animeo-warning` = en attente ; `animeo-danger` = supprimer, refuser, erreur ; `animeo-positive` = confirmé ; `animeo-home` = domicile ; `animeo-tour` = tournée.
+- Contraste : 4,5:1 pour le texte (petits libellés gris compris), 3:1 pour les bordures de champs et les icônes seules. Un état ne se lit jamais à la seule couleur : point, mot ou icône en plus.
+
+## 3. Typographie
+
+- Inter partout dans l'espace professionnel (`--font-inter`). Les graisses du thème sont décalées : `font-bold` = 500, `font-extrabold`/`font-black` = 600.
+- Échelle : titre de page 24 px (`text-2xl`), titre de bloc 15–16 px semi-gras, texte 14 px, texte secondaire 12,5–13 px, nom sous une icône du menu 11 px (minimum absolu).
+- Chiffres alignés (`tabular-nums`) pour les heures, montants et compteurs.
+
+## 4. Formes et espacements
+
+- Rayons fins : 8 px pour les cartes (`--theme-card-radius`), 6–8 px pour les boutons et champs, cercle seulement pour les avatars et les boutons flottants.
+- Bordure 1 px `animeo-border` plutôt qu'une ombre. L'ombre est réservée à ce qui flotte : menus, fenêtres, boutons flottants, menu de tablette déployé.
+- Grille de 4 px. Entre blocs d'une page : 20–24 px. Marges de page : 16 px (téléphone), 24–28 px (tablette), 40 px (ordinateur).
+- Cible tactile de 44 px au moins, sur toutes les largeurs.
+
+## 5. Largeurs et navigation
+
+| Largeur | Menu | Contenu |
+|---|---|---|
+| moins de 768 px (téléphone) | barre du bas + tiroir complet (`flat`) | une colonne |
+| 768 à 1279 px (tablette, petit portable) | **colonne de 88 px : icône + nom court** ; le bouton du haut ouvre le menu complet de 260 px **par-dessus** la page, avec un voile (Échap, voile ou page choisie le referment) | `100vw − 88 px` |
+| 1280 px et plus (ordinateur) | réglage de Loïc : déplié 260 px ou réduit 76 px, dépliage au survol | le reste |
+
+- La largeur de la colonne de tablette est imposée par `globals.css` (`TABLET_RAIL`) et lue par `sidebar-provider.tsx` (`TABLET_QUERY`) : les deux bornes changent ensemble.
+- Nom court sous l'icône : champ `shortLabel` de `src/data/navigation.ts`, 12 caractères au plus ; le nom complet reste annoncé aux lecteurs d'écran.
+- Les barres d'outils se règlent sur la **largeur du contenu** (requêtes de conteneur `@container`), pas sur celle de l'écran.
+
+## 6. Superposition (z-index)
+
+Le contenu des pages vit dans `<main class="isolate">` : rien de ce qu'il contient ne passe au-dessus d'un élément fixe du cadre.
+
+| Niveau | Élément |
+|---|---|
+| contenu ≤ 32 | en-tête collant de l'agenda (32), barres de sélection collantes (30) |
+| 35 | menus d'action (dans `main`), chien de notification |
+| 40 | boutons flottants, barre latérale fixe, barre du bas du téléphone |
+| 55 / 60 | voile et menu complet de la tablette |
+| 50 et plus | fenêtres (`Modal`), panneaux, recherche plein écran |
+
+## 7. Boutons flottants (A06)
+
+Deux boutons gardés sur ordinateur et tablette (décisions des 3 et 7 décembre) : « Nouveau rendez-vous » et « Gestion des rendez-vous » avec le nombre de demandes.
+
+1. **Fin de page dégagée** : `main` réserve le bas de page quand ils sont là (`has-[~[data-floating-actions]]`), le dernier élément se lit et se touche en entier.
+2. **Pile repliée** : un seul bouton visible ; au survol ou au clavier elle se déplie ; au doigt, un premier appui la déplie, un appui ailleurs la replie.
+3. **Absents** sur Paramètres (barre d'enregistrement), Tournées et la configuration du premier démarrage. **Présents** sur l'agenda, tablette comprise.
+4. **Effacés** dès qu'un menu, une liste de suggestions ou une fenêtre est ouvert (`globals.css`, règle `[data-floating-actions]`).
+
+## 8. États obligatoires
+
+Chaque écran refait montre : chargement, vide (avec l'action pour en sortir), erreur (avec quoi faire), contenu long (noms à 40 caractères, 500 clients), droits limités (secrétariat, module fermé, sans Finances). Chaque contrôle montre : repos, survol, focus visible (contour 2 px), appui, désactivé, sélectionné.
+
+## 9. Textes
+
+Français simple, phrases courtes, verbes d'action sur les boutons (« Enregistrer », « Répondre »). Une demande n'est pas un rendez-vous confirmé : toujours « demande » tant que le professionnel n'a pas accepté.
+
+## 10. Preuve avant/après
+
+Toute modification visible est comparée en captures Playwright, au minimum à 390, 820 (portrait), 1024, 1180 (tablette couchée) et 1440 px, en clair et en sombre, et le recouvrement est vérifié (aucun élément focalisé caché, aucun défilement horizontal hors grille et carte).

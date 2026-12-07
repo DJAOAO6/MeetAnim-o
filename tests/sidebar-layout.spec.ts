@@ -9,7 +9,9 @@ config({ path: ".env.local" });
  * récupérer l'espace, sans bande vide, sans recouvrement et sans provoquer de
  * défilement latéral — et cela sur toutes les pages, à toutes les largeurs.
  */
-const WIDTHS = [1920, 1440, 1280, 1024];
+// À partir de 1280 px seulement : en dessous, la tablette a sa colonne fixe
+// de 88 px et pas de repli (lot 1, A07 — lot1-tablette.spec.ts).
+const WIDTHS = [1920, 1440, 1280];
 
 const PAGES = [
   ["tableau de bord", "/dashboard"],

@@ -101,7 +101,9 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 
           {filter && onFilterChange ? (
-            <div className="mt-4 sm:hidden">
+            // Jusqu'à 1279 px, la barre des types n'est plus sous l'agenda : le
+            // filtre passe ici (téléphone, puis tablette depuis le lot 1, A07).
+            <div className="mt-4 xl:hidden">
               <p id={`${titleId}-types`} className="mb-2 text-xs font-extrabold text-animeo-muted">Rendez-vous affichés</p>
               <div role="group" aria-labelledby={`${titleId}-types`} className="flex flex-wrap gap-1.5">
                 {filterOptions.map((option) => (

@@ -16,6 +16,8 @@ import type { ModuleKey } from "@/lib/modules";
  */
 export type NavigationEntry = {
   label: string;
+  /** Nom écrit sous l'icône dans la colonne étroite de la tablette (12 caractères au plus). */
+  shortLabel?: string;
   href: string;
   /** Nom d'icône Lucide, résolu dans sidebar-navigation.tsx. */
   icon: NavigationIconName;
@@ -70,7 +72,7 @@ export const navigationGroups: NavigationGroup[] = [
     icon: "usersRound",
     label: "Clientèle",
     items: [
-      { label: "Clients et animaux", href: "/dashboard/clients", icon: "users", assetKey: "clients" },
+      { label: "Clients et animaux", shortLabel: "Clients", href: "/dashboard/clients", icon: "users", assetKey: "clients" },
       { label: "Relances", href: "/dashboard/rappels", icon: "send", assetKey: "reminders", module: "REMINDERS" },
     ],
   },
@@ -80,7 +82,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: "Tournées",
     items: [
       { label: "Tournées", href: "/dashboard/tournees", icon: "route", assetKey: "tournees", module: "TOURS" },
-      { label: "Carte des clients", href: "/dashboard/carte", icon: "mapPinned", assetKey: "map", module: "TOURS" },
+      { label: "Carte des clients", shortLabel: "Carte", href: "/dashboard/carte", icon: "mapPinned", assetKey: "map", module: "TOURS" },
     ],
   },
   {

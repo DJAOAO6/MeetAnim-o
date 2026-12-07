@@ -1,17 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, CalendarPlus, Lock, Plus } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { ActionMenu } from "@/components/ui/action-menu";
+import { useSidebar } from "@/components/layout/sidebar-provider";
 
 // Routes où ce cluster entre en concurrence directe avec les actions déjà
 // présentes à l'écran (unification des tournées, phase 2 : "+ Nouvelle
 // journée", "Ouvrir ma tournée"…) — masqué plutôt que superposé. Pendant
 // la configuration initiale aussi : il n'y a encore ni horaires ni
-// prestations, et un rendez-vous n'y aurait pas de sens.
-const HIDDEN_ON_ROUTES = ["/dashboard/tournees", "/dashboard/bienvenue"];
+// prestations, et un rendez-vous n'y aurait pas de sens. Paramètres (lot 1,
+// A06, validé par Loïc) : la barre d'enregistrement y occupe le bas de page.
+const HIDDEN_ON_ROUTES = ["/dashboard/tournees", "/dashboard/bienvenue", "/dashboard/parametres"];
 
 /**
  * Action d'ajout demandée depuis le « + » flottant de l'agenda, sur
@@ -26,6 +28,26 @@ export function DashboardFloatingActions() {
   const pathname = usePathname();
   const { appointments, openManager, openNewAppointment } = useAppointments();
   const pendingCount = appointments.filter((appointment) => appointment.status === "pending").length;
+  const { pointerFine } = useSidebar();
+  // Au doigt (tablette), pas de survol : la pile reste repliée, un premier
+  // appui la déplie, un appui ailleurs la replie (lot 1, A06, règle 2).
+  const [touchOpen, setTouchOpen] = useState(false);
+  const pileRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!touchOpen) return;
+    function close(event: PointerEvent) {
+      if (!pileRef.current?.contains(event.target as Node)) setTouchOpen(false);
+    }
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [touchOpen]);
+
+  /** Au doigt, un appui sur la pile repliée la déplie au lieu d'agir. */
+  function act(action: () => void) {
+    if (!pointerFine && !touchOpen) { setTouchOpen(true); return; }
+    setTouchOpen(false);
+    action();
+  }
 
   if (HIDDEN_ON_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return null;
 
@@ -47,16 +69,19 @@ export function DashboardFloatingActions() {
           La zone grandit avec la pile (h-16 → h-36) : sans cela, le trajet
           de la souris entre les deux boutons sortirait de la zone et la
           pile se refermerait sous le curseur.
-          Sans survol possible (tablette au doigt), la pile reste déployée. */}
+          Sans survol possible (tablette au doigt), un premier appui la
+          déplie (data-open), un appui ailleurs la replie. */}
       <div
+        ref={pileRef}
         data-floating-actions
-        className="group/fab fixed bottom-8 right-8 z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 md:block [@media(hover:none)]:h-36"
+        data-open={touchOpen}
+        className="group/fab fixed bottom-8 right-8 z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 data-[open=true]:h-36 md:block"
       >
         <FloatingAction
           label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}
-          onClick={() => openManager()}
+          onClick={() => act(() => openManager())}
           className="bg-animeo-dark shadow-[0_10px_24px_rgba(14,42,59,0.35)]"
-          wrapperClassName="z-0 -translate-y-3 scale-90 group-hover/fab:-translate-y-20 group-hover/fab:scale-100 group-has-[:focus-visible]/fab:-translate-y-20 group-has-[:focus-visible]/fab:scale-100 [@media(hover:none)]:-translate-y-20 [@media(hover:none)]:scale-100"
+          wrapperClassName="z-0 -translate-y-3 scale-90 group-hover/fab:-translate-y-20 group-hover/fab:scale-100 group-has-[:focus-visible]/fab:-translate-y-20 group-has-[:focus-visible]/fab:scale-100 group-data-[open=true]/fab:-translate-y-20 group-data-[open=true]/fab:scale-100"
           badge={pendingCount > 0 ? pendingCount : undefined}
         >
           <CalendarCheck aria-hidden="true" className="h-6 w-6" />
@@ -64,7 +89,7 @@ export function DashboardFloatingActions() {
 
         <FloatingAction
           label="Nouveau rendez-vous"
-          onClick={() => openNewAppointment()}
+          onClick={() => act(() => openNewAppointment())}
           className="bg-animeo shadow-[0_10px_24px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)]"
           wrapperClassName="z-10"
         >
@@ -150,7 +175,7 @@ function FloatingAction({ label, onClick, className, wrapperClassName = "", badg
     <div className={`group absolute bottom-0 right-0 flex items-center transition-transform duration-200 ease-out motion-reduce:transition-none ${wrapperClassName}`}>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-[calc(100%+0.75rem)] whitespace-nowrap rounded-xl bg-animeo-dark px-3 py-2 text-xs font-extrabold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"
+        className="pointer-events-none absolute right-[calc(100%+0.75rem)] whitespace-nowrap rounded-xl bg-animeo-dark px-3 py-2 text-xs font-extrabold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-data-[open=true]/fab:opacity-100"
       >
         {label}
       </span>
