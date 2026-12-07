@@ -4,7 +4,7 @@ import { candidateWords, queryWords, scoreMatch } from "@/lib/fuzzy-match";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, FolderArchive, ListFilter, Plus, Search, Trash2, Upload, UserPlus, Users } from "lucide-react";
+import { ChevronRight, FolderArchive, ListFilter, Plus, Search, Trash2, Upload, UserPlus, Users, X } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NewClientModal } from "@/components/clients/new-client-modal";
 import { ClientImportModal } from "@/components/clients/client-import-modal";
@@ -357,11 +357,16 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
         <ConfirmModal title={selectedIds.size === 1 ? "Archiver ce client ?" : "Archiver ces clients ?"} message={archiveQuestion} confirmLabel="Archiver" destructive={false} onConfirm={archiveSelected} onClose={() => setArchiveQuestion(null)} />
       ) : null}
 
+      {/* A14 : sur téléphone, la barre se pose au-dessus de la barre
+          d'onglets, sur une ligne, et la liste gagne un dégagement en bas :
+          elle ne recouvre plus ni l'en-tête ni les dernières fiches. */}
       {selectionMode && selectedIds.size > 0 ? (
-        <div className="sticky top-4 z-30 mb-4 flex flex-col gap-3 rounded-lg bg-animeo-dark px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-medium">{selectedIds.size} client{selectedIds.size > 1 ? "s" : ""} sélectionné{selectedIds.size > 1 ? "s" : ""}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => setSelectedIds(new Set())}>Désélectionner</Button>
+        <div role="region" aria-label="Sélection" data-testid="clients-selection-bar" className="z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] md:sticky md:top-4 md:mb-4 md:justify-between md:px-4 md:py-3">
+          <p className="min-w-0 flex-1 truncate text-sm font-medium md:flex-none md:text-base">{selectedIds.size} client{selectedIds.size > 1 ? "s" : ""} sélectionné{selectedIds.size > 1 ? "s" : ""}</p>
+          <div className="flex shrink-0 gap-2">
+            <Button type="button" variant="secondary" onClick={() => setSelectedIds(new Set())} aria-label="Désélectionner" icon={<X aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
+              <span className="max-md:hidden">Désélectionner</span>
+            </Button>
             {/* Archiver : réversible, ouvert à tous. Supprimer : définitif, sur permission. */}
             {statusFilter === "Archivés" ? (
               <Button type="button" variant="secondary" onClick={restoreSelected} disabled={archiving}>
@@ -373,8 +378,8 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
               </Button>
             )}
             {canDelete ? (
-              <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={deletingSelected} icon={<Trash2 aria-hidden="true" className="h-4 w-4" />}>
-                {deletingSelected ? "Suppression…" : "Supprimer"}
+              <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={deletingSelected} aria-label="Supprimer" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
+                <span className="max-md:hidden">{deletingSelected ? "Suppression…" : "Supprimer"}</span>
               </Button>
             ) : null}
           </div>
@@ -473,6 +478,8 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
       {importingClients ? (
         <ClientImportModal onClose={() => setImportingClients(false)} onImported={() => router.refresh()} />
       ) : null}
+      {/* Place de la barre de sélection posée en bas sur téléphone. */}
+      {selectionMode && selectedIds.size > 0 ? <div aria-hidden="true" className="h-20 md:hidden" /> : null}
     </>
   );
 }

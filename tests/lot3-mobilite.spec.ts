@@ -170,3 +170,25 @@ test.describe("A17 — tournée « En route »", () => {
     await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
   });
 });
+
+test.describe("A14 — sélection multiple des clients", () => {
+  test("sur téléphone, la barre se pose au-dessus des onglets sans couvrir la liste", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Sélectionner", exact: true }).click();
+    await page.getByRole("checkbox").filter({ visible: true }).first().check();
+    const bar = page.getByTestId("clients-selection-bar");
+    await expect(bar).toBeVisible();
+    const tabs = page.getByRole("navigation", { name: "Navigation principale (mobile)" });
+    const barBox = (await bar.boundingBox())!;
+    const tabsBox = (await tabs.boundingBox())!;
+    expect(barBox.y + barBox.height).toBeLessThanOrEqual(tabsBox.y);
+    expect(barBox.height).toBeLessThan(80);
+    // En bas de page, la dernière fiche reste au-dessus de la barre.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const lastRow = page.locator('section[aria-labelledby="clients-count"]');
+    const listBottom = (await lastRow.boundingBox())!;
+    expect(listBottom.y + listBottom.height).toBeLessThanOrEqual((await bar.boundingBox())!.y + 1);
+    await page.screenshot(shot("clients-selection-telephone"));
+  });
+});
