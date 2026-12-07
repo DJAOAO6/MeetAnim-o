@@ -28,3 +28,11 @@ Les agents rendent compte ; l'agent principal commite, et pousse ou déploie seu
 - Préférer une recherche ciblée (Grep, lecture d'un passage) à la lecture de fichiers entiers ; ne pas relire ce qui vient d'être modifié.
 - Tests : lots ciblés (`npm run test:e2e:rapide -- <specs>`, `test:e2e:echecs`) ; la suite complète seulement avant une livraison.
 - Rapports à Loïc courts : ce qui est fait, ce qui reste, les questions.
+
+## Cahier des charges V3 (décision de Loïc, 2026-12-07)
+
+Référence de la refonte : `docs/refonte-2026-12/05-CAHIER-DES-CHARGES-V3.md` (backlog A01–A33, lots, critères de recette). Maquettes validées par Loïc avant toute refonte esthétique ; contrat visuel dans `docs/refonte-2026-12/DESIGN.md` une fois la direction validée.
+
+- **Documents et Studio retirés** du logiciel (remplacés plus tard par un autre projet de Loïc) : ne plus y investir. Les tables restent en base, sans migration destructive. Les pièces jointes des fiches clients et animaux (factures, comptes rendus en PDF) restent et gardent leurs droits.
+- **Deux boutons flottants gardés** sur ordinateur (décision du 2026-12-03, confirmée le 2026-12-07) : A06 se limite à éviter qu'ils recouvrent un contenu.
+- Skills : la version du projet (`.claude/skills/`) l'emporte sur un doublon d'extension globale. `minimalist-ui` n'a pas valeur de règle (il interdit Inter et Lucide, que 1002 Pattes garde) : n'en retenir que la sobriété. `ui-ux-pro-max` sert à chercher et comparer, jamais à imposer palette, police ou rayons. `anti-ui-slop` : la version locale, une seule méthode de travail par demande.

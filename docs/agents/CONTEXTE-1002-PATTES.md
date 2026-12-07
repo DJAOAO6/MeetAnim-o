@@ -22,7 +22,7 @@ Ce qu'il fait :
 - **Agenda** : jour, semaine, mois, année ; glisser-déposer, appui long au doigt ; visites de plusieurs animaux enchaînées.
 - **Clients et animaux** : fiches, historique, photos, export des données d'un client.
 - **Page de réservation publique** (`/reserver/<slug>`) : le propriétaire d'animal choisit la prestation, le lieu, le créneau, et envoie une demande que le praticien accepte.
-- **Modules**, ouverts espace par espace depuis `/plateforme` (`src/lib/modules.ts`) : tournées et carte, rappels clients, comptes rendus (Studio de documents), statistiques, agendas externes (Google, Apple, Outlook), import de clients, équipe, page publique personnalisée.
+- **Modules**, ouverts espace par espace depuis `/plateforme` (`src/lib/modules.ts`) : tournées et carte, rappels clients, statistiques, agendas externes (Google, Apple, Outlook), import de clients, équipe, page publique personnalisée.
 - **Multi-comptes** : chaque professionnel a son espace, cloisonné en base (Row-Level Security). Un espace peut avoir plusieurs comptes (praticien, secrétariat, remplaçant).
 
 ## Les utilisateurs
@@ -76,6 +76,12 @@ Méthode décidée : **trois pistes de design présentées en maquettes**, Loïc
 - Textes d'interface : simples, concrets, du vocabulaire du métier (« consultation », « tournée », « compte rendu »), jamais de jargon technique ni d'anglicisme, jamais de formule marketing creuse.
 - « Espace professionnel », pas « compte » ni « organisation », pour désigner le cabinet.
 - Un rapport donne des faits vérifiables : fichier et ligne, capture, sortie de test. Ce qui n'a pas été vérifié est dit comme tel.
+
+## Décisions du 7 décembre 2026
+
+- Cahier des charges de la refonte : `docs/refonte-2026-12/05-CAHIER-DES-CHARGES-V3.md`. Direction proposée : « Ardoise affinée » (logo, terre cuite `#A9531C`, Inter et thèmes gardés ; clarifier plutôt qu'orner).
+- Documents et Studio **retirés** : ne pas les proposer ni les refaire. Les pièces jointes des fiches clients et animaux restent.
+- Les deux boutons flottants restent sur ordinateur.
 
 ## Documents de référence
 
