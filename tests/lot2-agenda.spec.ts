@@ -135,3 +135,25 @@ test("A09 — nouveau rendez-vous : la première heure libre est choisie, sans a
   await expect(dialog.getByText("Conflit avec un rendez-vous existant")).toHaveCount(0);
   await dialog.screenshot(shot("nouveau-rdv"));
 });
+
+test("A08 — téléphone : vue Jour et semaine à pastilles", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  const strip = page.getByTestId("agenda-day-strip");
+  await expect(strip).toBeVisible();
+  await expect(strip.getByRole("button", { name: /^Afficher / })).toHaveCount(7);
+  await expect(strip.getByRole("button", { pressed: true })).toHaveCount(1);
+  await page.screenshot(shot("telephone-jour"));
+});
+
+test("A05 — tournées en bandeau sous l'en-tête du jour, plus dans la grille", async ({ page }) => {
+  for (const [width, height, name] of [[1440, 900, "ordinateur"], [390, 844, "telephone"]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+    const bands = page.getByTestId("agenda-tour-band");
+    if ((await bands.count()) === 0) continue; // aucune tournée cette semaine
+    await expect(bands.filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator("[data-testid='agenda-event'][aria-label^='Tournée']")).toHaveCount(0);
+    await page.screenshot(shot(`tournee-bandeau-${name}`));
+  }
+});

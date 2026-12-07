@@ -53,7 +53,8 @@ test("téléphone : vue Jour, on passe d'un jour à l'autre depuis l'en-tête", 
   const before = await current.textContent();
   await strip.getByRole("button", { name: "Jour suivant" }).click();
   await expect(current).not.toHaveText(before!);
-  await strip.getByRole("button", { name: /^Afficher / }).first().click();
+  // La semaine en sept cases (lot 2, A08) : on revient d'un appui sur le jour.
+  await strip.getByRole("button", { name: new RegExp(`^Afficher ${before!.toLowerCase()}`) }).click();
   await expect(current).toHaveText(before!);
 
   // Cibles tactiles : 44 px au moins.

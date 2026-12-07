@@ -250,6 +250,9 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstDateId, dates.length]);
   const allEvents = useMemo(() => [...appointmentEvents, ...tourEvents, ...blockedEvents], [appointmentEvents, tourEvents, blockedEvents]);
+  // Les tournées ne prennent plus une colonne de la grille (lot 2, A05) :
+  // un bandeau fin sous l'en-tête du jour.
+  const tourBandEvents = useMemo(() => allEvents.filter((event) => event.kind === "tournee"), [allEvents]);
 
   /**
    * Le rendez-vous déplacé heurterait-il un autre rendez-vous ce jour-là ?
@@ -731,13 +734,16 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
               data-testid="agenda-day-header"
             >
               {isDayView && onShiftDay ? <DayStrip date={dates[0]} onShift={onShiftDay} /> : null}
+              {isDayView && onShiftDay && tourBandEvents.length > 0 ? (
+                <div className="px-1.5 pb-1.5 md:hidden"><TourBand events={tourBandEvents} onSelect={onSelectTour} /></div>
+              ) : null}
               <div
                 ref={headerTrackRef}
                 className={`grid will-change-transform ${isDayView && onShiftDay ? "max-md:hidden" : ""}`}
                 style={{ gridTemplateColumns, minWidth: minGridWidth }}
               >
               <div ref={headerCornerRef} className="relative z-[1] border-r border-animeo-border bg-animeo-surface-alt" />
-              {dates.map((date) => {
+              {dates.map((date, dayIndex) => {
                 const active = isReferenceDay(date);
 
                 return (
@@ -748,6 +754,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                     <span className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black ${active ? "bg-animeo text-white" : "text-animeo-dark"}`}>
                       {date.getDate()}
                     </span>
+                    <TourBand events={tourBandEvents.filter((event) => event.day === dayIndex)} onSelect={onSelectTour} />
                   </div>
                 );
               })}
@@ -784,7 +791,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                   rowHeight={rowHeightFor(display)}
                   showClosedZones={display.showClosedZones}
                   keyboardCursor={keyboardCursor && keyboardCursor.day === dayIndex ? keyboardCursor.minutes : null}
-                  events={allEvents.filter((event) => event.day === dayIndex)}
+                  events={allEvents.filter((event) => event.day === dayIndex && event.kind !== "tournee")}
                   draggedEventId={drag?.event.id ?? null}
                   armedEventId={armedEventId}
                   onPendingAction={onPendingAction}
@@ -861,44 +868,96 @@ const stripWeekdayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short
 const stripDateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 /**
- * Vue Jour sur téléphone : « ‹ Mar 22 · Mer 23 · Jeu 24 › » dans l'en-tête
- * collé, à portée de pouce, pour passer d'un jour à l'autre sans remonter à
- * la barre d'outils. Au-delà du téléphone, l'en-tête habituel reprend.
+ * Tournées du jour en bandeau fin (lot 2, A05) : nom, horaires et nombre de
+ * rendez-vous. Un appui ouvre la tournée, comme le bloc de la grille avant.
+ */
+function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (tourId: string, anchorRect: DOMRect) => void }) {
+  if (events.length === 0) return null;
+  return (
+    <ul className="@container mt-2 space-y-1 text-left">
+      {events.map((event) => {
+        const end = minutesToTime(toMinutes(event.start) + event.duration);
+        return (
+          <li key={event.id}>
+            <button
+              type="button"
+              onClick={(click) => { if (event.tourId) onSelect(event.tourId, click.currentTarget.getBoundingClientRect()); }}
+              title={`${event.title} · ${event.start} – ${end} · ${event.location ?? ""}`}
+              aria-label={`Tournée ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
+              data-testid="agenda-tour-band"
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] border-animeo-tour bg-animeo-tour-soft px-1.5 py-1 text-[11px] font-semibold text-animeo-tour-text transition hover:brightness-95"
+            >
+              <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.25} />
+              <span className="truncate">{event.title}</span>
+              <span className="ml-auto hidden shrink-0 font-medium tabular-nums @min-[9rem]:inline">{event.start}–{end}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Vue Jour sur téléphone (lot 2, A08, maquette validée) : « ‹ Lundi
+ * 7 décembre › », puis la semaine en sept cases, chacune avec une à trois
+ * pastilles selon le nombre de rendez-vous du jour. On voit d'un coup d'œil
+ * les jours chargés et on y saute d'un appui. Au-delà du téléphone,
+ * l'en-tête habituel reprend.
  */
 function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => void }) {
-  const days = [-1, 0, 1].map((delta) => ({ delta, day: new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta, 12) }));
+  const { appointments } = useAppointments();
+  const fromMonday = (date.getDay() + 6) % 7;
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const delta = index - fromMonday;
+    return { delta, day: new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta, 12) };
+  });
+  const counts = new Map<string, number>();
+  for (const appointment of appointments) {
+    if (appointment.status === "cancelled") continue;
+    const id = appointment.date.slice(0, 10);
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const title = stripDateFormatter.format(date);
   return (
-    <nav aria-label="Changer de jour" className="flex items-center gap-1 px-1.5 py-1.5 md:hidden" data-testid="agenda-day-strip">
-      <IconButton label="Jour précédent" onClick={() => onShift(-1)} tooltipSide="bottom" tooltipAlign="start">
-        <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-      </IconButton>
-      <div className="grid flex-1 grid-cols-3 gap-1">
+    <nav aria-label="Changer de jour" className="space-y-1.5 px-1.5 py-1.5 md:hidden" data-testid="agenda-day-strip">
+      <div className="flex items-center gap-1">
+        <IconButton label="Jour précédent" onClick={() => onShift(-1)} tooltipSide="bottom" tooltipAlign="start">
+          <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+        </IconButton>
+        <p aria-current="date" className="flex-1 text-center text-base font-semibold text-animeo-dark">
+          {title.charAt(0).toUpperCase() + title.slice(1)}
+        </p>
+        <IconButton label="Jour suivant" onClick={() => onShift(1)} tooltipSide="bottom" tooltipAlign="end">
+          <ChevronRight aria-hidden="true" className="h-5 w-5" />
+        </IconButton>
+      </div>
+      <div className="grid grid-cols-7 gap-1">
         {days.map(({ delta, day }) => {
           const current = delta === 0;
           const weekday = stripWeekdayFormatter.format(day).replace(".", "");
-          const content = (
-            <>
-              <span className={`text-[11px] font-extrabold ${current ? "text-white" : "text-animeo-muted"}`}>{weekday.charAt(0).toUpperCase() + weekday.slice(1)}</span>
-              <span className="text-sm font-black tabular-nums">{day.getDate()}</span>
-              {isReferenceDay(day) && !current ? <span aria-hidden="true" className="h-1 w-1 rounded-full bg-animeo" /> : null}
-            </>
-          );
-          const base = "flex min-h-11 items-center justify-center gap-1.5 rounded-xl";
-          return current ? (
-            <p key={delta} aria-current="date" className={`${base} bg-animeo text-white`}>
-              <span className="sr-only">{stripDateFormatter.format(day)}</span>
-              <span aria-hidden="true" className="contents">{content}</span>
-            </p>
-          ) : (
-            <button key={delta} type="button" aria-label={`Afficher ${stripDateFormatter.format(day)}`} onClick={() => onShift(delta)} className={`${base} text-animeo-dark transition hover:bg-white`}>
-              {content}
+          const count = counts.get(dateIdOf(day)) ?? 0;
+          const today = isReferenceDay(day);
+          return (
+            <button
+              key={delta}
+              type="button"
+              aria-pressed={current}
+              aria-label={`Afficher ${stripDateFormatter.format(day)}${count ? `, ${count} rendez-vous` : ""}`}
+              onClick={() => { if (!current) onShift(delta); }}
+              className={`flex min-h-[3.25rem] flex-col items-center justify-center rounded-lg border transition ${
+                current ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"
+              }`}
+            >
+              <span className={`text-[11px] ${today ? "font-semibold text-animeo" : "text-animeo-muted"}`}>{weekday}</span>
+              <span className="text-[15px] font-semibold tabular-nums text-animeo-dark">{day.getDate()}</span>
+              <span aria-hidden="true" className="mt-0.5 flex h-1 justify-center gap-0.5">
+                {Array.from({ length: Math.min(3, count) }, (_, index) => <span key={index} className="h-1 w-1 rounded-full bg-animeo-muted" />)}
+              </span>
             </button>
           );
         })}
       </div>
-      <IconButton label="Jour suivant" onClick={() => onShift(1)} tooltipSide="bottom" tooltipAlign="end">
-        <ChevronRight aria-hidden="true" className="h-5 w-5" />
-      </IconButton>
     </nav>
   );
 }
