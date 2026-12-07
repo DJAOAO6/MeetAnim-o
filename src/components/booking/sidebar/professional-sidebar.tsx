@@ -15,7 +15,7 @@ import { Check } from "lucide-react";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
   ssr: false,
-  loading: () => <div className="flex h-40 items-center justify-center rounded-2xl border border-animeo-border bg-animeo-positive-soft text-xs font-bold text-animeo-muted">Chargement de la carte…</div>,
+  loading: () => <div className="flex h-40 items-center justify-center rounded-lg border border-animeo-border bg-animeo-positive-soft text-xs font-bold text-animeo-muted">Chargement de la carte…</div>,
 });
 
 const ABOUT_TRUNCATE_LENGTH = 220;
@@ -28,7 +28,7 @@ function SidebarCard({ title, icon, tone = "surface", children }: { title: strin
   const toneClassName = tone === "soft" ? "bg-animeo-soft" : tone === "transparent" ? "border-transparent bg-transparent shadow-none" : "";
   return (
     <Card className={`p-5 ${toneClassName}`}>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-black text-animeo-dark">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
         <Icon name={icon} className="h-4 w-4 text-animeo" aria-hidden="true" />
         {title}
       </h2>
@@ -116,7 +116,7 @@ function CabinetAddressCard({ professional, section }: { professional: PublicPro
 
   return (
     <SidebarCard title={section.title ?? "Adresse du cabinet"} icon="map" tone={section.tone}>
-      {professional.cabinetName?.trim() ? <p className="text-sm font-black text-animeo-dark">{professional.cabinetName}</p> : null}
+      {professional.cabinetName?.trim() ? <p className="text-sm font-semibold text-animeo-dark">{professional.cabinetName}</p> : null}
       <p className="text-sm font-semibold text-animeo-dark">{professional.cabinetAddress}</p>
       <p className="text-sm text-animeo-muted">{[professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ")}</p>
 
@@ -125,7 +125,7 @@ function CabinetAddressCard({ professional, section }: { professional: PublicPro
       {professional.accessibilityInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted"><span className="font-bold text-animeo-dark">Accessibilité : </span>{professional.accessibilityInformation}</p> : null}
 
       {coordinates ? (
-        <div className="mt-3 overflow-hidden rounded-2xl">
+        <div className="mt-3 overflow-hidden rounded-lg">
           <RealMap
             points={[{ id: "cabinet", lat: coordinates.lat, lng: coordinates.lng, label: professional.cabinetCity, title: professional.cabinetName || professional.company, color: professional.color }]}
             heightClassName="h-40"

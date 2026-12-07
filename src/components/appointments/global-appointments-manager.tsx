@@ -24,6 +24,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
     appointments,
     managerOpen,
     selectedAppointmentId,
+    managerPendingOnly,
     creatingAppointment,
     newAppointmentDefaultDate,
     newAppointmentPrefill,
@@ -33,6 +34,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
     saveAppointment,
     saveVisit,
     updateAppointmentStatus,
+    acceptRequest,
   } = useAppointments();
   const confirmCancellation = useConfirmCancellation();
 
@@ -46,6 +48,10 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
   const [duplicating, setDuplicating] = useState<Appointment | null>(null);
 
   async function handleStatusChange(appointment: Appointment, status: AppointmentStatus) {
+    if (status === "confirmed" && appointment.status === "pending") {
+      acceptRequest(appointment);
+      return;
+    }
     if (status === "cancelled" && !(await confirmCancellation(appointment))) return;
     const result = await updateAppointmentStatus(appointment.id, status);
     if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
@@ -95,6 +101,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
     <AppointmentsManagerModal
       appointments={appointments}
       initialSelectedId={selectedAppointmentId}
+      pendingOnly={managerPendingOnly}
       onClose={closeManager}
       onCreate={() => openNewAppointment()}
       onEdit={(appointment) => setEditing(appointment)}

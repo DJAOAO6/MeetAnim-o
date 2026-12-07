@@ -8,7 +8,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { OPEN_MENU_EVENT } from "@/components/layout/mobile-bottom-nav";
-import { ChevronRight, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shield, ShieldCheck, X } from "lucide-react";
+import { ChevronRight, KeyRound, LifeBuoy, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shield, ShieldCheck, X } from "lucide-react";
 import { SidebarLinkRow, SidebarNavigation } from "@/components/layout/sidebar-navigation";
 import { IconButton } from "@/components/ui/icon-button";
 import { useSidebar } from "@/components/layout/sidebar-provider";
@@ -41,6 +41,29 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
     window.addEventListener(OPEN_MENU_EVENT, open);
     return () => window.removeEventListener(OPEN_MENU_EVENT, open);
   }, []);
+  // Tiroir ouvert : le focus y entre, y reste (Tab boucle), Échap le ferme,
+  // et revient à ce qui l'a ouvert (audit du 2026-12-07, A13).
+  const asideRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const aside = asideRef.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusables = () => Array.from(aside?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter((element) => element.offsetParent !== null);
+    focusables()[0]?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") { setMobileOpen(false); return; }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      else if (!aside?.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("keydown", onKeyDown); opener?.focus({ preventScroll: true }); };
+  }, [mobileOpen]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -86,6 +109,8 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
       {mobileOpen ? <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-50 bg-animeo-dark/45 backdrop-blur-[2px] md:hidden" /> : null}
 
       <aside
+        ref={asideRef}
+        aria-label="Menu"
         data-open={mobileOpen}
         data-collapsed={collapsed}
         data-hover-expanded={hoverExpanded}
@@ -141,6 +166,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
           <div className="mt-3 shrink-0 space-y-0.5 border-t border-[var(--theme-sidebar-border)] pt-3 short:mt-2 short:pt-2">
             <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={isActive(pathname, "/dashboard/parametres")} showLabel onNavigate={() => setMobileOpen(false)} />
             <SidebarLinkRow label="Mon compte" href="/dashboard/compte" icon={KeyRound} active={isActive(pathname, "/dashboard/compte")} showLabel onNavigate={() => setMobileOpen(false)} />
+            <SidebarLinkRow label="Aide et contact" href="/dashboard/aide" icon={LifeBuoy} active={isActive(pathname, "/dashboard/aide")} showLabel onNavigate={() => setMobileOpen(false)} />
             {showAdmin ? (
               <SidebarLinkRow label="Administration" href="/dashboard/admin" icon={Shield} active={isActive(pathname, "/dashboard/admin")} showLabel onNavigate={() => setMobileOpen(false)} />
             ) : null}
@@ -201,6 +227,15 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
                 >
                   <KeyRound aria-hidden="true" className="h-4 w-4" />
                   Mon compte
+                </Link>
+                <Link
+                  href="/dashboard/aide"
+                  onClick={() => { setProfileOpen(false); setMobileOpen(false); }}
+                  aria-current={isActive(pathname, "/dashboard/aide") ? "page" : undefined}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
+                >
+                  <LifeBuoy aria-hidden="true" className="h-4 w-4" />
+                  Aide et contact
                 </Link>
                 {showAdmin ? (
                   <Link

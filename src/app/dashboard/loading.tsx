@@ -23,7 +23,7 @@ function Block({ className = "", height }: { className?: string; height: string 
 export default function DashboardLoading() {
   return (
     <div aria-busy="true" aria-live="polite" className="animate-pulse">
-      <span className="sr-only">Chargement de votre tableau de bord…</span>
+      <span className="sr-only">Chargement…</span>
 
       <div className="mb-[var(--dashboard-gap)]">
         <Block height="168px" className="rounded-[var(--theme-card-radius)]" />

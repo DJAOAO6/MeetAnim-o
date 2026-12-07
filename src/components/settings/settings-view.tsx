@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
 import { BellRing, Building2, CalendarSync, Car, Clock, Globe, LayoutDashboard, PanelsTopLeft, Palette, Stethoscope, type LucideIcon } from "lucide-react";
 import { ProfileSettingsTab } from "@/components/settings/profile-settings-tab";
 import { PublicProfileSettingsTab, publicProfileFieldsOf } from "@/components/settings/public-profile-settings-tab";
@@ -129,9 +130,18 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
 
   // La section choisie s'inscrit dans l'adresse, sans recharger la page : un
   // lien copié ou une actualisation ramène au même endroit.
-  function setActiveTab(next: SettingsSection) {
+  function applyActiveTab(next: SettingsSection) {
     setActiveTabState(next);
     window.history.replaceState(null, "", `/dashboard/parametres?tab=${next}`);
+  }
+
+  // Changer de section avec des disponibilités non enregistrées : on
+  // demande avant de les perdre (audit du 2026-12-07, A18).
+  const [availabilityDirty, setAvailabilityDirty] = useState(false);
+  const { guard: guardUnsaved } = useUnsavedChangesWarning(availabilityDirty);
+  function setActiveTab(next: SettingsSection) {
+    if (next === activeTab) return;
+    guardUnsaved(() => applyActiveTab(next));
   }
 
   // Retour du callback OAuth Google (?tab=integrations&connected=google ou
@@ -330,7 +340,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
       ) : null}
       {activeTab === "availability" ? (
         <section data-testid="settings-availability">
-          <AvailabilitySettingsTab value={settings.availability} practiceMode={settings.profile.practiceMode} onChange={saveAvailability} />
+          <AvailabilitySettingsTab value={settings.availability} practiceMode={settings.profile.practiceMode} onChange={saveAvailability} onDirtyChange={setAvailabilityDirty} />
         </section>
       ) : null}
       {activeTab === "reminders" ? (

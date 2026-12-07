@@ -6,7 +6,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { logAudit } from "@/lib/audit";
 import { currentDb } from "@/lib/organization";
 import { clientDocumentSelect, mapClientDocument } from "@/lib/clients";
-import { isClientDocumentKind, type ClientDocumentKind } from "@/lib/client-documents";
+import { canHandleInvoices, isClientDocumentKind, visibleDocumentsWhere, type ClientDocumentKind } from "@/lib/client-documents";
 import type { ClientDocument } from "@/data/clients";
 
 /**
@@ -24,8 +24,9 @@ export type ClientDocumentResult = { ok: true; document: ClientDocument } | { ok
 export async function updateClientDocumentAction(documentId: string, input: { name: string; kind: ClientDocumentKind; consultationId: string | null; animalId: string | null }): Promise<ClientDocumentResult> {
   const user = await requireUser();
   const db = await currentDb();
-  const existing = await db.clientDocument.findUnique({ where: { id: documentId }, select: { clientId: true } });
+  const existing = await db.clientDocument.findFirst({ where: { id: documentId, ...visibleDocumentsWhere(user) }, select: { clientId: true } });
   if (!existing) return { ok: false, error: "Document introuvable." };
+  if (input.kind === "FACTURE" && !canHandleInvoices(user)) return { ok: false, error: "Les factures sont réservées aux comptes qui ont le droit « Finances »." };
 
   // Document d'un client supprimé : seuls son nom et son type changent.
   if (!existing.clientId && (input.animalId || input.consultationId)) return { ok: false, error: "Ce client n’existe plus : le document ne peut être rattaché à rien." };
@@ -57,7 +58,7 @@ export async function updateClientDocumentAction(documentId: string, input: { na
 export async function deleteClientDocumentAction(documentId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser();
   const db = await currentDb();
-  const existing = await db.clientDocument.findUnique({ where: { id: documentId }, select: { clientId: true, kind: true, createdByUserId: true } });
+  const existing = await db.clientDocument.findFirst({ where: { id: documentId, ...visibleDocumentsWhere(user) }, select: { clientId: true, kind: true, createdByUserId: true } });
   if (!existing) return { ok: false, error: "Document introuvable." };
   // Même règle que les comptes rendus du Studio : on retire les siens ; ceux
   // des autres, avec la permission de gérer les documents.

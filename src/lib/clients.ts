@@ -5,6 +5,7 @@ import { currentDb } from "@/lib/organization";
 import { formatEuros, formatFrenchDate, initialsFor } from "@/lib/format";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
+import { visibleDocumentsWhere } from "@/lib/client-documents";
 import { inactiveClientIds } from "@/lib/scheduler/retention";
 import type { Animal, Client, ClientDocument, ClientPickerOption, Consultation } from "@/data/clients";
 import type { AnimalPlaceKind } from "@/data/places";
@@ -76,13 +77,15 @@ export function mapClientDocument(document: DbClientDocumentSummary): ClientDocu
  */
 export async function getKeptDocuments(): Promise<ClientDocument[]> {
   const db = await currentDb();
-  const documents = await db.clientDocument.findMany({ where: { clientId: null }, select: clientDocumentSelect, orderBy: { createdAt: "desc" } });
+  const user = await getCurrentUser();
+  const documents = await db.clientDocument.findMany({ where: { clientId: null, ...visibleDocumentsWhere(user) }, select: clientDocumentSelect, orderBy: { createdAt: "desc" } });
   return documents.map(mapClientDocument);
 }
 
 export async function getKeptDocumentCount(): Promise<number> {
   const db = await currentDb();
-  return db.clientDocument.count({ where: { clientId: null } });
+  const user = await getCurrentUser();
+  return db.clientDocument.count({ where: { clientId: null, ...visibleDocumentsWhere(user) } });
 }
 
 export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef }): Animal {
@@ -193,13 +196,13 @@ export async function getInactiveClientIds(): Promise<string[]> {
 
 export async function getClientById(id: string): Promise<Client | undefined> {
   const db = await currentDb();
+  const user = await getCurrentUser();
   const client = await db.client.findUnique({
     where: { id },
-    include: { ...clientInclude, documents: { select: clientDocumentSelect, orderBy: { createdAt: "desc" } } },
+    include: { ...clientInclude, documents: { where: visibleDocumentsWhere(user), select: clientDocumentSelect, orderBy: { createdAt: "desc" } } },
   });
 
   if (!client) return undefined;
-  const user = await getCurrentUser();
   await logAudit({ userId: user?.id, action: "CLIENT_VIEWED", entityType: "Client", entityId: client.id });
 
   return { ...mapClient(client), documents: client.documents.map(mapClientDocument) };

@@ -181,7 +181,7 @@ test("un professionnel invité ouvre son espace, le configure et reçoit sa prem
     expect([service.cabinetEnabled, service.homeEnabled, service.cabinetPrice]).toEqual([true, false, 55]);
 
     // Le tableau de bord ne réclame plus la configuration.
-    await page.getByRole("link", { name: "Découvrir mon tableau de bord" }).click();
+    await page.getByRole("link", { name: "Découvrir mon espace" }).click();
     await page.waitForURL("**/dashboard", { timeout: 15000 });
     await expect(page.getByRole("region", { name: "Configuration à terminer" })).toHaveCount(0);
   } finally {
@@ -234,7 +234,7 @@ test("un professionnel invité ouvre son espace, le configure et reçoit sa prem
 
     await page.waitForTimeout(600);
     await page.locator('input[type="checkbox"]').check();
-    await page.getByRole("button", { name: "Réserver mon rendez-vous" }).click();
+    await page.getByRole("button", { name: "Envoyer ma demande" }).click();
     await expect(page.getByRole("heading", { name: /Demande envoyée à/ })).toBeVisible({ timeout: 15000 });
   } finally {
     await visitor.close();

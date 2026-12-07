@@ -77,7 +77,7 @@ test.describe("Parcours complet de réservation publique", () => {
     // Étape 4 · Confirmation — accepter la politique de confidentialité, réserver
     await page.waitForTimeout(600);
     await page.locator('input[type="checkbox"]').check();
-    await page.getByRole("button", { name: "Réserver mon rendez-vous" }).click();
+    await page.getByRole("button", { name: "Envoyer ma demande" }).click();
 
     // Écran de succès
     await expect(page.getByRole("heading", { name: /Demande envoyée à/ })).toBeVisible({ timeout: 15000 });
@@ -147,7 +147,7 @@ test.describe("Parcours complet de réservation publique", () => {
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForTimeout(600);
     await page.locator('input[type="checkbox"]').check();
-    await page.getByRole("button", { name: "Réserver mon rendez-vous" }).click();
+    await page.getByRole("button", { name: "Envoyer ma demande" }).click();
     await expect(page.getByRole("heading", { name: /Demande envoyée à/ })).toBeVisible({ timeout: 15000 });
 
     // Nouvelle session de réservation, même date, même créneau visé : le

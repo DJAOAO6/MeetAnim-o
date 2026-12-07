@@ -191,12 +191,12 @@ export function BirthDatePicker({ id, value, onChange, inputRef, ariaDescribedBy
       </div>
 
       {open ? (
-        <div role="dialog" aria-label="Choisir une date de naissance" className="absolute left-0 top-[calc(100%+6px)] z-20 w-72 rounded-2xl border border-animeo-border bg-white p-3 shadow-menu">
+        <div role="dialog" aria-label="Choisir une date de naissance" className="absolute left-0 top-[calc(100%+6px)] z-20 w-72 rounded-lg border border-animeo-border bg-white p-3 shadow-menu">
           <div className="mb-2 flex items-center justify-between">
             <IconButton label="Précédent" onClick={goPrevious} tooltipSide="bottom" tooltipAlign="start">
               <ChevronLeft aria-hidden="true" className="h-5 w-5" />
             </IconButton>
-            <button type="button" onClick={() => setLevel(level === "day" ? "month" : "year")} className="min-h-11 rounded-lg px-2 text-sm font-extrabold text-animeo-dark hover:bg-animeo-bg">
+            <button type="button" onClick={() => setLevel(level === "day" ? "month" : "year")} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-animeo-dark hover:bg-animeo-bg">
               {level === "day" ? `${monthNames[viewMonth]} ${viewYear}` : level === "month" ? String(viewYear) : `${decadeStart} – ${decadeStart + 11}`}
             </button>
             <IconButton label="Suivant" onClick={goNext} disabled={nextDisabled} tooltipSide="bottom" tooltipAlign="end">
@@ -225,7 +225,7 @@ export function BirthDatePicker({ id, value, onChange, inputRef, ariaDescribedBy
             </div>
           ) : (
             <div className="grid grid-cols-7 gap-1 text-center">
-              {weekdayLetters.map((letter, index) => <span key={index} className="text-xs font-black text-animeo-muted">{letter}</span>)}
+              {weekdayLetters.map((letter, index) => <span key={index} className="text-xs font-semibold text-animeo-muted">{letter}</span>)}
               {Array.from({ length: firstWeekday }, (_, index) => <span key={`empty-${index}`} />)}
               {Array.from({ length: daysInMonth }, (_, index) => index + 1).map((day) => {
                 const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;

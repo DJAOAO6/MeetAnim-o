@@ -68,9 +68,11 @@ function matchesDateFilter(appointment: Appointment, filter: DateFilter): boolea
  * sans ouvrir et refermer une fenêtre par rendez-vous. Sous 1024 px la fiche
  * passe au-dessus de la liste, et sous 640 px la fenêtre occupe tout l'écran.
  */
-export function AppointmentsManagerModal({ appointments, initialSelectedId, onClose, onCreate, onEdit, onDuplicate, onStatusChange }: {
+export function AppointmentsManagerModal({ appointments, initialSelectedId, pendingOnly = false, onClose, onCreate, onEdit, onDuplicate, onStatusChange }: {
   appointments: Appointment[];
   initialSelectedId: string | null;
+  /** Ouvrir sur les demandes en attente, toutes dates confondues. */
+  pendingOnly?: boolean;
   onClose: () => void;
   onCreate: () => void;
   onEdit: (appointment: Appointment) => void;
@@ -82,7 +84,10 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, onCl
     ...defaultFilters,
     // Ouvrir sur un rendez-vous précis ne doit pas le faire filtrer hors de
     // la liste : dans ce cas, toutes les dates sont affichées.
-    date: initialSelectedId ? "all" : defaultFilters.date,
+    // Même chose pour une demande (audit du 2026-12-07, A11) : « Répondre »
+    // ouvrait « Cette semaine », qui ne la contenait pas.
+    date: initialSelectedId || pendingOnly ? "all" : defaultFilters.date,
+    status: pendingOnly ? "pending" : defaultFilters.status,
   }));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const { ensureRange } = useAppointments();

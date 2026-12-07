@@ -41,6 +41,9 @@ const rawPrismaAllowed = [
   // Contact Mailjet : compte commun à tous les espaces, la question « cette
   // adresse sert-elle encore ? » porte sur toute la base (oui ou non seulement).
   "src/lib/mailjet-erasure.ts",
+  // Aide et contact : nom et coordonnées du responsable de 1002 Pattes,
+  // lus pour le titulaire d'un autre espace (rien d'autre).
+  "src/lib/help-contact.ts",
   "src/app/api/calendar/**",
 ];
 

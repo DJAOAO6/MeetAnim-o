@@ -344,6 +344,17 @@ html {
   transform: translateX(0);
 }
 
+/* Tiroir fermé du téléphone (audit du 2026-12-07, A13) : ni atteignable au
+   clavier ou au lecteur d'écran, ni d'ombre grise au bord gauche de l'écran.
+   La visibilité ne bascule qu'une fois l'animation de fermeture finie. */
+@media (max-width: 47.99rem) {
+  .dashboard-sidebar:not([data-open="true"]) {
+    visibility: hidden;
+    box-shadow: none;
+    transition: transform 200ms ease-out, visibility 0s linear 200ms;
+  }
+}
+
 /* Dans le tableau de bord, « blanc » veut dire « surface du thème » — y
    compris en sombre.
 

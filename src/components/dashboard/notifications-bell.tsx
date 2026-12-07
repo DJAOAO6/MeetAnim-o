@@ -55,7 +55,7 @@ const notificationFooterButton = "flex min-h-11 flex-1 items-center justify-cent
 
 export function NotificationsBell({ variant = "surface" }: NotificationsBellProps) {
   const { reminders } = useReminders();
-  const { appointments, openManager, updateAppointmentStatus } = useAppointments();
+  const { appointments, openManager, updateAppointmentStatus, acceptRequest } = useAppointments();
   const confirmCancellation = useConfirmCancellation();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -101,14 +101,19 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
   // l'agenda — la demande sort naturellement de pendingAppointments une fois
   // son statut changé (le filtre status === "pending" ne la retient plus).
   async function respondToRequest(appointment: Appointment, status: "confirmed" | "cancelled") {
-    if (status === "cancelled" && !(await confirmCancellation(appointment))) return;
+    if (status === "confirmed") {
+      markRead(`pending:${appointment.id}`);
+      acceptRequest(appointment);
+      return;
+    }
+    if (!(await confirmCancellation(appointment))) return;
     markRead(`pending:${appointment.id}`);
     const result = await updateAppointmentStatus(appointment.id, status);
     if (!result.ok) {
       notify.error(result.error ?? "Une erreur est survenue.");
       return;
     }
-    notify.success(status === "confirmed" ? `Rendez-vous de ${appointment.animalName} validé.` : `Demande de ${appointment.animalName} refusée.`);
+    notify.success(`Demande de ${appointment.animalName} refusée.`);
   }
 
   const dueReminders = useMemo(
@@ -256,7 +261,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
                             // Plusieurs horaires proposés (C8) : le choix se fait dans la demande.
                             <Button type="button" onClick={() => { markRead(key); close(); openManager(appointment.id); }}>Choisir l’horaire</Button>
                           ) : (
-                            <Button type="button" onClick={() => respondToRequest(appointment, "confirmed")}>Valider</Button>
+                            <Button type="button" onClick={() => respondToRequest(appointment, "confirmed")}>Accepter</Button>
                           )}
                           <Button type="button" variant="danger" onClick={() => respondToRequest(appointment, "cancelled")}>Refuser</Button>
                           <Button type="button" variant="secondary" onClick={() => { markRead(key); close(); openManager(appointment.id); }} className="ml-auto">Voir plus</Button>
@@ -278,7 +283,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
                     const unread = !readIds.has(key);
                     return (
                       <div key={reminder.id} className="group flex items-center gap-1 rounded-lg transition hover:bg-animeo-bg">
-                        <Link href="/dashboard/rappels" onClick={() => { markRead(key); close(); }} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
+                        <Link href="/dashboard/rappels?filtre=a-relancer" onClick={() => { markRead(key); close(); }} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
                           {unread ? <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-animeo" /> : <span className="w-1.5 shrink-0" />}
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-animeo-soft text-animeo">
                             <PawPrint aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />

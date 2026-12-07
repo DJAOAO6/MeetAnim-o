@@ -32,11 +32,13 @@ const emptyServiceBase: Omit<ServiceSettings, "duration"> = {
   id: "",
   name: "",
   description: "",
-  animals: ["Chien"],
+  // Rien de choisi d'avance (audit du 2026-12-07, A16) : ni espèce, ni prix
+  // inventés que le praticien laisserait passer sans les voir.
+  animals: [],
   cabinetEnabled: true,
-  cabinetPrice: 60,
+  cabinetPrice: Number.NaN,
   homeEnabled: true,
-  homePrice: 70,
+  homePrice: Number.NaN,
   travelFeesEnabled: false,
   travelFeeMode: "fixed",
   fixedTravelFee: 10,
@@ -71,9 +73,14 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
+  const [attempted, setAttempted] = useState(false);
+  const missingCabinetPrice = offersCabinet && draft.cabinetEnabled && Number.isNaN(draft.cabinetPrice);
+  const missingHomePrice = offersHome && draft.homeEnabled && Number.isNaN(draft.homePrice);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if ((!draft.cabinetEnabled && !draft.homeEnabled) || draft.animals.length === 0) return;
+    setAttempted(true);
+    if ((!draft.cabinetEnabled && !draft.homeEnabled) || draft.animals.length === 0 || missingCabinetPrice || missingHomePrice) return;
     onSave(draft);
   }
 
@@ -90,8 +97,8 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
   }
 
   const prices: string[] = [];
-  if (offersCabinet && draft.cabinetEnabled) prices.push(`Cabinet ${formatEuro(draft.cabinetPrice)}`);
-  if (offersHome && draft.homeEnabled) {
+  if (offersCabinet && draft.cabinetEnabled && !Number.isNaN(draft.cabinetPrice)) prices.push(`Cabinet ${formatEuro(draft.cabinetPrice)}`);
+  if (offersHome && draft.homeEnabled && !Number.isNaN(draft.homePrice)) {
     prices.push(
       feeSelection === "fixed" ? `Domicile ${formatEuro(draft.homePrice + draft.fixedTravelFee)}, déplacement compris`
         : feeSelection === "zone" ? `Domicile ${formatEuro(draft.homePrice)} + selon la zone`
@@ -157,17 +164,17 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
             );
           })}
         </div>
-        {draft.animals.length === 0 ? <p role="alert" className="mt-3 text-sm font-medium text-animeo-danger">Choisissez au moins une espèce.</p> : null}
+        {attempted && draft.animals.length === 0 ? <p role="alert" className="mt-3 text-sm font-medium text-animeo-danger">Choisissez au moins une espèce.</p> : null}
       </ModalSection>
 
       <ModalSection title="Lieux et tarifs">
         <div className="divide-y divide-animeo-border-soft">
           {offersCabinet ? (
-            <PlaceRow id="service-cabinet" label="Au cabinet" priceLabel="Prix au cabinet" enabled={draft.cabinetEnabled} price={draft.cabinetPrice} onToggle={(value) => update("cabinetEnabled", value)} onPrice={(value) => update("cabinetPrice", value)} />
+            <PlaceRow id="service-cabinet" label="Au cabinet" priceLabel="Prix au cabinet" enabled={draft.cabinetEnabled} price={draft.cabinetPrice} missing={attempted && missingCabinetPrice} onToggle={(value) => update("cabinetEnabled", value)} onPrice={(value) => update("cabinetPrice", value)} />
           ) : null}
           {offersHome ? (
             <div className="py-2 first:pt-0 last:pb-0">
-              <PlaceRow id="service-home" label="À domicile" priceLabel="Prix à domicile" enabled={draft.homeEnabled} price={draft.homePrice} onToggle={(value) => update("homeEnabled", value)} onPrice={(value) => update("homePrice", value)} />
+              <PlaceRow id="service-home" label="À domicile" priceLabel="Prix à domicile" enabled={draft.homeEnabled} price={draft.homePrice} missing={attempted && missingHomePrice} onToggle={(value) => update("homeEnabled", value)} onPrice={(value) => update("homePrice", value)} />
               {draft.homeEnabled ? (
                 <div className="mb-2 mt-3 grid gap-4 sm:grid-cols-2">
                   <Field label="Frais de déplacement">
@@ -215,7 +222,7 @@ export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practi
 }
 
 /** Un lieu : l'interrupteur et son nom à gauche, le prix à droite, sur une ligne. */
-function PlaceRow({ id, label, priceLabel, enabled, price, onToggle, onPrice }: { id: string; label: string; priceLabel: string; enabled: boolean; price: number; onToggle: (value: boolean) => void; onPrice: (value: number) => void }) {
+function PlaceRow({ id, label, priceLabel, enabled, price, missing = false, onToggle, onPrice }: { id: string; label: string; priceLabel: string; enabled: boolean; price: number; missing?: boolean; onToggle: (value: boolean) => void; onPrice: (value: number) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 first:pt-0">
       <Switch checked={enabled} onChange={onToggle} labelledBy={`${id}-label`} />
@@ -224,9 +231,10 @@ function PlaceRow({ id, label, priceLabel, enabled, price, onToggle, onPrice }: 
         <label className="flex items-center gap-3">
           {/* Sur téléphone, le nom du lieu suffit à côté du prix. */}
           <span className="text-sm text-animeo-muted max-sm:sr-only">{priceLabel}</span>
-          <span className="w-28"><PriceInput value={price} onChange={onPrice} /></span>
+          <span className="w-28"><PriceInput value={price} onChange={onPrice} label={priceLabel} invalid={missing} /></span>
         </label>
       ) : <span className="text-sm text-animeo-muted">Non proposé</span>}
+      {enabled && missing ? <p role="alert" className="w-full text-sm font-medium text-animeo-danger">Indiquez le prix.</p> : null}
     </div>
   );
 }
@@ -238,8 +246,9 @@ function formatDurationLabel(minutes: number) {
   return rest ? `${hours} h ${String(rest).padStart(2, "0")}` : `${hours} h`;
 }
 
-function PriceInput({ value, onChange, prefix, step = "1", unit = "€" }: { value: number; onChange: (value: number) => void; prefix?: string; step?: string; unit?: string }) {
-  return <div className="relative"><input type="number" min="0" step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className={`${inputClassName} ${prefix ? "pl-8" : ""} ${unit.length > 1 ? "pr-16" : "pr-9"}`} />{prefix ? <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-animeo-muted">{prefix}</span> : null}<span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-animeo-muted">{unit}</span></div>;
+function PriceInput({ value, onChange, prefix, step = "1", unit = "€", label, invalid = false }: { value: number; onChange: (value: number) => void; prefix?: string; step?: string; unit?: string; label?: string; invalid?: boolean }) {
+  // Prix vide (NaN) : champ vide, à remplir, plutôt qu'un « 0 » ou un prix inventé.
+  return <div className="relative"><input type="number" min="0" step={step} value={Number.isNaN(value) ? "" : value} onChange={(event) => onChange(event.target.value === "" ? Number.NaN : Number(event.target.value))} aria-label={label} aria-invalid={invalid || undefined} className={`${inputClassName} ${invalid ? "border-animeo-danger" : ""} ${prefix ? "pl-8" : ""} ${unit.length > 1 ? "pr-16" : "pr-9"}`} />{prefix ? <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-animeo-muted">{prefix}</span> : null}<span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-animeo-muted">{unit}</span></div>;
 }
 
 function formatNumber(value: number, maximumFractionDigits = 2) {

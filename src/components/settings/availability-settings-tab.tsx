@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,6 +16,8 @@ type AvailabilitySettingsTabProps = {
   value: AvailabilitySettings;
   practiceMode: PracticeMode;
   onChange: (value: AvailabilitySettings, message: string) => void;
+  /** Prévient la page quand des modifications attendent d'être enregistrées. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 const emptyClosure: Omit<ExceptionalClosure, "id"> = { date: "", start: "09:00", end: "18:00", scope: "Tout fermer", reason: "" };
@@ -26,9 +28,12 @@ function breakOptions(current: number): number[] {
   return [...new Set([0, 5, 10, 15, current])].sort((first, second) => first - second);
 }
 
-export function AvailabilitySettingsTab({ value, practiceMode, onChange }: AvailabilitySettingsTabProps) {
+export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirtyChange }: AvailabilitySettingsTabProps) {
   const practiced = { cabinet: hasCabinet(practiceMode), home: visitsHomes(practiceMode) };
   const [draft, setDraft] = useState(value);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(value);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const [showClosureForm, setShowClosureForm] = useState(false);
   const [showVacationForm, setShowVacationForm] = useState(false);
   const [closure, setClosure] = useState(emptyClosure);
@@ -92,8 +97,8 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange }: Avail
                       <span className="hidden text-center font-black text-animeo-muted lg:block">–</span>
                       <input type="time" aria-label={`Fin ${day.label}`} value={slot.end} onChange={(event) => updateSlot(day.id, slot.id, "end", event.target.value)} className={inputClassName} />
                       <div className="flex flex-wrap gap-2">
-                        {practiced.cabinet ? <Toggle checked={slot.cabinet} onChange={(checked) => updateSlot(day.id, slot.id, "cabinet", checked)} label={`Cabinet : ${slot.cabinet ? "OUI" : "NON"}`} compact /> : null}
-                        {practiced.home ? <Toggle checked={slot.home} onChange={(checked) => updateSlot(day.id, slot.id, "home", checked)} label={`Domicile : ${slot.home ? "OUI" : "NON"}`} compact /> : null}
+                        {practiced.cabinet ? <Toggle checked={slot.cabinet} onChange={(checked) => updateSlot(day.id, slot.id, "cabinet", checked)} label={`Cabinet : ${slot.cabinet ? "oui" : "non"}`} compact /> : null}
+                        {practiced.home ? <Toggle checked={slot.home} onChange={(checked) => updateSlot(day.id, slot.id, "home", checked)} label={`Domicile : ${slot.home ? "oui" : "non"}`} compact /> : null}
                       </div>
                       {/* Pas de confirmation : rien n'est enregistré avant
                           « Enregistrer les disponibilités ». */}
@@ -194,7 +199,13 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange }: Avail
         </div>
       </Card>
 
-      <div className="flex justify-end"><Button type="button" onClick={() => onChange(draft, "Disponibilités enregistrées")}>Enregistrer les disponibilités</Button></div>
+      {/* Toujours à portée (audit du 2026-12-07, A18) : le bouton était
+          2 400 px sous les horaires. Collé au bas de l'écran, au-dessus de
+          la barre du téléphone. */}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-end gap-3 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
+        {dirty ? <p role="status" className="mr-auto text-sm font-medium text-animeo-dark">Modifications non enregistrées</p> : null}
+        <Button type="button" onClick={() => onChange(draft, "Disponibilités enregistrées")}>Enregistrer les disponibilités</Button>
+      </div>
     </div>
   );
 }

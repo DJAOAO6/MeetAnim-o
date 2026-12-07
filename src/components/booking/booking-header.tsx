@@ -7,7 +7,7 @@ function isImageValue(value: string): boolean {
 }
 
 /**
- * Où et comment le professionnel reçoit, en une ligne : « Basée à Rouen ·
+ * Où et comment le professionnel reçoit, en une ligne : « Rouen et Normandie ·
  * cabinet à Rouen et à domicile ». Rien n'est dit d'un mode qu'il ne
  * pratique pas, ni d'un mode fermé en ce moment.
  */
@@ -15,9 +15,10 @@ function placeLine(professional: PublicProfessional): string {
   const cabinet = hasCabinet(professional.practiceMode) && professional.cabinetAvailable;
   const home = visitsHomes(professional.practiceMode) && professional.homeAvailable;
   const city = professional.cabinetCity.trim();
-  const based = professional.serviceArea
-    ? `Basée à ${professional.serviceArea.label}`
-    : professional.location.trim() ? `Basée en ${professional.location.trim()}` : null;
+  // Le secteur tel que le professionnel l'écrit, sans « Basée en » devant :
+  // « Basée en Rouen et Normandie » ne se lisait pas, et accordait au
+  // féminin pour tout le monde (audit du 2026-12-07, A4).
+  const based = professional.serviceArea?.label.trim() || professional.location.trim() || null;
   const cabinetPart = cabinet ? `cabinet${city ? ` à ${city}` : ""}` : null;
   const modes = cabinetPart && home ? `${cabinetPart} et à domicile` : cabinetPart ?? (home ? "à domicile" : null);
   const parts = [based, modes].filter((part): part is string => Boolean(part));
@@ -48,12 +49,12 @@ export function BookingHeader({ professional }: { professional: PublicProfession
   return (
     <header className="border-b border-animeo-border bg-animeo-surface">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-animeo-dark text-base font-black text-white sm:h-[72px] sm:w-[72px] sm:text-lg">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-animeo-dark text-base font-semibold text-white sm:h-[72px] sm:w-[72px] sm:text-lg">
           {avatar ? <Image src={avatar} alt="" width={72} height={72} unoptimized className="h-full w-full object-cover" /> : <span aria-hidden="true">{initials}</span>}
         </div>
 
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-black leading-tight text-animeo-dark sm:text-2xl">{fullName}</h1>
+          <h1 className="text-xl font-semibold leading-tight text-animeo-dark sm:text-2xl">{fullName}</h1>
           <p className="mt-0.5 text-sm font-bold text-animeo-dark">
             {professional.profession}
             {company && company !== fullName ? <span className="font-semibold text-animeo-muted"> · {company}</span> : null}
@@ -64,7 +65,7 @@ export function BookingHeader({ professional }: { professional: PublicProfession
         </div>
 
         {hasCover ? (
-          <div className="relative hidden h-28 w-44 shrink-0 overflow-hidden rounded-2xl lg:block">
+          <div className="relative hidden h-28 w-44 shrink-0 overflow-hidden rounded-lg lg:block">
             <Image src={professional.coverPicture!} alt={fullName} fill unoptimized className="object-cover" />
           </div>
         ) : null}

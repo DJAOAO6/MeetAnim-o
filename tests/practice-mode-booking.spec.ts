@@ -86,6 +86,9 @@ test("les deux : le choix revient, avec l'adresse du cabinet", async ({ page }) 
 });
 
 test("une demande au cabinet est refusée par le serveur quand il n'y en a pas", async ({ request }) => {
+  // Retrouve l'action par son nom dans le JavaScript servi : une version
+  // compilée (npm run test:e2e:rapide) ne publie pas ces noms.
+  test.skip(process.env.E2E_EXCLUDE_DEV_ONLY === "1", "seulement sur le serveur de développement");
   await setMode("HOME_ONLY");
   // La page publique ne propose plus le cabinet ; une demande fabriquée à la
   // main, elle, arrive quand même — et doit être refusée côté serveur.

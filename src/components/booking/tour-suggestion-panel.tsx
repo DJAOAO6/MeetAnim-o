@@ -24,9 +24,11 @@ type Chosen = { tourId: string; dateId: string; time: string } | null;
  * Rien n'est imposé : la suggestion s'ignore, et le créneau déjà choisi reste
  * valable. C'est une recommandation, pas une condition.
  */
-export function TourSuggestionPanel({ slug, zoneId, durationMinutes, dateId, time, onPick, onDismiss, onCountChange }: {
+export function TourSuggestionPanel({ slug, professionalFirstName, zoneId, durationMinutes, dateId, time, onPick, onDismiss, onCountChange }: {
   /** Lien public du cabinet, qui désigne les tournées concernées. */
   slug: string;
+  /** « Pauline sera déjà dans votre secteur » plutôt que « Le professionnel ». */
+  professionalFirstName: string;
   /** Zone déduite de l'adresse ; null tant qu'aucune zone ne correspond. */
   zoneId: string | null;
   durationMinutes: number;
@@ -41,6 +43,11 @@ export function TourSuggestionPanel({ slug, zoneId, durationMinutes, dateId, tim
   const [suggestions, setSuggestions] = useState<TourSuggestion[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  // Créneau pris dans la liste : elle reste affichée, le choix coché.
+  const [pickedHere, setPickedHere] = useState(false);
+  // Le créneau d'origine, retiré de la liste parce qu'il tombait déjà dans
+  // un passage : il reste retiré après un choix dans la liste.
+  const [excludedSlot, setExcludedSlot] = useState<{ dateId: string; time: string } | null>(null);
 
   // Nouvelle adresse : la recherche repart, et les propositions précédentes
   // — qui décrivaient un autre secteur — disparaissent aussitôt (§10).
@@ -74,7 +81,7 @@ export function TourSuggestionPanel({ slug, zoneId, durationMinutes, dateId, tim
   // connue dont on n'a pas encore la réponse, c'est une recherche en cours.
   if (suggestions === null) {
     return (
-      <p className="mt-4 flex items-center gap-2 rounded-2xl border border-animeo-border bg-animeo-bg px-4 py-3 text-sm font-bold text-animeo-muted">
+      <p className="mt-4 flex items-center gap-2 rounded-lg border border-animeo-border bg-animeo-bg px-4 py-3 text-sm font-bold text-animeo-muted">
         <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
         Recherche des passages prévus dans votre secteur…
       </p>
@@ -84,44 +91,60 @@ export function TourSuggestionPanel({ slug, zoneId, durationMinutes, dateId, tim
   // Aucun passage : rien ne s'affiche, et le parcours continue comme avant.
   if (!suggestions || suggestions.length === 0) return null;
 
-  const shown = expanded ? suggestions : suggestions.slice(0, VISIBLE_TOURS);
-  const hidden = suggestions.length - shown.length;
+  // Le créneau choisi tombe déjà pendant un passage : on le dit, et on ne le
+  // recommande pas une seconde fois (audit du 2026-12-07, A8). Choisi dans
+  // cette liste, il y reste, coché.
+  const matching = !pickedHere && dateId && time ? suggestions.find((suggestion) => suggestion.dates.some((date) => date.dateId === dateId && date.slots.includes(time))) : undefined;
+  const exclude = matching && dateId && time ? { dateId, time } : pickedHere ? excludedSlot : null;
+  const offered = exclude
+    ? suggestions
+      .map((suggestion) => ({ ...suggestion, dates: suggestion.dates.map((date) => ({ ...date, slots: date.dateId === exclude.dateId ? date.slots.filter((slot) => slot !== exclude.time) : date.slots })).filter((date) => date.slots.length > 0) }))
+      .filter((suggestion) => suggestion.dates.length > 0)
+    : suggestions;
+  const matchingNote = matching ? (
+    <p role="status" className="mt-4 flex items-start gap-2 rounded-lg border border-animeo-positive/35 bg-animeo-positive-soft/60 px-4 py-3 text-sm leading-6 text-animeo-dark">
+      <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-animeo-positive" />
+      <span>Votre créneau tombe déjà pendant un passage de {professionalFirstName} dans votre secteur ({matching.tourName}).</span>
+    </p>
+  ) : null;
+  if (offered.length === 0) return matchingNote;
+
+  const shown = expanded ? offered : offered.slice(0, VISIBLE_TOURS);
+  const hidden = offered.length - shown.length;
   const chosen: Chosen = dateId && time ? { tourId: "", dateId, time } : null;
 
   return (
+    <>
+    {matchingNote}
     <section
       aria-labelledby="tour-suggestion-title"
       // Teinte d'accent distincte du formulaire : on doit voir d'un coup d'œil
       // que c'est une recommandation, pas un champ à remplir.
-      className="mt-4 rounded-2xl border border-animeo-positive/35 bg-animeo-positive-soft/60 p-4 sm:p-5"
+      className="mt-4 min-w-0 rounded-lg border border-animeo-positive/35 bg-animeo-positive-soft/60 p-3 sm:p-5"
     >
-      <p className="inline-flex items-center gap-2 rounded-full bg-animeo-positive px-3 py-1.5 text-xs font-medium text-white">
-        <PawPrint aria-hidden="true" className="h-3.5 w-3.5" />
-        Créneaux recommandés
-      </p>
-
-      <h3 id="tour-suggestion-title" className="mt-3 text-base font-black text-animeo-dark">
+      <h3 id="tour-suggestion-title" className="flex items-center gap-2 text-base font-semibold text-animeo-dark">
+        <PawPrint aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-positive" />
         Un passage est prévu près de chez vous
       </h3>
       <p className="mt-1 text-sm leading-6 text-animeo-dark/80">
-        Le professionnel sera déjà présent dans votre secteur ce jour-là. Ces créneaux sont plus simples à organiser —
-        vous restez libre de garder celui que vous avez choisi.
+        {professionalFirstName} sera déjà dans votre secteur ces jours-là : ces créneaux sont plus simples à organiser.
+        Vous restez libre de garder le vôtre.
       </p>
 
       <div className="mt-4 grid gap-2">
         {shown.map((suggestion) => (
-          <article key={suggestion.tourId} className="rounded-xl border border-animeo-border bg-white p-3.5">
+          <article key={suggestion.tourId} className="min-w-0 rounded-md border border-animeo-border bg-white p-3">
             <header className="flex items-start gap-2.5">
               <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-animeo-positive" />
               <div className="min-w-0">
-                <p className="text-sm font-extrabold text-animeo-dark">{suggestion.tourName}</p>
+                <p className="text-sm font-semibold text-animeo-dark">{suggestion.tourName}</p>
                 {suggestion.areaLabel ? <p className="truncate text-xs text-animeo-muted">Secteur : {suggestion.areaLabel}</p> : null}
               </div>
             </header>
 
             {suggestion.dates.map((date) => (
               <div key={date.dateId} className="mt-3">
-                <p className="flex items-center gap-2 text-xs font-extrabold text-animeo-dark">
+                <p className="flex items-center gap-2 text-xs font-semibold text-animeo-dark">
                   <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-animeo-muted" />
                   <span className="capitalize">{date.label}</span>
                 </p>
@@ -133,8 +156,8 @@ export function TourSuggestionPanel({ slug, zoneId, durationMinutes, dateId, tim
                         key={slot}
                         type="button"
                         aria-pressed={selected}
-                        onClick={() => onPick({ tourName: suggestion.tourName, dateId: date.dateId, dateLabel: date.label, time: slot })}
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-4 text-sm font-extrabold tabular-nums transition ${
+                        onClick={() => { if (!pickedHere) setExcludedSlot(exclude); setPickedHere(true); onPick({ tourName: suggestion.tourName, dateId: date.dateId, dateLabel: date.label, time: slot }); }}
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3.5 text-sm font-semibold tabular-nums transition ${
                           selected
                             ? "border-animeo-positive bg-animeo-positive text-white"
                             : "border-animeo-border bg-white text-animeo-dark hover:border-animeo-positive"
@@ -155,13 +178,14 @@ export function TourSuggestionPanel({ slug, zoneId, durationMinutes, dateId, tim
 
       {hidden > 0 ? (
         <Button type="button" variant="secondary" onClick={() => setExpanded(true)} icon={<ChevronDown aria-hidden="true" className="h-4 w-4" />} className="mt-3">
-          Voir les autres passages dans votre secteur ({hidden})
+          Autres passages ({hidden})
         </Button>
       ) : null}
 
-      <Button type="button" variant="secondary" onClick={() => { setDismissed(true); onCountChange(0); onDismiss(); }} className="mt-3 w-full sm:w-auto">
-        Ignorer la suggestion et garder mon créneau
+      <Button type="button" variant="secondary" onClick={() => { setDismissed(true); onCountChange(0); onDismiss(); }} className="mt-3 w-full whitespace-normal sm:w-auto">
+        Garder mon créneau
       </Button>
     </section>
+    </>
   );
 }

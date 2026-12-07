@@ -33,7 +33,7 @@ export function DashboardRequestsCard() {
       title="Demandes en attente"
       count={pending.length > 0 ? { value: pending.length, label: "demandes" } : undefined}
       footer={pending.length > visible.length ? (
-        <Button type="button" variant="secondary" className="w-full" onClick={() => openManager()} icon={<Icon name="calendarClock" className="h-4 w-4" />}>
+        <Button type="button" variant="secondary" className="w-full" onClick={() => openManager(undefined, { pendingOnly: true })} icon={<Icon name="calendarClock" className="h-4 w-4" />}>
           Voir les {pending.length} demandes
         </Button>
       ) : null}
@@ -50,7 +50,7 @@ export function DashboardRequestsCard() {
                   {dayFormat.format(new Date(`${appointment.date}T12:00:00`))}, {appointment.start.replace(":", " h ")} · {appointment.mode === "cabinet" ? "cabinet" : "à domicile"}
                 </span>
               </span>
-              <Button type="button" variant="secondary" onClick={() => openManager()} aria-label={`Répondre à la demande — ${appointment.animalName || appointment.clientName}`} icon={<Icon name="reply" className="h-4 w-4" />}>
+              <Button type="button" variant="secondary" onClick={() => openManager(appointment.id)} aria-label={`Répondre à la demande — ${appointment.animalName || appointment.clientName}`} icon={<Icon name="reply" className="h-4 w-4" />}>
                 Répondre
               </Button>
             </li>

@@ -53,7 +53,7 @@ export function RemindersSettingsTab({ value, slug, onSave }: { value: ReminderS
         />
         <ul className="mt-3 space-y-1 text-xs text-animeo-muted">
           <li>Vous pouvez toujours repasser un rendez-vous en « annulé » si le client était absent : sa consultation est alors retirée.</li>
-          <li>Le passage se fait dans l’heure qui suit la fin du rendez-vous (sur un hébergement Vercel, le lendemain matin). Les demandes en attente ne sont jamais concernées.</li>
+          <li>Le passage se fait dans l’heure qui suit la fin du rendez-vous. Les demandes en attente ne sont jamais concernées.</li>
           <li>Les rendez-vous terminés avant l’activation ne sont pas modifiés.</li>
         </ul>
       </Card>

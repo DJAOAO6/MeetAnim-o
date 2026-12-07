@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth/dal";
 
 export const metadata: Metadata = { title: "Relances" };
 
-export default async function RappelsPage() {
+export default async function RappelsPage({ searchParams }: { searchParams: Promise<{ filtre?: string }> }) {
   const moduleUser = await requireUser();
   if (!hasModule(moduleUser.modules, "REMINDERS")) return <ModuleClosed moduleKey="REMINDERS" />;
   const [reminders, stats, clientOptions, profile, reminderSettings] = await Promise.all([
@@ -19,5 +19,8 @@ export default async function RappelsPage() {
     getReminderSettings(),
   ]);
 
-  return <RemindersView initialReminders={reminders} initialStats={stats} clientOptions={clientOptions} professionalSlug={profile.slug} messageTemplate={reminderSettings.messageTemplate} />;
+  // « ?filtre=a-relancer » : depuis l'accueil et la cloche, la liste ouvre
+  // sur ce qu'on vient de cliquer (audit du 2026-12-07, A11).
+  const { filtre } = await searchParams;
+  return <RemindersView dueOnly={filtre === "a-relancer"} initialReminders={reminders} initialStats={stats} clientOptions={clientOptions} professionalSlug={profile.slug} messageTemplate={reminderSettings.messageTemplate} />;
 }

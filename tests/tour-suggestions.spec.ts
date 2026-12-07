@@ -121,7 +121,6 @@ test("une adresse dans le secteur fait apparaître les passages à venir", async
 
   const panel = page.getByRole("region", { name: "Un passage est prévu près de chez vous" });
   await expect(panel).toBeVisible({ timeout: 15000 });
-  await expect(panel.getByText("Créneaux recommandés")).toBeVisible();
   await expect(panel.getByText(TOUR_NAME)).toBeVisible();
   await expect(panel.getByText(`Secteur : ${CITY}`)).toBeVisible();
 
@@ -170,7 +169,7 @@ test("la suggestion s’ignore, et le créneau d’origine reste valable", async
 
   const panel = page.getByRole("region", { name: "Un passage est prévu près de chez vous" });
   await expect(panel).toBeVisible({ timeout: 15000 });
-  await panel.getByRole("button", { name: /Ignorer la suggestion/ }).click();
+  await panel.getByRole("button", { name: "Garder mon créneau" }).click();
 
   await expect(panel).toHaveCount(0);
   // Le parcours continue : l'étape suivante reste accessible.

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { currentDb } from "@/lib/organization";
 import { formatFrenchDate } from "@/lib/format";
+import { dueRemindersWhere, effectiveReminderStatus, upcomingRemindersWhere } from "@/lib/reminder-status";
 import type { Reminder, ReminderClientOption, ReminderStatus } from "@/data/reminders";
 import type { ReminderDelay as DbReminderDelay, ReminderStatus as DbReminderStatus } from "@/generated/prisma/client";
 
@@ -50,7 +51,7 @@ export const getReminders = cache(async (): Promise<Reminder[]> => {
     lastConsultation: formatFrenchDate(reminder.lastConsultation),
     delay: delayLabel[reminder.delay],
     dueDate: toIsoDate(reminder.dueDate),
-    status: statusLabel[reminder.status],
+    status: statusLabel[effectiveReminderStatus(reminder.status, reminder.dueDate)],
     note: reminder.note ?? undefined,
   }));
 });
@@ -58,10 +59,10 @@ export const getReminders = cache(async (): Promise<Reminder[]> => {
 export async function getReminderStats() {
   const db = await currentDb();
   const [due, sent, booked, upcoming] = await Promise.all([
-    db.reminder.count({ where: { status: "DUE" } }),
+    db.reminder.count({ where: dueRemindersWhere() }),
     db.reminder.count({ where: { status: "SENT" } }),
     db.reminder.count({ where: { status: "BOOKED" } }),
-    db.reminder.count({ where: { status: "UPCOMING" } }),
+    db.reminder.count({ where: upcomingRemindersWhere() }),
   ]);
 
   return { due, sent, booked, upcoming };

@@ -34,7 +34,7 @@ export function ModulesEditor({ organizationId, organizationName, initialModules
   return (
     <fieldset className="mt-4 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
       <legend className="px-1 text-sm font-extrabold text-animeo-dark">Modules de {organizationName}</legend>
-      <p className="text-xs text-animeo-muted">Toujours inclus : tableau de bord, agenda, réservation en ligne, clients et animaux, prestations, rappel automatique de rendez-vous.</p>
+      <p className="text-xs text-animeo-muted">Toujours inclus : accueil, agenda, réservation en ligne, clients et animaux, prestations, rappel automatique de rendez-vous.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {MODULE_KEYS.map((key) => (
           <label key={key} className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-animeo-border bg-white px-3 py-2.5">

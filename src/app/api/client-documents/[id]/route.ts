@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/auth/dal";
 import { currentDb } from "@/lib/organization";
-import { asciiFileName } from "@/lib/client-documents";
+import { asciiFileName, visibleDocumentsWhere } from "@/lib/client-documents";
 
 /**
  * Le fichier d'un document joint, pour un compte connecté de son cabinet
@@ -13,7 +13,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   const { id } = await context.params;
   const db = await currentDb();
-  const document = await db.clientDocument.findUnique({ where: { id }, select: { data: true, mimeType: true, fileName: true } });
+  const document = await db.clientDocument.findFirst({ where: { id, ...visibleDocumentsWhere(user) }, select: { data: true, mimeType: true, fileName: true } });
   if (!document) return new Response("Not found", { status: 404 });
 
   const download = new URL(request.url).searchParams.has("telecharger");

@@ -52,6 +52,17 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  // La fiche prend le focus à l'ouverture et le rend en se fermant (audit du
+  // 2026-12-07, A13 : « Modifier » n'était pas atteignable au clavier). Tab
+  // reste dans la fiche, comme dans toute fenêtre.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = requestAnimationFrame(() => {
+      popoverRef.current?.querySelector<HTMLElement>("button:not([disabled]), a[href], input, select, textarea")?.focus({ preventScroll: true });
+    });
+    return () => { cancelAnimationFrame(frame); opener?.focus({ preventScroll: true }); };
+  }, []);
+
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
       if (confirmingRef.current) return;
@@ -59,7 +70,15 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (confirmingRef.current) return;
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") { onClose(); return; }
+      if (event.key !== "Tab" || !popoverRef.current) return;
+      const items = Array.from(popoverRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'));
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!popoverRef.current.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
     function handleScroll(event: Event) {
       if (confirmingRef.current) return;
@@ -96,7 +115,7 @@ export function AgendaEventPopover({ appointment, anchorRect, onSave, onClose }:
         aria-modal="true"
         aria-label={`Rendez-vous de ${appointment.animalName}`}
         style={{ top: placement.top, left: placement.left, width: placement.width, maxHeight: placement.maxHeight }}
-        className={`absolute flex origin-top flex-col overflow-hidden rounded-2xl border border-animeo-border bg-animeo-bg shadow-menu transition duration-200 ease-out ${
+        className={`absolute flex origin-top flex-col overflow-hidden rounded-lg border border-animeo-border bg-animeo-bg shadow-menu transition duration-200 ease-out ${
           visible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-95 opacity-0"
         }`}
       >

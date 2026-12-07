@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { notify, UNDO_DURATION_MS } from "@/lib/notify";
 import { cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
 
@@ -33,6 +34,8 @@ type AppointmentsContextValue = {
   ensureRange: (from: string, to: string) => Promise<void>;
   managerOpen: boolean;
   selectedAppointmentId: string | null;
+  /** Ouvert sur les seules demandes en attente (« Voir les N demandes » de l'accueil). */
+  managerPendingOnly: boolean;
   creatingAppointment: boolean;
   // Pré-remplit la date du formulaire de création avec le jour pertinent
   // pour la vue d'où le clic est parti (jour affiché, jour sélectionné dans
@@ -42,7 +45,7 @@ type AppointmentsContextValue = {
   newAppointmentDefaultDate: string | undefined;
   /** Créneau choisi dans la grille de l'agenda — voir AppointmentPrefill. */
   newAppointmentPrefill: AppointmentPrefill | undefined;
-  openManager: (appointmentId?: string) => void;
+  openManager: (appointmentId?: string, options?: { pendingOnly?: boolean }) => void;
   openNewAppointment: (defaultDate?: string, prefill?: AppointmentPrefill) => void;
   closeManager: () => void;
   saveAppointment: (input: SaveAppointmentInput) => Promise<ActionOutcome>;
@@ -54,6 +57,12 @@ type AppointmentsContextValue = {
   /** Demande à plusieurs horaires (chantier C8) : retenir l'un d'eux. */
   confirmRequestSlot: (appointmentId: string, optionId: string) => Promise<ActionOutcome>;
   updateAppointmentStatus: (appointmentId: string, status: AppointmentStatus) => Promise<ActionOutcome>;
+  /**
+   * Accepter une demande, avec « Annuler » quelques secondes (audit du
+   * 2026-12-07, A12). L'acceptation n'est enregistrée — et l'e-mail au
+   * client envoyé — qu'à la fin de ce délai.
+   */
+  acceptRequest: (appointment: Appointment) => void;
 };
 
 /**
@@ -126,12 +135,14 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
   }
   const [managerOpen, setManagerOpen] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
+  const [managerPendingOnly, setManagerPendingOnly] = useState(false);
   const [creatingAppointment, setCreatingAppointment] = useState(false);
   const [newAppointmentDefaultDate, setNewAppointmentDefaultDate] = useState<string | undefined>(undefined);
   const [newAppointmentPrefill, setNewAppointmentPrefill] = useState<AppointmentPrefill | undefined>(undefined);
 
-  function openManager(appointmentId?: string) {
+  function openManager(appointmentId?: string, options?: { pendingOnly?: boolean }) {
     setSelectedAppointmentId(appointmentId ?? null);
+    setManagerPendingOnly(options?.pendingOnly ?? false);
     setCreatingAppointment(false);
     setManagerOpen(true);
   }
@@ -214,6 +225,52 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     return { ok: true, appointment: result.appointment };
   }
 
+  const pendingAccepts = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+  async function commitAccept(appointment: Appointment) {
+    pendingAccepts.current.delete(appointment.id);
+    const result = await updateAppointmentStatusAction(appointment.id, "confirmed");
+    if (!result.ok) {
+      setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "pending" } : item));
+      notify.error(result.error ?? "La demande n’a pas pu être acceptée.");
+      return;
+    }
+    setAppointments((current) => current.map((item) => item.id === appointment.id ? result.appointment : item));
+  }
+
+  function acceptRequest(appointment: Appointment) {
+    if (pendingAccepts.current.has(appointment.id)) return;
+    setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "confirmed" } : item));
+    pendingAccepts.current.set(appointment.id, setTimeout(() => { void commitAccept(appointment); }, UNDO_DURATION_MS));
+    notify.success(`Demande de ${appointment.animalName || appointment.clientName} acceptée`, {
+      action: {
+        label: "Annuler",
+        onClick: () => {
+          const timer = pendingAccepts.current.get(appointment.id);
+          if (!timer) return;
+          clearTimeout(timer);
+          pendingAccepts.current.delete(appointment.id);
+          setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "pending" } : item));
+        },
+      },
+    });
+  }
+
+  // En quittant l'espace avant la fin du délai, l'acceptation part tout de
+  // suite plutôt que d'être perdue.
+  useEffect(() => {
+    const accepts = pendingAccepts.current;
+    function flush() {
+      for (const [id, timer] of accepts) {
+        clearTimeout(timer);
+        accepts.delete(id);
+        void updateAppointmentStatusAction(id, "confirmed");
+      }
+    }
+    window.addEventListener("pagehide", flush);
+    return () => { window.removeEventListener("pagehide", flush); flush(); };
+  }, []);
+
   async function updateAppointmentStatus(appointmentId: string, status: AppointmentStatus): Promise<ActionOutcome> {
     const result = await updateAppointmentStatusAction(appointmentId, status);
     if (!result.ok) return { ok: false, error: result.error };
@@ -228,6 +285,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     appointments,
     managerOpen,
     selectedAppointmentId,
+    managerPendingOnly,
     creatingAppointment,
     newAppointmentDefaultDate,
     newAppointmentPrefill,
@@ -241,6 +299,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     cancelVisitMember,
     confirmRequestSlot,
     updateAppointmentStatus,
+    acceptRequest,
   };
 
   return <AppointmentsContext.Provider value={value}>{children}</AppointmentsContext.Provider>;

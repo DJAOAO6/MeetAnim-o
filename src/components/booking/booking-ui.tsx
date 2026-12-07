@@ -28,7 +28,7 @@ export function BookingField({ id, label, required, hint, error, children }: { i
           {required ? <span className="ml-1 text-animeo-danger" aria-hidden="true">*</span> : null}
         </label>
         {error ? (
-          <span id={`${id}-error`} className="flex items-center gap-1 text-xs font-semibold text-animeo-danger" role="alert">
+          <span id={`${id}-error`} className="flex items-center gap-1 text-xs font-semibold text-animeo-danger">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
             {error}
           </span>

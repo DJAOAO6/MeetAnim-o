@@ -88,6 +88,36 @@ Le chiffre entre crochets indique combien d'agents ont relevé le point de leur 
   - Changer de section perd les modifications sans prévenir.
 - **A19. « Prochain rendez-vous » [2].** Il donne l'heure sans la date, et comptait aussi une demande en attente.
 
+## Corrections du 7 décembre (après les réponses de Loïc)
+
+Décisions appliquées :
+- **Factures** : visibles, jointes et modifiables seulement par le titulaire et les comptes qui ont le droit « Finances ». Contrôle côté serveur (liste, ouverture du fichier, envoi, modification, retrait) et à l'écran (« + Facture » et le type « Facture » masqués).
+- **Table `AnimalDocument`** : gardée pour ce déploiement (aucune migration ajoutée).
+- **Réservation au style sobre** : Inter par défaut (« Nunito » enregistré devient Inter), coins de 8 px, plus de grande ombre ni de capitales grasses, photos génériques retirées (seule la photo choisie par le praticien s'affiche).
+- **Aide et contact** : nouvelle page `/dashboard/aide`, dans le menu du compte et le tiroir du téléphone. Elle donne le contact du titulaire de l'espace ; pour le titulaire lui-même, celui du responsable de 1002 Pattes.
+- **Suppression des clients** : le titulaire d'un espace (rôle Administrateur) a déjà tous les droits. « Camille » est un praticien d'équipe : son droit se règle dans Équipe. Rien à changer.
+
+Points A1 à A19 :
+- **A1** : bouton « Envoyer ma demande » toujours actif ; sans la case cochée, la case vient à l'écran, en rouge, avec « Cochez la case ci-dessus… ».
+- **A2** : « Envoyer ma demande ».
+- **A3** : frais fixes compris dans le prix affiché, « Total » sans « estimé » ; « dès » seulement pour des frais selon le secteur.
+- **A4** : l'en-tête donne le secteur tel qu'écrit, sans « Basée en ».
+- **A5** : une prestation ouverte à un seul lieu le présélectionne.
+- **A6** : focus sur le premier champ à compléter, une seule annonce, rubriques repliées marquées « À compléter », champs obligatoires annoncés.
+- **A7** : téléphone à 10 chiffres (ou international) ; exemples « Rouen », « Luna », « 76000 » et numéro retirés ; « Adresse e-mail ».
+- **A8** : encadré resserré, sans débordement ; le créneau déjà choisi n'est plus recommandé (une ligne dit qu'il tombe pendant un passage) ; prénom du praticien.
+- **A9** : phrase sur l'annulation, avec le numéro cliquable.
+- **A10** : « À relancer » / « À venir » déduit de la date d'échéance ; l'envoi groupé ne part que pour les échéances atteintes.
+- **A11** : « Répondre » ouvre la demande ; « Voir les N demandes » ouvre les demandes en attente ; « Voir la tournée » ouvre sa date ; une relance cliquée ouvre la liste « À relancer » ; « Ce mois-ci » garde les relances en retard.
+- **A12** : « Accepter » affiche « Annuler » pendant 8 s ; l'acceptation (et l'e-mail au client) part à la fin du délai, ou tout de suite si l'on quitte la page.
+- **A13** : la fiche d'un rendez-vous prend le focus et le garde ; le tiroir fermé n'est plus atteignable ni ombré ; ouvert, il garde le focus et se ferme avec Échap.
+- **A14** : « Accepter » partout ; « oui/non », « activée/désactivée » ; « Vercel » retiré ; « accueil » au lieu de « tableau de bord ».
+- **A15** : page Aide et contact ; `/inscription` explique l'accès sur invitation ; la connexion le dit aussi.
+- **A16** : nouvelle prestation sans prix ni espèce d'avance ; le prix manquant est signalé.
+- **A17** : colonne de droite de l'agenda à partir de 1536 px ; en dessous, elle passe sous la grille.
+- **A18** : barre « Enregistrer les disponibilités » collée en bas de l'écran ; changer de section demande confirmation s'il reste des modifications.
+- **A19** : « Prochain rendez-vous » donne le jour, et ne compte que les rendez-vous confirmés à venir.
+
 ## Juste après le déploiement
 
 - **Réservation**

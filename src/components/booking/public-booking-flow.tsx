@@ -453,7 +453,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
           Rien ne s'affiche quand le message est vide. */}
       {professional.availabilityMessage ? (
         <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-          <p role="status" className="rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-animeo-dark">
+          <p role="status" className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-animeo-dark">
             {professional.availabilityMessage}
           </p>
         </div>
@@ -463,7 +463,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
           <div className="min-w-0">
         {screen !== "success" ? <BookingProgress current={progressFor(screen)} /> : null}
-        <section className="rounded-xl border border-animeo-border bg-white p-4 shadow-[0_14px_45px_rgb(var(--theme-shadow-rgb)/0.08)] sm:p-8">
+        <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
           {screen === "consultation" ? (
             <ConsultationStep
               professional={professional}

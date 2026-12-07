@@ -181,7 +181,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // demande (« Définir comme affichage par défaut »).
   const [display, setDisplay] = useState<AgendaDisplay>(initialDisplay);
   const router = useRouter();
-  const { appointments, openManager, openNewAppointment, updateAppointmentStatus, ensureRange } = useAppointments();
+  const { appointments, openManager, openNewAppointment, updateAppointmentStatus, acceptRequest, ensureRange } = useAppointments();
   const confirmCancellation = useConfirmCancellation();
   // Fermer un créneau modifie les horaires : même droit que dans Paramètres.
   const canCloseSlots = hasPermission(useCurrentUser(), "MANAGE_PUBLIC_SETTINGS");
@@ -565,10 +565,12 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       notify.info(`Modifiez la date ou l’heure du rendez-vous de ${event.animal ?? "l’animal"}.`);
       return;
     }
-    if (action !== "Accepté") {
-      const appointment = appointments.find((item) => item.id === event.appointmentId);
-      if (appointment && !(await confirmCancellation(appointment))) return;
+    const appointment = appointments.find((item) => item.id === event.appointmentId);
+    if (action === "Accepté" && appointment) {
+      acceptRequest(appointment);
+      return;
     }
+    if (appointment && !(await confirmCancellation(appointment))) return;
     const result = await updateAppointmentStatus(event.appointmentId, action === "Accepté" ? "confirmed" : "cancelled");
     if (!result.ok) {
       notify.error(result.error ?? "Une erreur est survenue.");
@@ -695,7 +697,11 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           {/* grid-cols-1 (minmax(0,1fr)) : sans lui, la colonne prend la
               largeur minimale de la grille et la page déborde au lieu de
               laisser la grille défiler dans sa carte. */}
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
+          {/* Colonne de droite à partir de 1536 px seulement (audit du
+              2026-12-07, A17) : sur un portable de 1280 px, ses 310 px
+              coupaient le dimanche de la semaine. En dessous, elle passe
+              sous la grille. */}
+          <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
             <WeekPlanner
               display={display}
               dates={activeDates}
@@ -719,7 +725,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} />
 
           {toolbarCard}
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
+          <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
           {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
           <Card className="overflow-hidden p-3 sm:p-4">
             <div
@@ -743,11 +749,11 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           </Card>
 
           {selectedDay ? (
-            <div className="xl:sticky xl:top-6">
+            <div className="2xl:sticky 2xl:top-6">
               <DayDetailPanel date={selectedDay} appointments={appointments} tours={tours} availability={availability} onClose={() => setSelectedDay(null)} onViewDay={() => jumpToDay(selectedDay)} />
             </div>
           ) : (
-            <Card className="p-5 text-sm text-animeo-muted xl:sticky xl:top-6">
+            <Card className="p-5 text-sm text-animeo-muted 2xl:sticky 2xl:top-6">
               Cliquez sur un jour pour voir le détail de ses rendez-vous.
             </Card>
           )}

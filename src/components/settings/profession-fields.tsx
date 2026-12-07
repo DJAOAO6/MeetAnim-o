@@ -33,7 +33,7 @@ export function ProfessionField({ id, value, onChange, inputClassName, labelClas
       <div>
         <label htmlFor={id} className={labelClassName}>{label}</label>
         <input id={id} value={value} readOnly aria-describedby={`${id}-hint`} className={`${inputClassName} cursor-not-allowed opacity-70`} />
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-animeo-muted">Choisi à la configuration de votre espace. Contactez le support pour le modifier.</p>
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-animeo-muted">Choisi à la configuration de votre espace. Pour le modifier, voyez « Aide et contact ».</p>
       </div>
     );
   }
@@ -78,8 +78,8 @@ export function ProfessionField({ id, value, onChange, inputClassName, labelClas
 
 const REGISTRATION_HINTS: Record<RegistrationNumberState, string> = {
   toVerify: "Votre numéro d’inscription au registre tenu par l’Ordre des vétérinaires. Il sera vérifié avant l’ouverture de votre espace.",
-  once: "Votre numéro d’inscription au registre tenu par l’Ordre des vétérinaires. Une fois enregistré, seul le support pourra le modifier.",
-  locked: "Numéro vérifié. Contactez le support pour le modifier.",
+  once: "Votre numéro d’inscription au registre tenu par l’Ordre des vétérinaires. Une fois enregistré, seul le responsable de 1002 Pattes pourra le modifier.",
+  locked: "Numéro vérifié. Pour le modifier, voyez « Aide et contact ».",
 };
 
 /**
@@ -97,7 +97,7 @@ export function RegistrationNumberField({ id, value, onChange, inputClassName, l
   rna?: boolean;
 }) {
   const locked = state === "locked";
-  const hint = rna || locked ? REGISTRATION_HINTS[state] : state === "once" ? "Une fois enregistré, seul le support pourra le modifier." : null;
+  const hint = rna || locked ? REGISTRATION_HINTS[state] : state === "once" ? "Une fois enregistré, seul le responsable de 1002 Pattes pourra le modifier." : null;
   return (
     <div>
       <label htmlFor={id} className={labelClassName}>{rna ? "Numéro RNA (Registre national d’aptitude)" : "N° d’agrément / certification (facultatif)"}</label>

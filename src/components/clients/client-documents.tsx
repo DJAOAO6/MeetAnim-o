@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { Download, ExternalLink, FileText, Image as ImageIcon, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { ActionMenuButton } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -10,6 +11,7 @@ import { inputClassName } from "@/components/settings/settings-fields";
 import {
   CLIENT_DOCUMENT_ACCEPT,
   CLIENT_DOCUMENT_MAX_BYTES,
+  canHandleInvoices,
   clientDocumentKindLabels,
   clientDocumentKinds,
   defaultDocumentName,
@@ -165,7 +167,8 @@ export function SessionDocuments({ controller, animals, animalId, consultationId
   const attached = controller.documents.filter((document) => document.consultationId === consultationId);
   const { editing, setEditing, removing, setRemoving, remove } = useDocumentEditing(controller);
   const hasReport = Boolean(studioReport) || attached.some((document) => document.kind === "COMPTE_RENDU");
-  const hasInvoice = attached.some((document) => document.kind === "FACTURE");
+  // Sans le droit Finances, pas de facture à joindre (décision du 2026-12-07).
+  const hasInvoice = !canHandleInvoices(useCurrentUser()) || attached.some((document) => document.kind === "FACTURE");
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -325,6 +328,7 @@ export function ClientDocumentModal({ controller, animals, document, initial, on
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [kind, setKind] = useState<ClientDocumentKind>(document?.kind ?? initial?.kind ?? "COMPTE_RENDU");
+  const kindOptions = canHandleInvoices(useCurrentUser()) ? clientDocumentKinds : clientDocumentKinds.filter((option) => option !== "FACTURE");
   const [animalId, setAnimalId] = useState<string>(document ? document.animalId ?? "" : initial?.animalId ?? (animals.length === 1 ? animals[0].id : ""));
   const [consultationId, setConsultationId] = useState<string>(document?.consultationId ?? initial?.consultationId ?? "");
   const [name, setName] = useState(document?.name ?? "");
@@ -431,8 +435,8 @@ export function ClientDocumentModal({ controller, animals, document, initial, on
       )}
 
       <ModalSection title="Type">
-        <div role="radiogroup" aria-label="Type de document" className="grid grid-cols-3 gap-2">
-          {clientDocumentKinds.map((option) => (
+        <div role="radiogroup" aria-label="Type de document" className={`grid gap-2 ${kindOptions.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {kindOptions.map((option) => (
             <label key={option} className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium transition ${kind === option ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border text-animeo-muted hover:border-animeo-border-strong"}`}>
               <input type="radio" name="client-document-kind" value={option} checked={kind === option} onChange={() => setKind(option)} className="absolute inset-0 cursor-pointer opacity-0" />
               {option === "AUTRE" ? "Autre" : clientDocumentKindLabels[option]}

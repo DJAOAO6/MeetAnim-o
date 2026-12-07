@@ -142,7 +142,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
     // Le bandeau de personnalisation disparaît en quittant le mode édition :
     // sans ce message, la confirmation partirait avec lui et on ne saurait
     // pas si la disposition a bien été enregistrée.
-    notify.success("Disposition du tableau de bord enregistrée.");
+    notify.success("Disposition de l’accueil enregistrée.");
   }
 
   function cancel() {
@@ -281,7 +281,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
       {confirmingReset ? (
         <ConfirmModal
           title="Remettre la disposition d’origine ?"
-          message="L’ordre, les largeurs et les blocs masqués que vous avez choisis seront effacés, et le tableau de bord retrouvera sa disposition initiale. Vous pourrez toujours le repersonnaliser ensuite."
+          message="L’ordre, les largeurs et les blocs masqués que vous avez choisis seront effacés, et l’accueil retrouvera sa disposition initiale. Vous pourrez toujours le repersonnaliser ensuite."
           confirmLabel="Tout remettre d’origine"
           onConfirm={reset}
           onClose={() => setConfirmingReset(false)}
@@ -290,8 +290,8 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
 
       {visibleWidgets.length === 0 && !editing ? (
         <div className="rounded-xl border border-dashed border-animeo-border-strong p-10 text-center">
-          <p className="text-sm font-extrabold text-animeo-dark">Votre tableau de bord est vide.</p>
-          <p className="mt-1 text-sm text-animeo-muted">Ajoutez les blocs qui vous sont utiles depuis « Personnaliser mon tableau de bord ».</p>
+          <p className="text-sm font-extrabold text-animeo-dark">Votre accueil est vide.</p>
+          <p className="mt-1 text-sm text-animeo-muted">Ajoutez les blocs qui vous sont utiles depuis Paramètres › Personnalisation.</p>
         </div>
       ) : null}
     </AvailabilityStateProvider>

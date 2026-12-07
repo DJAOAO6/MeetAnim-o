@@ -36,7 +36,7 @@ const tones: Array<{ id: SectionTone; label: string }> = [
 ];
 
 const fonts: Array<{ id: PublicPageFont; label: string }> = [
-  { id: "nunito", label: "Nunito (par défaut)" },
+  { id: "inter", label: "Inter (par défaut)" },
   { id: "system", label: "Système" },
   { id: "serif", label: "Serif" },
 ];

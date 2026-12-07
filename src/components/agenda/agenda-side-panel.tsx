@@ -128,15 +128,35 @@ function MiniCalendar({ weekDates, onSelectDate }: { weekDates: Date[]; onSelect
   );
 }
 
+const nextDayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+/** « Aujourd'hui », « Demain » ou « mardi 9 décembre ». */
+function nextDayLabel(id: string, todayId: string): string {
+  const date = new Date(`${id}T12:00:00`);
+  const tomorrow = new Date(`${todayId}T12:00:00`);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (id === todayId) return "Aujourd’hui";
+  if (id === dateId(tomorrow)) return "Demain";
+  const label = nextDayFormat.format(date);
+  return label.charAt(0).toLocaleUpperCase("fr-FR") + label.slice(1);
+}
+
+/**
+ * Le prochain rendez-vous confirmé, date comprise (audit du 2026-12-07,
+ * A19) : il donnait l'heure sans le jour, et comptait aussi une demande
+ * encore en attente.
+ */
 function NextAppointment() {
   const { appointments, openManager } = useAppointments();
+  const now = new Date();
   const todayId = dateId(referenceDate());
+  const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const appointment = appointments
-    .filter((item) => (item.status === "confirmed" || item.status === "pending") && item.date >= todayId)
+    .filter((item) => item.status === "confirmed" && (item.date > todayId || (item.date === todayId && item.start >= nowTime)))
     .sort((first, second) => `${first.date} ${first.start}`.localeCompare(`${second.date} ${second.start}`))[0];
 
   if (!appointment) {
-    return <Card className="p-5"><p className="text-xs font-medium text-animeo">Prochain rendez-vous</p><p className="mt-4 text-sm font-bold text-animeo-muted">Aucun rendez-vous à venir.</p></Card>;
+    return <Card className="p-5"><p className="text-xs font-medium text-animeo">Prochain rendez-vous</p><p className="mt-4 text-sm font-medium text-animeo-muted">Aucun rendez-vous à venir.</p></Card>;
   }
 
   return (
@@ -144,21 +164,22 @@ function NextAppointment() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-animeo">Prochain rendez-vous</p>
-          <p className="mt-2 text-2xl font-black text-animeo-dark">{appointment.start}</p>
+          <p className="mt-2 text-sm font-medium text-animeo-dark">{nextDayLabel(appointment.date, todayId)}</p>
+          <p className="text-2xl font-semibold tabular-nums text-animeo-dark">{appointment.start}</p>
         </div>
-        <span className="rounded-full bg-animeo-positive-soft px-3 py-1 text-xs font-black text-animeo-dark">{appointment.mode === "cabinet" ? "Cabinet" : "Domicile"}</span>
+        <span className="rounded-md bg-animeo-positive-soft px-2.5 py-1 text-xs font-semibold text-animeo-dark">{appointment.mode === "cabinet" ? "Cabinet" : "Domicile"}</span>
       </div>
-      <div className="mt-4 flex items-center gap-3 rounded-2xl bg-animeo-bg p-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-animeo-soft text-animeo-dark">
+      <div className="mt-4 flex items-center gap-3 rounded-md bg-animeo-bg p-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-animeo-soft text-animeo-dark">
           <Icon name="paw" className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <p className="font-extrabold text-animeo-dark">{appointment.animalName}</p>
+          <p className="font-semibold text-animeo-dark">{appointment.animalName}</p>
           <p className="truncate text-xs text-animeo-muted">{appointment.clientName} · {appointment.serviceName}</p>
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs font-bold text-animeo-muted">Durée {appointment.duration} min</p>
+        <p className="text-xs font-medium text-animeo-muted">Durée {appointment.duration} min</p>
         <Button type="button" variant="secondary" onClick={() => openManager(appointment.id)}>Voir la fiche</Button>
       </div>
     </Card>

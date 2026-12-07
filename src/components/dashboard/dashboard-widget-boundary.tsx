@@ -42,7 +42,7 @@ export class DashboardWidgetBoundary extends Component<Props, State> {
         </span>
         <p className="text-sm font-black text-animeo-dark">{this.props.label}</p>
         <p className="text-xs text-animeo-muted">
-          Ce bloc n’a pas pu s’afficher. Le reste de votre tableau de bord reste utilisable ; actualisez la page pour réessayer.
+          Ce bloc n’a pas pu s’afficher. Le reste de l’accueil reste utilisable ; actualisez la page pour réessayer.
         </p>
       </Card>
     );

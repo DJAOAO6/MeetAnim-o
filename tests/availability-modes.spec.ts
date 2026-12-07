@@ -72,6 +72,9 @@ test.afterAll(async () => {
 });
 
 test("fermer le cabinet le mardi laisse le domicile du mardi réservable", async ({ page, request }) => {
+  // Retrouve les actions par leur nom dans le JavaScript servi : une version
+  // compilée (npm run test:e2e:rapide) ne publie pas ces noms.
+  test.skip(process.env.E2E_EXCLUDE_DEV_ONLY === "1", "seulement sur le serveur de développement");
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
   await expect(page.getByRole("heading", { name: "Disponibilités", exact: true })).toBeVisible({ timeout: 15000 });

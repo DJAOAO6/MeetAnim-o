@@ -4,6 +4,8 @@
  * navigateur (vérification avant l'envoi) et au serveur (qui revérifie tout).
  */
 
+import { hasPermission, type PermissionCheckable } from "@/lib/auth/permissions";
+
 export const clientDocumentKinds = ["COMPTE_RENDU", "FACTURE", "AUTRE"] as const;
 export type ClientDocumentKind = (typeof clientDocumentKinds)[number];
 
@@ -12,6 +14,20 @@ export const clientDocumentKindLabels: Record<ClientDocumentKind, string> = {
   FACTURE: "Facture",
   AUTRE: "Autre document",
 };
+
+/**
+ * Décision du 2026-12-07 : une facture ne se voit, ne se joint et ne se
+ * modifie qu'avec le droit « Finances » (le titulaire de l'espace l'a
+ * toujours). Les autres comptes ne savent même pas qu'il y en a.
+ */
+export function canHandleInvoices(user: PermissionCheckable): boolean {
+  return hasPermission(user, "VIEW_FINANCES");
+}
+
+/** Filtre Prisma des documents qu'un compte peut voir. */
+export function visibleDocumentsWhere(user: PermissionCheckable): { kind?: { not: "FACTURE" } } {
+  return canHandleInvoices(user) ? {} : { kind: { not: "FACTURE" } };
+}
 
 export function isClientDocumentKind(value: unknown): value is ClientDocumentKind {
   return typeof value === "string" && (clientDocumentKinds as readonly string[]).includes(value);

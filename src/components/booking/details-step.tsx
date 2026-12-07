@@ -11,12 +11,11 @@ import { breedFieldLabel } from "@/data/breeds";
 import type { GeocodedAddress } from "@/data/geocoding";
 import { computeAgeLabel } from "@/lib/animal-age";
 import { getOccupiedSlotsAction } from "@/lib/appointments-actions";
-import { formatBookingDateLabels, isSlotFree, isWithinZoneSector, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
+import { formatBookingDateLabels, isSlotFree, isWithinZoneSector, minutesToTime, timeToMinutes, isPlausiblePhone } from "@/lib/booking-validation";
 import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, PublicAnimalType, PublicProfessional, PublicService } from "@/data/public-booking";
 
 const species: PublicAnimalType[] = ["Chien", "Chat", "Cheval", "NAC", "Petit ruminant"];
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^[0-9+()\s.-]{6,}$/;
 const REASON_MAX_WORDS = 60;
 
 function countWords(value: string): number {
@@ -131,7 +130,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
   function isGroupValid(group: GroupKey): boolean {
     switch (group) {
       case "contact":
-        return owner.firstName.trim().length > 0 && owner.lastName.trim().length > 0 && phonePattern.test(owner.phone) && emailPattern.test(owner.email);
+        return owner.firstName.trim().length > 0 && owner.lastName.trim().length > 0 && isPlausiblePhone(owner.phone) && emailPattern.test(owner.email);
       case "address":
         return activeAddress.address.trim().length > 0 && activeAddress.postalCode.trim().length === 5 && activeAddress.city.trim().length > 0;
       case "animal":
@@ -160,6 +159,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
   // Strict Mode en dev — les deux passages du montage initial voient la
   // même valeur, donc aucun des deux ne déclenche le focus.
   const previousOpenGroupRef = useRef<GroupKey | null | "unset">("unset");
+  const [invalidAnnouncement, setInvalidAnnouncement] = useState("");
 
   useEffect(() => {
     const previousOpenGroup = previousOpenGroupRef.current;
@@ -258,8 +258,8 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
     switch (key) {
       case "firstName": return owner.firstName.trim() ? null : "Champ requis";
       case "lastName": return owner.lastName.trim() ? null : "Champ requis";
-      case "phone": return !owner.phone.trim() ? "Champ requis" : !phonePattern.test(owner.phone) ? "Numéro invalide" : null;
-      case "email": return !owner.email.trim() ? "Champ requis" : !emailPattern.test(owner.email) ? "Email invalide" : null;
+      case "phone": return !owner.phone.trim() ? "Champ requis" : !isPlausiblePhone(owner.phone) ? "Numéro invalide" : null;
+      case "email": return !owner.email.trim() ? "Champ requis" : !emailPattern.test(owner.email) ? "Adresse e-mail invalide" : null;
       case "address": return activeAddress.address.trim() ? null : "Champ requis";
       case "postalCode": return activeAddress.postalCode.trim().length === 5 ? null : "5 chiffres requis";
       case "city": return activeAddress.city.trim() ? null : "Champ requis";
@@ -290,9 +290,21 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
     setSubmitted(true);
     const firstInvalidGroup = groupOrder.find((group) => !isGroupValid(group));
     if (firstInvalidGroup) {
+      // Le premier champ à compléter prend le focus (audit du 2026-12-07,
+      // A6) : on ne laisse plus le visiteur sur le bouton, devant neuf
+      // alertes à la fois.
       setOpenGroup(firstInvalidGroup);
+      const missing = groupOrder.filter((group) => !isGroupValid(group)).length;
+      setInvalidAnnouncement(missing > 1 ? `${missing} rubriques à compléter. Commencez par « ${groupTitles[firstInvalidGroup]} ».` : `À compléter : « ${groupTitles[firstInvalidGroup]} ».`);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const container = groupContentRefs.current[firstInvalidGroup];
+        const target = container?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? container?.querySelector<HTMLElement>("input, select, textarea");
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
       return;
     }
+    setInvalidAnnouncement("");
 
     setRevalidationError(null);
     setRevalidating(true);
@@ -341,6 +353,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           summary={groupSummary("contact")}
           isOpen={openGroup === "contact"}
           isValid={isGroupValid("contact")}
+          hasError={submitted && !isGroupValid("contact")}
           onToggle={() => toggleGroup("contact")}
           contentRef={(node) => { groupContentRefs.current.contact = node; }}
         >
@@ -348,6 +361,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             <BookingField id="booking-details-firstName" label="Prénom" required error={fieldError("firstName")}>
               <input
                 id="booking-details-firstName"
+                aria-required="true"
                 ref={(node) => { fieldRefs.current.firstName = node; }}
                 value={owner.firstName}
                 onChange={(event) => updateOwner("firstName", event.target.value)}
@@ -362,6 +376,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             <BookingField id="booking-details-lastName" label="Nom" required error={fieldError("lastName")}>
               <input
                 id="booking-details-lastName"
+                aria-required="true"
                 ref={(node) => { fieldRefs.current.lastName = node; }}
                 value={owner.lastName}
                 onChange={(event) => updateOwner("lastName", event.target.value)}
@@ -376,6 +391,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             <BookingField id="booking-details-phone" label="Téléphone" required error={fieldError("phone")}>
               <input
                 id="booking-details-phone"
+                aria-required="true"
                 ref={(node) => { fieldRefs.current.phone = node; }}
                 type="tel"
                 value={owner.phone}
@@ -384,14 +400,14 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
                 onKeyDown={commitOnEnter("phone", "contact")}
                 className={`${bookingInputClassName} ${fieldError("phone") ? bookingErrorInputClassName : ""}`}
                 autoComplete="tel"
-                placeholder="06 12 34 56 78"
                 aria-invalid={Boolean(fieldError("phone"))}
                 aria-describedby={bookingFieldDescribedBy("booking-details-phone", { hasError: Boolean(fieldError("phone")) })}
               />
             </BookingField>
-            <BookingField id="booking-details-email" label="Email" required error={fieldError("email")}>
+            <BookingField id="booking-details-email" label="Adresse e-mail" required error={fieldError("email")}>
               <input
                 id="booking-details-email"
+                aria-required="true"
                 ref={(node) => { fieldRefs.current.email = node; }}
                 type="email"
                 value={owner.email}
@@ -416,6 +432,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           summary={groupSummary("address")}
           isOpen={openGroup === "address"}
           isValid={isGroupValid("address")}
+          hasError={submitted && !isGroupValid("address")}
           onToggle={() => toggleGroup("address")}
           contentRef={(node) => { groupContentRefs.current.address = node; }}
         >
@@ -423,10 +440,11 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             {mode === "HOME" ? (
               <AddressAutocomplete
                 id="booking-details-address"
+                aria-required="true"
                 value={address.address}
                 onQueryChange={updateAddressQuery}
                 onSelect={applySelectedAddress}
-                placeholder="12 rue Exemple"
+                placeholder="Commencez à taper votre adresse"
                 ariaInvalid={Boolean(fieldError("address"))}
                 ariaDescribedBy={bookingFieldDescribedBy("booking-details-address", { hasError: Boolean(fieldError("address")) })}
               />
@@ -469,6 +487,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
               <BookingField id="booking-details-postalCode" label="Code postal" required error={fieldError("postalCode")}>
                 <input
                   id="booking-details-postalCode"
+                  aria-required="true"
                   ref={(node) => { fieldRefs.current.postalCode = node; }}
                   value={activeAddress.postalCode}
                   onChange={(event) => (mode === "HOME" ? updateAddress : updateOwner)("postalCode", event.target.value.replace(/\D/g, "").slice(0, 5))}
@@ -478,7 +497,6 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
                   inputMode="numeric"
                   maxLength={5}
                   autoComplete="postal-code"
-                  placeholder="76000"
                   aria-invalid={Boolean(fieldError("postalCode"))}
                   aria-describedby={bookingFieldDescribedBy("booking-details-postalCode", { hasError: Boolean(fieldError("postalCode")) })}
                 />
@@ -486,6 +504,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
               <BookingField id="booking-details-city" label="Ville" required error={fieldError("city")}>
                 <input
                   id="booking-details-city"
+                  aria-required="true"
                   ref={(node) => { fieldRefs.current.city = node; }}
                   value={activeAddress.city}
                   onChange={(event) => (mode === "HOME" ? updateAddress : updateOwner)("city", event.target.value)}
@@ -493,7 +512,6 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
                   onKeyDown={commitOnEnter("city", "address")}
                   className={`${bookingInputClassName} ${fieldError("city") ? bookingErrorInputClassName : ""}`}
                   autoComplete="address-level2"
-                  placeholder="Rouen"
                   aria-invalid={Boolean(fieldError("city"))}
                   aria-describedby={bookingFieldDescribedBy("booking-details-city", { hasError: Boolean(fieldError("city")) })}
                 />
@@ -522,6 +540,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           summary={groupSummary("animal")}
           isOpen={openGroup === "animal"}
           isValid={isGroupValid("animal")}
+          hasError={submitted && !isGroupValid("animal")}
           onToggle={() => toggleGroup("animal")}
           contentRef={(node) => { groupContentRefs.current.animal = node; }}
         >
@@ -529,12 +548,12 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             <BookingField id="booking-details-animalName" label="Nom de l’animal" required error={fieldError("animalName")}>
               <input
                 id="booking-details-animalName"
+                aria-required="true"
                 ref={(node) => { fieldRefs.current.animalName = node; }}
                 value={animal.name}
                 onChange={(event) => updateAnimal("name", event.target.value)}
                 onBlur={() => touch("animalName")}
                 className={`${bookingInputClassName} ${fieldError("animalName") ? bookingErrorInputClassName : ""}`}
-                placeholder="Luna"
                 aria-invalid={Boolean(fieldError("animalName"))}
                 aria-describedby={bookingFieldDescribedBy("booking-details-animalName", { hasError: Boolean(fieldError("animalName")) })}
               />
@@ -568,6 +587,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
               <BookingField id="booking-details-reason" label="Motif de consultation" required error={fieldError("reason")}>
                 <textarea
                   id="booking-details-reason"
+                  aria-required="true"
                   ref={(node) => { fieldRefs.current.reason = node; }}
                   value={animal.notes}
                   onChange={(event) => updateAnimal("notes", limitWords(event.target.value, REASON_MAX_WORDS))}
@@ -600,6 +620,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           {mode === "HOME" ? (
             <TourSuggestionPanel
               slug={professional.slug}
+              professionalFirstName={professional.firstName}
               zoneId={zoneId}
               durationMinutes={service.duration}
               dateId={dateId}
@@ -622,6 +643,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
             </p>
           ) : null}
 
+      <p role="status" aria-live="polite" className={invalidAnnouncement ? "mt-5 text-sm font-semibold text-animeo-danger" : "sr-only"}>{invalidAnnouncement}</p>
       {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{revalidationError}</p> : null}
       <BookingActions
         onBack={onBack}
@@ -637,13 +659,15 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
   );
 }
 
-function AccordionGroup({ groupKey, index, title, summary, isOpen, isValid, onToggle, contentRef, children }: {
+function AccordionGroup({ groupKey, index, title, summary, isOpen, isValid, hasError = false, onToggle, contentRef, children }: {
   groupKey: GroupKey;
   index: number;
   title: string;
   summary: string | null;
   isOpen: boolean;
   isValid: boolean;
+  /** Envoi tenté avec cette rubrique incomplète : marquée même repliée. */
+  hasError?: boolean;
   onToggle: () => void;
   contentRef: (node: HTMLDivElement | null) => void;
   children: ReactNode;
@@ -663,13 +687,13 @@ function AccordionGroup({ groupKey, index, title, summary, isOpen, isValid, onTo
       >
         <span className="flex min-w-0 items-center gap-3">
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition motion-reduce:transition-none ${
-            isValid ? "bg-animeo text-white" : isOpen ? "border border-animeo text-animeo" : "border border-animeo-border text-animeo-muted"
+            isValid ? "bg-animeo text-white" : hasError ? "border border-animeo-danger bg-animeo-danger-soft text-animeo-danger" : isOpen ? "border border-animeo text-animeo" : "border border-animeo-border text-animeo-muted"
           }`}>
-            {isValid ? <CheckMark /> : index + 1}
+            {isValid ? <CheckMark /> : hasError ? "!" : index + 1}
           </span>
           <span className="min-w-0">
             <span className="block text-base font-semibold text-animeo-dark">{title}</span>
-            {!isOpen && summary ? <span className="block truncate text-sm text-animeo-muted">{summary}</span> : null}
+            {hasError ? <span className="block text-sm font-semibold text-animeo-danger">À compléter</span> : !isOpen && summary ? <span className="block truncate text-sm text-animeo-muted">{summary}</span> : null}
           </span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />

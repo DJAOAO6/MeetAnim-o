@@ -251,12 +251,12 @@ function PawSettings({ options, themeColor, onChange }: { options: DashboardDisp
         <Toggle
           checked={options.pawTrail}
           onChange={(pawTrail) => onChange({ pawTrail })}
-          label={`Traînée de pattes : ${options.pawTrail ? "ON" : "OFF"}`}
+          label={`Traînée de pattes : ${options.pawTrail ? "activée" : "désactivée"}`}
         />
         <Toggle
           checked={options.pawCursor}
           onChange={(pawCursor) => onChange({ pawCursor })}
-          label={`Remplacer le curseur : ${options.pawCursor ? "ON" : "OFF"}`}
+          label={`Remplacer le curseur : ${options.pawCursor ? "oui" : "non"}`}
         />
 
         <span className="flex items-center gap-2 pl-1">

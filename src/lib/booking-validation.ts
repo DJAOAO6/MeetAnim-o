@@ -488,3 +488,16 @@ export function buildIcsCalendar(events: IcsEventInput[], calendarName: string, 
   ];
   return lines.join("\r\n");
 }
+
+/**
+ * Un numéro de téléphone joignable (audit du 2026-12-07, A7 : « 123456 »
+ * passait) : dix chiffres commençant par 0, ou un numéro international
+ * (+ et 8 à 15 chiffres). Espaces, points, tirets et parenthèses tolérés.
+ */
+export function isPlausiblePhone(value: string): boolean {
+  const trimmed = value.trim();
+  if (!/^[0-9+()\s.-]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
+  if (trimmed.startsWith("+")) return digits.length >= 8 && digits.length <= 15;
+  return /^0\d{9}$/.test(digits);
+}

@@ -26,16 +26,26 @@ function nextOccurrenceInDays(tour: Tour): number | null {
   return (dayIndex - todayIndex + 7) % 7;
 }
 
+function dateIdIn(days: number): string {
+  const date = referenceDate();
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: Tour[]; zones: Zone[]; tourAppointments: Record<string, TourAppointment[]> }) {
-  const nextTour = useMemo(() => {
+  const next = useMemo(() => {
     const candidates = tours
       .filter((tour) => tour.status === "Active")
       .map((tour) => ({ tour, daysUntil: nextOccurrenceInDays(tour) }))
       .filter((entry): entry is { tour: Tour; daysUntil: number } => entry.daysUntil !== null)
       .sort((first, second) => first.daysUntil - second.daysUntil);
 
-    return candidates[0]?.tour;
+    return candidates[0];
   }, [tours]);
+  const nextTour = next?.tour;
+  // La journée elle-même (audit du 2026-12-07, A11) : la liste des tournées
+  // seule affichait parfois « Aucune journée à venir ».
+  const nextTourHref = next ? `/dashboard/tournees?date=${dateIdIn(next.daysUntil)}` : "/dashboard/tournees";
 
   const zone = zones.find((item) => item.id === nextTour?.zoneId);
   const appointments = nextTour ? tourAppointments[nextTour.id] ?? [] : [];
@@ -60,7 +70,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
                 {mapsResult.links.length > 1 ? link.label : "Itinéraire"}
               </a>
             ))}
-            <Link href="/dashboard/tournees" className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir la tournée</Link>
+            <Link href={nextTourHref} className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir la tournée</Link>
           </div>
         ) : (
           <Link href="/dashboard/tournees" className={dashboardFooterLinkClassName()}><Icon name="tournees" className="h-4 w-4" />Gérer les tournées</Link>

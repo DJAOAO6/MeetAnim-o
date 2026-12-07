@@ -17,6 +17,8 @@ type PeriodFilter = "current" | "next" | "all";
 type StatusFilter = "all" | Exclude<ReminderStatus, "À venir">;
 
 type RemindersViewProps = {
+  /** Ouvrir sur les seules relances à faire, toutes dates. */
+  dueOnly?: boolean;
   initialReminders: Reminder[];
   initialStats: {
     due: number;
@@ -59,7 +61,7 @@ const statusFilters: Array<{ value: StatusFilter; label: string }> = [
   { value: "Ignoré", label: "Ignoré" },
 ];
 
-export function RemindersView({ initialReminders, initialStats, clientOptions, professionalSlug, messageTemplate }: RemindersViewProps) {
+export function RemindersView({ dueOnly = false, initialReminders, initialStats, clientOptions, professionalSlug, messageTemplate }: RemindersViewProps) {
   const router = useRouter();
   // saveReminderAction/sendReminderAction/... recalculent le statut et
   // (à la création) l'antériorité réelle côté serveur — plutôt que de
@@ -69,8 +71,8 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
   const reminders = initialReminders;
   const stats = initialStats;
   const [query, setQuery] = useState("");
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("current");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>(dueOnly ? "all" : "current");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(dueOnly ? "À relancer" : "all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeReminder, setActiveReminder] = useState<Reminder | null>(null);
   const [scheduleReminder, setScheduleReminder] = useState<Reminder | "new" | null>(null);
@@ -89,8 +91,11 @@ export function RemindersView({ initialReminders, initialStats, clientOptions, p
       const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1, 12);
       const matchesNextMonth = dueDate.getFullYear() === nextMonthDate.getFullYear()
         && dueDate.getMonth() === nextMonthDate.getMonth();
+      // « Ce mois-ci » garde aussi les relances en retard d'un mois passé :
+      // elles restent à faire.
+      const overdue = reminder.status === "À relancer" && dueDate < today;
       const matchesPeriod = periodFilter === "all"
-        || (periodFilter === "current" && matchesCurrentMonth)
+        || (periodFilter === "current" && (matchesCurrentMonth || overdue))
         || (periodFilter === "next" && matchesNextMonth);
       const matchesStatus = statusFilter === "all" || reminder.status === statusFilter;
       const matchesQuery = !normalizedQuery

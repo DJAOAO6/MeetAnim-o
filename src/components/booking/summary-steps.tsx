@@ -1,7 +1,7 @@
 "use client";
 
 import { choiceRankLabel, type SlotChoice } from "@/lib/slot-requests";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BookingActions, StepHeading } from "@/components/booking/booking-ui";
 import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, PublicBookingRequest, PublicProfessional, PublicService } from "@/data/public-booking";
 import { buildIcsContent, formatBookingDateLabels, formatBookingReference } from "@/lib/booking-validation";
@@ -37,11 +37,23 @@ function addMinutes(time: string, minutes: number) {
 
 export function BookingSummary({ professional, mode, service, address, dateId, time, choices, owner, animal, consultationPrice, travelFee, submitting = false, submitError, onBack, onSubmit }: BookingSummaryProps) {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
   const date = formatBookingDateLabels(dateId);
 
+  // Le bouton reste actif (audit du 2026-12-07, A1) : pâle, il ne disait pas
+  // pourquoi, et sur téléphone la case passait sous la barre du bas. Un appui
+  // sans la case cochée amène la case à l'écran et dit quoi faire.
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (privacyAccepted && !submitting) onSubmit();
+    if (submitting) return;
+    if (!privacyAccepted) {
+      setConsentMissing(true);
+      consentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      consentRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    onSubmit();
   }
 
   const multiple = choices && choices.length > 1 ? choices : null;
@@ -84,15 +96,23 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
             <PriceLine label="Consultation" value={consultationPrice} />
             {travelFee > 0 ? <PriceLine label="Déplacement" value={travelFee} /> : null}
             <span className="flex items-baseline justify-between gap-3 border-t border-animeo-border pt-2.5">
-              <span className="font-semibold text-animeo-dark">Total estimé</span>
+              <span className="font-semibold text-animeo-dark">Total</span>
               <span className="text-lg font-semibold tabular-nums text-animeo-dark">{total} €</span>
             </span>
           </dd>
         </div>
       </dl>
 
-      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-animeo-border p-3.5">
-        <input type="checkbox" checked={privacyAccepted} onChange={(event) => setPrivacyAccepted(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-animeo-brand" required />
+      <label className={`mt-5 flex scroll-mb-32 cursor-pointer items-start gap-3 rounded-lg border p-3.5 ${consentMissing && !privacyAccepted ? "border-animeo-danger-border bg-animeo-danger-soft" : "border-animeo-border"}`}>
+        <input
+          ref={consentRef}
+          type="checkbox"
+          checked={privacyAccepted}
+          onChange={(event) => { setPrivacyAccepted(event.target.checked); if (event.target.checked) setConsentMissing(false); }}
+          aria-invalid={consentMissing && !privacyAccepted ? true : undefined}
+          aria-describedby={consentMissing && !privacyAccepted ? "booking-consent-error" : undefined}
+          className="mt-0.5 h-5 w-5 shrink-0 accent-animeo-brand"
+        />
         <span className="text-sm leading-6 text-animeo-dark">
           J’accepte l’utilisation de mes informations pour traiter cette demande.{" "}
           <a
@@ -105,17 +125,26 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
           </a>
         </span>
       </label>
+      {consentMissing && !privacyAccepted ? (
+        <p id="booking-consent-error" role="alert" className="mt-2 text-sm font-semibold text-animeo-danger">Cochez la case ci-dessus pour envoyer votre demande.</p>
+      ) : null}
       <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-animeo-muted">
         <Info aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
         {multiple
           ? `${professional.firstName} retiendra l’un de ces ${multiple.length} horaires ; ils restent réservés pour vous jusque-là.`
-          : `Cette demande sera envoyée en attente de validation par ${professional.firstName}. Vous recevrez un email dès sa réponse.`}
+          : `Cette demande sera envoyée en attente de validation par ${professional.firstName}. Vous recevrez un e-mail dès sa réponse.`}
+      </p>
+      <p className="mt-1 flex items-start gap-2 text-sm leading-6 text-animeo-muted">
+        <span aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+        <span>
+          Pour annuler ou déplacer ensuite, répondez à l’e-mail de {professional.firstName}
+          {professional.phone ? <> ou appelez au <a href={`tel:${professional.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-animeo underline underline-offset-2">{professional.phone}</a></> : null}.
+        </span>
       </p>
       {submitError ? <p role="alert" aria-live="polite" className="mt-3 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{submitError} Revenez à l’étape précédente pour choisir un autre horaire.</p> : null}
       <BookingActions
         onBack={onBack}
-        nextLabel={submitting ? "Réservation en cours…" : "Réserver mon rendez-vous"}
-        nextDisabled={!privacyAccepted}
+        nextLabel={submitting ? "Envoi en cours…" : "Envoyer ma demande"}
         loading={submitting}
       />
     </form>

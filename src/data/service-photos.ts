@@ -29,3 +29,10 @@ export function servicePhotoFor(photoUrl: string | null | undefined, primarySpec
   if (photoUrl && legacyUnsplashPhotos[photoUrl]) return legacyUnsplashPhotos[photoUrl];
   return photoUrl && photoUrl.trim().length > 0 ? photoUrl : defaultServicePhotoBySpecies[primarySpecies];
 }
+
+/** La photo choisie par le professionnel, ou null : ni vide, ni l'une des anciennes photos génériques. */
+export function ownServicePhoto(photoUrl: string | null | undefined): string | null {
+  if (!photoUrl || !photoUrl.trim() || legacyUnsplashPhotos[photoUrl]) return null;
+  if (Object.values(defaultServicePhotoBySpecies).includes(photoUrl)) return null;
+  return photoUrl;
+}

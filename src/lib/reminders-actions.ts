@@ -1,5 +1,6 @@
 "use server";
 
+import { dueRemindersWhere } from "@/lib/reminder-status";
 import { requireModule } from "@/lib/module-access";
 import { revalidatePath } from "next/cache";
 import { currentDb } from "@/lib/organization";
@@ -205,7 +206,8 @@ export async function sendRemindersBulkAction(ids: string[]): Promise<BulkSendRe
   const db = await currentDb();
 
   const reminders = await db.reminder.findMany({
-    where: { id: { in: ids }, status: "DUE", client: { archivedAt: null } },
+    // Échéance atteinte seulement : jamais une relance de l'an prochain.
+    where: { id: { in: ids }, ...dueRemindersWhere(), client: { archivedAt: null } },
     include: { client: true, animal: true },
   });
 

@@ -12,7 +12,7 @@ export function ModuleClosed({ moduleKey }: { moduleKey: ModuleKey }) {
     <Card className="mx-auto mt-6 max-w-xl p-6 sm:p-8">
       <h1 className="text-xl font-black text-animeo-dark">{MODULES[moduleKey].label}</h1>
       <p className="mt-2 text-sm text-animeo-muted">{moduleClosedMessage(moduleKey)}</p>
-      <Link href="/dashboard" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-animeo px-5 py-2.5 text-sm font-extrabold text-white hover:bg-animeo-hover">Retour au tableau de bord</Link>
+      <Link href="/dashboard" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-animeo px-5 py-2.5 text-sm font-extrabold text-white hover:bg-animeo-hover">Retour à l’accueil</Link>
     </Card>
   );
 }

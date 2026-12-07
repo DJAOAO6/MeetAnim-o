@@ -108,7 +108,7 @@ test("3 horaires sur 2 jours : la demande part avec ses options, et les créneau
   await expect(page.getByText("3e choix")).toBeVisible();
   await expect(page.getByText(/retiendra l’un de ces 3 horaires/)).toBeVisible();
   await page.locator('input[type="checkbox"]').check();
-  await page.getByRole("button", { name: "Réserver mon rendez-vous" }).click();
+  await page.getByRole("button", { name: "Envoyer ma demande" }).click();
   await expect(page.getByText("Votre demande porte sur 3 horaires.")).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole("link", { name: "Google Agenda" }), "pas d'agenda tant qu'aucun horaire n'est retenu").toHaveCount(0);
 

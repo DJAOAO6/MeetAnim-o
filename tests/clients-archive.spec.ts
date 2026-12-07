@@ -132,7 +132,7 @@ test("un client archivé qui réserve en ligne revient dans la liste", async ({ 
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForTimeout(600);
     await page.locator('input[type="checkbox"]').check();
-    await page.getByRole("button", { name: "Réserver mon rendez-vous" }).click();
+    await page.getByRole("button", { name: "Envoyer ma demande" }).click();
     await expect(page.getByRole("heading", { name: /Demande envoyée à/ })).toBeVisible({ timeout: 15000 });
   } finally {
     await visitor.close();

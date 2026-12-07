@@ -40,7 +40,7 @@ export type PublicSection = {
 };
 
 export type PublicPageDensity = "compact" | "normal" | "spacious";
-export type PublicPageFont = "nunito" | "system" | "serif";
+export type PublicPageFont = "inter" | "system" | "serif";
 export type ButtonShape = "rounded" | "pill" | "square";
 
 export type PublicPageTheme = {
@@ -95,7 +95,8 @@ export const DEFAULT_PUBLIC_THEME: PublicPageTheme = {
   backgroundColor: "#f2f3f4",
   surfaceColor: "#ffffff",
   textColor: "#1f2933",
-  font: "nunito",
+  // Style sobre (décision du 2026-12-07) : Inter, comme l'espace professionnel.
+  font: "inter",
   density: "normal",
   buttonShape: "rounded",
   coverOverlay: 35,
@@ -162,7 +163,8 @@ export function normalizePublicPage(raw: unknown): PublicPageConfig {
     backgroundColor: currentDefault(safeColor(rawTheme.backgroundColor, DEFAULT_PUBLIC_THEME.backgroundColor)),
     surfaceColor: currentDefault(safeColor(rawTheme.surfaceColor, DEFAULT_PUBLIC_THEME.surfaceColor)),
     textColor: currentDefault(safeColor(rawTheme.textColor, DEFAULT_PUBLIC_THEME.textColor)),
-    font: safeOption(rawTheme.font, ["nunito", "system", "serif"], DEFAULT_PUBLIC_THEME.font),
+    // « nunito », l'ancien choix par défaut, devient Inter.
+    font: safeOption(rawTheme.font, ["inter", "system", "serif"], DEFAULT_PUBLIC_THEME.font),
     density: safeOption(rawTheme.density, ["compact", "normal", "spacious"], DEFAULT_PUBLIC_THEME.density),
     buttonShape: safeOption(rawTheme.buttonShape, ["rounded", "pill", "square"], DEFAULT_PUBLIC_THEME.buttonShape),
     coverOverlay: typeof rawTheme.coverOverlay === "number" ? Math.min(80, Math.max(0, Math.round(rawTheme.coverOverlay))) : DEFAULT_PUBLIC_THEME.coverOverlay,
@@ -208,13 +210,13 @@ export const densitySpacing: Record<PublicPageDensity, { section: string; gap: s
 };
 
 export const buttonRadius: Record<ButtonShape, string> = {
-  rounded: "14px",
+  rounded: "8px",
   pill: "999px",
   square: "4px",
 };
 
 export const fontStacks: Record<PublicPageFont, string> = {
-  nunito: "var(--font-nunito-sans), system-ui, sans-serif",
+  inter: "var(--font-inter), system-ui, sans-serif",
   system: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   serif: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif",
 };

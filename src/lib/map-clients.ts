@@ -1,4 +1,5 @@
 import "server-only";
+import { dueRemindersWhere } from "@/lib/reminder-status";
 import { readDb } from "@/lib/organization";
 import { formatFrenchDate } from "@/lib/format";
 import { parisDateId } from "@/lib/paris-time";
@@ -59,7 +60,7 @@ export async function getMapClientSummaries(): Promise<MapClientSummary[]> {
           avatar: true,
           reminderDate: true,
           consultations: { orderBy: { date: "desc" }, take: 1, select: { date: true } },
-          reminders: { where: { status: "DUE" }, select: { id: true } },
+          reminders: { where: dueRemindersWhere(), select: { id: true } },
           place: { select: { id: true, name: true, city: true, postalCode: true, latitude: true, longitude: true, geocodePrecision: true } },
         },
       },

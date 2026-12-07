@@ -17,11 +17,11 @@ export function LoginForm() {
   return (
     <Card className="p-6 sm:p-8">
       <h1 className="text-xl font-extrabold text-animeo-dark">Connexion</h1>
-      <p className="mt-1.5 text-sm text-animeo-muted">Accédez à votre tableau de bord professionnel.</p>
+      <p className="mt-1.5 text-sm text-animeo-muted">Accédez à votre espace professionnel. L’accès se fait sur invitation : le lien reçu par e-mail sert à créer votre compte.</p>
 
       <form action={action} className="mt-6 space-y-4">
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Email</span>
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Adresse e-mail</span>
           <input type="email" name="email" required autoComplete="email" placeholder="vous@exemple.fr" className={inputClassName} />
         </label>
 

@@ -40,7 +40,7 @@ async function gotoAddressStep(page: Page) {
   await page.goto(`/reserver/${SLUG}`);
   await expect(page.getByText("Quelle consultation souhaitez-vous")).toBeVisible();
   // L'en-tête nomme la commune de départ, et le secteur en clair.
-  await expect(page.getByText("Basée à Rouen")).toBeVisible();
+  await expect(page.getByText(/^Rouen ·/)).toBeVisible();
   await expect(page.getByText("Se déplace jusqu’à 10 km autour de Rouen").first()).toBeVisible();
 
   await page.locator("button[aria-pressed]").first().click();

@@ -21,7 +21,7 @@ const SUCCESS_DURATION_MS = 4000;
 // "annuler" reste affiché plus longtemps — le temps de remarquer le
 // bouton et de décider, pour un geste qui peut déplacer/annuler un
 // rendez-vous (retirer un arrêt, annuler un rendez-vous).
-const UNDO_DURATION_MS = 8000;
+export const UNDO_DURATION_MS = 8000;
 
 export const notify = {
   success(message: string, options?: { action?: { label: string; onClick: () => void } }) {

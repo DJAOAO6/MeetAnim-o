@@ -19,6 +19,8 @@ const sql = neon(process.env.DATABASE_URL!);
 const CLIENT_ID = "e2e-docs-client";
 const ANIMAL_ID = "e2e-docs-animal";
 const CONSULTATION_ID = "e2e-docs-consultation";
+const PRACTITIONER_EMAIL = "praticien-test@pf-osteo-animale.fr";
+let savedPermissions: string[] = [];
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
 async function cleanup() {
@@ -33,12 +35,20 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   await cleanup();
+  // Les factures demandent le droit « Finances » (décision du 2026-12-07) :
+  // le compte de test le reçoit le temps de ces tests.
+  const [account] = await sql`SELECT permissions FROM "User" WHERE email = ${PRACTITIONER_EMAIL}`;
+  savedPermissions = (account?.permissions as string[] | undefined) ?? [];
+  await sql`UPDATE "User" SET permissions = ${[...new Set([...savedPermissions, "VIEW_FINANCES"])]}::text[] WHERE email = ${PRACTITIONER_EMAIL}`;
   await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES (${CLIENT_ID}, 'Denise', 'Documents', '06 11 22 33 44', 'e2e-docs@example.fr', 'Rouen', '1 rue des Papiers', now())`;
   await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${ANIMAL_ID}, ${CLIENT_ID}, 'Paperasse', 'Chien', 'Beagle', '', '', 'Femelle', '', '', '', '', '', '', now())`;
   await sql`INSERT INTO "Consultation" (id, "animalId", date, service, mode, price, summary) VALUES (${CONSULTATION_ID}, ${ANIMAL_ID}, '2026-11-12T09:00:00.000Z', 'Séance d’ostéopathie', 'CABINET', 60, 'Bassin libéré.')`;
 });
 
-test.afterAll(cleanup);
+test.afterAll(async () => {
+  await sql`UPDATE "User" SET permissions = ${savedPermissions}::text[] WHERE email = ${PRACTITIONER_EMAIL}`;
+  await cleanup();
+});
 
 test("« + Facture » sous une séance joint le fichier aussitôt, et il s’ouvre", async ({ page }) => {
   await page.goto(`/dashboard/clients/${CLIENT_ID}`, { waitUntil: "networkidle" });
@@ -60,6 +70,21 @@ test("« + Facture » sous une séance joint le fichier aussitôt, et il s’ouv
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toBe("application/pdf");
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("sans le droit « Finances », la facture n’apparaît pas et ne s’ouvre pas", async ({ page }) => {
+  await sql`UPDATE "User" SET permissions = ${savedPermissions.filter((permission) => permission !== "VIEW_FINANCES")}::text[] WHERE email = ${PRACTITIONER_EMAIL}`;
+  try {
+    const [invoice] = await sql`SELECT id FROM "ClientDocument" WHERE "clientId" = ${CLIENT_ID} AND kind = 'FACTURE'`;
+    await page.goto(`/dashboard/clients/${CLIENT_ID}`, { waitUntil: "networkidle" });
+    const session = page.getByRole("listitem").filter({ hasText: "Séance d’ostéopathie" });
+    await expect(session.getByRole("link", { name: /Facture/ })).toHaveCount(0);
+    await expect(session.getByRole("button", { name: /Joindre la facture/ })).toHaveCount(0);
+    const response = await page.request.get(`/api/client-documents/${invoice.id as string}`);
+    expect(response.status()).toBe(404);
+  } finally {
+    await sql`UPDATE "User" SET permissions = ${[...new Set([...savedPermissions, "VIEW_FINANCES"])]}::text[] WHERE email = ${PRACTITIONER_EMAIL}`;
+  }
 });
 
 test("la fenêtre « Ajouter un document » range le compte rendu sous sa séance ; modifier, puis retirer", async ({ page }) => {
@@ -127,7 +152,7 @@ test("supprimer le client garde ses documents, sous « Documents conservés »",
   // Supprimer un client demande la permission : accordée le temps du test.
   const testEmail = "praticien-test@pf-osteo-animale.fr";
   const [user] = await sql`SELECT permissions FROM "User" WHERE email = ${testEmail}`;
-  await sql`UPDATE "User" SET permissions = ARRAY['DELETE_CLIENTS'] WHERE email = ${testEmail}`;
+  await sql`UPDATE "User" SET permissions = ARRAY['DELETE_CLIENTS', 'VIEW_FINANCES'] WHERE email = ${testEmail}`;
   try {
     await page.goto(`/dashboard/clients/${CLIENT_ID}`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Plus d’actions pour Denise Documents" }).click();
@@ -153,6 +178,6 @@ test("supprimer le client garde ses documents, sous « Documents conservés »",
     const [left] = await sql`SELECT count(*)::int AS n FROM "ClientDocument" WHERE "formerClientName" = 'Denise Documents'`;
     expect(left.n).toBe(0);
   } finally {
-    await sql`UPDATE "User" SET permissions = ${user.permissions} WHERE email = ${testEmail}`;
+    await sql`UPDATE "User" SET permissions = ${user.permissions}::text[] WHERE email = ${testEmail}`;
   }
 });

@@ -2,7 +2,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 import { currentDb } from "@/lib/organization";
 import { logAudit } from "@/lib/audit";
 import { clientDocumentSelect, mapClientDocument } from "@/lib/clients";
-import { CLIENT_DOCUMENT_MAX_BYTES, defaultDocumentName, detectClientDocumentFile, isClientDocumentKind } from "@/lib/client-documents";
+import { CLIENT_DOCUMENT_MAX_BYTES, canHandleInvoices, defaultDocumentName, detectClientDocumentFile, isClientDocumentKind } from "@/lib/client-documents";
 
 /**
  * Joindre un fichier (compte rendu, facture, autre) à la fiche d'un client,
@@ -41,6 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const kind = form.get("kind");
   if (!isClientDocumentKind(kind)) return Response.json({ ok: false, error: "Précisez le type de document." }, { status: 400 });
+  if (kind === "FACTURE" && !canHandleInvoices(user)) return Response.json({ ok: false, error: "Les factures sont réservées aux comptes qui ont le droit « Finances »." }, { status: 403 });
   const fileName = (file.name || "document").slice(0, 200);
   const rawName = form.get("name");
   const name = (typeof rawName === "string" && rawName.trim() ? rawName.trim() : defaultDocumentName(fileName)).slice(0, 120);
