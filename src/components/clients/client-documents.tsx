@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { Download, ExternalLink, FileText, Image as ImageIcon, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { ActionMenuButton } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
@@ -357,7 +357,8 @@ export function ClientDocumentModal({ controller, animals, document, initial, on
     chooseFile(event.dataTransfer.files?.[0]);
   }
 
-  async function submit() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!editing && !file) {
       setFileError("Choisissez le fichier à joindre.");
       return;

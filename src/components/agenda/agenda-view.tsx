@@ -604,7 +604,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       // Ordinateur (phase 6) : plus de carte autour des commandes. Une ligne
       // pour la période et les actions, une ligne fine pour la légende, puis
       // la grille — contre quatre rangées encadrées auparavant.
-      <div className="@container mb-4 max-sm:rounded-[var(--theme-card-radius,18px)] max-sm:border max-sm:border-animeo-border max-sm:bg-white max-sm:p-3">
+      <div className="@container mb-4 max-sm:rounded-[var(--theme-card-radius,18px)] max-sm:border max-sm:border-animeo-border max-sm:bg-animeo-surface max-sm:p-3">
         {/* Une ou deux rangées selon la largeur réellement disponible (la
             barre latérale ouverte ou non compte), jamais selon la longueur du
             titre : changer de vue ne fait plus sauter les boutons. 67rem :

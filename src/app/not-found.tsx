@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AnimeoLogo } from "@/components/brand/animeo-logo";
-import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button";
+import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button-styles";
 
 /**
  * « Page introuvable », aux couleurs du produit (audit 2026-10, FONC-02) :

@@ -9,7 +9,8 @@ import { platformAccess } from "@/lib/platform/access";
 import { getPlatformOverview, getRecentAssistances } from "@/lib/platform/overview";
 import { systemHealth } from "@/lib/health";
 import { logout } from "@/lib/auth/actions";
-import { Button, buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = { title: "Plateforme" };
 export const dynamic = "force-dynamic";

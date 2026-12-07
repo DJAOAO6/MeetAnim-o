@@ -78,6 +78,10 @@ test("la fenêtre « Ajouter un document » range le compte rendu sous sa séanc
 
   const session = page.getByRole("listitem").filter({ hasText: "Séance d’ostéopathie" });
   await expect(session.getByRole("link", { name: /Compte rendu/ })).toBeVisible();
+  // L'envoi reste dans la page : un formulaire soumis par le navigateur
+  // rechargerait la fiche (champs dans l'adresse) et couperait l'envoi.
+  await expect(page).not.toHaveURL(/client-document-kind/);
+  await expect.poll(async () => (await sql`SELECT count(*)::int AS n FROM "ClientDocument" WHERE "clientId" = ${CLIENT_ID} AND kind = 'COMPTE_RENDU'`)[0].n).toBe(1);
   await expect(session.getByRole("button", { name: /Joindre le compte rendu/ })).toHaveCount(0);
 
   // Modifier : le nom change, le fichier reste.

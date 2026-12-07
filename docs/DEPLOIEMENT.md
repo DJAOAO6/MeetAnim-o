@@ -23,7 +23,7 @@
 ## Règles pour que tout déploiement se défasse
 
 - **Une migration reste compatible avec la version précédente du code** : ajouter une colonne ou une valeur, jamais renommer ni supprimer dans le même déploiement que le code qui l'utilise. Les migrations du 20 octobre (`SETTINGS_UPDATED`, `reminderClaimedAt`) sont purement additives.
-- **Le serveur garde les fichiers supprimés du dépôt** (constaté le 19 octobre) : il n'applique que les ajouts et modifications. Ne jamais renommer un fichier en gardant le même nom avec une autre extension (`.ts` → `.tsx`) : l'ancien resterait et serait chargé en priorité. Supprimer un fichier ne l'efface pas du serveur ; c'est sans conséquence s'il n'est plus importé.
+- **Le serveur garde les fichiers supprimés du dépôt** (constaté le 19 octobre) : il n'applique que les ajouts et modifications. Ne jamais renommer un fichier en gardant le même nom avec une autre extension (`.ts` → `.tsx`) : l'ancien resterait et serait chargé en priorité. Supprimer un fichier ne l'efface pas du serveur ; c'est sans conséquence s'il n'est plus importé. **Mais il est encore compilé** : s'il importe un module retiré ou modifié, la construction échoue. Avant chaque déploiement, lister `git diff --name-only --diff-filter=D <commit en ligne> HEAD` et, pour chaque fichier de `src/` qui ne compilerait plus, garder dans le dépôt une version vide (`export {};`) ou une redirection (exemple : `src/app/dashboard/clients/lieux/page.tsx`, 2026-12-07).
 
 ## Surveillance
 
