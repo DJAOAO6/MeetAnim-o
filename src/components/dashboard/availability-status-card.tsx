@@ -4,8 +4,15 @@ import { Building2, House, type LucideIcon } from "lucide-react";
 import { useAvailabilityState } from "@/components/availability/availability-state-provider";
 import { DashboardCard, dashboardHeaderButtonClassName } from "@/components/dashboard/dashboard-card";
 import { Icon } from "@/components/ui/icon";
+import { useHasMounted } from "@/components/ui/use-has-mounted";
 import { availabilityStatus, daySlotsFor, formatClosurePeriod, formatHour, type AvailabilityMode } from "@/lib/availability-status";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+
+/** « HH:MM », comparable aux créneaux enregistrés. */
+function currentTime(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
 
 type TileState = { open: boolean; detail: string };
 
@@ -23,6 +30,7 @@ const modeMeta: Record<AvailabilityMode, { name: string; icon: LucideIcon }> = {
  */
 export function AvailabilityStatusCard() {
   const { cabinetAvailable, homeAvailable, practiceMode, availability, manage } = useAvailabilityState();
+  const mounted = useHasMounted();
   const modes: AvailabilityMode[] = [
     ...(hasCabinet(practiceMode) ? (["cabinet"] as const) : []),
     ...(visitsHomes(practiceMode) ? (["home"] as const) : []),
@@ -34,12 +42,16 @@ export function AvailabilityStatusCard() {
     if (status.kind === "closed") return { open: false, detail: "Réservations en ligne désactivées" };
     if (status.kind === "closing") return { open: false, detail: `Fermeture exceptionnelle ${formatClosurePeriod(status.closure)}` };
     const slots = daySlotsFor(availability, mode);
-    const hours = slots.length > 0
-      ? `Aujourd’hui de ${formatHour(slots[0].start)} à ${formatHour(slots[slots.length - 1].end)}`
-      : "Ouvert aux réservations";
     // Une fermeture programmée reste annoncée : on la prépare souvent la veille.
     const note = status.kind === "scheduled" ? ` · fermeture prévue ${formatClosurePeriod(status.closure)}` : "";
-    return { open: true, detail: `${hours}${note}` };
+    // Vert seulement si l'on peut encore recevoir aujourd'hui (retour de
+    // Loïc : un jour sans créneau, ou terminé, restait affiché « Ouvert »).
+    if (slots.length === 0) return { open: false, detail: `Pas de créneau aujourd’hui${note}` };
+    const start = formatHour(slots[0].start);
+    const end = formatHour(slots[slots.length - 1].end);
+    // L'heure n'est lue qu'après montage : le serveur ne connaît pas celle du navigateur.
+    if (mounted && currentTime() >= slots[slots.length - 1].end) return { open: false, detail: `Terminé pour aujourd’hui (${start} – ${end})${note}` };
+    return { open: true, detail: `Aujourd’hui de ${start} à ${end}${note}` };
   }
 
   return (

@@ -99,10 +99,17 @@ test.describe("accueil : Disponibilités du jour", () => {
       test(`${name} (${width}px)`, async ({ page }) => {
         await sql`UPDATE "BusinessProfile" SET "cabinetAvailable" = ${cabinet}, "homeAvailable" = ${home}, "practiceMode" = 'BOTH' WHERE "organizationId" = 'org-1002-pattes'`;
         await page.setViewportSize({ width, height });
+        // 10 h du matin : un mode ouvert l'est encore, si le jour a des créneaux.
+        const morning = new Date();
+        morning.setHours(10, 0, 0, 0);
+        await page.clock.setFixedTime(morning);
         await page.goto("/dashboard", { waitUntil: "networkidle" });
         const card = page.getByTestId("dashboard-availability");
-        await expect(card.locator("li[data-mode='cabinet']")).toContainText(cabinet ? "Ouvert" : "Fermé");
-        await expect(card.locator("li[data-mode='home']")).toContainText(home ? "Ouvert" : "Fermé");
+        // Fermé à la main : toujours rouge.
+        await expect(card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`)).toContainText("Fermé");
+        await expect(card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`)).toContainText("Réservations en ligne désactivées");
+        // Ouvert : vert avec les horaires, ou rouge « Pas de créneau aujourd'hui » un jour chômé.
+        await expect(card.locator(`li[data-mode='${cabinet ? "cabinet" : "home"}']`)).toContainText(/Ouvert.*Aujourd’hui de|Fermé.*Pas de créneau/);
         await expect(card.getByRole("button", { name: "Gérer les disponibilités" })).toBeVisible();
         await page.screenshot(shot(`accueil-${name}-${width}`));
       });

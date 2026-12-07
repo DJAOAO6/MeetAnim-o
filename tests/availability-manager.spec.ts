@@ -108,12 +108,12 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
     // Le bonjour de l'accueil annonce la fermeture à venir du cabinet plutôt
     // qu'un simple « ouvert ».
     await page.goto("/dashboard");
-    // Carte « Disponibilités du jour » : la tuile du cabinet reste « Ouvert »
-    // et annonce la fermeture prévue ; celle du domicile n'en dit rien.
+    // Carte « Disponibilités du jour » : la tuile du cabinet annonce la
+    // fermeture prévue (qu'elle soit verte ou, l'heure passée, rouge) ;
+    // celle du domicile n'en dit rien.
     const card = page.getByTestId("dashboard-availability");
     const cabinet = card.locator("li[data-mode='cabinet']");
-    await expect(cabinet).toContainText("Ouvert", { timeout: 15000 });
-    await expect(cabinet).toContainText(/fermeture prévue/i);
+    await expect(cabinet).toContainText(/fermeture prévue/i, { timeout: 15000 });
     await expect(card.locator("li[data-mode='home']")).not.toContainText(/fermeture prévue/i);
   } finally {
     await restore(original);
