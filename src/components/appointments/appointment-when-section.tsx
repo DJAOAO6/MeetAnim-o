@@ -39,7 +39,7 @@ type WeekState =
  * d'heure ou de durée ne relance rien, le témoin de disponibilité se calcule
  * sur place (même règle que le serveur, qui garde le dernier mot).
  */
-export function AppointmentWhenSection({ date, start, duration, mode, availability, original, onUpdate }: {
+export function AppointmentWhenSection({ date, start, duration, mode, availability, original, autoPick = false, onUpdate }: {
   date: string;
   start: string;
   /** Durée totale (une visite enchaîne plusieurs rendez-vous). */
@@ -48,8 +48,14 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
   availability?: AvailabilitySettings;
   /** Rendez-vous modifié : il ne peut pas se gêner lui-même. */
   original?: { date: string; start: string; duration: number };
+  /** Choisir d'office la première heure libre tant qu'aucune n'a été choisie à la main. */
+  autoPick?: boolean;
   onUpdate: (change: { date?: string; start?: string }) => void;
 }) {
+  // Heure choisie à la main (clic ou saisie) : on n'y touche plus. Avant,
+  // l'heure par défaut (9 h) pouvait tomber sur un rendez-vous et afficher
+  // un conflit en rouge avant même qu'on ait rien choisi.
+  const [picked, setPicked] = useState(!autoPick);
   const days = useMemo(() => weekAround(date), [date]);
   const weekKey = days.length ? `${days[0]}|${days[days.length - 1]}` : "";
   const [week, setWeek] = useState<WeekState | null>(null);
@@ -96,6 +102,14 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
   const visibleStarts = showAll ? freeStarts : freeStarts.slice(0, VISIBLE_STARTS);
   const hiddenCount = freeStarts.length - visibleStarts.length;
   const customStart = Boolean(start) && !visibleStarts.includes(start);
+
+  // Première heure libre du jour, tant que rien n'a été choisi à la main
+  // (et de nouveau à chaque changement de jour ou de durée).
+  const firstFree = freeStarts[0];
+  useEffect(() => {
+    if (picked || !firstFree || firstFree === start) return;
+    onUpdate({ start: firstFree });
+  }, [picked, firstFree, start, onUpdate]);
 
   const conflicts = week?.state === "ready" && start && duration
     ? occupied.filter((slot) => conflictsWith({ start: timeToMinutes(start), duration, mode }, { start: timeToMinutes(slot.start), duration: slot.duration, mode: slot.mode }, week.slots.buffers))
@@ -150,7 +164,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
               key={time}
               type="button"
               aria-pressed={selected}
-              onClick={() => onUpdate({ start: time })}
+              onClick={() => { setPicked(true); onUpdate({ start: time }); }}
               className={`min-h-11 min-w-[4.75rem] rounded-md px-3 text-sm tabular-nums transition ${selected ? "bg-animeo font-semibold text-white" : "border border-animeo-border bg-animeo-surface font-medium text-animeo-dark hover:border-animeo-border-strong"}`}
             >
               {time}
@@ -168,7 +182,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
             type="time"
             aria-label="Heure"
             value={start}
-            onChange={(event) => onUpdate({ start: event.target.value })}
+            onChange={(event) => { setPicked(true); onUpdate({ start: event.target.value }); }}
             className="bg-transparent text-sm font-medium tabular-nums text-animeo-dark outline-none"
             required
           />
@@ -176,7 +190,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
       </div>
 
       <div className="mt-3">
-        <SlotStatus week={week} start={start} duration={duration} conflicts={conflicts} />
+        <SlotStatus week={week} start={start} duration={duration} conflicts={picked ? conflicts : []} hasFree={freeStarts.length > 0} picked={picked} />
       </div>
     </ModalSection>
   );
@@ -186,8 +200,11 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
  * Témoin du créneau choisi. Une aide, pas une autorisation : le serveur
  * refuse toujours un créneau pris entre-temps.
  */
-function SlotStatus({ week, start, duration, conflicts }: { week: WeekState | null; start: string; duration: number; conflicts: OccupiedInterval[] }) {
+function SlotStatus({ week, start, duration, conflicts, hasFree, picked }: { week: WeekState | null; start: string; duration: number; conflicts: OccupiedInterval[]; hasFree: boolean; picked: boolean }) {
   if (!start || !duration || !week) return null;
+  // Rien choisi et aucune heure libre ce jour-là : la phrase au-dessus des
+  // heures le dit déjà, pas d'alerte de plus.
+  if (!picked && week.state === "ready" && !hasFree) return null;
   if (week.state === "loading") {
     return (
       <p className="flex items-center gap-2 text-sm text-animeo-muted">
@@ -213,7 +230,7 @@ function SlotStatus({ week, start, duration, conflicts }: { week: WeekState | nu
     );
   }
   return (
-    <div role="status" className="rounded-lg bg-animeo-danger-soft px-3.5 py-2.5 text-sm font-medium text-animeo-danger">
+    <div role="status" className="rounded-lg bg-animeo-warning-soft px-3.5 py-2.5 text-sm font-medium text-animeo-warning">
       <p className="flex items-center gap-2">
         <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
         Conflit avec un rendez-vous existant

@@ -293,6 +293,9 @@ function AppointmentModalForm({ appointment, template, defaultDate, prefill, con
             mode={draft.place === "cabinet" ? "cabinet" : "home"}
             availability={availability}
             original={appointment ? { date: appointment.date, start: appointment.start, duration: appointment.duration } : undefined}
+            // Nouveau rendez-vous sans heure tracée dans l'agenda : la première
+            // heure libre est choisie d'office (lot 2, A09).
+            autoPick={!appointment && !template && !prefill?.start}
             onUpdate={update}
           />
 

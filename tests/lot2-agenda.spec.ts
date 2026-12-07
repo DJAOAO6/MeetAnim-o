@@ -116,3 +116,22 @@ test.describe("accueil : Disponibilités du jour", () => {
     }
   }
 });
+
+test("A09 — nouveau rendez-vous : la première heure libre est choisie, sans alerte", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const early = new Date();
+  early.setHours(7, 0, 0, 0);
+  await page.clock.setFixedTime(early);
+  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Nouveau rendez-vous" }).first().click();
+  const dialog = page.getByRole("dialog", { name: /Nouveau rendez-vous/ });
+  const hours = dialog.getByRole("group", { name: "Créneaux libres" });
+  const firstFree = hours.getByRole("button").first();
+  // Un jour sans heure libre : rien n'est imposé, et aucune alerte.
+  if (await firstFree.isVisible().catch(() => false) && /^\d{2}:\d{2}$/.test((await firstFree.textContent()) ?? "")) {
+    await expect(firstFree).toHaveAttribute("aria-pressed", "true", { timeout: 10000 });
+    await expect(dialog.getByText("Créneau disponible")).toBeVisible();
+  }
+  await expect(dialog.getByText("Conflit avec un rendez-vous existant")).toHaveCount(0);
+  await dialog.screenshot(shot("nouveau-rdv"));
+});
