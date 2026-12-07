@@ -72,13 +72,13 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
  */
 function KpiCell({ label, value, detail, icon }: Kpi) {
   return (
-    <div data-testid="kpi-card" className="flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-4">
+    <div data-testid="kpi-card" className="flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-3 sm:py-4">
       <dt className="flex items-center gap-1.5 text-xs font-bold text-animeo-muted sm:text-sm">
         <Icon name={icon} className="h-4 w-4 shrink-0" />
         <span className="truncate">{label}</span>
       </dt>
-      <dd data-testid="kpi-value" className="mt-1.5 text-2xl font-black leading-none tabular-nums text-animeo-dark sm:text-[28px]">{value}</dd>
-      <dd className="mt-1.5 text-xs text-animeo-muted">{detail}</dd>
+      <dd data-testid="kpi-value" className="mt-1 text-xl font-black leading-none tabular-nums text-animeo-dark sm:mt-1.5 sm:text-[28px]">{value}</dd>
+      <dd className="mt-1 text-xs text-animeo-muted max-sm:truncate sm:mt-1.5">{detail}</dd>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { AvailabilityStatusCard } from "@/components/dashboard/availability-status-card";
+import { DashboardPhoneGlance } from "@/components/dashboard/dashboard-phone-glance";
 import { HeaderActions } from "@/components/layout/header-actions";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -45,6 +46,8 @@ export function DashboardHeader() {
         {/* La date sur sa propre ligne, sur téléphone seulement : sur
             ordinateur, la petite carte de l'en-tête la donne déjà. */}
         <p className="text-sm text-animeo-muted first-letter:uppercase md:hidden">{mounted ? todayFormat.format(new Date()) : "Aujourd’hui"}</p>
+        {/* Téléphone (lot 3, A12) : le prochain rendez-vous et ce qui attend. */}
+        <DashboardPhoneGlance />
         {/* Ouverture du jour, cabinet et domicile, en tuiles (7 décembre 2026). */}
         <div className="mt-3">
           <AvailabilityStatusCard />

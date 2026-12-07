@@ -204,7 +204,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // ?date= : semaine et jour qui contiennent cette date, au premier rendu
   // comme à chaque nouveau lien (raccourci « Voir dans l'agenda » alors que
   // l'agenda est déjà ouvert) — ajusté pendant le rendu, sans effet.
-  const dateParam = useSearchParams().get("date");
+  const searchParams = useSearchParams();
+  const dateParam = searchParams.get("date");
+  const openRequestsParam = searchParams.get("demandes") === "1";
   const requestedDate = parseDateParam(dateParam);
   const [weekOffset, setWeekOffset] = useState(() => (requestedDate ? weekOffsetOf(requestedDate) : 0));
   const [dayOffset, setDayOffset] = useState(() => (requestedDate ? dayOffsetOf(requestedDate) : 0));
@@ -712,7 +714,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
       {isGridView ? (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} />
+          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
 
           {toolbarCard}
 
@@ -745,7 +747,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </>
       ) : view === "month" ? (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} />
+          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
 
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
@@ -784,7 +786,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </>
       ) : (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} />
+          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
 
           {toolbarCard}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
@@ -889,13 +891,15 @@ function navLabel(view: AgendaViewMode, direction: "précédent" | "suivant") {
   return `Afficher ${unit} ${suffix}`;
 }
 
-function PendingRequestsPanel({ requests, onAction, onShow }: {
+function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false }: {
+  /** ?demandes=1 (tuile de l'accueil, lot 3) : le panneau s'ouvre d'emblée. */
+  initialOpen?: boolean;
   requests: PendingRequest[];
   onAction: (action: string, event: PendingRequest) => void;
   /** Amène l'agenda à la date de la demande et l'entoure dans la grille. */
   onShow: (request: PendingRequest) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   if (requests.length === 0) return null;
 
   const dateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });

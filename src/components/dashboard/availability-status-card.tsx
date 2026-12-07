@@ -54,24 +54,40 @@ export function AvailabilityStatusCard() {
     return { open: true, detail: `Aujourd’hui de ${start} à ${end}${note}` };
   }
 
+  const states = modes.map((mode) => ({ mode, ...stateOf(mode) }));
+
   return (
     <div data-testid="dashboard-availability">
+      {/* Téléphone (lot 3, A12) : une seule ligne, l'état de chaque mode et
+          « Gérer » ; le détail des horaires est à un appui. */}
+      <div className="flex min-h-12 items-center gap-x-4 gap-y-1 rounded-xl border border-animeo-border bg-animeo-surface px-4 py-2 text-sm md:hidden">
+        <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
+          {states.map((state) => (
+            <span key={state.mode} className="flex items-center gap-1.5 text-animeo-dark">
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${state.open ? "bg-emerald-500" : "bg-red-500"}`} />
+              {modeMeta[state.mode].name} {state.open ? "ouvert" : "fermé"}
+            </span>
+          ))}
+        </span>
+        <button type="button" onClick={() => manage(modes[0])} className="-mr-2 min-h-11 shrink-0 rounded-lg px-2 font-semibold text-animeo hover:bg-animeo-soft">Gérer</button>
+      </div>
+      <div className="max-md:hidden">
       <DashboardCard
         title="Disponibilités du jour"
         icon="clock"
         action={(
-          <ManageButton onClick={() => manage(modes[0])} className="max-sm:hidden" />
+          <ManageButton onClick={() => manage(modes[0])} className="" />
         )}
       >
         <ul className={`grid gap-3 ${modes.length > 1 ? "sm:grid-cols-2" : ""}`}>
-          {modes.map((mode) => (
-            <AvailabilityTile key={mode} mode={mode} {...stateOf(mode)} />
+          {states.map((state) => (
+            <AvailabilityTile key={state.mode} {...state} />
           ))}
         </ul>
         {/* Sur téléphone, le bouton passe sous les tuiles : à droite du titre,
             il le coupait (« Disponibi… »). */}
-        <ManageButton onClick={() => manage(modes[0])} className="mt-3 w-full justify-center sm:hidden" />
       </DashboardCard>
+      </div>
     </div>
   );
 }

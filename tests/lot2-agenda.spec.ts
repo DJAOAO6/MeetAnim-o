@@ -112,7 +112,8 @@ test.describe("accueil : Disponibilités du jour", () => {
         await expect(card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`)).toContainText("Réservations en ligne désactivées");
         // Ouvert : vert avec les horaires, ou rouge « Pas de créneau aujourd'hui » un jour chômé.
         await expect(card.locator(`li[data-mode='${cabinet ? "cabinet" : "home"}']`)).toContainText(/Ouvert.*Aujourd’hui de|Fermé.*Pas de créneau/);
-        await expect(card.getByRole("button", { name: "Gérer les disponibilités" })).toBeVisible();
+        // Téléphone (lot 3, A12) : la carte devient une ligne avec « Gérer ».
+        await expect(card.getByRole("button", { name: width < 768 ? "Gérer" : "Gérer les disponibilités", exact: true })).toBeVisible();
         await page.screenshot(shot(`accueil-${name}-${width}`));
       });
     }
