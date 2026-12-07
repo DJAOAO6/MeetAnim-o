@@ -233,14 +233,13 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
 }
 
 /**
- * Prix d'une prestation dans un mode donné. À domicile, des frais fixes sont
- * compris (audit du 2026-12-07, A3) ; seuls des frais selon le secteur,
- * encore inconnus ici, font écrire « dès ».
+ * Prix d'une prestation dans un mode donné, sans mot devant (retour de Loïc,
+ * lot 4). À domicile, des frais fixes sont compris (audit du 2026-12-07,
+ * A3) ; des frais selon le secteur sont dits à côté, dans la carte du lieu.
  */
 function priceFor(service: PublicService, mode: BookingMode): string {
   if (mode === "CABINET") return `${service.cabinetPrice} €`;
-  if (service.travelFeeMode === "fixed") return `${service.homePrice + service.fixedTravelFee} €`;
-  return service.travelFeeMode === "zone" ? `dès ${service.homePrice} €` : `${service.homePrice} €`;
+  return `${homeTotal(service)} €`;
 }
 
 function homeTotal(service: PublicService): number {
@@ -248,20 +247,18 @@ function homeTotal(service: PublicService): number {
 }
 
 /**
- * Prix affiché dans la liste, avant le choix du lieu : le seul prix quand il
- * n'y en a qu'un, sinon « dès » le moins cher. Seuls les modes réellement
- * proposés comptent.
+ * Prix affiché dans la liste, avant le choix du lieu : le prix seul quand il
+ * n'y en a qu'un, sinon la fourchette « 60 – 80 € ». Seuls les modes
+ * réellement proposés comptent.
  */
 function fromPrice(service: PublicService, practiceMode: PracticeMode): string {
   const prices: number[] = [];
-  const cabinet = service.cabinetEnabled && hasCabinet(practiceMode);
-  const home = service.homeEnabled && visitsHomes(practiceMode);
-  if (cabinet) prices.push(service.cabinetPrice);
-  if (home) prices.push(homeTotal(service));
+  if (service.cabinetEnabled && hasCabinet(practiceMode)) prices.push(service.cabinetPrice);
+  if (service.homeEnabled && visitsHomes(practiceMode)) prices.push(homeTotal(service));
   if (prices.length === 0) return "";
   const lowest = Math.min(...prices);
-  const varies = new Set(prices).size > 1 || (home && service.travelFeeMode === "zone");
-  return `${varies ? "dès " : ""}${lowest} €`;
+  const highest = Math.max(...prices);
+  return lowest === highest ? `${lowest} €` : `${lowest} – ${highest} €`;
 }
 
 type Place = "CABINET" | "HOME";
