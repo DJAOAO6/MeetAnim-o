@@ -4,6 +4,7 @@ import { ActionMenuButton } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import type { Reminder, ReminderStatus } from "@/data/reminders";
 import { CalendarCog, EyeOff, PawPrint, Send } from "lucide-react";
 
@@ -73,8 +74,8 @@ export function RemindersTable(props: RemindersTableProps) {
         </div>
       </div>
 
-      <div className="grid gap-4 p-4 sm:grid-cols-2 xl:hidden">
-        {reminders.map((reminder) => <MobileReminderCard key={reminder.id} reminder={reminder} {...props} />)}
+      <div className="divide-y divide-animeo-border-soft xl:hidden">
+        {reminders.map((reminder) => <MobileReminderRow key={reminder.id} reminder={reminder} {...props} />)}
       </div>
     </Card>
   );
@@ -95,29 +96,47 @@ function DesktopRow({ reminder, selectedIds, onToggleSelected, onRemind, onEdit,
   );
 }
 
-function MobileReminderCard({ reminder, selectedIds, onToggleSelected, onRemind, onEdit, onIgnore }: RemindersTableProps & { reminder: Reminder }) {
+/** A18 : une ligne par relance — qui, quand, et le geste à faire. */
+function MobileReminderRow({ reminder, selectedIds, onToggleSelected, onRemind, onEdit, onIgnore }: RemindersTableProps & { reminder: Reminder }) {
+  const due = dueLine(reminder);
   return (
-    <article className={`rounded-2xl border p-4 ${selectedIds.has(reminder.id) ? "border-animeo bg-animeo-soft/50" : "border-animeo-border bg-white"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="mt-1 h-4 w-4 accent-animeo-brand" />
-          <div>
-            <ClientCell reminder={reminder} />
-            <div className="mt-2"><AnimalCell reminder={reminder} /></div>
-          </div>
+    <article className={`flex items-start gap-3 px-4 py-3 ${selectedIds.has(reminder.id) ? "bg-animeo-soft/55" : ""}`}>
+      <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="mt-1 h-4 w-4 shrink-0 accent-animeo-brand max-sm:hidden" />
+      <div className="min-w-0 flex-1">
+        <p className="flex min-w-0 items-center gap-1.5 text-sm">
+          <SpeciesGlyph species={reminder.animalSpecies} className="h-4 w-4 shrink-0 text-animeo-muted" />
+          <span className="truncate">
+            <span className="font-semibold text-animeo-dark">{reminder.animalName}{reminder.animalSpecies ? ` (${reminder.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""}</span>
+            <span className="text-animeo-muted"> · {reminder.clientName}</span>
+          </span>
+        </p>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <p className={`min-w-0 truncate text-xs ${due.hot ? "font-medium text-animeo-warning" : "text-animeo-muted"}`}>{due.text}</p>
+          <RowActions reminder={reminder} onRemind={onRemind} onEdit={onEdit} onIgnore={onIgnore} />
         </div>
-        <StatusBadge status={reminder.status} />
-      </div>
-      <dl className="mt-4 space-y-2 border-t border-animeo-border-soft pt-4 text-sm">
-        <InfoLine label="Dernière consultation" value={reminder.lastConsultation} />
-        <InfoLine label="Délai prévu" value={reminder.delay} />
-        <InfoLine label="Date du rappel" value={formatDate(reminder.dueDate)} />
-      </dl>
-      <div className="mt-4 flex justify-end">
-        <RowActions reminder={reminder} onRemind={onRemind} onEdit={onEdit} onIgnore={onIgnore} />
       </div>
     </article>
   );
+}
+
+function dueLine(reminder: Reminder): { text: string; hot: boolean } {
+  const due = new Date(`${reminder.dueDate}T12:00:00`);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const days = Math.round((today.getTime() - due.getTime()) / 86_400_000);
+  if (reminder.status === "À relancer") {
+    if (days > 0) return { text: `En retard de ${days} jour${days > 1 ? "s" : ""}`, hot: true };
+    return { text: "À relancer aujourd’hui", hot: true };
+  }
+  const short = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(due);
+  const label: Record<ReminderStatus, string> = {
+    "À relancer": "à relancer",
+    "À venir": "à venir",
+    "Rappel envoyé": "rappel envoyé",
+    "RDV repris": "RDV repris",
+    "Ignoré": "ignoré",
+  };
+  return { text: `${short} · ${label[reminder.status]}`, hot: false };
 }
 
 function ClientCell({ reminder }: { reminder: Reminder }) {
@@ -161,8 +180,4 @@ function RowActions({ reminder, onRemind, onEdit, onIgnore }: Pick<RemindersTabl
       />
     </div>
   );
-}
-
-function InfoLine({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-start justify-between gap-3"><dt className="text-animeo-muted">{label}</dt><dd className="text-right font-bold text-animeo-dark">{value}</dd></div>;
 }

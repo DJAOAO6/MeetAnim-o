@@ -44,3 +44,28 @@ test.describe("A12 — accueil téléphone", () => {
     await expect(page.getByRole("button", { name: "Gérer les disponibilités" })).toBeVisible();
   });
 });
+
+test.describe("A18 — relances", () => {
+  const REM = `e2e-lot3-relance-${stamp}`;
+  test.beforeAll(async () => {
+    const [animal] = await sql`SELECT a.id, a."clientId" FROM "Animal" a JOIN "Client" c ON c.id = a."clientId" LIMIT 1`;
+    await sql`INSERT INTO "Reminder" (id, "clientId", "animalId", "lastConsultation", delay, "dueDate", status, "updatedAt")
+      VALUES (${REM}, ${animal.clientId}, ${animal.id}, now() - interval '7 months', 'SIX_MONTHS', (now() - interval '29 days')::date, 'DUE', now())`;
+  });
+  test.afterAll(async () => { await sql`DELETE FROM "Reminder" WHERE id = ${REM}`; });
+
+  test("téléphone : les chiffres filtrent, une ligne par relance", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard/rappels?filtre=a-relancer", { waitUntil: "networkidle" });
+    const counters = page.getByRole("region", { name: "Statistiques des relances" });
+    const due = counters.getByRole("button", { name: /À relancer/ });
+    await expect(due).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/En retard de \d+ jours?/).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Relancer" }).first()).toBeVisible();
+    await page.screenshot(shot("relances-telephone"));
+    await due.click();
+    await expect(due).toHaveAttribute("aria-pressed", "false");
+    await counters.getByRole("button", { name: /À venir/ }).click();
+    await expect(page.getByText(/En retard de/)).toHaveCount(0);
+  });
+});
