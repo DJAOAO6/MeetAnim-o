@@ -87,3 +87,31 @@ test.describe("A15 — fiche client téléphone", () => {
     await page.screenshot(shot("fiche-telephone-documents"));
   });
 });
+
+test.describe("A21 — statistiques téléphone", () => {
+  let opened = false;
+  let permissions: string[] = [];
+  test.beforeAll(async () => {
+    const [user] = await sql`SELECT permissions FROM "User" WHERE email = 'praticien-test@pf-osteo-animale.fr'`;
+    permissions = user.permissions;
+    await sql`UPDATE "User" SET permissions = array_append(permissions, 'VIEW_FINANCES') WHERE email = 'praticien-test@pf-osteo-animale.fr' AND NOT ('VIEW_FINANCES' = ANY(permissions))`;
+    const rows = await sql`UPDATE "Organization" SET modules = array_append(modules, 'STATISTICS')
+      WHERE id = (SELECT "organizationId" FROM "User" WHERE email = 'praticien-test@pf-osteo-animale.fr') AND NOT ('STATISTICS' = ANY(modules)) RETURNING id`;
+    opened = rows.length > 0;
+  });
+  test.afterAll(async () => {
+    await sql`UPDATE "User" SET permissions = ${permissions} WHERE email = 'praticien-test@pf-osteo-animale.fr'`;
+    if (opened) await sql`UPDATE "Organization" SET modules = array_remove(modules, 'STATISTICS') WHERE id = (SELECT "organizationId" FROM "User" WHERE email = 'praticien-test@pf-osteo-animale.fr')`;
+  });
+
+  test("période et filtres sur une ligne, chiffres en 2 × 2", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard/statistiques", { waitUntil: "networkidle" });
+    const filters = page.getByRole("button", { name: /^Filtres/ });
+    await expect(filters).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Espèce", exact: true })).toBeHidden();
+    await page.screenshot(shot("stats-telephone"));
+    await filters.click();
+    await expect(page.getByRole("combobox", { name: "Espèce", exact: true })).toBeVisible();
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/ui/icon";
 import {
@@ -37,28 +38,50 @@ export function StatsFilters({ period, serviceId, species, startDate, endDate, s
   onStartDateChange: (value: string) => void;
   onEndDateChange: (value: string) => void;
 }) {
+  // A21 : sur téléphone, la période reste visible ; prestation et espèce se
+  // rangent derrière « Filtres », avec le nombre de filtres actifs.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = (serviceId !== "all" ? 1 : 0) + (species !== "all" ? 1 : 0);
+  const extraFields = filtersOpen ? "" : "max-md:hidden";
   return (
-    <Card className="mb-5 p-4 sm:p-5">
-      <div className="grid gap-4 md:grid-cols-3">
-        <FilterField label="Période">
-          <select value={period} onChange={(event) => onPeriodChange(event.target.value as StatsPeriod)} className={selectClassName}>
-            {periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </FilterField>
-        <FilterField label="Prestation">
-          <select value={serviceId} onChange={(event) => onServiceChange(event.target.value)} className={selectClassName}>
-            <option value="all">Toutes les prestations</option>
-            {serviceOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-          </select>
-        </FilterField>
-        <FilterField label="Espèce">
-          <select value={species} onChange={(event) => onSpeciesChange(event.target.value as StatsSpecies)} className={selectClassName}>
-            {speciesOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </FilterField>
+    <Card className="mb-5 p-3 sm:p-5">
+      <div className="grid gap-3 md:grid-cols-3 md:gap-4">
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterField label="Période">
+              <select value={period} onChange={(event) => onPeriodChange(event.target.value as StatsPeriod)} className={selectClassName}>
+                {periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </FilterField>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            className={`flex h-11 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium text-animeo-dark md:hidden ${filtersOpen || activeFilters > 0 ? "border-animeo bg-animeo-soft" : "border-[var(--theme-border)] bg-animeo-surface"}`}
+          >
+            <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+            Filtres{activeFilters > 0 ? ` · ${activeFilters}` : ""}
+          </button>
+        </div>
+        <div className={extraFields}>
+          <FilterField label="Prestation">
+            <select value={serviceId} onChange={(event) => onServiceChange(event.target.value)} className={selectClassName}>
+              <option value="all">Toutes les prestations</option>
+              {serviceOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+          </FilterField>
+        </div>
+        <div className={extraFields}>
+          <FilterField label="Espèce">
+            <select value={species} onChange={(event) => onSpeciesChange(event.target.value as StatsSpecies)} className={selectClassName}>
+              {speciesOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </FilterField>
+        </div>
       </div>
       {period === "custom" ? (
-        <div className="mt-4 grid gap-4 border-t border-[var(--theme-border)] pt-4 sm:grid-cols-2 md:max-w-xl">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--theme-border)] pt-4 md:max-w-xl md:gap-4">
           <FilterField label="Du"><input type="date" value={startDate} onChange={(event) => onStartDateChange(event.target.value)} className={selectClassName} /></FilterField>
           <FilterField label="Au"><input type="date" value={endDate} onChange={(event) => onEndDateChange(event.target.value)} className={selectClassName} /></FilterField>
         </div>
@@ -72,16 +95,16 @@ function FilterField({ label, children }: { label: string; children: ReactNode }
 }
 
 export function MetricStrip({ children }: { children: ReactNode }) {
-  return <Card className="mb-6 grid overflow-hidden sm:grid-cols-2 xl:grid-cols-5">{children}</Card>;
+  return <Card className="mb-6 grid grid-cols-2 overflow-hidden xl:grid-cols-5">{children}</Card>;
 }
 
 export function StatMetric({ label, value, detail, icon, positive = false }: { label: string; value: string; detail?: string; icon: IconName; positive?: boolean }) {
   return (
-    <div className="flex min-h-28 items-start gap-3 border-b border-[var(--theme-border)] p-4 last:border-b-0 sm:[&:nth-child(odd)]:border-r xl:border-b-0 xl:border-r xl:last:border-r-0 xl:[&:nth-child(odd)]:border-r">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-animeo-soft text-animeo-dark"><Icon name={icon} className="h-4.5 w-4.5" /></span>
+    <div className="flex min-w-0 items-start gap-3 border-b border-[var(--theme-border)] p-3 last:border-b-0 [&:nth-child(odd)]:border-r max-xl:[&:nth-child(n+3)]:border-b-0 sm:min-h-28 sm:p-4 xl:border-b-0 xl:border-r xl:last:border-r-0">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-animeo-soft text-animeo-dark max-sm:hidden"><Icon name={icon} className="h-4.5 w-4.5" /></span>
       <span className="min-w-0">
         <span className="block text-xs font-bold text-animeo-muted">{label}</span>
-        <span className="mt-1 block text-2xl font-black text-animeo-dark">{value}</span>
+        <span className="mt-1 block text-xl font-black text-animeo-dark sm:text-2xl">{value}</span>
         {detail ? <span className={`mt-1 block text-xs font-bold ${positive ? "text-animeo-positive" : "text-animeo-muted"}`}>{detail}</span> : null}
       </span>
     </div>
