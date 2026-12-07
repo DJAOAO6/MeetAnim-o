@@ -1,7 +1,7 @@
 "use client";
 
 import type { Appointment } from "@/data/appointments";
-import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
+import { RequestExpiryBadge, RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
@@ -931,6 +931,7 @@ function PendingRequestsPanel({ requests, onAction, onShow }: {
                     {hasSlotOptions(request.appointment)
                       ? <>{request.appointment.slotOptions?.length} horaires proposés</>
                       : <>{capitalize(dateFormatter.format(new Date(`${request.date}T12:00:00`)))} · <span className="tabular-nums">{request.start}</span></>}
+                    {" "}<RequestExpiryBadge appointment={request.appointment} />
                   </p>
                   {hasSlotOptions(request.appointment) ? null : (
                     <button type="button" onClick={() => { setOpen(false); onShow(request); }} className="shrink-0 text-sm font-medium text-animeo-dark underline decoration-animeo-border-strong underline-offset-4 hover:decoration-animeo-dark">

@@ -85,13 +85,18 @@ test("dans ses dernières 24 h, la demande dit quand elle expire", async ({ page
   await insertRequest(WARN, 67, [{ date: FAR, start: "10:07" }, { date: FARTHER, start: "10:07" }]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/dashboard/agenda?date=${FAR}`, { waitUntil: "networkidle" });
-  const requestCard = page.locator("article").filter({ hasText: REQUESTER }).first();
+  // Lot 2 : les demandes se lisent dans le panneau « Demandes à traiter ».
+  await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
+  const panel = page.getByRole("dialog", { name: "Demandes à traiter" });
+  const requestCard = panel.locator("li").filter({ hasText: REQUESTER }).first();
   await expect(requestCard).toContainText("2 horaires proposés");
   await expect(requestCard).toContainText("expire dans 5 h");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 
   // La cloche le dit aussi, à la place de l'heure du seul premier horaire…
   await page.getByRole("button", { name: /^Notifications/ }).first().click();
-  const notification = page.getByRole("button", { name: "Masquer la notification de Sablier" }).locator("xpath=ancestor::div[contains(@class,'group')][1]");
+  const notification = page.getByRole("button", { name: "Masquer la notification de Sablier" }).locator("xpath=ancestor::*[contains(@class,'group')][1]");
   await expect(notification).toContainText("2 horaires");
   await expect(notification).toContainText("expire dans 5 h");
   await page.keyboard.press("Escape");

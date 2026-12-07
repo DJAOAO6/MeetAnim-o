@@ -885,7 +885,7 @@ function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (to
               title={`${event.title} · ${event.start} – ${end} · ${event.location ?? ""}`}
               aria-label={`Tournée ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
               data-testid="agenda-tour-band"
-              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] border-animeo-tour bg-animeo-tour-soft px-1.5 py-1 text-[11px] font-semibold text-animeo-tour-text transition hover:brightness-95"
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-animeo-tour bg-animeo-tour-soft px-1.5 py-1 text-[11px] font-semibold text-animeo-tour-text transition hover:brightness-95"
             >
               <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.25} />
               <span className="truncate">{event.title}</span>

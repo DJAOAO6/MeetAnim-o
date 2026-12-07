@@ -159,3 +159,15 @@ test("A05 — tournées en bandeau sous l'en-tête du jour, plus dans la grille"
     await page.screenshot(shot(`tournee-bandeau-${name}`));
   }
 });
+
+test("notifications : une carte par demande, le jour et trois actions égales", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /^Notifications/ }).first().click();
+  const card = page.getByRole("button", { name: "Masquer la notification de Filou" }).locator("xpath=ancestor::li[1]");
+  await expect(card).toContainText(/Lun\. 7 déc|lun 7 déc|\d{1,2} déc/i);
+  const widths = await Promise.all(["Accepter", "Refuser", "Détails"].map(async (name) => (await card.getByRole("button", { name, exact: true }).boundingBox())!.width));
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "test-results/lot2/notifications.png", clip: { x: 980, y: 80, width: 460, height: 820 } });
+});

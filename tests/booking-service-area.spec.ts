@@ -85,6 +85,8 @@ test("côté professionnel, la demande à domicile hors secteur porte une pastil
   await page.waitForURL("**/dashboard**", { timeout: 15000 });
 
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  const request = page.locator("article").filter({ hasText: "E2E Hors Secteur" });
+  // Lot 2 : les demandes se lisent dans le panneau « Demandes à traiter ».
+  await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
+  const request = page.getByRole("dialog", { name: "Demandes à traiter" }).locator("li").filter({ hasText: "E2E Hors Secteur" });
   await expect(request).toContainText(/Hors secteur · \d+ km/);
 });
