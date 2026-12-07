@@ -167,10 +167,16 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
     if (previousOpenGroup === "unset" || previousOpenGroup === openGroup || !openGroup) return;
     const container = groupContentRefs.current[openGroup];
     if (!container) return;
-    const frame = requestAnimationFrame(() => {
-      container.querySelector<HTMLElement>("input, select, textarea")?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
+    // Parcours guidé (lot 4) : on attend que la rubrique précédente ait fini
+    // de se replier (300 ms) avant de viser le premier champ de la suivante,
+    // pour ne jamais défiler vers une position périmée ; puis on ne bouge que
+    // du nécessaire.
+    const timer = window.setTimeout(() => {
+      const field = container.querySelector<HTMLElement>("input, select, textarea");
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 320);
+    return () => window.clearTimeout(timer);
   }, [openGroup]);
 
   // Ouvre toujours le groupe cliqué (jamais de fermeture par un second clic
@@ -648,6 +654,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
       <BookingActions
         onBack={onBack}
         loading={revalidating}
+        pulseKey={groupOrder.every((group) => isGroupValid(group)) ? "tout-rempli" : null}
         summary={
           <span className="block">
             <span className="block truncate text-sm font-semibold text-animeo-dark">{selectedDateWeekday} {formatBookingDateLabels(dateId).shortLabel}</span>
@@ -692,8 +699,11 @@ function AccordionGroup({ groupKey, index, title, summary, isOpen, isValid, hasE
             {isValid ? <CheckMark /> : hasError ? "!" : index + 1}
           </span>
           <span className="min-w-0">
-            <span className="block text-base font-semibold text-animeo-dark">{title}</span>
-            {hasError ? <span className="block text-sm font-semibold text-animeo-danger">À compléter</span> : !isOpen && summary ? <span className="block truncate text-sm text-animeo-muted">{summary}</span> : null}
+            <span className="flex flex-wrap items-center gap-x-2">
+              <span className="text-base font-semibold text-animeo-dark">{title}</span>
+              {isValid ? <span className="rounded-full bg-animeo-positive-soft px-1.5 py-px text-xs font-semibold text-animeo-positive">Complète</span> : <span className={`rounded-full px-1.5 py-px text-xs font-semibold ${hasError ? "bg-animeo-danger-soft text-animeo-danger" : "bg-animeo-surface-alt text-animeo-muted"}`}>À compléter</span>}
+            </span>
+            {!isOpen && summary ? <span className="block truncate text-sm text-animeo-muted">{summary}</span> : null}
           </span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />

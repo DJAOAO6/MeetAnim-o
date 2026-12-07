@@ -20,21 +20,21 @@ export function bookingFieldDescribedBy(id: string, options: { hasHint?: boolean
 }
 
 export function BookingField({ id, label, required, hint, error, children }: { id: string; label: string; required?: boolean; hint?: string; error?: string | null; children: ReactNode }) {
+  // Lot 4 (A27) : l'erreur s'affiche sous le champ qu'elle concerne, là où
+  // l'œil revient après la saisie, plutôt qu'à droite de l'intitulé.
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-sm font-semibold text-animeo-dark">
-        <label htmlFor={id}>
-          {label}
-          {required ? <span className="ml-1 text-animeo-danger" aria-hidden="true">*</span> : null}
-        </label>
-        {error ? (
-          <span id={`${id}-error`} className="flex items-center gap-1 text-xs font-semibold text-animeo-danger">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
-            {error}
-          </span>
-        ) : null}
-      </div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-animeo-dark">
+        {label}
+        {required ? <span className="ml-1 text-animeo-danger" aria-hidden="true">*</span> : null}
+      </label>
       {children}
+      {error ? (
+        <span id={`${id}-error`} className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-animeo-danger">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+          {error}
+        </span>
+      ) : null}
       {hint && !error ? <span id={`${id}-hint`} className="mt-1.5 block text-xs text-animeo-muted">{hint}</span> : null}
     </div>
   );
