@@ -4,59 +4,59 @@ import { expect, test } from "./helpers/test";
 config({ path: ".env.local" });
 
 /**
- * Amène automatiquement le bouton "Continuer" à l'écran dès qu'une étape du
- * tunnel de réservation publique est complète (prestation + mode ;
- * date + heure), pour une saisie plus rapide sans défilement manuel —
- * demande explicite du praticien. Fenêtre desktop (BookingActions n'est
- * "sticky" qu'en dessous du palier sm — sur mobile le bouton est déjà
- * toujours visible sans qu'un défilement programmatique soit nécessaire)
- * mais volontairement basse pour que le bouton soit hors champ avant la
- * sélection, sinon l'assertion serait toujours vraie même sans défilement.
+ * « Continuer » toujours à portée, sans défilement automatique qui
+ * emmènerait ailleurs (retours de Loïc au lot 4) : à l'étape 1, le bouton
+ * est dans la carte choisie ; ensuite, la barre d'actions est collée en bas
+ * de l'écran. Choisir un lieu ou une heure ne fait pas bouger la page. Fenêtre volontairement basse, pour que
+ * la fin de l'étape soit hors champ.
  */
 
 const professionalSlug = "pauline-faucillon";
 
-test.describe("Tunnel de réservation publique — défilement automatique vers Continuer", () => {
+test.describe("Tunnel de réservation publique — Continuer toujours visible, page immobile", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 480 });
     await page.goto(`/reserver/${professionalSlug}`);
   });
 
-  test("après avoir choisi une prestation puis un mode, le bouton Continuer devient visible sans défilement manuel", async ({ page }) => {
-    const continueButton = page.getByRole("button", { name: "Continuer" });
-    await expect(continueButton).not.toBeInViewport();
+  test("Continuer est dans la carte choisie, et choisir un lieu ne fait pas défiler la page", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Continuer" })).toHaveCount(0);
 
     await page.getByText("Ostéopathie canine").first().click();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(700);
+    const card = page.locator("button[aria-pressed='true']").filter({ hasText: "Ostéopathie canine" }).locator("..");
+    const continueButton = card.getByRole("button", { name: "Continuer" });
+    await expect(continueButton).toBeInViewport();
+    await expect(continueButton).toBeDisabled();
+
+    const before = await page.evaluate(() => window.scrollY);
     await page.getByText("Au cabinet", { exact: true }).click();
     await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await page.getByText("À domicile", { exact: true }).click();
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
 
-    await expect(continueButton).toBeInViewport();
+    await expect(continueButton).toBeEnabled();
   });
 
-  test("après avoir choisi une date puis une heure, le bouton Continuer devient visible sans défilement manuel", async ({ page }) => {
+  test("choisir une heure ne fait pas défiler la page, et Continuer est à l'écran", async ({ page }) => {
     await page.getByText("Ostéopathie canine").first().click();
     await page.getByText("Au cabinet", { exact: true }).click();
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForTimeout(600);
 
-    // Ramène volontairement la page tout en haut après la sélection de date
-    // (dont le propre défilement automatique pourrait déjà suffire à révéler
-    // "Continuer" sur ce créneau court) : ne garde que l'assertion vraiment
-    // utile — qu'un défilement vers l'heure aurait ou non déjà suffi, choisir
-    // une heure doit toujours amener "Continuer" à l'écran.
     const firstAvailableDate = page.locator('[role="gridcell"][aria-disabled="false"]').first();
     await firstAvailableDate.click();
     await page.waitForTimeout(700);
-    await page.evaluate(() => window.scrollTo(0, 0));
-
-    const continueButton = page.getByRole("button", { name: "Continuer" });
-    await expect(continueButton).not.toBeInViewport();
 
     const firstSlot = page.locator("button", { hasText: /^\d{2}:\d{2}$/ }).first();
+    await firstSlot.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
     await firstSlot.click();
     await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
 
-    await expect(continueButton).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeInViewport();
   });
 });

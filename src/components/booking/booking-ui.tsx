@@ -41,9 +41,10 @@ export function BookingField({ id, label, required, hint, error, children }: { i
 }
 
 /**
- * Barre d'actions d'une étape. Sur téléphone, elle reste collée au bas de
- * l'écran tant que l'étape est affichée (`sticky`) : « Continuer » ne se
- * cherche jamais en bas de page.
+ * Barre d'actions d'une étape. Elle reste collée au bas de l'écran tant que
+ * l'étape est affichée (`sticky`), à toutes les tailles depuis le lot 4 :
+ * « Continuer » ne se cherche jamais en bas de page, et aucun défilement
+ * automatique n'est nécessaire pour l'atteindre.
  *
  * `ref` se pose sur la barre elle-même, jamais sur une enveloppe : collée,
  * elle ne peut se déplacer qu'à l'intérieur de son parent, et une enveloppe
@@ -54,7 +55,7 @@ export function BookingField({ id, label, required, hint, error, children }: { i
  */
 export function BookingActions({ ref, onBack, nextLabel = "Continuer", nextDisabled = false, loading = false, summary }: { ref?: Ref<HTMLDivElement>; onBack?: () => void; nextLabel?: string; nextDisabled?: boolean; loading?: boolean; summary?: ReactNode }) {
   return (
-    <div ref={ref} className="sticky bottom-0 z-10 -mx-4 mt-7 flex scroll-mt-6 items-center gap-3 border-t border-animeo-border bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-0">
+    <div ref={ref} className="sticky bottom-0 z-10 -mx-4 mt-7 flex scroll-mt-6 items-center gap-3 border-t border-animeo-border bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:justify-between sm:px-8 sm:pb-3">
       {summary ? <div className="min-w-0 flex-[3] sm:hidden">{summary}</div> : null}
       {onBack ? <Button type="button" variant="secondary" onClick={onBack} disabled={loading} className="flex-1 touch-manipulation sm:flex-none">Retour</Button> : <span className="hidden sm:block" />}
       <Button type="submit" disabled={nextDisabled || loading} icon={loading ? <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : undefined} className="flex-[2] touch-manipulation sm:flex-none">

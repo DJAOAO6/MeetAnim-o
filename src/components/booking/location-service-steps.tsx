@@ -5,7 +5,8 @@ import { Building2, House } from "lucide-react";
 import { useEffect, useRef, type FormEvent } from "react";
 import { SPECIES_INK, SpeciesGlyph } from "@/components/ui/species-avatar";
 import { speciesArtFor } from "@/data/species";
-import { BookingActions, StepHeading } from "@/components/booking/booking-ui";
+import { StepHeading } from "@/components/booking/booking-ui";
+import { Button } from "@/components/ui/button";
 import { ownServicePhoto } from "@/data/service-photos";
 import type { BookingMode, PublicProfessional, PublicService } from "@/data/public-booking";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
@@ -34,11 +35,7 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
    */
   const hasTours = professional.zones.some((zone) => zone.tourDays.length > 0);
   const selectedCardRef = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
   const skipNextScroll = useRef(true);
-  // Vrai seulement quand le visiteur vient de cliquer un lieu lui-même : un
-  // lieu posé d'office (un seul possible) ne fait jamais défiler la page.
-  const pickedModeByHand = useRef(false);
 
   /**
    * Défilement automatique (revu au lot 4, à la demande de Loïc) : jamais de
@@ -64,19 +61,9 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [serviceId]);
 
-  // Lieu choisi à la main, sur ordinateur : « Continuer » vient à l'écran
-  // s'il n'y est pas. Sur téléphone, la barre est déjà collée en bas : rien
-  // ne bouge.
-  useEffect(() => {
-    if (!pickedModeByHand.current || !serviceId || !mode) return;
-    pickedModeByHand.current = false;
-    if (!window.matchMedia("(min-width: 640px)").matches) return;
-    const frame = requestAnimationFrame(() => actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
-    return () => cancelAnimationFrame(frame);
-  }, [serviceId, mode]);
-
+  // Choisir un lieu ne fait jamais défiler la page (retour de Loïc, lot 4) :
+  // « Continuer » est dans la carte, juste sous le choix.
   function pickMode(next: BookingMode) {
-    pickedModeByHand.current = true;
     onModeChange(next);
   }
 
@@ -108,17 +95,6 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
     if (onlyOpen && mode !== onlyOpen) onModeChange(onlyOpen);
   }, [onlyOpen, mode, onModeChange]);
 
-  // Rappel du choix dans la barre collée en bas, sur téléphone : on voit
-  // ce qu'on s'apprête à réserver sans remonter la liste.
-  const summary = service ? (
-    <span className="block">
-      <span className="block truncate text-sm font-semibold text-animeo-dark">{service.name}</span>
-      <span className="block truncate text-xs text-animeo-muted">
-        {[mode === "CABINET" ? "Cabinet" : mode === "HOME" ? "À domicile" : null, formatDuration(service.duration), mode ? priceFor(service, mode) : null].filter(Boolean).join(" · ")}
-      </span>
-    </span>
-  ) : null;
-
   return (
     <form onSubmit={submit}>
       <StepHeading eyebrow="Étape 1 · Consultation" title="Quelle consultation souhaitez-vous ?" />
@@ -135,7 +111,7 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
           const places = servicePlaces(item, professional.practiceMode);
           const photo = ownServicePhoto(item.photoUrl);
           return (
-            <div key={item.id} ref={selected ? selectedCardRef : undefined} className={`scroll-mt-4 scroll-mb-28 rounded-lg border transition sm:scroll-mb-4 ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"}`}>
+            <div key={item.id} ref={selected ? selectedCardRef : undefined} className={`scroll-mt-4 scroll-mb-4 rounded-lg border transition ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-white hover:border-animeo-border-strong"}`}>
             <button
               type="button"
               onClick={() => selectService(item.id)}
@@ -197,7 +173,7 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               place="HOME"
               title="À domicile"
               ariaLabel="Consultation à domicile"
-              detail={service.travelFeeMode === "zone" ? "+ déplacement selon votre secteur" : service.travelFeeMode === "fixed" && service.fixedTravelFee > 0 ? "Chez vous, déplacement compris" : "Chez vous"}
+              detail={service.travelFeeMode === "zone" ? "+ déplacement selon votre secteur" : service.travelFeeMode === "fixed" && service.fixedTravelFee > 0 ? `Chez vous, trajet compris (${service.fixedTravelFee} €)` : "Chez vous"}
               price={priceFor(service, "HOME")}
               selected={mode === "HOME"}
               disabled={!homeOpen}
@@ -206,9 +182,6 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
             />
             ) : null}
           </div>
-          {mode === "HOME" && service.travelFeeMode === "fixed" && service.fixedTravelFee > 0 ? (
-            <p className="mt-2 text-xs leading-5 text-animeo-muted">Déplacement compris ({service.fixedTravelFee} €).</p>
-          ) : null}
           {mode === "HOME" && service.travelFeeMode === "zone" ? (
             <p className="mt-2 text-xs leading-5 text-animeo-muted">Des frais de déplacement s’ajoutent selon votre secteur ; le total s’affiche une fois l’adresse saisie.</p>
           ) : null}
@@ -241,14 +214,20 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               </p>
             </div>
           ) : null}
+
+          {/* « Continuer » dans la carte choisie (retour de Loïc, lot 4) :
+              il s'active dès que le lieu est choisi, juste après le code
+              postal le cas échéant. */}
+          <div className="mt-3 flex items-center justify-end gap-3 border-t border-animeo/20 pt-3">
+            {mode ? <span className="min-w-0 flex-1 truncate text-sm text-animeo-muted">{mode === "CABINET" ? "Au cabinet" : "À domicile"} · {priceFor(service, mode)}</span> : <span className="min-w-0 flex-1 text-sm text-animeo-muted">Choisissez où.</span>}
+            <Button type="submit" disabled={!mode} className="touch-manipulation">Continuer</Button>
+          </div>
         </div>
             ) : null}
             </div>
           );
         })}
       </div>
-
-      <BookingActions ref={actionsRef} nextDisabled={!serviceId || !mode} summary={summary} />
     </form>
   );
 }

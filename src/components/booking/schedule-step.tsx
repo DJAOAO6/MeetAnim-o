@@ -74,15 +74,13 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   const [revalidating, setRevalidating] = useState(false);
   const [revalidationError, setRevalidationError] = useState<string | null>(null);
   const timeSectionRef = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
   const skipNextDateScroll = useRef(true);
-  const skipNextActionsScroll = useRef(true);
 
   // Même principe que ConsultationStep : amène la section "heure" à l'écran
   // dès qu'une date est choisie (surtout utile en une seule colonne sur
   // mobile, où le choix de l'heure apparaît sous le calendrier plutôt qu'à
-  // côté), puis amène "Continuer" une fois l'heure choisie — jamais au
-  // premier rendu/restauration d'une session en cours.
+  // côté) — jamais au premier rendu/restauration d'une session en cours.
+  // « Continuer » n'a plus besoin de défilement : sa barre est collée en bas.
   useEffect(() => {
     if (skipNextDateScroll.current) {
       skipNextDateScroll.current = false;
@@ -90,14 +88,6 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
     }
     if (dateId) timeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [dateId]);
-
-  useEffect(() => {
-    if (skipNextActionsScroll.current) {
-      skipNextActionsScroll.current = false;
-      return;
-    }
-    if (dateId && time) actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [dateId, time]);
 
   // Générées depuis les vraies disponibilités du praticien (horaires,
   // vacances, fermetures exceptionnelles), sur une fenêtre glissante
@@ -396,7 +386,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       ) : null}
 
       {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{revalidationError}</p> : null}
-      <BookingActions ref={actionsRef} onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} summary={summary} />
+      <BookingActions onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} summary={summary} />
     </form>
   );
 }
