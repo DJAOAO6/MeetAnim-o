@@ -47,6 +47,8 @@ test("les pages principales tiennent dans un écran de téléphone", async ({ pa
   await page.getByRole("button", { name: /nouveau client/i }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  // La fenêtre glisse depuis le bas à l'ouverture : mesurer une fois l'animation finie.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
   const dialogBox = (await dialog.boundingBox())!;
   const viewport = page.viewportSize()!;
   expect(dialogBox.width, "la modale doit occuper toute la largeur sur téléphone").toBeGreaterThan(viewport.width - 2);
