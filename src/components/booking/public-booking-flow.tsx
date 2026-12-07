@@ -69,6 +69,10 @@ function loadPersistedBooking(slug: string): PersistedBookingState | null {
     // Un écran de succès resterait figé et périmé : ne jamais le rouvrir,
     // un rafraîchissement après confirmation doit repartir de zéro.
     if (parsed.screen === "success") return null;
+    // Une demande arrêtée au choix de la consultation repart de zéro : en
+    // arrivant sur la page, aucune carte n'est cochée (lot 4, demande de
+    // Loïc). Au-delà, la saisie est reprise pour ne rien perdre.
+    if (parsed.screen === "consultation") return null;
     return parsed;
   } catch {
     // sessionStorage peut lever (navigation privée, quota, désactivé) et le

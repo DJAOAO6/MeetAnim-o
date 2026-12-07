@@ -10,7 +10,7 @@ import { getPublicScheduleAction } from "@/lib/public-schedule";
 import { formatBookingDateLabels, groupSlotsByPeriod, isSlotFree, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/agenda-selection";
-import { Calendar, Check, Clock } from "lucide-react";
+import { Calendar, Clock } from "lucide-react";
 
 type ScheduleStepProps = {
   /** Lien public du cabinet : c'est lui qui désigne de quel agenda il s'agit. */
@@ -43,6 +43,9 @@ type ScheduleStepProps = {
 };
 
 const periodLabels = { morning: "Matin", afternoon: "Après-midi" } as const;
+/** Temps de recherche montré au visiteur (lot 4) : les dates, puis les heures d'un jour. */
+const SEARCH_DATES_MS = 900;
+const SEARCH_TIMES_MS = 500;
 const NO_OCCUPIED_SLOTS: OccupiedSlots = { buffers: { travelBuffer: 0, breakAfterAppointment: 0 }, byDate: {} };
 
 export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, onTimeChange, tourWeekdays = [], tourZoneName, onBack, onNext, allowMultiple = false, multiple = false, choices = [], onMultipleChange, onChoicesChange }: ScheduleStepProps) {
@@ -76,22 +79,21 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   const [revalidating, setRevalidating] = useState(false);
   const [revalidationError, setRevalidationError] = useState<string | null>(null);
   const timeSectionRef = useRef<HTMLDivElement>(null);
-  const skipNextDateScroll = useRef(true);
+  const guideToTimes = useRef(false);
   // Parcours guidé (lot 4) : la dernière action faite, pour entourer
   // « Continuer » d'un halo dès que l'étape est complète.
   const [pulseKey, setPulseKey] = useState<string | null>(null);
+  const [searchingTimes, setSearchingTimes] = useState(false);
 
-  // Une date choisie amène les heures à l'écran (surtout sur téléphone, où
-  // elles sont sous le calendrier), sans bouger si elles y sont déjà — et
-  // jamais au premier rendu ni à la reprise d'une session.
+  // Une date choisie amène les heures à l'écran une fois trouvées (surtout
+  // sur téléphone, où elles sont sous le calendrier), sans bouger si elles y
+  // sont déjà. Seulement après un clic sur une date : jamais au premier
+  // rendu ni à la reprise d'une session.
   useEffect(() => {
-    if (skipNextDateScroll.current) {
-      skipNextDateScroll.current = false;
-      return;
-    }
-    if (!dateId) return;
+    if (searchingTimes || !guideToTimes.current) return;
+    guideToTimes.current = false;
     return guideTo(() => timeSectionRef.current);
-  }, [dateId]);
+  }, [searchingTimes]);
 
   // Générées depuis les vraies disponibilités du praticien (horaires,
   // vacances, fermetures exceptionnelles), sur une fenêtre glissante
@@ -103,8 +105,12 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
     // queueMicrotask : évite d'appeler setState de façon synchrone au corps
     // de l'effet (même convention que src/components/clients/client-profile.tsx).
     queueMicrotask(() => { if (!cancelled) setLoadingDates(true); });
-    getPublicScheduleAction(slug, mode === "CABINET" ? "cabinet" : "home", service.duration)
-      .then((result) => {
+    // Un court temps de recherche, même quand la réponse est immédiate
+    // (demande de Loïc, lot 4) : le visiteur voit que ses disponibilités
+    // sont cherchées pour lui.
+    const minimumWait = new Promise((resolve) => setTimeout(resolve, SEARCH_DATES_MS));
+    Promise.all([getPublicScheduleAction(slug, mode === "CABINET" ? "cabinet" : "home", service.duration), minimumWait])
+      .then(([result]) => {
         if (cancelled) return;
         setBookingDates(result.dates);
         setWindowStartId(result.windowStartId);
@@ -180,33 +186,19 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   const groupedSlots = groupSlotsByPeriod(availableSlots);
   const periodGroups = (["morning", "afternoon"] as const).filter((period) => groupedSlots[period].length > 0);
 
-  /**
-   * Le premier créneau libre de la fenêtre (lot 4, A27) : proposé en tête
-   * pour qui veut « le plus tôt possible », en un geste.
-   */
-  const firstFree = (() => {
-    for (const date of bookingDates) {
-      const free = date.slots.find((slot) => occupiedSlotsError || isSlotFree(candidateAt(slot), occupiedSlots.byDate[date.id] ?? [], occupiedSlots.buffers));
-      if (free) return { date: date.id, time: free };
-    }
-    return null;
-  })();
-  const firstFreeChosen = Boolean(firstFree && dateId === firstFree.date && time === firstFree.time);
-
-  function takeFirstFree() {
-    if (!firstFree) return;
-    setSelectedMonth(firstFree.date.slice(0, 7));
-    // Pas de défilement vers les heures : tout est choisi, seul « Continuer » s'entoure d'un halo.
-    skipNextDateScroll.current = true;
-    onDateChange(firstFree.date);
-    onTimeChange(firstFree.time);
-    setPulseKey(`${firstFree.date}-${firstFree.time}`);
-  }
-
   function selectDate(nextDateId: string) {
     onDateChange(nextDateId);
     onTimeChange(null);
+    setSearchingTimes(true);
+    guideToTimes.current = true;
   }
+
+  // Les heures d'un jour : un court temps de recherche avant de les montrer.
+  useEffect(() => {
+    if (!searchingTimes) return;
+    const timer = window.setTimeout(() => setSearchingTimes(false), SEARCH_TIMES_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchingTimes, dateId]);
 
   // Revérifie la disponibilité du créneau juste avant de passer à l'étape
   // suivante, plutôt que de laisser l'utilisateur remplir tout le
@@ -292,20 +284,6 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       ) : bookingDates.length === 0 ? (
         <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm leading-6 text-animeo-dark">Aucun créneau n’est disponible pour le moment. Revenez à l’étape précédente ou contactez directement le professionnel.</p>
       ) : selectedMonth && windowStartId && windowEndId ? (
-        <>
-        {firstFree && !multiple ? (
-          <div data-testid="first-free-slot" className="mb-5 flex flex-col gap-2 rounded-lg border border-animeo/30 bg-animeo-soft px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs text-animeo-muted">Premier créneau libre</span>
-              <span className="block font-semibold text-animeo-dark">{formatBookingDateLabels(firstFree.date).fullLabel} à {firstFree.time}</span>
-            </span>
-            {firstFreeChosen ? (
-              <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-animeo-positive"><Check aria-hidden="true" className="h-4 w-4" />Choisi</span>
-            ) : (
-              <Button type="button" onClick={takeFirstFree} className="shrink-0">Choisir ce créneau</Button>
-            )}
-          </div>
-        ) : null}
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <div>
             <p className="mb-2 text-sm font-semibold text-animeo-dark">Choisissez une date</p>
@@ -359,7 +337,12 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
                 </span>
               </p>
 
-              {periodGroups.length === 0 ? (
+              {searchingTimes ? (
+                <p role="status" className="flex min-h-24 items-center gap-2 text-sm text-animeo-muted">
+                  <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-animeo/25 border-t-animeo" />
+                  Recherche des heures disponibles…
+                </p>
+              ) : periodGroups.length === 0 ? (
                 <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark">Plus aucun créneau disponible ce jour-là. Choisissez une autre date.</p>
               ) : (
                 <div className="space-y-4">
@@ -403,7 +386,6 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
             </div>
           )}
         </div>
-        </>
       ) : null}
 
       {multiple ? (

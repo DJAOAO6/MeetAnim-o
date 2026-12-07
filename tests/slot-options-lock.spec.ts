@@ -36,7 +36,9 @@ async function openSchedule(page: Page) {
 
 async function slotsOn(page: Page, dateId: string): Promise<string[]> {
   await page.locator(`[role="gridcell"][data-date="${dateId}"]`).click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(100);
+  // Les heures d'un jour apparaissent après un court temps de recherche (lot 4).
+  await expect(page.getByText("Recherche des heures disponibles")).toHaveCount(0);
   return (await page.locator("button", { hasText: /^\d{2}:\d{2}$/ }).allTextContents()).map((text) => text.trim());
 }
 

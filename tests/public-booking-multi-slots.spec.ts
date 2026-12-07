@@ -59,7 +59,9 @@ async function slotsOn(page: Page, dateId: string): Promise<string[]> {
   // plus sélectionnable : aucun créneau n'y est proposé.
   if ((await day.getAttribute("aria-disabled")) === "true") return [];
   await day.click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(100);
+  // Les heures d'un jour apparaissent après un court temps de recherche (lot 4).
+  await expect(page.getByText("Recherche des heures disponibles")).toHaveCount(0);
   return (await slotButtons(page).allTextContents()).map((text) => text.trim());
 }
 

@@ -186,6 +186,7 @@ test.describe("Calendrier de réservation (PROMPT-CALENDRIER.md, Partie A)", () 
     const cell = page.getByRole("gridcell", { name: dateLabelPattern(target) });
     await cell.click();
     await expect(page.getByText("Choisissez une heure")).toBeVisible();
+    await expect(page.getByText("Recherche des heures disponibles")).toHaveCount(0);
     const timeTexts = await page.locator('button:has-text(":")').allTextContents();
     const slots = timeTexts.map((text) => text.trim()).filter((text) => /^\d{2}:\d{2}$/.test(text));
     expect(slots.length).toBeGreaterThan(0);

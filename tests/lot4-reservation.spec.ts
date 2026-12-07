@@ -65,22 +65,41 @@ test.describe("Lot 4 — réservation", () => {
     await page.screenshot({ path: shot("a26-defilement") });
   });
 
-  test("A27 : étape 1 marquée complète, premier créneau libre en un geste, Continuer entouré", async ({ page }) => {
+  test("A26 : aucune carte cochée d'avance, ni à l'arrivée, ni au retour sur la page, ni pour le lieu", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/reserver/${slug}`);
+    await expect(page.locator("button[aria-pressed]").first()).toBeVisible();
+    await expect(page.locator("button[aria-pressed='true']")).toHaveCount(0);
+
+    // Une consultation pratiquée en un seul lieu : le lieu n'est pas coché pour autant.
+    await page.locator("button[aria-pressed]").filter({ hasText: "Ostéopathie équine" }).first().click();
+    await expect(page.getByRole("button", { name: "Consultation à domicile", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeDisabled();
+
+    // Revenir sur la page après un choix à l'étape 1 : rien n'est coché.
+    await page.reload();
+    await expect(page.locator("button[aria-pressed]").first()).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.locator("button[aria-pressed='true']")).toHaveCount(0);
+  });
+
+  test("A27 : étape 1 marquée complète, temps de recherche des dates puis des heures, Continuer entouré", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/reserver/${slug}`);
     await page.locator("button[aria-pressed]").filter({ hasText: "Ostéopathie canine" }).first().click();
     await page.getByRole("button", { name: "Consultation au cabinet", exact: true }).click();
     await page.getByRole("button", { name: "Continuer" }).click();
 
+    await expect(page.getByText("Recherche des prochaines disponibilités")).toBeVisible();
     await expect(page.getByText("Choisissez votre créneau")).toBeVisible();
-    await expect(page.getByText("Complète").first()).toBeVisible();
+    await expect(page.getByText("Complète", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Modifier : Consultation" })).toBeVisible();
+    await expect(page.getByText("Premier créneau libre")).toHaveCount(0);
 
-    const first = page.getByTestId("first-free-slot");
-    await expect(first).toBeVisible();
+    await page.locator('[role="gridcell"][aria-disabled="false"]').first().click();
+    await expect(page.getByText("Recherche des heures disponibles")).toBeVisible();
     await expect(page.getByRole("button", { name: "Continuer" })).toBeDisabled();
-    await first.getByRole("button", { name: "Choisir ce créneau" }).click();
-    await expect(first.getByText("Choisi")).toBeVisible();
+    await page.locator("button", { hasText: /^\d{2}:\d{2}$/ }).first().click();
     await expect(page.getByRole("button", { name: "Continuer" })).toBeEnabled();
     await expect(page.getByTestId("booking-next")).toHaveClass(/guide-pulse/);
     await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
@@ -107,6 +126,40 @@ test.describe("Lot 4 — réservation", () => {
     await expect(page.getByTestId("booking-next")).toHaveClass(/guide-pulse/);
     await expect(page.getByRole("button", { name: "Continuer" })).toBeInViewport();
     await page.screenshot({ path: shot("a27-telephone-heure") });
+  });
+
+  test("A27 coordonnées : rubriques Complète / À compléter, erreur sous le champ, halo une fois tout rempli", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/reserver/${slug}`);
+    await page.locator("button[aria-pressed]").filter({ hasText: "Ostéopathie canine" }).first().click();
+    await page.getByRole("button", { name: "Consultation au cabinet", exact: true }).click();
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await page.locator('[role="gridcell"][aria-disabled="false"]').first().click();
+    await page.locator("button", { hasText: /^\d{2}:\d{2}$/ }).first().click();
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByText("Quelques informations")).toBeVisible();
+    await expect(page.getByText("À compléter", { exact: true }).first()).toBeVisible();
+
+    // Erreur sous le champ, pas à côté de l'intitulé.
+    await page.locator("#booking-details-firstName").fill("Camille");
+    await page.locator("#booking-details-phone").fill("12");
+    await page.locator("#booking-details-phone").blur();
+    const error = page.locator("#booking-details-phone-error");
+    await expect(error).toBeVisible();
+    const fieldBox = await page.locator("#booking-details-phone").boundingBox();
+    const errorBox = await error.boundingBox();
+    expect(errorBox!.y).toBeGreaterThan(fieldBox!.y + fieldBox!.height - 1);
+    await page.screenshot({ path: shot("a27-coordonnees-erreur") });
+
+    // Coordonnées complètes : la rubrique suivante s'ouvre et son premier champ vient à l'écran.
+    await page.locator("#booking-details-lastName").fill("Martin");
+    await page.locator("#booking-details-phone").fill("0612345678");
+    await page.locator("#booking-details-email").fill("camille.lot4@example.com");
+    await page.locator("#booking-details-email").blur();
+    await expect(page.locator("#booking-details-header-contact").getByText("Complète", { exact: true })).toBeVisible();
+    await page.waitForTimeout(900);
+    await expect(page.locator("#booking-details-panel-address input").first()).toBeInViewport();
+    await page.screenshot({ path: shot("a27-coordonnees-suite") });
   });
 
   test("A26/A29 téléphone : Infos pratiques et choix visibles dès l'arrivée", async ({ page }) => {

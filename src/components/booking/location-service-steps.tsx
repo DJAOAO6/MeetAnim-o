@@ -90,7 +90,10 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
   // De même quand la prestation n'est ouverte qu'à un seul lieu (audit du
   // 2026-12-07, A5 : l'ostéopathie équine, à domicile seulement, laissait
   // « Continuer » sans effet tant qu'on n'avait pas cliqué la seule carte).
-  const onlyOpen: BookingMode | null = !service ? null : singleMode ? (offersCabinet ? "CABINET" : "HOME") : cabinetOpen !== homeOpen ? (cabinetOpen ? "CABINET" : "HOME") : null;
+  // Lot 4 (demande de Loïc) : aucune carte n'est cochée d'avance. Seul le
+  // professionnel qui n'exerce qu'en un lieu voit le lieu posé d'office, car
+  // la question « Où ? » ne lui est alors pas posée du tout.
+  const onlyOpen: BookingMode | null = service && singleMode ? (offersCabinet ? "CABINET" : "HOME") : null;
   useEffect(() => {
     if (onlyOpen && mode !== onlyOpen) onModeChange(onlyOpen);
   }, [onlyOpen, mode, onModeChange]);
