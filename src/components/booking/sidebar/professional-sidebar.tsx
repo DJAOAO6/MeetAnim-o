@@ -74,6 +74,9 @@ function PracticalInfoCard({ professional, section }: { professional: PublicProf
     const links = [professional.website, professional.facebook, professional.instagram].filter((link): link is string => Boolean(link?.trim()));
     for (const link of links) rows.push({ icon: "externalLink", text: link.trim().replace(/^https?:\/\//, "") });
   }
+  // Le numéro RNA, sorti de l'en-tête au lot 4 (A29) : une garantie qu'on
+  // cherche avec les autres infos pratiques.
+  if (professional.registrationNumber?.trim()) rows.push({ icon: "shield", text: `N° RNA ${professional.registrationNumber.trim()}` });
 
   if (rows.length === 0) return null;
 
@@ -189,7 +192,13 @@ const cards: Partial<Record<PublicSectionId, (props: { professional: PublicProfe
  */
 export function ProfessionalSidebar({ professional, className = "", sections = DEFAULT_PUBLIC_SECTIONS }: { professional: PublicProfessional; className?: string; sections?: PublicSection[] }) {
   return (
-    <aside className={`space-y-4 ${className}`}>
+    <aside id="infos-pratiques" className={`scroll-mt-4 space-y-4 ${className}`}>
+      {/* Avant tout le reste : ce qu'on envoie est une demande, que le
+          professionnel confirme (lot 4, A28). */}
+      <div className="rounded-[var(--theme-card-radius,18px)] border border-animeo/30 bg-animeo-soft p-4">
+        <p className="text-sm font-semibold text-animeo-dark">Une demande, pas encore un rendez-vous</p>
+        <p className="mt-1 text-sm leading-5 text-animeo-muted">{professional.firstName} confirme chaque demande par e-mail, ou vous propose un autre horaire.</p>
+      </div>
       {sections.map((section) => {
         const Card = cards[section.id];
         if (!Card || !section.visible || !sectionDefinition(section.id)) return null;
