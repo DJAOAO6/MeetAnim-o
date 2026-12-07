@@ -3,12 +3,13 @@
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { useVisitMembers } from "@/components/appointments/visit-dialogs";
 import { useAppointmentActions } from "@/components/appointments/use-appointment-actions";
+import { useAppointments } from "@/components/appointments/appointments-context";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { appointmentStatusLabels, type Appointment, type AppointmentStatus } from "@/data/appointments";
 import { toTelHref } from "@/lib/phone";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 
 const statusStyles: Record<AppointmentStatus, string> = {
   pending: "bg-animeo-warning-soft text-animeo-warning",
@@ -44,6 +45,12 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
   // rouvre celui qui existe déjà. Deux implémentations d'un même geste
   // auraient fini par diverger.
   const { complete, completing, reminderDialog } = useAppointmentActions(onBack);
+  const { acceptRequest } = useAppointments();
+  // Demande à un seul horaire : elle se valide d'ici, sans repasser par la
+  // liste des demandes (lot 2, demande de Loïc : avant, seul « Refuser »
+  // figurait sur un créneau en attente). Plusieurs horaires : le choix se
+  // fait plus haut, dans RequestSlotChoices.
+  const acceptable = appointment.status === "pending" && !hasSlotOptions(appointment);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -55,10 +62,13 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[appointment.status]}`}>
             {appointmentStatusLabels[appointment.status]}
           </span>
-          <h3 className="mt-2 truncate text-lg font-black text-animeo-dark">
+          <h3 className="mt-2 truncate text-lg font-semibold text-animeo-dark">
             {appointment.animalName}{appointment.animalSpecies ? ` · ${appointment.animalSpecies}` : ""}
           </h3>
-          <p className="truncate text-sm font-bold text-animeo-muted">{appointment.clientName}</p>
+          <p className="truncate text-sm text-animeo-muted">{appointment.clientName}</p>
+          <p className="mt-2 text-sm font-semibold text-animeo-dark first-letter:uppercase">
+            {formatFullDate(appointment.date)} · {appointment.start} · {appointment.duration} min
+          </p>
           {visitMembers.length > 1 ? (
             <p className="mt-1.5 text-xs font-bold text-animeo-dark">
               Visite {visitMembers.findIndex((member) => member.id === appointment.id) + 1}/{visitMembers.length} · avec{" "}
@@ -71,56 +81,73 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-4 sm:p-5">
+      <div className="flex-1 overflow-y-auto px-4 pb-3 sm:px-5">
         {/* Plusieurs horaires proposés (C8) : le professionnel en retient un. */}
-        {hasSlotOptions(appointment) ? <RequestSlotChoices appointment={appointment} onConfirmed={onBack} /> : null}
-        <SummaryRow icon="calendar" label="Date et heure" value={`${formatFullDate(appointment.date)} · ${appointment.start} (${appointment.duration} min)`} />
-        <SummaryRow icon="services" label="Prestation" value={appointment.serviceName} />
-        <SummaryRow icon="map" label="Lieu" value={isHomeVisit ? `Domicile · ${appointment.location}` : "Cabinet"} />
-        <SummaryRow icon="euro" label="Tarif" value={formatPrice(appointment.price)} />
-        {appointment.notes ? <SummaryRow icon="agenda" label="Notes" value={appointment.notes} /> : null}
-      </div>
-
-      <div className="border-t border-animeo-border bg-white p-4 sm:p-5">
+        {hasSlotOptions(appointment) ? <div className="pt-3"><RequestSlotChoices appointment={appointment} onConfirmed={onBack} /></div> : null}
+        {/* Lot 2 : une liste à plat (libellé à gauche, valeur à droite),
+            sans cadre ni pastille par ligne — demande de Loïc, « c'est trop ». */}
+        <dl className="divide-y divide-animeo-border-soft">
+          <SummaryRow label="Prestation" value={appointment.serviceName} />
+          <SummaryRow label="Lieu" value={isHomeVisit ? `Domicile · ${appointment.location}` : "Cabinet"} />
+          <SummaryRow label="Tarif" value={formatPrice(appointment.price)} />
+          {appointment.notes ? <SummaryRow label="Notes" value={appointment.notes} /> : null}
+        </dl>
         {appointment.clientId || isHomeVisit || appointment.clientPhone ? (
-          <div className="mb-2 flex flex-wrap gap-2">
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 border-t border-animeo-border-soft pt-2">
             {appointment.clientPhone ? (
-              <a href={toTelHref(appointment.clientPhone) ?? undefined} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-animeo-border px-3 py-2.5 text-xs font-extrabold text-animeo-dark transition hover:border-animeo hover:text-animeo">
-                <Icon name="phone" className="h-3.5 w-3.5" />
+              <a href={toTelHref(appointment.clientPhone) ?? undefined} className={contactLinkClassName}>
+                <Icon name="phone" className="h-4 w-4" />
                 Appeler
               </a>
             ) : null}
             {appointment.clientId ? (
-              <a href={`/dashboard/clients/${appointment.clientId}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-animeo-border px-3 py-2.5 text-xs font-extrabold text-animeo-dark transition hover:border-animeo hover:text-animeo">
-                <Icon name="clients" className="h-3.5 w-3.5" />
+              <a href={`/dashboard/clients/${appointment.clientId}`} className={contactLinkClassName}>
+                <Icon name="clients" className="h-4 w-4" />
                 Fiche client
               </a>
             ) : null}
             {isHomeVisit ? (
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.location)}`} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-animeo-border px-3 py-2.5 text-xs font-extrabold text-animeo-dark transition hover:border-animeo hover:text-animeo">
-                <Icon name="map" className="h-3.5 w-3.5" />
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.location)}`} target="_blank" rel="noopener noreferrer" className={contactLinkClassName}>
+                <Icon name="map" className="h-4 w-4" />
                 Itinéraire
               </a>
             ) : null}
           </div>
         ) : null}
-        {appointment.status === "confirmed" ? (
-          <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing} className="mb-2 w-full">
-            {completing ? "…" : "Consultation réalisée"}
-          </Button>
-        ) : null}
-        <Button type="button" onClick={onEdit} className="w-full">Modifier</Button>
         {appointment.status === "completed" && appointment.completedAutomatically ? (
-          <p className="mb-2 rounded-xl bg-animeo-bg px-3 py-2 text-xs font-bold text-animeo-muted">Réalisé automatiquement une fois l’heure passée.</p>
+          <p className="mt-3 rounded-lg bg-animeo-bg px-3 py-2 text-xs font-medium text-animeo-muted">Réalisé automatiquement une fois l’heure passée.</p>
         ) : null}
-        {onCancel && appointment.status === "completed" ? (
-          <Button type="button" variant="danger" onClick={onCancel} className="mt-2 w-full">Client absent — annuler</Button>
-        ) : null}
-        {onCancel && (appointment.status === "confirmed" || appointment.status === "pending") ? (
-          <Button type="button" variant="danger" onClick={onCancel} className="mt-2 w-full">
-            {appointment.status === "pending" ? "Refuser la demande" : "Annuler le rendez-vous"}
-          </Button>
-        ) : null}
+      </div>
+
+      <div className="space-y-2 border-t border-animeo-border bg-animeo-surface p-4 sm:px-5">
+        {acceptable ? (
+          <>
+            <Button type="button" onClick={async () => { if (await acceptRequest(appointment)) onBack(); }} icon={<Check aria-hidden="true" className="h-4 w-4" />} className="w-full">Accepter la demande</Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" onClick={onEdit} className="flex-1">Décaler</Button>
+              {onCancel ? <Button type="button" variant="danger" onClick={onCancel} aria-label="Refuser la demande" className="flex-1">Refuser</Button> : null}
+            </div>
+          </>
+        ) : (
+          <>
+            {appointment.status === "confirmed" ? (
+              <Button type="button" onClick={() => complete(appointment)} disabled={completing} className="w-full">
+                {completing ? "…" : "Consultation réalisée"}
+              </Button>
+            ) : null}
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" onClick={onEdit} className="flex-1">Modifier</Button>
+              {onCancel && appointment.status === "completed" ? (
+                <Button type="button" variant="danger" onClick={onCancel} className="flex-1">Client absent — annuler</Button>
+              ) : null}
+              {onCancel && (appointment.status === "confirmed" || appointment.status === "pending") ? (
+                <Button type="button" variant="danger" onClick={onCancel} aria-label={appointment.status === "pending" ? "Refuser la demande" : "Annuler le rendez-vous"} className="flex-1">
+                  {appointment.status === "pending" ? "Refuser" : "Annuler"}
+                </Button>
+              ) : null}
+            </div>
+          </>
+        )}
       </div>
 
       {reminderDialog}
@@ -128,14 +155,13 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
   );
 }
 
-function SummaryRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+const contactLinkClassName = "inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm font-medium text-animeo-dark underline-offset-4 transition hover:text-animeo hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark";
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-white px-3 py-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-animeo-soft text-animeo-dark"><Icon name={icon} className="h-4 w-4" /></span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium text-animeo-muted">{label}</span>
-        <span className="mt-0.5 block whitespace-pre-line text-sm font-bold text-animeo-dark">{value}</span>
-      </span>
+    <div className="flex gap-4 py-2.5 text-sm">
+      <dt className="w-24 shrink-0 text-animeo-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 whitespace-pre-line font-medium text-animeo-dark">{value}</dd>
     </div>
   );
 }

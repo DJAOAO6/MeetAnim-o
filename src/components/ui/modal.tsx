@@ -1,5 +1,6 @@
 "use client";
 
+import { useClosingTransition } from "@/components/ui/use-presence";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
@@ -83,7 +84,9 @@ const sizeClassName: Record<ModalSize, string> = {
  * aria du titre et de la description.
  */
 export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, onSubmit, children }: ModalProps) {
-  const dialogRef = useModalFocusTrap<HTMLElement>(onClose);
+  // Croix, Échap et clic sur le fond : la fenêtre s'efface avant de partir.
+  const { closing, close } = useClosingTransition(onClose);
+  const dialogRef = useModalFocusTrap<HTMLElement>(close);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -103,9 +106,10 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
   return (
     <OverlayPortal>
       <div
-        className={`fixed inset-0 z-[70] flex bg-animeo-deep/60 backdrop-blur-sm ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
+        data-closing={closing || undefined}
+        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-deep/60 backdrop-blur-sm ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
         role="presentation"
-        onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+        onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
       >
         <section
           ref={dialogRef}
@@ -114,7 +118,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
-          className={`flex w-full flex-col overflow-hidden bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${
+          className={`${isSheet ? "anim-sheet" : "anim-dialog"} flex w-full flex-col overflow-hidden bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${
             isSheet
               ? "max-h-[92dvh] rounded-t-[26px] sm:max-h-[90dvh] sm:rounded-xl"
               : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
@@ -133,7 +137,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
             </div>
             {headerAction ? <div className="max-sm:order-last max-sm:basis-full max-sm:pb-1 max-sm:pr-2">{headerAction}</div> : null}
             {description ? <p id={descriptionId} className="sr-only">{description}</p> : null}
-            <CloseButton onClick={onClose} />
+            <CloseButton onClick={close} />
           </header>
 
           <ModalBody onSubmit={onSubmit}>

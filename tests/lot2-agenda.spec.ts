@@ -1,0 +1,111 @@
+import { expect, test } from "./helpers/test";
+import { config } from "dotenv";
+import { neon } from "./helpers/sql";
+
+config({ path: ".env.local" });
+const sql = neon(process.env.DATABASE_URL!);
+
+/**
+ * Lot 2 du cahier des charges V3 (maquette validée par Loïc le 7 décembre
+ * 2026) — fiche d'un rendez-vous ouverte depuis l'agenda. Captures dans
+ * test-results/lot2.
+ */
+const shot = (name: string) => ({ path: `test-results/lot2/${name}.png` });
+const stamp = Date.now();
+const PENDING = `e2e-lot2-attente-${stamp}`;
+const CONFIRMED = `e2e-lot2-confirme-${stamp}`;
+
+test.beforeAll(async () => {
+  const [monday] = await sql`SELECT to_char(date_trunc('week', (now() AT TIME ZONE 'Europe/Paris')::date), 'YYYY-MM-DD') AS d`;
+  await sql`
+    INSERT INTO "Appointment" (id, "clientName", "animalName", "animalSpecies", "serviceName", date, start, duration, mode, location, price, status, notes, "updatedAt")
+    VALUES
+      (${PENDING}, ${`Martin ${stamp}`}, 'Filou', 'Chien', 'Ostéopathie canine', ${monday.d}::date, '10:00', 45, 'CABINET', 'Cabinet', 60, 'PENDING', 'Lombaire', now()),
+      (${CONFIRMED}, ${`Durand ${stamp}`}, 'Moka', 'Chat', 'Ostéopathie féline', ${monday.d}::date, '11:00', 60, 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now())`;
+});
+test.afterAll(async () => {
+  await sql`DELETE FROM "Appointment" WHERE id IN (${PENDING}, ${CONFIRMED})`;
+});
+
+async function openCard(page: import("@playwright/test").Page, animal: string) {
+  await page.goto("/dashboard/agenda?view=week", { waitUntil: "networkidle" });
+  const card = page.locator(`[data-testid='agenda-event'][aria-label*="${animal}"]`).first();
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot(shot("agenda-semaine"));
+  await card.click();
+  return page.getByRole("dialog").first();
+}
+
+test("créneau en attente : Accepter en premier, Décaler et Refuser côte à côte", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sheet = await openCard(page, `Martin ${stamp}`);
+  await expect(sheet.getByRole("button", { name: "Accepter la demande" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Décaler" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Refuser la demande" })).toBeVisible();
+  await sheet.screenshot(shot("fiche-attente"));
+});
+
+test("rendez-vous confirmé : Consultation réalisée en premier", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sheet = await openCard(page, `Durand ${stamp}`);
+  await expect(sheet.getByRole("button", { name: "Consultation réalisée" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Modifier" })).toBeVisible();
+  await sheet.screenshot(shot("fiche-confirme"));
+});
+
+test("l'espèce se lit sur l'agenda et le planning du jour", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/agenda?view=week", { waitUntil: "networkidle" });
+  const card = page.locator(`[data-testid='agenda-event'][aria-label*="Durand ${stamp}"]`).first();
+  await expect(card).toContainText("Moka · Chat");
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  const row = page.getByRole("button", { name: /Voir le rendez-vous de Moka \(chat\)/ }).first();
+  await expect(row).toBeVisible();
+  await page.screenshot(shot("planning-du-jour"));
+});
+
+test("panneau des demandes : une carte par demande", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/agenda?view=week", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
+  const panel = page.getByRole("dialog", { name: "Demandes à traiter" });
+  await expect(panel.getByRole("button", { name: "Accepter" }).first()).toBeVisible();
+  await panel.screenshot(shot("panneau-demandes"));
+
+  // Accepter demande une confirmation ; « Revenir » ne change rien.
+  await panel.locator("li").filter({ hasText: `Martin ${stamp}` }).getByRole("button", { name: "Accepter" }).click();
+  const confirm = page.getByRole("dialog", { name: "Accepter cette demande ?" });
+  await expect(confirm).toContainText("Filou (Martin");
+  await page.screenshot(shot("confirmation-accepter"));
+  await confirm.getByRole("button", { name: "Revenir" }).click();
+  await expect(confirm).toHaveCount(0);
+  const [row] = await sql`SELECT status::text AS status FROM "Appointment" WHERE id = ${PENDING}`;
+  expect(row.status).toBe("PENDING");
+});
+
+test.describe("accueil : Disponibilités du jour", () => {
+  test.describe.configure({ mode: "serial" });
+  let original: { cabinetAvailable: boolean; homeAvailable: boolean; practiceMode: string } | undefined;
+  test.beforeAll(async () => {
+    const [row] = await sql`SELECT "cabinetAvailable", "homeAvailable", "practiceMode"::text AS "practiceMode" FROM "BusinessProfile" WHERE "organizationId" = 'org-1002-pattes'`;
+    original = row as typeof original;
+  });
+  test.afterAll(async () => {
+    if (original) await sql`UPDATE "BusinessProfile" SET "cabinetAvailable" = ${original.cabinetAvailable}, "homeAvailable" = ${original.homeAvailable}, "practiceMode" = ${original.practiceMode}::"PracticeMode" WHERE "organizationId" = 'org-1002-pattes'`;
+  });
+
+  for (const [cabinet, home, name] of [[true, false, "cabinet-ouvert-domicile-ferme"], [false, true, "cabinet-ferme-domicile-ouvert"]] as const) {
+    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+      test(`${name} (${width}px)`, async ({ page }) => {
+        await sql`UPDATE "BusinessProfile" SET "cabinetAvailable" = ${cabinet}, "homeAvailable" = ${home}, "practiceMode" = 'BOTH' WHERE "organizationId" = 'org-1002-pattes'`;
+        await page.setViewportSize({ width, height });
+        await page.goto("/dashboard", { waitUntil: "networkidle" });
+        const card = page.getByTestId("dashboard-availability");
+        await expect(card.locator("li[data-mode='cabinet']")).toContainText(cabinet ? "Ouvert" : "Fermé");
+        await expect(card.locator("li[data-mode='home']")).toContainText(home ? "Ouvert" : "Fermé");
+        await expect(card.getByRole("button", { name: "Gérer les disponibilités" })).toBeVisible();
+        await page.screenshot(shot(`accueil-${name}-${width}`));
+      });
+    }
+  }
+});

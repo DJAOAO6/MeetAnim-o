@@ -31,7 +31,7 @@ test("les réglages s'appliquent aussitôt et ne s'enregistrent que sur demande"
   await page.getByRole("switch", { name: "Afficher le dimanche" }).click();
   await expect(dayHeaders, "dimanche masqué aussitôt").toHaveCount(6);
   // Cases d'une heure : 13 cases de 56 px entre 08:00 et 21:00.
-  await expect.poll(async () => (await page.getByTestId("agenda-time-column").boundingBox())!.height).toBe(13 * 56);
+  await expect.poll(async () => (await page.getByTestId("agenda-time-column").boundingBox())!.height).toBe(13 * 96);
 
   // Pas encore enregistré.
   const [before] = await sql`SELECT count(*)::int AS n FROM "AgendaPreferences" p JOIN "User" u ON u.id = p."userId" WHERE u.email = ${PRACTITIONER}`;

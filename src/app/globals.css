@@ -567,6 +567,58 @@ a:focus-visible {
   }
 }
 
+/* Ouvertures et fermetures (lot 2, demande de Loïc : « des trucs simples et
+   cohérents »). Un seul vocabulaire pour tout le logiciel :
+   - menu déroulant (.anim-pop) : fondu et léger zoom depuis son bouton ;
+   - fenêtre (.anim-dialog) : fondu et petite montée ;
+   - feuille de téléphone (.anim-sheet) : montée depuis le bas ;
+   - panneau latéral (.anim-panel) : coulisse depuis la droite ;
+   - voile (.anim-veil) : fondu.
+   À la fermeture, [data-closing] rejoue le mouvement à l'envers, plus vite
+   (usePresence / useClosingTransition). Rien ne bouge si le système demande
+   de réduire les animations. */
+@keyframes anim-fade-in { from { opacity: 0; } }
+@keyframes anim-fade-out { to { opacity: 0; } }
+@keyframes anim-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes anim-pop-out { to { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes anim-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes anim-dialog-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes anim-sheet-in { from { transform: translateY(100%); } }
+@keyframes anim-sheet-out { to { transform: translateY(100%); } }
+@keyframes anim-panel-in { from { transform: translateX(100%); } }
+@keyframes anim-panel-out { to { transform: translateX(100%); } }
+
+.anim-veil { animation: anim-fade-in 200ms ease-out; }
+.anim-pop { animation: anim-pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-dialog { animation: anim-dialog-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-panel { animation: anim-panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-sheet { animation: anim-sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (min-width: 640px) {
+  /* La feuille redevient une fenêtre centrée sur écran large. */
+  .anim-sheet { animation-name: anim-dialog-in; animation-duration: 220ms; }
+}
+
+[data-closing] { pointer-events: none; }
+[data-closing].anim-veil, [data-closing] .anim-veil { animation: anim-fade-out 140ms ease-in forwards; }
+[data-closing].anim-pop, [data-closing] .anim-pop { animation: anim-pop-out 120ms ease-in forwards; }
+[data-closing].anim-dialog, [data-closing] .anim-dialog { animation: anim-dialog-out 140ms ease-in forwards; }
+[data-closing].anim-panel, [data-closing] .anim-panel { animation: anim-panel-out 180ms ease-in forwards; }
+[data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-sheet-out 180ms ease-in forwards; }
+@media (min-width: 640px) {
+  [data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-dialog-out 140ms ease-in forwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-veil, .anim-pop, .anim-dialog, .anim-panel, .anim-sheet,
+  [data-closing].anim-veil, [data-closing] .anim-veil,
+  [data-closing].anim-pop, [data-closing] .anim-pop,
+  [data-closing].anim-dialog, [data-closing] .anim-dialog,
+  [data-closing].anim-panel, [data-closing] .anim-panel,
+  [data-closing].anim-sheet, [data-closing] .anim-sheet {
+    animation: none;
+  }
+}
+
 /* Rejoué à chaque changement de valeur via un remount (key={valeur}) plutôt
    qu'un état React dédié : un compteur de résultats filtrés (carte clients)
    n'a besoin de rien d'autre qu'un signal visuel transitoire au changement. */

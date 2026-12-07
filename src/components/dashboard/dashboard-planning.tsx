@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { dateId, referenceDate } from "@/components/dashboard/dashboard-date";
 import type { Appointment } from "@/data/appointments";
 import { Button } from "@/components/ui/button";
+import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import { Building2, Ellipsis, House } from "lucide-react";
 
 export function DashboardPlanning() {
@@ -104,7 +105,7 @@ function TimelineRow({ appointment, onSelect }: {
         tabIndex={0}
         onClick={handleSelect}
         onKeyDown={handleKeyDown}
-        aria-label={`Voir le rendez-vous de ${appointment.animalName} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}`}
+        aria-label={`Voir le rendez-vous de ${appointment.animalName}${appointment.animalSpecies ? ` (${appointment.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}`}
         className="flex min-h-14 cursor-pointer items-center gap-3 px-[var(--dashboard-card-padding)] py-2.5 outline-none transition hover:bg-animeo-bg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark sm:gap-4"
       >
         <span className="w-11 shrink-0 text-sm font-medium tabular-nums text-animeo-dark">{appointment.start}</span>
@@ -112,9 +113,14 @@ function TimelineRow({ appointment, onSelect }: {
           <place.Icon className="h-4 w-4" strokeWidth={1.75} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-animeo-dark">
-            {appointment.animalName}
-            <span className="font-normal text-animeo-muted"> · {appointment.clientName}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-animeo-dark">
+            {/* L'espèce, silhouette et nom (lot 2, demande de Loïc). */}
+            <SpeciesGlyph species={appointment.animalSpecies} className="h-4 w-4 shrink-0" />
+            <span className="truncate">
+              {appointment.animalName}
+              {appointment.animalSpecies ? <span className="font-normal text-animeo-dark"> ({appointment.animalSpecies.toLocaleLowerCase("fr-FR")})</span> : null}
+              <span className="font-normal text-animeo-muted"> · {appointment.clientName}</span>
+            </span>
           </span>
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-animeo-muted">
             {/* Sur téléphone, le point et le mot du lieu passent sous le nom :

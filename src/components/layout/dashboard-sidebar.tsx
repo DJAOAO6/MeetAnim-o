@@ -1,5 +1,6 @@
 "use client";
 
+import { usePresence } from "@/components/ui/use-presence";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -70,6 +71,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
     return () => { document.removeEventListener("keydown", onKeyDown); opener?.focus({ preventScroll: true }); };
   }, [drawerOpen, closeTabletMenu]);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileMenu = usePresence(profileOpen);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   // Sous 768 px la barre est un tiroir de 260 px : le repli n'y a pas cours,
@@ -110,9 +112,9 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         </div>
       </header>
 
-      {mobileOpen ? <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-50 bg-animeo-dark/45 backdrop-blur-[2px] md:hidden" /> : null}
+      {mobileOpen ? <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="anim-veil fixed inset-0 z-50 bg-animeo-dark/45 backdrop-blur-[2px] md:hidden" /> : null}
       {/* Tablette : le menu complet s'ouvre par-dessus la page, sans la décaler (lot 1, A07). */}
-      {tabletOpen ? <button type="button" aria-label="Fermer le menu" onClick={closeTabletMenu} className="fixed inset-0 z-[55] hidden bg-animeo-dark/45 md:block" /> : null}
+      {tabletOpen ? <button type="button" aria-label="Fermer le menu" onClick={closeTabletMenu} className="anim-veil fixed inset-0 z-[55] hidden bg-animeo-dark/45 md:block" /> : null}
 
       <aside
         ref={asideRef}
@@ -224,8 +226,8 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
               ) : null}
             </button>
 
-            {profileOpen ? (
-              <div className="absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-menu">
+            {profileMenu.mounted ? (
+              <div data-closing={profileMenu.closing || undefined} className="anim-pop origin-bottom-left absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-menu">
                 <Link
                   href="/dashboard/compte"
                   onClick={() => { setProfileOpen(false); closeDrawer(); }}

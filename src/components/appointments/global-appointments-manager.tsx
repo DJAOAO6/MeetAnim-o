@@ -49,7 +49,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
 
   async function handleStatusChange(appointment: Appointment, status: AppointmentStatus) {
     if (status === "confirmed" && appointment.status === "pending") {
-      acceptRequest(appointment);
+      await acceptRequest(appointment);
       return;
     }
     if (status === "cancelled" && !(await confirmCancellation(appointment))) return;

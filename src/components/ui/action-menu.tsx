@@ -1,5 +1,6 @@
 "use client";
 
+import { usePresence } from "@/components/ui/use-presence";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { MoreHorizontal } from "lucide-react";
@@ -187,9 +188,11 @@ export function ActionMenu({ open, onClose, items, label, sheetTitle, containerR
     };
   }, [open, phone, containerRef, onClose]);
 
-  if (!open) return null;
+  // Le menu reste affiché le temps de s'effacer (globals.css, .anim-pop).
+  const { mounted, closing } = usePresence(open && !phone);
 
   if (phone) {
+    if (!open) return null;
     return (
       <Modal title={sheetTitle ?? label} onClose={() => onClose(true)} size="sm">
         <ActionMenuList id={id} items={items} label={label} onDone={() => onClose(true)} autoFocus={false} />
@@ -198,14 +201,17 @@ export function ActionMenu({ open, onClose, items, label, sheetTitle, containerR
     );
   }
 
+  if (!mounted) return null;
+
   return (
     <div
+      data-closing={closing || undefined}
       // Tab quitte le menu : il se referme, le focus suit son cours.
       onKeyDown={(event) => { if (event.key === "Tab") onClose(false); }}
       // z-[35] : au-dessus de l'en-tête collant de la grille de l'agenda
       // (z-[32], qui masquait « Bloquer un créneau »), sous les boutons
       // flottants, la barre latérale et les fenêtres (z-40 et plus).
-      className={`absolute z-[35] w-max min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-animeo-border bg-animeo-surface p-1.5 text-left shadow-menu ${
+      className={`anim-pop absolute z-[35] w-max min-w-60 ${side === "bottom" ? (align === "end" ? "origin-top-right" : "origin-top-left") : (align === "end" ? "origin-bottom-right" : "origin-bottom-left")} max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-animeo-border bg-animeo-surface p-1.5 text-left shadow-menu ${
         side === "bottom" ? "top-[calc(100%+0.375rem)]" : "bottom-[calc(100%+0.375rem)]"
       } ${align === "end" ? "right-0" : "left-0"}`}
     >

@@ -73,7 +73,11 @@ for (const theme of ["clair", "sombre"] as const) {
     await page.goto(`/dashboard/agenda?date=${FAR}`, { waitUntil: "networkidle" });
     await expect(page.locator("[data-dashboard-theme]").first()).toHaveAttribute("data-theme", theme === "sombre" ? "dark" : "light");
 
-    const button = page.locator("article").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Décaler", exact: true });
+    // Lot 2 : les demandes se traitent dans le panneau « Demandes à traiter ».
+    await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
+    const panel = page.getByRole("dialog", { name: "Demandes à traiter" });
+    await panel.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+    const button = panel.locator("li").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Décaler", exact: true });
     await button.scrollIntoViewIfNeeded();
     const background = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
     await page.mouse.move(5, 5);
@@ -89,7 +93,7 @@ for (const theme of ["clair", "sombre"] as const) {
     await expect.poll(() => button.evaluate((element) => getComputedStyle(element).filter)).toContain("brightness");
     await page.mouse.move(box.x, box.y + 300);
     await page.mouse.up();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /Rendez-vous de|Décaler/ })).toHaveCount(0);
   });
 }
 
@@ -163,6 +167,8 @@ test("les boutons communs font 44 px ; un bouton à icône a un nom, et son info
   await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Nouveau client" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Nouveau client" });
+  // Mesurer après l'animation d'ouverture (léger zoom, globals.css .anim-dialog).
+  await dialog.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
 
   // Button : l'action principale et l'annulation de la fenêtre.
   for (const name of ["Créer le client", "Annuler"]) {

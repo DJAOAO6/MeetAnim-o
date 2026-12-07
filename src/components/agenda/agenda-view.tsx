@@ -4,7 +4,7 @@ import type { Appointment } from "@/data/appointments";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
@@ -26,6 +26,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SplitButton } from "@/components/ui/split-button";
 import { AGENDA_QUICK_ACTION_EVENT, type AgendaQuickAction } from "@/components/dashboard/dashboard-floating-actions";
 import { Card } from "@/components/ui/card";
+import { SpeciesGlyph } from "@/components/ui/species-avatar";
+import { SidePanel } from "@/components/ui/side-panel";
 import { createBlockedSlotAction, deleteBlockedSlotAction, type BlockedSlot } from "@/lib/blocked-slots-actions";
 import { updateAvailabilityAction } from "@/lib/business-profile-actions";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
@@ -292,6 +294,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       duration: appointment.duration,
       kind: appointment.status === "pending" ? "pending" : appointment.mode === "cabinet" ? "cabinet" : "domicile",
       animal: appointment.animalName,
+      species: appointment.animalSpecies ?? undefined,
       client: appointment.clientName,
       location: appointment.mode === "cabinet" ? "Cabinet" : `Domicile · ${appointment.location}`,
       visit: visitPositionOf(appointment, appointments),
@@ -547,6 +550,23 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     setSelectedDay(null);
   }
 
+  // « Voir sur l'agenda » depuis le panneau des demandes (lot 2, demande de
+  // Loïc) : l'agenda se place sur la date et entoure le créneau quelques
+  // secondes, le temps de le repérer.
+  const [highlightedAppointmentId, setHighlightedAppointmentId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!highlightedAppointmentId) return;
+    const timer = window.setTimeout(() => setHighlightedAppointmentId(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [highlightedAppointmentId]);
+
+  function showOnAgenda(request: PendingRequest) {
+    const date = new Date(`${request.date}T12:00:00`);
+    if (view === "day") setDayOffset(dayOffsetOf(date));
+    else { setWeekOffset(weekOffsetOf(date)); if (view !== "week") setView("week"); }
+    setHighlightedAppointmentId(request.appointmentId);
+  }
+
   function jumpToDay(date: Date) {
     setDayOffset(dayOffsetOf(date));
     setView("day");
@@ -567,7 +587,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     }
     const appointment = appointments.find((item) => item.id === event.appointmentId);
     if (action === "Accepté" && appointment) {
-      acceptRequest(appointment);
+      await acceptRequest(appointment);
       return;
     }
     if (appointment && !(await confirmCancellation(appointment))) return;
@@ -692,7 +712,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
       {isGridView ? (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} />
+          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} />
 
           {toolbarCard}
 
@@ -705,6 +725,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               sous la grille. */}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
             <WeekPlanner
+              highlightedAppointmentId={highlightedAppointmentId}
               display={display}
               dates={activeDates}
               availability={availability}
@@ -724,7 +745,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </>
       ) : view === "month" ? (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} />
+          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} />
 
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
@@ -763,7 +784,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </>
       ) : (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} />
+          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} />
 
           {toolbarCard}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
@@ -868,55 +889,60 @@ function navLabel(view: AgendaViewMode, direction: "précédent" | "suivant") {
   return `Afficher ${unit} ${suffix}`;
 }
 
-function PendingRequestsPanel({ requests, onAction }: {
+function PendingRequestsPanel({ requests, onAction, onShow }: {
   requests: PendingRequest[];
   onAction: (action: string, event: PendingRequest) => void;
+  /** Amène l'agenda à la date de la demande et l'entoure dans la grille. */
+  onShow: (request: PendingRequest) => void;
 }) {
-  // Tablette (768–1279 px) : repliées en une ligne, pour que la grille
-  // commence en haut de l'écran (lot 1, A07, validé par Loïc). Téléphone et
-  // ordinateur : toujours dépliées, comme avant.
   const [open, setOpen] = useState(false);
   if (requests.length === 0) return null;
 
-  const dateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  const countLabel = `${requests.length} ${requests.length > 1 ? "demandes" : "demande"} en attente`;
+  const dateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+  const countLabel = `${requests.length} ${requests.length > 1 ? "demandes" : "demande"} à traiter`;
 
-  // Une liste fine au-dessus du planning plutôt qu'une carte de cartes
-  // jaunes : la demande se traite sans repousser la grille d'un écran.
+  // Une ligne au-dessus de l'agenda, sur toutes les largeurs (lot 2, A04) :
+  // la grille apparaît toujours au premier écran. Le détail s'ouvre à la
+  // demande, dans un panneau à droite ; les demandes restent visibles dans
+  // la grille, en pointillés.
   return (
-    <section aria-labelledby="pending-requests-title" className="mb-5 overflow-hidden rounded-lg border border-animeo-warning-border bg-white">
-      <h2 id="pending-requests-title" className="flex items-center gap-2 border-b border-animeo-warning-border bg-animeo-warning-soft px-4 py-2.5 text-sm font-semibold text-animeo-dark md:max-xl:hidden">
-        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-animeo-warning" />
-        Demandes de rendez-vous
-        <span className="font-normal text-animeo-muted">· {requests.length} en attente</span>
-      </h2>
+    <>
       <button
         type="button"
-        onClick={() => setOpen((current) => !current)}
-        aria-expanded={open}
-        aria-controls="pending-requests-list"
-        className={`hidden min-h-12 w-full items-center gap-2.5 bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark md:max-xl:flex ${open ? "border-b border-animeo-warning-border" : ""}`}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className="mb-4 flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark transition hover:brightness-[0.98]"
       >
         <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-animeo-warning" />
         <span className="shrink-0 font-semibold">{countLabel}</span>
-        <span className="min-w-0 flex-1 truncate text-animeo-muted">{requests.map((request) => request.animal).join(", ")}</span>
-        <span className="shrink-0 font-semibold text-animeo-dark">{open ? "Replier" : "Traiter"}</span>
-        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-animeo-dark transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className="min-w-0 flex-1 truncate text-animeo-muted max-sm:hidden">{requests.map((request) => request.animal).join(", ")}</span>
+        <span className="ml-auto shrink-0 font-semibold">Traiter</span>
       </button>
 
-      <div id="pending-requests-list" className={`divide-y divide-animeo-border ${open ? "" : "md:max-xl:hidden"}`}>
-        {requests.map((request) => (
-          <article key={request.id} className="px-4 py-3">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0 lg:flex lg:items-baseline lg:gap-4">
-                <p className="text-sm text-animeo-dark lg:w-56 lg:shrink-0">
-                  {hasSlotOptions(request.appointment)
-                    ? <>{request.appointment.slotOptions?.length} horaires proposés</>
-                    : <>{capitalize(dateFormatter.format(new Date(`${request.date}T12:00:00`)))} · <span className="tabular-nums">{request.start}</span></>}
-                </p>
+      {open ? (
+        <SidePanel title="Demandes à traiter" meta={`${requests.length} en attente`} onClose={() => setOpen(false)}>
+          {/* Une carte par demande, sur un fond plus sombre : chaque demande
+              se lit comme un bloc à part (lot 2, demande de Loïc). */}
+          <ul className="min-h-full space-y-3 bg-animeo-bg p-4">
+            {requests.map((request) => (
+              <li key={request.id} className="space-y-3 rounded-xl border border-animeo-border bg-animeo-surface p-4">
+                <div className="flex items-center justify-between gap-3 border-b border-animeo-border-soft pb-2.5">
+                  <p className="text-sm font-semibold text-animeo-dark">
+                    {hasSlotOptions(request.appointment)
+                      ? <>{request.appointment.slotOptions?.length} horaires proposés</>
+                      : <>{capitalize(dateFormatter.format(new Date(`${request.date}T12:00:00`)))} · <span className="tabular-nums">{request.start}</span></>}
+                  </p>
+                  {hasSlotOptions(request.appointment) ? null : (
+                    <button type="button" onClick={() => { setOpen(false); onShow(request); }} className="shrink-0 text-sm font-medium text-animeo-dark underline decoration-animeo-border-strong underline-offset-4 hover:decoration-animeo-dark">
+                      Voir sur l’agenda
+                    </button>
+                  )}
+                </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm text-animeo-dark">
+                  <h3 className="flex items-center gap-1.5 text-[15px] text-animeo-dark">
+                    <SpeciesGlyph species={request.appointment.animalSpecies} className="h-4 w-4 shrink-0" />
                     <span className="font-semibold">{request.animal}</span>
+                    {request.appointment.animalSpecies ? <span>({request.appointment.animalSpecies.toLocaleLowerCase("fr-FR")})</span> : null}
                     <span className="text-animeo-muted"> · {request.client}</span>
                   </h3>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-animeo-muted">
@@ -926,25 +952,17 @@ function PendingRequestsPanel({ requests, onAction }: {
                     ) : null}
                   </p>
                 </div>
-              </div>
-              {/* Une seule action pleine, à droite : « Accepter ». Dans le code,
-                  les boutons suivent l'ordre de l'écran large — Décaler,
-                  Refuser, Accepter — ; sur téléphone, « Accepter » passe en
-                  tête, sur toute la largeur, sous le pouce ; les deux autres
-                  se partagent la ligne suivante (à trois sur une ligne,
-                  « Refuser » sortait de l'écran).
-                  Plusieurs horaires proposés : pas d'« Accepter », on en
-                  retient un ci-dessous. */}
-              <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
-                <Button type="button" variant="secondary" onClick={() => onAction("Décalage demandé", request)}>Décaler</Button>
-                <Button type="button" variant="danger" onClick={() => onAction("Refusé", request)}>Refuser</Button>
-                {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="order-first col-span-2 sm:order-none">Accepter</Button>}
-              </div>
-            </div>
-            {hasSlotOptions(request.appointment) ? <div className="mt-3"><RequestSlotChoices appointment={request.appointment} compact /></div> : null}
-          </article>
-        ))}
-      </div>
-    </section>
+                {hasSlotOptions(request.appointment) ? <RequestSlotChoices appointment={request.appointment} compact /> : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="flex-1">Accepter</Button>}
+                  <Button type="button" variant="secondary" onClick={() => { setOpen(false); onAction("Décalage demandé", request); }}>Décaler</Button>
+                  <Button type="button" variant="danger" onClick={() => onAction("Refusé", request)}>Refuser</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </SidePanel>
+      ) : null}
+    </>
   );
 }

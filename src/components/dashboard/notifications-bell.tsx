@@ -102,8 +102,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
   // son statut changé (le filtre status === "pending" ne la retient plus).
   async function respondToRequest(appointment: Appointment, status: "confirmed" | "cancelled") {
     if (status === "confirmed") {
-      markRead(`pending:${appointment.id}`);
-      acceptRequest(appointment);
+      if (await acceptRequest(appointment)) markRead(`pending:${appointment.id}`);
       return;
     }
     if (!(await confirmCancellation(appointment))) return;

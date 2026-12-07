@@ -50,7 +50,9 @@ export const DEFAULT_AGENDA_DISPLAY: AgendaDisplay = {
  * interminable.
  */
 const ROW_HEIGHTS: Record<Density, Record<SlotMinutes, number>> = {
-  comfortable: { 15: 28, 30: 40, 45: 48, 60: 56 },
+  // Normal : environ 96 px par heure (lot 2, demande de Loïc : « des cases
+  // plus larges pour bien voir le rendez-vous »). Avant : 56 px à l'heure.
+  comfortable: { 15: 28, 30: 48, 45: 72, 60: 96 },
   compact: { 15: 20, 30: 24, 45: 32, 60: 40 },
 };
 

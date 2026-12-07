@@ -76,6 +76,10 @@ test("une nouvelle demande fait courir le teckel, une seule fois, et le clic l'o
 
 test("plusieurs demandes à la suite : jamais deux teckels à la fois", async ({ page }) => {
   await page.goto("/dashboard", { waitUntil: "networkidle" });
+  // Le crochet de test n'existe qu'en développement (running-dog-notification.tsx) :
+  // sur la version compilée de la suite rapide, l'essai n'a pas d'objet.
+  const hasHook = await page.waitForFunction(() => typeof (window as unknown as { __testDogNotification?: unknown }).__testDogNotification === "function", undefined, { timeout: 3000 }).then(() => true, () => false);
+  test.skip(!hasHook, "crochet de test disponible en développement seulement");
   await page.evaluate(() => (window as unknown as { __testDogNotification: (count: number) => void }).__testDogNotification(3));
   await expect(page.getByTestId("running-dog-notification")).toBeVisible({ timeout: 5000 });
 
@@ -99,6 +103,8 @@ test("mouvement réduit : la banderole s'affiche sans course", async ({ browser 
   try {
     const page = await context.newPage();
     await page.goto("/dashboard", { waitUntil: "networkidle" });
+    const hasHook = await page.waitForFunction(() => typeof (window as unknown as { __testDogNotification?: unknown }).__testDogNotification === "function", undefined, { timeout: 3000 }).then(() => true, () => false);
+    test.skip(!hasHook, "crochet de test disponible en développement seulement");
     await page.evaluate(() => (window as unknown as { __testDogNotification: (count: number) => void }).__testDogNotification(1));
     const run = page.getByTestId("running-dog-notification");
     await expect(run).toBeVisible({ timeout: 5000 });

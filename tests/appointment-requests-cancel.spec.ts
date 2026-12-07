@@ -114,6 +114,9 @@ test("gestion des rendez-vous : une demande se refuse d'un clic, et un rendez-vo
   await cancelledRow.getByRole("button", { name: /^Actions pour/ }).click();
   const menu = cancelledRow.getByRole("menu");
   await expect(menu).toBeVisible();
+  // Une fois l'animation d'ouverture jouée (fondu, globals.css .anim-pop).
+  await menu.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  await menu.evaluate((element) => Promise.all((element.parentElement?.getAnimations() ?? []).map((animation) => animation.finished)));
   const opacity = await menu.evaluate((element) => {
     let value = 1;
     for (let node: Element | null = element; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity);

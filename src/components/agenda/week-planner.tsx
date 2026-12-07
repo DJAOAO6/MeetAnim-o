@@ -8,7 +8,8 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
-import { ArrowLeftRight, Ban, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Home, MapPin, PawPrint, X } from "lucide-react";
+import { SpeciesGlyph } from "@/components/ui/species-avatar";
+import { ArrowLeftRight, Ban, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Home, MapPin, PawPrint, X } from "lucide-react";
 import { computeClosedRanges, getDayAvailability, isOpenAt } from "@/lib/availability";
 import { chainVisitStarts, conflictsWith } from "@/lib/booking-validation";
 import { ChoiceModal } from "@/components/appointments/visit-dialogs";
@@ -31,6 +32,8 @@ export type CalendarEvent = {
   duration: number;
   kind: EventKind;
   animal?: string;
+  /** Espèce de l'animal : sa silhouette et son nom sur la carte (lot 2, demande de Loïc). */
+  species?: string;
   client?: string;
   location?: string;
   title?: string;
@@ -63,6 +66,8 @@ type WeekPlannerProps = {
   display?: AgendaDisplay;
   /** Vue Jour : passer au jour d'avant ou d'après depuis l'en-tête (téléphone). */
   onShiftDay?: (delta: number) => void;
+  /** Rendez-vous à entourer (« Voir sur l'agenda » depuis les demandes, lot 2). */
+  highlightedAppointmentId?: string | null;
 };
 
 const TIME_COLUMN_WIDTH = 56;
@@ -209,7 +214,7 @@ type DragState =
   | { kind: "move"; event: CalendarEvent; originDay: number; originStartMinutes: number; grabOffsetMinutes: number; currentDay: number; currentStartMinutes: number }
   | { kind: "resize"; event: CalendarEvent; originDuration: number; currentDuration: number };
 
-export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay }: WeekPlannerProps) {
+export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay, highlightedAppointmentId = null }: WeekPlannerProps) {
   const { appointments, saveAppointment, moveVisit } = useAppointments();
   const confirm = useConfirm();
   // Déplacement d'un rendez-vous d'une visite (chantier C6) : en attente du choix « toute la visite » ou « seulement lui ».
@@ -787,6 +792,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                   onBeginMove={beginMove}
                   onBeginResize={beginResize}
                   selectedEventId={selection?.event.id ?? null}
+                  highlightedAppointmentId={highlightedAppointmentId}
                   slotInterval={display.slotMinutes}
                   dayIndex={dayIndex}
                   activeSlot={activeSlot && activeSlot.day === dayIndex ? activeSlot : null}
@@ -943,7 +949,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   );
 }
 
-function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
+function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
   date: Date;
   now: Date | null;
   availability: AvailabilitySettings;
@@ -964,6 +970,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
   onBeginMove: (event: CalendarEvent, pointerEvent: React.PointerEvent) => void;
   onBeginResize: (event: CalendarEvent, pointerEvent: React.PointerEvent) => void;
   selectedEventId: string | null;
+  highlightedAppointmentId: string | null;
   dayIndex: number;
   /** Intervalle de la grille choisi dans « Affichage » : une case = une ligne. */
   slotInterval: number;
@@ -1077,6 +1084,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           onBeginMove={onBeginMove}
           onBeginResize={onBeginResize}
           isSelected={event.id === selectedEventId}
+          isHighlighted={Boolean(highlightedAppointmentId) && event.appointmentId === highlightedAppointmentId}
         />
       ))}
     </div>
@@ -1115,7 +1123,7 @@ function OutsideRangeMarker({ position, items, hour, onSelectEvent }: {
   );
 }
 
-function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected }: {
+function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false }: {
   event: CalendarEvent;
   startHour: number;
   plannerHeight: number;
@@ -1128,8 +1136,13 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   onBeginMove: (event: CalendarEvent, pointerEvent: React.PointerEvent) => void;
   onBeginResize: (event: CalendarEvent, pointerEvent: React.PointerEvent) => void;
   isSelected: boolean;
+  /** Entouré pour être repéré : « Voir sur l'agenda » depuis les demandes. */
+  isHighlighted?: boolean;
 }) {
   const articleRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (isHighlighted) articleRef.current?.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  }, [isHighlighted]);
   const isUnavailable = event.kind === "unavailable";
   const isTournee = event.kind === "tournee";
   const isPending = event.kind === "pending";
@@ -1175,6 +1188,13 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       <span className="shrink-0"><span className="hidden @min-[6rem]:inline">Option </span>{event.option.rank}/{event.option.count}</span>
       <span className="truncate">· {event.client ?? event.animal ?? ""}</span>
     </>
+  ) : event.animal && !isUnavailable && !isTournee ? (
+    <>
+      {/* L'espèce se voit d'un coup d'œil : silhouette dessinée par Pauline,
+          puis son nom quand la carte a la place. */}
+      <SpeciesGlyph species={event.species} className="hidden h-3.5 w-3.5 @min-[4rem]:inline-block" />
+      <span className="truncate">{name}{event.species ? <span className="hidden font-semibold opacity-80 @min-[7rem]:inline"> · {event.species}</span> : null}</span>
+    </>
   ) : <span className="truncate">{name}</span>;
   const end = minutesToTime(toMinutes(event.start) + event.duration);
   const visualHeight = height - inset * 2;
@@ -1183,7 +1203,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   const showClient = visualHeight >= 54 && (!showPendingActions || visualHeight >= 86);
   const showLocation = visualHeight >= 68 && !showPendingActions;
   // Tout ce que la carte ne montre pas faute de place, en bulle au survol.
-  const summary = [`${event.start} – ${end}`, name, event.client, mode.label, event.location].filter(Boolean).join(" · ");
+  const summary = [`${event.start} – ${end}`, name, event.species, event.client, mode.label, event.location].filter(Boolean).join(" · ");
 
   function handleSelect() {
     if (!isSelectable || !articleRef.current) return;
@@ -1222,14 +1242,14 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       onKeyDown={isSelectable && !showPendingActions ? handleKeyDown : undefined}
       onPointerDown={isDraggable ? handlePointerDown : undefined}
       // Tout ce que la carte peut taire faute de place : fin, mode, client.
-      aria-label={isSelectable ? `${selectableLabel}, jusqu’à ${end}, ${mode.label.toLowerCase()}${event.client ? `, ${event.client}` : ""}${event.visit ? `, visite ${event.visit.index + 1} sur ${event.visit.count}` : ""}` : undefined}
+      aria-label={isSelectable ? `${selectableLabel}${event.species ? ` (${event.species.toLowerCase()})` : ""}, jusqu’à ${end}, ${mode.label.toLowerCase()}${event.client ? `, ${event.client}` : ""}${event.visit ? `, visite ${event.visit.index + 1} sur ${event.visit.count}` : ""}` : undefined}
       data-visit={event.visit ? `${event.visit.index + 1}/${event.visit.count}` : undefined}
       data-option={event.option ? `${event.option.rank}/${event.option.count}` : undefined}
       title={size === "full" && showLocation && columnLayout.columns === 1 ? undefined : summary}
       data-size={size}
       className={`@container group absolute overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[event.kind]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
-      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
+      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? "ring-[3px] ring-animeo-accent ring-offset-2 motion-safe:animate-pulse" : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}
       data-testid="agenda-event"
       style={{
@@ -1288,7 +1308,16 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
               une pastille colorée, elle les faisait passer sous le seuil de
               contraste AA. Elles héritent de la couleur de la pastille. */}
           {event.client && showClient ? <p className="truncate text-[11px] font-bold">{event.client}</p> : null}
-          {showLocation ? <p className="mt-0.5 truncate text-[11px] font-semibold">{event.location ?? mode.label}</p> : null}
+          {showLocation ? (
+            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] font-semibold">
+              {/* L'icône du lieu devant son nom (lot 2, demande de Loïc) :
+                  même paire qu'à l'accueil, bâtiment ou maison. */}
+              {event.location && event.appointmentId ? (event.location.startsWith("Domicile")
+                ? <Home aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.25} />
+                : <Building2 aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.25} />) : null}
+              <span className="truncate">{event.location ?? mode.label}</span>
+            </p>
+          ) : null}
         </>
       )}
 

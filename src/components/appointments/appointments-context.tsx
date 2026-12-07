@@ -4,6 +4,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { notify, UNDO_DURATION_MS } from "@/lib/notify";
 import { cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
+import { useConfirm } from "@/components/ui/confirm-provider";
+
+const acceptDayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 /**
   * `appointment` n'est présent qu'en cas de succès : il sert aux appelants
@@ -62,7 +65,8 @@ type AppointmentsContextValue = {
    * 2026-12-07, A12). L'acceptation n'est enregistrée — et l'e-mail au
    * client envoyé — qu'à la fin de ce délai.
    */
-  acceptRequest: (appointment: Appointment) => void;
+  /** Demande confirmée par le praticien, puis acceptée (annulable quelques secondes). Vrai si acceptée. */
+  acceptRequest: (appointment: Appointment) => Promise<boolean>;
 };
 
 /**
@@ -87,6 +91,7 @@ export type AppointmentPrefill = {
 const AppointmentsContext = createContext<AppointmentsContextValue | null>(null);
 
 export function AppointmentsProvider({ children, initialAppointments, initialRange }: { children: ReactNode; initialAppointments: Appointment[]; initialRange: AppointmentRange }) {
+  const confirm = useConfirm();
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
   const [loadedRange, setLoadedRange] = useState<AppointmentRange>(initialRange);
   // Ajustement pendant le rendu plutôt que dans un effet (pattern React
@@ -238,8 +243,19 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     setAppointments((current) => current.map((item) => item.id === appointment.id ? result.appointment : item));
   }
 
-  function acceptRequest(appointment: Appointment) {
-    if (pendingAccepts.current.has(appointment.id)) return;
+  async function acceptRequest(appointment: Appointment): Promise<boolean> {
+    if (pendingAccepts.current.has(appointment.id)) return false;
+    // Une confirmation avant d'accepter, comme pour refuser (lot 2, demande
+    // de Loïc) : le client est prévenu, le geste ne doit pas partir d'un
+    // clic égaré sur l'agenda.
+    const day = acceptDayFormatter.format(new Date(`${appointment.date.slice(0, 10)}T12:00:00`));
+    const confirmed = await confirm({
+      title: "Accepter cette demande ?",
+      message: `${appointment.animalName || "L’animal"} (${appointment.clientName}), le ${day} à ${appointment.start}. Le client recevra la confirmation.`,
+      confirmLabel: "Accepter la demande",
+      cancelLabel: "Revenir",
+    });
+    if (!confirmed || pendingAccepts.current.has(appointment.id)) return false;
     setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "confirmed" } : item));
     pendingAccepts.current.set(appointment.id, setTimeout(() => { void commitAccept(appointment); }, UNDO_DURATION_MS));
     notify.success(`Demande de ${appointment.animalName || appointment.clientName} acceptée`, {
@@ -254,6 +270,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
         },
       },
     });
+    return true;
   }
 
   // En quittant l'espace avant la fin du délai, l'acceptation part tout de

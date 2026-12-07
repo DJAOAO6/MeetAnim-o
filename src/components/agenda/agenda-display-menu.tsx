@@ -1,5 +1,6 @@
 "use client";
 
+import { usePresence } from "@/components/ui/use-presence";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Settings2 } from "lucide-react";
 import { Toggle } from "@/components/settings/settings-fields";
@@ -71,6 +72,8 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
     });
   }
 
+  const panel = usePresence(open && !unavailable);
+
   return (
     <div ref={wrapperRef} className="relative">
       {/* Réglages d'affichage : icône universelle, seule. Ouvert, le bouton
@@ -91,12 +94,13 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
         <Settings2 aria-hidden="true" className="h-5 w-5" />
       </IconButton>
 
-      {open && !unavailable ? (
+      {panel.mounted ? (
         <div
+          data-closing={panel.closing || undefined}
           id={panelId}
           role="group"
           aria-labelledby={titleId}
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20.5rem,calc(100vw-2rem))] rounded-xl border border-animeo-border bg-white p-4 shadow-menu"
+          className="anim-pop absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20.5rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-animeo-border bg-white p-4 shadow-menu"
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 

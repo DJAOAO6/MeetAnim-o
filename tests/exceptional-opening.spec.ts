@@ -36,8 +36,10 @@ async function publicDays(request: APIRequestContext, mode: "cabinet" | "home"):
   const html = await (await request.get(`/reserver/${SLUG}`)).text();
   let actionId = "";
   for (const chunk of new Set(html.match(/\/_next\/static\/[^"'\s]+\.js/g) ?? [])) {
-    const match = /"([0-9a-f]{40,})":\{"name":"getPublicScheduleAction"\}/.exec(await (await request.get(chunk)).text());
-    if (match) actionId = match[1];
+    // Deux écritures selon la compilation (développement, ou version
+    // compilée qui passe par createServerReference).
+    const match = /"([0-9a-f]{40,})":\{"name":"getPublicScheduleAction"\}|createServerReference\)?\("([0-9a-f]{40,})",[^()]*?,"getPublicScheduleAction"\)/.exec(await (await request.get(chunk)).text());
+    if (match) actionId = match[1] ?? match[2];
   }
   expect(actionId, "action des créneaux publics introuvable").toBeTruthy();
   const response = await request.post(`/reserver/${SLUG}`, {
