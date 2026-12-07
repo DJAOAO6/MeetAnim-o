@@ -2,7 +2,7 @@
 
 import { MAX_SLOT_CHOICES, MIN_SLOT_CHOICES, choiceRankLabel, toggleSlotChoice, type SlotChoice } from "@/lib/slot-requests";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BookingActions, StepHeading } from "@/components/booking/booking-ui";
+import { BookingActions, StepHeading, guideTo } from "@/components/booking/booking-ui";
 import { CalendarMonth, type CalendarDayStatus } from "@/components/booking/calendar-month";
 import type { BookingDate, BookingMode, PublicService } from "@/data/public-booking";
 import { getOccupiedSlotsAction, type OccupiedSlots } from "@/lib/appointments-actions";
@@ -10,7 +10,7 @@ import { getPublicScheduleAction } from "@/lib/public-schedule";
 import { formatBookingDateLabels, groupSlotsByPeriod, isSlotFree, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/agenda-selection";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar, Check, Clock } from "lucide-react";
 
 type ScheduleStepProps = {
   /** Lien public du cabinet : c'est lui qui désigne de quel agenda il s'agit. */
@@ -50,9 +50,11 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   const choicesFull = choices.length >= MAX_SLOT_CHOICES;
 
   function pickSlot(slot: string) {
-    if (!multiple) { onTimeChange(slot); return; }
+    if (!multiple) { onTimeChange(slot); setPulseKey(`${dateId}-${slot}`); return; }
     if (!dateId) return;
-    onChoicesChange?.(toggleSlotChoice(choices, { date: dateId, time: slot }).choices);
+    const next = toggleSlotChoice(choices, { date: dateId, time: slot }).choices;
+    onChoicesChange?.(next);
+    if (next.length >= MIN_SLOT_CHOICES) setPulseKey(next.map((choice) => `${choice.date}-${choice.time}`).join("|"));
   }
 
   // Comparaison insensible à la casse : le jour d'un motif de tournée est
@@ -75,18 +77,20 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   const [revalidationError, setRevalidationError] = useState<string | null>(null);
   const timeSectionRef = useRef<HTMLDivElement>(null);
   const skipNextDateScroll = useRef(true);
+  // Parcours guidé (lot 4) : la dernière action faite, pour entourer
+  // « Continuer » d'un halo dès que l'étape est complète.
+  const [pulseKey, setPulseKey] = useState<string | null>(null);
 
-  // Même principe que ConsultationStep : amène la section "heure" à l'écran
-  // dès qu'une date est choisie (surtout utile en une seule colonne sur
-  // mobile, où le choix de l'heure apparaît sous le calendrier plutôt qu'à
-  // côté) — jamais au premier rendu/restauration d'une session en cours.
-  // « Continuer » n'a plus besoin de défilement : sa barre est collée en bas.
+  // Une date choisie amène les heures à l'écran (surtout sur téléphone, où
+  // elles sont sous le calendrier), sans bouger si elles y sont déjà — et
+  // jamais au premier rendu ni à la reprise d'une session.
   useEffect(() => {
     if (skipNextDateScroll.current) {
       skipNextDateScroll.current = false;
       return;
     }
-    if (dateId) timeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!dateId) return;
+    return guideTo(() => timeSectionRef.current);
   }, [dateId]);
 
   // Générées depuis les vraies disponibilités du praticien (horaires,
@@ -175,6 +179,29 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
     : [];
   const groupedSlots = groupSlotsByPeriod(availableSlots);
   const periodGroups = (["morning", "afternoon"] as const).filter((period) => groupedSlots[period].length > 0);
+
+  /**
+   * Le premier créneau libre de la fenêtre (lot 4, A27) : proposé en tête
+   * pour qui veut « le plus tôt possible », en un geste.
+   */
+  const firstFree = (() => {
+    for (const date of bookingDates) {
+      const free = date.slots.find((slot) => occupiedSlotsError || isSlotFree(candidateAt(slot), occupiedSlots.byDate[date.id] ?? [], occupiedSlots.buffers));
+      if (free) return { date: date.id, time: free };
+    }
+    return null;
+  })();
+  const firstFreeChosen = Boolean(firstFree && dateId === firstFree.date && time === firstFree.time);
+
+  function takeFirstFree() {
+    if (!firstFree) return;
+    setSelectedMonth(firstFree.date.slice(0, 7));
+    // Pas de défilement vers les heures : tout est choisi, seul « Continuer » s'entoure d'un halo.
+    skipNextDateScroll.current = true;
+    onDateChange(firstFree.date);
+    onTimeChange(firstFree.time);
+    setPulseKey(`${firstFree.date}-${firstFree.time}`);
+  }
 
   function selectDate(nextDateId: string) {
     onDateChange(nextDateId);
@@ -265,6 +292,20 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       ) : bookingDates.length === 0 ? (
         <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm leading-6 text-animeo-dark">Aucun créneau n’est disponible pour le moment. Revenez à l’étape précédente ou contactez directement le professionnel.</p>
       ) : selectedMonth && windowStartId && windowEndId ? (
+        <>
+        {firstFree && !multiple ? (
+          <div data-testid="first-free-slot" className="mb-5 flex flex-col gap-2 rounded-lg border border-animeo/30 bg-animeo-soft px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-animeo-muted">Premier créneau libre</span>
+              <span className="block font-semibold text-animeo-dark">{formatBookingDateLabels(firstFree.date).fullLabel} à {firstFree.time}</span>
+            </span>
+            {firstFreeChosen ? (
+              <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-animeo-positive"><Check aria-hidden="true" className="h-4 w-4" />Choisi</span>
+            ) : (
+              <Button type="button" onClick={takeFirstFree} className="shrink-0">Choisir ce créneau</Button>
+            )}
+          </div>
+        ) : null}
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <div>
             <p className="mb-2 text-sm font-semibold text-animeo-dark">Choisissez une date</p>
@@ -352,6 +393,9 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
                 <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 Seuls les créneaux disponibles sont affichés.
               </p>
+              <p className="mt-3 rounded-lg border border-dashed border-animeo-border px-3.5 py-2.5 text-sm leading-5 text-animeo-muted">
+                <span className="font-semibold text-animeo-dark">Aucune heure ne vous convient ?</span> Choisissez la plus proche et précisez vos disponibilités dans le motif de consultation, à l’étape suivante.
+              </p>
             </div>
           ) : (
             <div className="hidden min-h-40 items-center justify-center rounded-lg border border-dashed border-animeo-border p-6 text-center text-sm text-animeo-muted lg:flex">
@@ -359,6 +403,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
             </div>
           )}
         </div>
+        </>
       ) : null}
 
       {multiple ? (
@@ -386,7 +431,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       ) : null}
 
       {revalidationError ? <p role="alert" aria-live="polite" className="mt-5 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{revalidationError}</p> : null}
-      <BookingActions onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} summary={summary} />
+      <BookingActions onBack={onBack} nextDisabled={multiple ? choices.length < MIN_SLOT_CHOICES : !dateId || !time} loading={revalidating} summary={summary} pulseKey={pulseKey} />
     </form>
   );
 }

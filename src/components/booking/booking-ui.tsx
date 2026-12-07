@@ -53,16 +53,32 @@ export function BookingField({ id, label, required, hint, error, children }: { i
  * `summary` : rappel du choix en cours, à gauche du bouton sur téléphone
  * (« Ostéopathie canine — Cabinet · 1 h · 60 € »).
  */
-export function BookingActions({ ref, onBack, nextLabel = "Continuer", nextDisabled = false, loading = false, summary }: { ref?: Ref<HTMLDivElement>; onBack?: () => void; nextLabel?: string; nextDisabled?: boolean; loading?: boolean; summary?: ReactNode }) {
+export function BookingActions({ ref, onBack, nextLabel = "Continuer", nextDisabled = false, loading = false, summary, pulseKey }: { ref?: Ref<HTMLDivElement>; onBack?: () => void; nextLabel?: string; nextDisabled?: boolean; loading?: boolean; summary?: ReactNode; /** Change de valeur quand une action vient d'être faite : « Continuer » s'entoure d'un halo. */ pulseKey?: string | null }) {
   return (
     <div ref={ref} className="sticky bottom-0 z-10 -mx-4 mt-7 flex scroll-mt-6 items-center gap-3 border-t border-animeo-border bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:justify-between sm:px-8 sm:pb-3">
       {summary ? <div className="min-w-0 flex-[3] sm:hidden">{summary}</div> : null}
       {onBack ? <Button type="button" variant="secondary" onClick={onBack} disabled={loading} className="flex-1 touch-manipulation sm:flex-none">Retour</Button> : <span className="hidden sm:block" />}
-      <Button type="submit" disabled={nextDisabled || loading} icon={loading ? <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : undefined} className="flex-[2] touch-manipulation sm:flex-none">
-        {nextLabel}
-      </Button>
+      <span key={pulseKey ?? "calme"} data-testid="booking-next" className={`flex flex-[2] sm:flex-none ${pulseKey && !nextDisabled ? "guide-pulse" : ""}`}>
+        <Button type="submit" disabled={nextDisabled || loading} icon={loading ? <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : undefined} className="w-full touch-manipulation">
+          {nextLabel}
+        </Button>
+      </span>
     </div>
   );
+}
+
+/**
+ * Parcours guidé (lot 4) : amène un élément à l'écran une fois la mise en
+ * page stable (deux images plus tard), en ne bougeant que du strict
+ * nécessaire. Jamais vers un endroit périmé : l'élément est relu au moment
+ * du défilement, et rien ne se passe s'il a disparu.
+ */
+export function guideTo(getElement: () => HTMLElement | null | undefined): () => void {
+  let second = 0;
+  const first = requestAnimationFrame(() => {
+    second = requestAnimationFrame(() => getElement()?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  });
+  return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
 }
 
 // id + tabIndex={-1} : cible du déplacement de focus programmatique à

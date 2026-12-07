@@ -1,57 +1,71 @@
-import { Icon } from "@/components/ui/icon";
+import { Check } from "lucide-react";
 
-const steps = ["Consultation", "Rendez-vous", "Vous & votre animal", "Confirmation"];
+export const BOOKING_STEPS = ["Consultation", "Date et heure", "Vous et votre animal", "Vérifier et envoyer"] as const;
 
-export function BookingProgress({ current }: { current: number }) {
-  const percent = ((current - 1) / (steps.length - 1)) * 100;
+/**
+ * Les quatre étapes de la demande (lot 4, A27) : numérotées, chacune marquée
+ * « Complète » une fois faite, avec le rappel du choix et « Modifier » pour y
+ * revenir sans tout recommencer. Sur téléphone : « Étape 2 sur 4 », une
+ * barre, puis les étapes complètes en lignes fines.
+ *
+ * `done` : le rappel de chaque étape déjà faite, dans l'ordre (étape 1 en
+ * premier). `onEdit` reçoit le numéro de l'étape à rouvrir.
+ */
+export function BookingProgress({ current, done = [], onEdit }: { current: number; done?: string[]; onEdit?: (step: number) => void }) {
+  const percent = ((current - 1) / (BOOKING_STEPS.length - 1)) * 100;
+  // À la dernière étape, le récapitulatif reprend tout, avec ses « Modifier ».
+  const completed = current >= BOOKING_STEPS.length ? [] : done.slice(0, current - 1);
 
   return (
-    <div className="mb-6 sm:mb-8">
-      <div className="mb-3 flex items-center justify-between text-xs font-semibold text-animeo-muted sm:hidden">
-        <span>Étape {current} sur {steps.length}</span>
-        <span>{steps[current - 1]}</span>
-      </div>
-
-      <div
-        role="progressbar"
-        aria-valuenow={current}
-        aria-valuemin={1}
-        aria-valuemax={steps.length}
-        aria-label={`Étape ${current} sur ${steps.length} : ${steps[current - 1]}`}
-        className="relative"
-      >
-        <div className="h-1.5 rounded-full bg-animeo-border">
-          {/* scaleX plutôt que width : la largeur anime la mise en page
-              (layout), le scale anime seulement le rendu (compositing) — voir
-              web-design-guidelines, "animate transform/opacity only". */}
-          <div className="h-full origin-left rounded-full bg-animeo transition-transform duration-[280ms] ease-out" style={{ transform: `scaleX(${percent / 100})` }} />
+    <nav aria-label="Étapes de la demande" className="mb-5 sm:mb-6">
+      {/* Téléphone */}
+      <div className="sm:hidden">
+        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-animeo-muted">
+          <span>Étape {current} sur {BOOKING_STEPS.length}</span>
+          <span className="text-animeo-dark">{BOOKING_STEPS[current - 1]}</span>
         </div>
-        <div
-          aria-hidden="true"
-          // left+translate (pas juste transform) : le décalage dépend de la
-          // largeur du conteneur parent, que translate() seul ne peut pas
-          // référencer (ses pourcentages sont relatifs à l'élément
-          // lui-même) — technique standard pour un indicateur positionné en
-          // pourcentage (ex. curseur de slider), pas un oubli.
-          className="absolute top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-animeo text-white transition-[left] duration-[280ms] ease-out"
-          // Le centre du point (24px, donc 12px de rayon) est contraint entre
-          // 12px et calc(100% - 12px) plutôt que placé directement à
-          // {percent}% : sinon la moitié du point déborde du conteneur à 0 %
-          // et à 100 % (le conteneur n'a pas de marge interne compensatoire).
-          style={{ left: `calc(12px + (100% - 24px) * ${percent} / 100)` }}
-        >
-          <Icon name="paw" className="h-3.5 w-3.5" />
+        <div role="progressbar" aria-valuenow={current} aria-valuemin={1} aria-valuemax={BOOKING_STEPS.length} aria-label={`Étape ${current} sur ${BOOKING_STEPS.length} : ${BOOKING_STEPS[current - 1]}`} className="h-1.5 rounded-full bg-animeo-border">
+          <div className="h-full origin-left rounded-full bg-animeo transition-transform duration-[280ms] ease-out" style={{ transform: `scaleX(${Math.max(percent, 4) / 100})` }} />
         </div>
       </div>
 
-      <div className="mt-4 hidden grid-cols-4 gap-2 sm:grid">
-        {steps.map((step, index) => {
+      {/* Ordinateur et tablette */}
+      <ol className="hidden items-center gap-6 sm:flex">
+        {BOOKING_STEPS.map((step, index) => {
           const number = index + 1;
+          const isDone = number < current;
+          const isCurrent = number === current;
           return (
-            <p key={step} className={`truncate text-center text-xs font-semibold ${number === current ? "text-animeo-dark" : "text-animeo-muted"}`}>{step}</p>
+            <li key={step} aria-current={isCurrent ? "step" : undefined} className={`flex items-center gap-2 text-sm ${isCurrent ? "font-semibold text-animeo-dark" : isDone ? "text-animeo-dark" : "text-animeo-muted"}`}>
+              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${isDone ? "bg-animeo-positive-soft text-animeo-positive" : isCurrent ? "bg-animeo text-white" : "border border-animeo-border-strong bg-white"}`}>
+                {isDone ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : number}
+              </span>
+              {step}
+              <span className="sr-only">{isDone ? " — complète" : isCurrent ? " — en cours" : " — à compléter"}</span>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+
+      {/* Les étapes déjà faites : ce qui a été choisi, et de quoi y revenir. */}
+      {completed.length ? (
+        <ul className="mt-3 space-y-2">
+          {completed.map((summary, index) => (
+            <li key={BOOKING_STEPS[index]} className="flex items-center gap-3 rounded-lg border border-animeo-border bg-white px-3 py-2 sm:px-4">
+              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-animeo-positive-soft text-animeo-positive"><Check className="h-3.5 w-3.5" strokeWidth={2.5} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs text-animeo-muted">{index + 1} · {BOOKING_STEPS[index]} <span className="ml-1 rounded-full bg-animeo-positive-soft px-1.5 py-px font-semibold text-animeo-positive">Complète</span></span>
+                <span className="block truncate text-sm font-semibold text-animeo-dark">{summary}</span>
+              </span>
+              {onEdit ? (
+                <button type="button" onClick={() => onEdit(index + 1)} aria-label={`Modifier : ${BOOKING_STEPS[index]}`} className="min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold text-animeo underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark">
+                  Modifier
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </nav>
   );
 }

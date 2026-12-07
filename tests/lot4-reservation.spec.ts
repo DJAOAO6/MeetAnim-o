@@ -65,6 +65,50 @@ test.describe("Lot 4 — réservation", () => {
     await page.screenshot({ path: shot("a26-defilement") });
   });
 
+  test("A27 : étape 1 marquée complète, premier créneau libre en un geste, Continuer entouré", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/reserver/${slug}`);
+    await page.locator("button[aria-pressed]").filter({ hasText: "Ostéopathie canine" }).first().click();
+    await page.getByRole("button", { name: "Consultation au cabinet", exact: true }).click();
+    await page.getByRole("button", { name: "Continuer" }).click();
+
+    await expect(page.getByText("Choisissez votre créneau")).toBeVisible();
+    await expect(page.getByText("Complète").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Modifier : Consultation" })).toBeVisible();
+
+    const first = page.getByTestId("first-free-slot");
+    await expect(first).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeDisabled();
+    await first.getByRole("button", { name: "Choisir ce créneau" }).click();
+    await expect(first.getByText("Choisi")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeEnabled();
+    await expect(page.getByTestId("booking-next")).toHaveClass(/guide-pulse/);
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
+    await page.screenshot({ path: shot("a27-ordinateur") });
+
+    // « Modifier » rouvre l'étape 1 sans perdre le choix.
+    await page.getByRole("button", { name: "Modifier : Consultation" }).click();
+    await expect(page.locator("button[aria-pressed='true']").filter({ hasText: "Ostéopathie canine" })).toBeVisible();
+  });
+
+  test("A27 téléphone : une date choisie amène les heures à l'écran", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/reserver/${slug}`);
+    await page.locator("button[aria-pressed]").filter({ hasText: "Ostéopathie canine" }).first().click();
+    await page.getByRole("button", { name: "Consultation au cabinet", exact: true }).click();
+    await page.getByRole("button", { name: "Continuer" }).click();
+    await expect(page.getByText("Choisissez votre créneau")).toBeVisible();
+    await page.screenshot({ path: shot("a27-telephone") });
+
+    await page.locator('[role="gridcell"][aria-disabled="false"]').nth(1).click();
+    await page.waitForTimeout(900);
+    await expect(page.getByText("Choisissez une heure")).toBeInViewport();
+    await page.locator("button", { hasText: /^\d{2}:\d{2}$/ }).first().click();
+    await expect(page.getByTestId("booking-next")).toHaveClass(/guide-pulse/);
+    await expect(page.getByRole("button", { name: "Continuer" })).toBeInViewport();
+    await page.screenshot({ path: shot("a27-telephone-heure") });
+  });
+
   test("A26/A29 téléphone : Infos pratiques et choix visibles dès l'arrivée", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/reserver/${slug}`);

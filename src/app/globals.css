@@ -567,6 +567,24 @@ a:focus-visible {
   }
 }
 
+/* Parcours guidé de la réservation (lot 4, demande de Loïc) : une fois une
+   action faite, le bouton suivant s'entoure deux fois d'un halo, sans bouger.
+   Rien du tout pour qui réduit les animations. */
+@keyframes guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--theme-primary) 0%, transparent); }
+  40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--theme-primary) 28%, transparent); }
+}
+
+.guide-pulse > * {
+  animation: guide-pulse 700ms ease-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-pulse > * {
+    animation: none;
+  }
+}
+
 /* Ouvertures et fermetures (lot 2, demande de Loïc : « des trucs simples et
    cohérents »). Un seul vocabulaire pour tout le logiciel :
    - menu déroulant (.anim-pop) : fondu et léger zoom depuis son bouton ;

@@ -14,6 +14,7 @@ import { DetailsStep } from "@/components/booking/details-step";
 import { ScheduleStep } from "@/components/booking/schedule-step";
 import { BookingSummary, BookingSuccess } from "@/components/booking/summary-steps";
 import { submitPublicBookingAction } from "@/lib/appointments-actions";
+import { formatBookingDateLabels } from "@/lib/booking-validation";
 import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, PublicBookingRequest, PublicProfessional } from "@/data/public-booking";
 
 export type BookingScreen = "consultation" | "details" | "schedule" | "summary" | "success";
@@ -270,6 +271,13 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
     ? service.travelFeeMode === "fixed" ? service.fixedTravelFee : service.travelFeeMode === "zone" ? (zone ? service.zoneFees[zone.name] ?? 0 : 0) : 0
     : 0;
 
+  // Rappel de chaque étape faite, pour la barre des étapes (lot 4, A27).
+  const doneSummaries = [
+    service ? [service.name, mode === "CABINET" ? "au cabinet" : mode === "HOME" ? "à domicile" : null, consultationPrice ? `${consultationPrice + travelFee} €` : null].filter(Boolean).join(" · ") : "",
+    dateId && time ? `${formatBookingDateLabels(dateId).fullLabel} · ${time}` : "",
+    [`${owner.firstName} ${owner.lastName}`.trim(), animal.name.trim()].filter(Boolean).join(" · "),
+  ];
+
   function resetBooking() {
     setMultiSlot(false);
     setScreen("consultation");
@@ -462,7 +470,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
           <div className="min-w-0">
-        {screen !== "success" ? <BookingProgress current={progressFor(screen)} /> : null}
+        {screen !== "success" ? <BookingProgress current={progressFor(screen)} done={doneSummaries} onEdit={(step) => setScreen(step === 1 ? "consultation" : step === 2 ? "schedule" : "details")} /> : null}
         <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
           {screen === "consultation" ? (
             <ConsultationStep
