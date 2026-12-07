@@ -4,6 +4,8 @@ description: "Synthèse des retours des confrères testeurs et de Loïc sur 1002
 tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch
 color: blue
 source: agency-agents (product/product-feedback-synthesizer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

@@ -3,6 +3,8 @@ name: ux-researcher
 description: "Chercheur UX de 1002 Pattes : analyse les frictions d'usage (praticien en tournée, secrétariat, propriétaire d'animal) et prépare ou exploite les tests avec les confrères. À utiliser pour un diagnostic d'usage."
 color: green
 source: agency-agents (design/design-ux-researcher.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

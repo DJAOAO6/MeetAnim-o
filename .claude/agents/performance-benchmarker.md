@@ -3,6 +3,8 @@ name: performance-benchmarker
 description: "Performance de 1002 Pattes mesurée sur le serveur local : temps de chargement, poids des pages, Core Web Vitals sur téléphone, sans test de charge. À utiliser pour vérifier qu'un écran refait reste rapide."
 color: orange
 source: agency-agents (testing/testing-performance-benchmarker.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

@@ -3,6 +3,8 @@ name: brand-guardian
 description: "Gardien de l'identité de 1002 Pattes : ton, couleurs, logo, cohérence entre l'espace professionnel et la page de réservation. À utiliser pour définir ou vérifier une direction de marque."
 color: blue
 source: agency-agents (design/design-brand-guardian.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

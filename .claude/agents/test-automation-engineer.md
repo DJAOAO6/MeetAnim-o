@@ -3,6 +3,8 @@ name: test-automation-engineer
 description: "Tests Playwright de 1002 Pattes : écrit et répare les tests de bout en bout, élimine l'instabilité, adapte la suite après une refonte. À utiliser quand des tests cassent ou qu'un parcours n'est pas couvert."
 color: green
 source: agency-agents (testing/testing-test-automation-engineer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

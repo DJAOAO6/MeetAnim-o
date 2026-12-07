@@ -4,6 +4,8 @@ description: "Priorisation de 1002 Pattes : tient le périmètre de la version 1
 tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch
 color: green
 source: agency-agents (product/product-sprint-prioritizer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

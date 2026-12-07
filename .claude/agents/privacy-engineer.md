@@ -3,6 +3,8 @@ name: privacy-engineer
 description: "Protection des données (RGPD) dans le code de 1002 Pattes : minimisation, effacement, export, conservation, sous-traitants. À utiliser quand une modification touche des données de clients ou d'animaux."
 color: purple
 source: agency-agents (engineering/engineering-privacy-engineer.md), adapté à 1002 Pattes le 2026-12-03
+model: opus
+effort: high
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

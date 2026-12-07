@@ -3,6 +3,8 @@ name: reality-checker
 description: "Verdict de mise en service de 1002 Pattes : par défaut « à reprendre », exige des preuves (tests, captures) avant de déclarer une version prête pour les testeurs. À utiliser avant une livraison."
 color: red
 source: agency-agents (testing/testing-reality-checker.md), adapté à 1002 Pattes le 2026-12-03
+model: opus
+effort: high
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

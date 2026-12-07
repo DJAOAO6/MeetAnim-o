@@ -3,6 +3,8 @@ name: ai-generated-code-auditor
 description: "Audit de sécurité d'un code de 1002 Pattes écrit par IA : secrets exposés, cloisonnement contourné, vérifications manquantes côté serveur. À utiliser sur une modification sensible (authentification, données, page publique)."
 color: red
 source: agency-agents (security/security-ai-generated-code-auditor.md), adapté à 1002 Pattes le 2026-12-03
+model: opus
+effort: high
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

@@ -21,3 +21,10 @@ Quel outil pour quelle tâche :
 | Avant une livraison aux testeurs | `security-review` | `reality-checker`, `ai-generated-code-auditor`, `privacy-engineer` |
 
 Les agents rendent compte ; l'agent principal commite, et pousse ou déploie seulement sur demande de Loïc.
+
+## Économiser l'usage (décision de Loïc, 2026-12-07)
+
+- Agents : modèle et effort fixés dans leur en-tête (`.claude/agents/*.md`) — Sonnet moyen par défaut, Sonnet élevé pour les relectures, Opus seulement pour sécurité, données personnelles, architecture et verdict de mise en service. Au plus 3 agents à la fois, et seulement à la demande de Loïc.
+- Préférer une recherche ciblée (Grep, lecture d'un passage) à la lecture de fichiers entiers ; ne pas relire ce qui vient d'être modifié.
+- Tests : lots ciblés (`npm run test:e2e:rapide -- <specs>`, `test:e2e:echecs`) ; la suite complète seulement avant une livraison.
+- Rapports à Loïc courts : ce qui est fait, ce qui reste, les questions.

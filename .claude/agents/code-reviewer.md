@@ -3,6 +3,8 @@ name: code-reviewer
 description: "Relecture de code de 1002 Pattes : exactitude, sécurité, cloisonnement des données entre espaces, lisibilité, cohérence avec le code voisin. À utiliser après une modification, avant le commit."
 color: purple
 source: agency-agents (engineering/engineering-code-reviewer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: high
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

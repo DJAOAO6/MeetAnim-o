@@ -3,6 +3,8 @@ name: minimal-change-engineer
 description: "Correctif au plus petit diff dans 1002 Pattes : corrige un défaut précis sans refactoriser autour. À utiliser pour un bug isolé ou un ajustement ciblé."
 color: yellow
 source: agency-agents (engineering/engineering-minimal-change-engineer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

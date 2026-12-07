@@ -3,6 +3,8 @@ name: ux-architect
 description: "Architecte de l'expérience de 1002 Pattes : organisation des menus, des paramètres et des parcours, grille, espacements et points de rupture. À utiliser pour réorganiser la navigation ou poser les fondations de mise en page d'une refonte."
 color: purple
 source: agency-agents (design/design-ux-architect.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

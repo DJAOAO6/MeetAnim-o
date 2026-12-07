@@ -3,6 +3,8 @@ name: software-architect
 description: "Architecte logiciel de 1002 Pattes : structure du code, découpage des composants, choix techniques et leurs compromis. À utiliser avant un changement structurel."
 color: blue
 source: agency-agents (engineering/engineering-software-architect.md), adapté à 1002 Pattes le 2026-12-03
+model: opus
+effort: high
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

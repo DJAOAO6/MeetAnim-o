@@ -3,6 +3,8 @@ name: frontend-developer
 description: "Développeur front de 1002 Pattes : réalise les écrans en Next.js 16, React et Tailwind, responsive et accessibles, avec les composants et thèmes existants. À utiliser pour implémenter une maquette validée."
 color: cyan
 source: agency-agents (engineering/engineering-frontend-developer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

@@ -3,6 +3,8 @@ name: ui-finish-gate-reviewer
 description: "Revue finale d'une interface de 1002 Pattes : repère le design générique « fait par IA », interchangeable avec n'importe quel produit, et bloque tant que l'écran n'a pas d'identité propre ni d'états complets. À utiliser avant de valider un écran refait, en particulier la page de réservation."
 color: orange
 source: agency-agents (design/design-ui-finish-gate-reviewer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: high
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

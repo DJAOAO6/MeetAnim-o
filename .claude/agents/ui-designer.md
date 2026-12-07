@@ -3,6 +3,8 @@ name: ui-designer
 description: "Designer d'interface de 1002 Pattes : pistes visuelles, maquettes, système de design (couleurs, typographie, composants) en clair et en sombre. À utiliser pour proposer ou décliner une direction visuelle."
 color: purple
 source: agency-agents (design/design-ui-designer.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

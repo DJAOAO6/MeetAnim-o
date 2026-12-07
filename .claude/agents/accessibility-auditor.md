@@ -3,6 +3,8 @@ name: accessibility-auditor
 description: "Audit d'accessibilité (WCAG 2.2) de 1002 Pattes : contrastes dans les quatre thèmes, clavier, lecteur d'écran, tailles de cible au doigt. À utiliser sur un écran refait, avant validation."
 color: blue
 source: agency-agents (testing/testing-accessibility-auditor.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

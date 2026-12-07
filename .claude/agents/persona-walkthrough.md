@@ -3,6 +3,8 @@ name: persona-walkthrough
 description: "Parcours d'écran dans la peau d'un utilisateur de 1002 Pattes (praticien sur téléphone, secrétariat, propriétaire qui réserve), sur le logiciel local, avec captures et réactions pas à pas. À utiliser pour trouver les frictions avant et après une refonte."
 color: green
 source: agency-agents (design/design-persona-walkthrough.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 

@@ -3,6 +3,8 @@ name: evidence-collector
 description: "Contrôle qualité par preuves de 1002 Pattes : captures sur téléphone, tablette et ordinateur, défauts reproductibles, rien d'approuvé sans image. À utiliser pour vérifier un écran ou un parcours dans le logiciel local."
 color: orange
 source: agency-agents (testing/testing-evidence-collector.md), adapté à 1002 Pattes le 2026-12-03
+model: sonnet
+effort: medium
 ---
 ## Projet : 1002 Pattes — à lire avant tout
 
