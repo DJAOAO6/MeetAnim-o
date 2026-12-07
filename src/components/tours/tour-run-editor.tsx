@@ -22,6 +22,7 @@ import { formatDistanceMeters, formatDurationSeconds } from "@/lib/maps/map-util
 import { buildTourMapsLinks } from "@/lib/tour-maps";
 import { AVERAGE_SPEED_KMH, ROAD_DETOUR_FACTOR } from "@/lib/tour-estimate";
 import { TourRunTimeline } from "@/components/tours/tour-run-timeline";
+import { TourRunLive } from "@/components/tours/tour-run-live";
 import { TourRunEndpointPicker, type EndpointValue } from "@/components/tours/tour-run-endpoint-picker";
 import { TourRunAddStopModal } from "@/components/tours/tour-run-add-stop-modal";
 import { TourRunAddClientAppointmentModal, type ClientAppointmentInput } from "@/components/tours/tour-run-add-client-appointment-modal";
@@ -86,6 +87,10 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
   const hasMounted = useHasMounted();
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"map" | "list">("list");
+  // A17 : sur téléphone, « Préparer » (l'éditeur) ou « En route » (le
+  // prochain arrêt). Tant qu'on n'a pas choisi : « En route » le jour même
+  // s'il reste des arrêts, décidé après le montage (heure du navigateur).
+  const [phoneMode, setPhoneMode] = useState<"prepare" | "live" | null>(null);
   const [addStopOpen, setAddStopOpen] = useState(false);
   const [showNearbyClients, setShowNearbyClients] = useState(false);
   // Jamais activée par défaut : la demande d'autorisation du navigateur est
@@ -444,6 +449,8 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
   const isToday = dateId === new Date().toISOString().slice(0, 10);
   const nowHHMM = hasMounted && isToday ? new Date().toTimeString().slice(0, 5) : null;
   const currentStop = nowHHMM ? pendingAppointmentStops.find((stop) => stop.arrivalTime != null && stop.arrivalTime <= nowHHMM) ?? null : null;
+  const effectivePhoneMode = phoneMode ?? (hasMounted && isToday && pendingAppointmentStops.length > 0 ? "live" : "prepare");
+  const live = effectivePhoneMode === "live";
   const progressStatus: "empty" | "completed" | "inProgress" | "upcoming" =
     appointmentStops.length === 0 ? "empty" :
     completedAppointmentStops.length === appointmentStops.length ? "completed" :
@@ -575,6 +582,23 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
     <div className="space-y-6">
       <EditorHeader dateId={dateId} onClose={onClose} onChangeDate={(next) => router.push(`/dashboard/tournees?date=${next}`)} />
 
+      <div className="rounded-2xl bg-animeo-bg p-1 lg:hidden">
+        <Tabs label="Préparer ou suivre la tournée" stretch tabs={PHONE_MODES} value={effectivePhoneMode} onChange={setPhoneMode} />
+      </div>
+
+      {live ? (
+        <div className="lg:hidden">
+          <h2 className="mb-2 text-lg font-semibold text-animeo-dark">{tourRun.name}</h2>
+          <TourRunLive
+            stops={tourRun.stops}
+            completingId={completingStopId}
+            onComplete={handleCompleteStop}
+            onShowMap={() => { setPhoneMode("prepare"); setMobileView("map"); }}
+          />
+        </div>
+      ) : null}
+
+      <div className={`space-y-6 ${live ? "max-lg:hidden" : ""}`}>
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -779,6 +803,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
           ) : null}
         </div>
       </div>
+      </div>
 
       {addStopOpen ? (
         <TourRunAddStopModal
@@ -853,12 +878,17 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
       {/* Unification des tournées, phase 3 : la suppression reste à l'écart,
           en bas de page, plutôt que dans la rangée d'actions — ce n'est pas
           un geste courant. */}
-      <div className="text-center">
+      <div className={`text-center ${live ? "max-lg:hidden" : ""}`}>
         <Button type="button" variant="danger" onClick={() => setDeleteConfirmOpen(true)}>Supprimer cette journée</Button>
       </div>
     </div>
   );
 }
+
+const PHONE_MODES = [
+  { id: "prepare", label: "Préparer" },
+  { id: "live", label: "En route" },
+] as const;
 
 const MOBILE_VIEWS = [
   { id: "map", label: "Carte" },

@@ -128,3 +128,45 @@ test.describe("A16 — carte téléphone", () => {
     await expect(page.getByTestId("map-species-button")).toBeVisible();
   });
 });
+
+test.describe("A17 — tournée « En route »", () => {
+  const DAY = "2027-03-18";
+  const TAG = `E2ELot3Route${stamp}`;
+  const ids = { client: `c-lot3-${stamp}`, run: `tr-lot3-${stamp}`, a1: `a1-lot3-${stamp}`, a2: `a2-lot3-${stamp}` };
+  test.beforeAll(async () => {
+    await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES (${ids.client}, 'Prénom', ${TAG}, '0611223344', 'lot3-route@example.fr', 'Rouen', '12 rue de Test', now())`;
+    for (const [id, start, animal] of [[ids.a1, "09:00", "Ruby"], [ids.a2, "10:15", "Corentin"]]) {
+      await sql`INSERT INTO "Appointment" (id, "clientId", "clientName", "animalName", "animalSpecies", "serviceName", date, start, duration, mode, location, "postalCode", city, latitude, longitude, price, status, notes, "createdAt", "updatedAt")
+        VALUES (${id}, ${ids.client}, ${"Client " + TAG}, ${animal}, 'Chien', 'Ostéopathie canine', ${DAY}::date, ${start}, 45, 'DOMICILE', '12 rue de Test', '76000', 'Rouen', 49.4432, 1.0999, 60, 'CONFIRMED', '', now(), now())`;
+    }
+    await sql`INSERT INTO "TourRun" (id, "userId", date, name, "startType", "startAddress", "startLatitude", "startLongitude", "endType", "endAddress", "endLatitude", "endLongitude", "createdAt", "updatedAt")
+      SELECT ${ids.run}, u.id, ${DAY}::date, ${"Tournée " + TAG}, 'CABINET', 'Cabinet', 49.44, 1.09, 'CABINET', 'Cabinet', 49.44, 1.09, now(), now() FROM "User" u WHERE u.email = 'praticien-test@pf-osteo-animale.fr'`;
+    let order = 0;
+    for (const [id, label, time] of [[ids.a1, "Ruby · Client", "09:00"], [ids.a2, "Corentin · Client", "10:15"]]) {
+      await sql`INSERT INTO "TourStop" (id, "tourRunId", "appointmentId", "order", type, label, address, latitude, longitude, "arrivalTime", "createdAt", "updatedAt")
+        VALUES (${`s-${id}`}, ${ids.run}, ${id}, ${order++}, 'APPOINTMENT', ${label}, '12 rue de Test, Rouen', 49.4432, 1.0999, ${time}, now(), now())`;
+    }
+  });
+  test.afterAll(async () => {
+    await sql`DELETE FROM "TourRun" WHERE id = ${ids.run}`;
+    await sql`DELETE FROM "Appointment" WHERE "clientId" = ${ids.client}`;
+    await sql`DELETE FROM "Client" WHERE id = ${ids.client}`;
+  });
+
+  test("le jour même, le prochain arrêt en grand ; « Consultation terminée » passe au suivant", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(new Date(`${DAY}T08:30:00`));
+    await page.goto(`/dashboard/tournees?date=${DAY}`, { waitUntil: "networkidle" });
+    const live = page.getByTestId("tour-run-live");
+    await expect(live).toBeVisible();
+    await expect(live).toContainText("Prochain arrêt · 1 sur 2");
+    await expect(live.getByRole("link", { name: "Y aller" })).toHaveAttribute("href", /google\.com\/maps\/dir/);
+    await expect(live.getByRole("link", { name: "Appeler" })).toHaveAttribute("href", /^tel:/);
+    await page.screenshot(shot("tournee-en-route"));
+    await live.getByRole("button", { name: "Consultation terminée" }).click();
+    await expect(live).toContainText("Prochain arrêt · 2 sur 2", { timeout: 10000 });
+    await live.getByRole("button", { name: "Voir sur la carte" }).click();
+    await expect(live).toBeHidden();
+    await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
+  });
+});
