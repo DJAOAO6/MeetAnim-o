@@ -39,4 +39,4 @@ EXPOSE 3000
 # utiliser ; s'il échoue, il rend l'adresse d'origine, et c'est le serveur
 # qui, en production, refuse alors de démarrer sans la seconde barrière
 # (src/instrumentation.ts ; issue de secours : ALLOW_INACTIVE_DB_BARRIER=1).
-CMD ["sh", "-c", "export DATABASE_URL=\"${DB_URL:-$DATABASE_URL}\" && npx prisma migrate deploy && npx tsx prisma/seed-document-templates.ts && npx tsx prisma/bootstrap-admin.ts && RUNTIME_DATABASE_URL=\"$(node scripts/runtime-role.mjs || true)\" && export DATABASE_URL=\"${RUNTIME_DATABASE_URL:-$DATABASE_URL}\" && npm start"]
+CMD ["sh", "-c", "export DATABASE_URL=\"${DB_URL:-$DATABASE_URL}\" && npx prisma migrate deploy && npx tsx prisma/bootstrap-admin.ts && RUNTIME_DATABASE_URL=\"$(node scripts/runtime-role.mjs || true)\" && export DATABASE_URL=\"${RUNTIME_DATABASE_URL:-$DATABASE_URL}\" && npm start"]

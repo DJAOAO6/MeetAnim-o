@@ -41,6 +41,13 @@
     ".next-e2e-build/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "src/components/documents",
+    "src/components/anatomy",
+    "src/lib/documents",
+    "src/lib/anatomy",
+    "src/lib/documents-actions.ts",
+    "src/data/documents.ts",
+    "prisma/seed-document-templates.ts"
   ]
 }

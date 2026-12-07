@@ -6,7 +6,7 @@
 
 - Le site Iridflow `site_ucytdox1` (`https://app.1002pattes.fr`) tire la branche **`master` du dépôt GitHub** `DJAOAO6/MeetAnim-o`.
 - **Une poussée sur GitHub ne déclenche pas le déploiement** : il faut le lancer (`deploy_site`), ce qui prend environ 4 minutes.
-- Au démarrage du conteneur (`Dockerfile`, ligne `CMD`) : migrations (`prisma migrate deploy`), modèles de documents, premier administrateur si besoin, compte restreint de la base (`scripts/runtime-role.mjs`), puis le serveur. **Sans la seconde barrière, le serveur refuse de démarrer** (`src/lib/db-barrier.ts`) ; issue de secours : `ALLOW_INACTIVE_DB_BARRIER=1`.
+- Au démarrage du conteneur (`Dockerfile`, ligne `CMD`) : migrations (`prisma migrate deploy`), premier administrateur si besoin, compte restreint de la base (`scripts/runtime-role.mjs`), puis le serveur. **Sans la seconde barrière, le serveur refuse de démarrer** (`src/lib/db-barrier.ts`) ; issue de secours : `ALLOW_INACTIVE_DB_BARRIER=1`.
 
 ## Les étapes
 
@@ -23,7 +23,7 @@
 ## Règles pour que tout déploiement se défasse
 
 - **Une migration reste compatible avec la version précédente du code** : ajouter une colonne ou une valeur, jamais renommer ni supprimer dans le même déploiement que le code qui l'utilise. Les migrations du 20 octobre (`SETTINGS_UPDATED`, `reminderClaimedAt`) sont purement additives.
-- **Le serveur garde les fichiers supprimés du dépôt** (constaté le 19 octobre) : il n'applique que les ajouts et modifications. Ne jamais renommer un fichier en gardant le même nom avec une autre extension (`.ts` → `.tsx`) : l'ancien resterait et serait chargé en priorité. Supprimer un fichier ne l'efface pas du serveur ; c'est sans conséquence s'il n'est plus importé. **Mais il est encore compilé** : s'il importe un module retiré ou modifié, la construction échoue. Avant chaque déploiement, lister `git diff --name-only --diff-filter=D <commit en ligne> HEAD` et, pour chaque fichier de `src/` qui ne compilerait plus, garder dans le dépôt une version vide (`export {};`) ou une redirection (exemple : `src/app/dashboard/clients/lieux/page.tsx`, 2026-12-07).
+- **Le serveur garde les fichiers supprimés du dépôt** (constaté le 19 octobre) : il n'applique que les ajouts et modifications. Ne jamais renommer un fichier en gardant le même nom avec une autre extension (`.ts` → `.tsx`) : l'ancien resterait et serait chargé en priorité. Supprimer un fichier ne l'efface pas du serveur ; c'est sans conséquence s'il n'est plus importé. **Mais il est encore compilé** : s'il importe un module retiré ou modifié, la construction échoue. Avant chaque déploiement, lister `git diff --name-only --diff-filter=D <commit en ligne> HEAD` et, pour chaque fichier de `src/` qui ne compilerait plus, garder dans le dépôt une version vide (`export {};`) ou une redirection (exemple : `src/app/dashboard/clients/lieux/page.tsx`, 2026-12-07). Pour un dossier entier retiré (Studio, 2026-12-07) : une redirection à la place de sa page (`src/app/dashboard/documents/[id]/page.tsx`), et ses dossiers dans `exclude` de `tsconfig.json` pour que leurs restes ne soient pas vérifiés.
 
 ## Surveillance
 
