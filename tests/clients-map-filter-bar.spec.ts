@@ -154,9 +154,13 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     await expect(clientsList.getByText(catAnimalName)).toBeVisible();
   });
 
-  test("à 380px : le champ occupe toute la largeur, les contrôles passent sur une seconde ligne, cibles tactiles ≥ 44px", async ({ page }) => {
+  test("à 380px : le champ occupe la ligne, les contrôles passent derrière « Filtres », cibles tactiles ≥ 44px", async ({ page }) => {
     await page.setViewportSize({ width: 380, height: 900 });
     await openMap(page);
+    // Lot 3 (A16) : sur téléphone, la carte d'abord — espèces et relances
+    // se rangent derrière le bouton « Filtres ».
+    await expect(speciesButtonLocator(page)).toBeHidden();
+    await page.getByRole("button", { name: /^Filtres et réglages de la carte/ }).click();
 
     const search = page.getByPlaceholder("Rechercher un client, un animal ou un lieu");
     const speciesButton = speciesButtonLocator(page);
@@ -176,7 +180,7 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     // Le champ occupe toute la largeur disponible, les boutons passent sur
     // une ligne distincte (en dessous du champ).
     expect(searchBox!.y).toBeLessThan(speciesBox!.y);
-    expect(searchBox!.width).toBeGreaterThan(300);
+    expect(searchBox!.width).toBeGreaterThan(250);
 
     expect(speciesBox!.height).toBeGreaterThanOrEqual(44);
     expect(dueBox!.height).toBeGreaterThanOrEqual(44);

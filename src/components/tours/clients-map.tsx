@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BellRing, Bookmark, CalendarClock, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Crosshair, History, House, ListChecks, LocateFixed, MapPin, Maximize2, Minimize2, MousePointerClick, Navigation, Phone, Route, SquareDashedMousePointer, Star, Trash2, UserRound, X } from "lucide-react";
+import { BellRing, Bookmark, CalendarClock, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Crosshair, History, House, ListChecks, LocateFixed, MapPin, Maximize2, Minimize2, MousePointerClick, Navigation, Phone, Route, SlidersHorizontal, SquareDashedMousePointer, Star, Trash2, UserRound, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { UnifiedSearch, type UnifiedSearchSelection } from "@/components/search/unified-search";
@@ -320,6 +320,10 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   // Rendu serveur : mise en page grand écran ; le téléphone bascule au
   // montage, sans écart d'hydratation.
   const isPhone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
+  // A16 : sur téléphone, la carte d'abord — vues, espèces, légende et
+  // réglages se rangent derrière « Filtres ».
+  const [phoneFiltersOpen, setPhoneFiltersOpen] = useState(false);
+  const phoneFold = phoneFiltersOpen ? "" : "max-sm:hidden";
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("compact");
   // Liste par pages : des milliers de lignes ne s'affichent pas d'un coup.
   const [listLimit, setListLimit] = useState(LIST_PAGE_SIZE);
@@ -1267,7 +1271,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const noClientLocated = clients.every((client) => !client.coordinates);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       {noClientLocated ? (
         <Card className="p-4 sm:p-5">
           <MapEmptyState
@@ -1277,13 +1281,13 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           />
         </Card>
       ) : null}
-      <Card className="p-4 sm:p-5">
+      <Card className="p-3 sm:p-5">
         {/* Mode de la carte, et l'option propre à ce mode. */}
-        <div className="mb-3 flex flex-col items-start gap-2 border-b border-animeo-border-soft pb-3">
+        <div className="mb-3 flex flex-col items-start gap-2 border-b border-animeo-border-soft pb-3 max-sm:mb-2 max-sm:border-b-0 max-sm:pb-0">
           <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
             <MapModeSwitcher mode={mapMode} onChange={changeMode} />
-            <p className="text-xs font-semibold text-animeo-muted" data-testid="map-mode-question">{MAP_MODES.find((mode) => mode.id === mapMode)!.question}</p>
-            <div ref={viewsRef} className="relative ml-auto">
+            <p className={`text-xs font-semibold text-animeo-muted ${phoneFold}`} data-testid="map-mode-question">{MAP_MODES.find((mode) => mode.id === mapMode)!.question}</p>
+            <div ref={viewsRef} className={`relative ml-auto ${phoneFold}`}>
               <button
                 type="button"
                 onClick={() => setViewsOpen((current) => !current)}
@@ -1329,15 +1333,27 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
               onClose={() => setViewToDelete(null)}
             />
           ) : null}
-          {mapMode === "activity" ? <Segmented label="Période" options={ACTIVITY_RANGES} value={activityRange} onChange={(range) => { setActivityRange(range); setSelectedAppointmentId(null); }} size="sm" /> : null}
-          {mapMode === "reminders" ? <Segmented label="Suivi des visites" options={VISIT_FILTERS} value={visitFilter} onChange={setVisitFilter} size="sm" /> : null}
+          {mapMode === "activity" ? <div className={phoneFold}><Segmented label="Période" options={ACTIVITY_RANGES} value={activityRange} onChange={(range) => { setActivityRange(range); setSelectedAppointmentId(null); }} size="sm" /></div> : null}
+          {mapMode === "reminders" ? <div className={phoneFold}><Segmented label="Suivi des visites" options={VISIT_FILTERS} value={visitFilter} onChange={setVisitFilter} size="sm" /></div> : null}
         </div>
         {/* Une seule ligne seulement quand la recherche garde une largeur
             utile (menu latéral ouvert à 800 px : deux lignes). */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="min-w-0 lg:flex-1"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
+          <div className="flex min-w-0 gap-2 lg:flex-1">
+            <div className="min-w-0 flex-1"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
+            <button
+              type="button"
+              onClick={() => setPhoneFiltersOpen((open) => !open)}
+              aria-expanded={phoneFiltersOpen}
+              aria-label={`Filtres et réglages de la carte${activeFilterTokens.length > 0 ? ` (${activeFilterTokens.length} actifs)` : ""}`}
+              className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border sm:hidden ${phoneFiltersOpen || activeFilterTokens.length > 0 ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-white text-animeo-dark"}`}
+            >
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+              {activeFilterTokens.length > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-animeo px-1 text-[11px] font-bold text-white">{activeFilterTokens.length}</span> : null}
+            </button>
+          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={`flex flex-wrap items-center gap-2 ${phoneFold}`}>
             <div ref={speciesPanelRef} className="relative">
               <button
                 type="button"
@@ -1535,8 +1551,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
 
       <div onKeyDown={handleNavigationKeys} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_360px]">
         <div ref={mapCardRef} className={fullscreen ? "overflow-y-auto bg-animeo-bg p-4" : undefined}>
-        <Card className="p-4 sm:p-5">
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="p-3 sm:p-5">
+          <div className={`mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${phoneFold}`}>
             <div>
               <h2 className="font-extrabold text-animeo-dark">{mapTitles[mapMode]}</h2>
               <p className="mt-0.5 text-xs text-animeo-muted">{mapMode === "activity" ? "Rendez-vous à domicile localisés ; ceux du cabinet sont dans la liste" : "Cliquez sur un point pour afficher sa fiche"}</p>
@@ -1660,7 +1676,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
 
             {/* Parcourir les clients localisés, dans l'ordre de la liste : deux
                 flèches autour du compteur. */}
-            <div role="group" aria-label="Parcourir les clients sur la carte" className={`ml-auto items-center gap-1.5 ${mapMode === "activity" ? "hidden" : "flex"}`}>
+            <div role="group" aria-label="Parcourir les clients sur la carte" className={`ml-auto items-center gap-1.5 ${mapMode === "activity" ? "hidden" : "flex"} ${phoneFold}`}>
               <IconButton label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} tooltipAlign="end">
                 <ChevronLeft aria-hidden="true" className="h-5 w-5" />
               </IconButton>
@@ -1731,7 +1747,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             selectedOffset={isPhone ? { x: 0, y: 170 } : showCircleHandle ? { x: 160, y: 90 } : undefined}
             // Hauteur suivant l'écran, jamais plus que la fenêtre : la page
             // reste lisible autour de la carte.
-            heightClassName={isPhone ? "h-[calc(100dvh-13rem)] min-h-[460px]" : fullscreen ? "h-[calc(100dvh-11rem)] min-h-[340px]" : "h-[min(610px,70dvh)] min-h-[340px]"}
+            heightClassName={isPhone ? "h-[calc(100dvh-26rem)] min-h-[360px]" : fullscreen ? "h-[calc(100dvh-11rem)] min-h-[340px]" : "h-[min(610px,70dvh)] min-h-[340px]"}
             bottomSheet={isPhone ? (
               <MapBottomSheet snap={effectiveSnap} onSnapChange={changeSheetSnap} summary={sheetSummary} label={mapMode === "activity" ? "Rendez-vous" : "Clients"}>
                 {sheetCard ? <div className="px-3 pb-3">{sheetCard}</div> : listPanel}
