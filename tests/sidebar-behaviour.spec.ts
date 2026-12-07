@@ -106,10 +106,10 @@ test("une seule catégorie ouverte à la fois, au clic comme au survol", async (
   await setBehaviours(page, "Manuelle au clic", "Manuelle au clic");
   await page.goto("/dashboard", { waitUntil: "networkidle" });
 
-  // « Tournées » plutôt que « Clientèle » : la première catégorie est
-  // ouverte d'office sur l'accueil, le test partirait d'un état ouvert.
+  // « Tournées » d'abord : « Clientèle », première catégorie, est ouverte
+  // d'office sur l'accueil ; ouvrir « Tournées » la referme.
   const planning = page.getByRole("button", { name: "Tournées", exact: true });
-  const clientele = page.getByRole("button", { name: "Suivi", exact: true });
+  const clientele = page.getByRole("button", { name: "Clientèle", exact: true });
 
   await planning.hover();
   await page.waitForTimeout(500);
@@ -129,14 +129,14 @@ test("une seule catégorie ouverte à la fois, au clic comme au survol", async (
 
   await page.getByRole("button", { name: "Tournées", exact: true }).hover();
   await expect(page.getByRole("button", { name: "Tournées", exact: true })).toHaveAttribute("aria-expanded", "true", { timeout: 3000 });
-  await page.getByRole("button", { name: "Suivi", exact: true }).hover();
-  await expect(page.getByRole("button", { name: "Suivi", exact: true })).toHaveAttribute("aria-expanded", "true", { timeout: 3000 });
+  await clientele.hover();
+  await expect(clientele).toHaveAttribute("aria-expanded", "true", { timeout: 3000 });
   await expect(page.getByRole("button", { name: "Tournées", exact: true })).toHaveAttribute("aria-expanded", "false");
 
   // Descendre vers les sous-pages de la catégorie ouverte ne la referme pas.
-  await page.getByRole("link", { name: "Documents" }).hover();
+  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Relances", exact: true }).hover();
   await page.waitForTimeout(600);
-  await expect(page.getByRole("button", { name: "Suivi", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(clientele).toHaveAttribute("aria-expanded", "true");
 });
 
 test("la catégorie de la page affichée est ouverte, et peut être refermée", async ({ page }) => {

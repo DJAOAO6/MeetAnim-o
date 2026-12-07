@@ -62,7 +62,7 @@ test("réorganiser, redimensionner et masquer un bloc, puis retrouver sa disposi
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   // Le bandeau de personnalisation disparaît en sortant du mode édition :
   // la confirmation passe par un message, pas par l'indicateur d'état.
-  await expect(page.getByText(/disposition du tableau de bord enregistrée/i)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/disposition de l’accueil enregistrée/i)).toBeVisible({ timeout: 15000 });
 
   const saved = await storedLayout();
   expect(saved, "la disposition doit être enregistrée en base pour ce compte").not.toBeNull();
@@ -93,7 +93,7 @@ test("tout remettre d'origine efface la disposition enregistrée", async ({ page
   await page.goto("/dashboard?personnaliser=1");
   await page.getByTestId("block-reminders").getByRole("button", { name: "Masquer" }).click();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await expect(page.getByText(/disposition du tableau de bord enregistrée/i)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/disposition de l’accueil enregistrée/i)).toBeVisible({ timeout: 15000 });
   expect(await storedLayout(), "la personnalisation doit être enregistrée").not.toBeNull();
 
   await page.goto("/dashboard?personnaliser=1");

@@ -47,13 +47,13 @@ test("un espace vérifié sans numéro le saisit une fois, puis il est figé", a
   await expect(profile.getByLabel("Profession")).toHaveValue("Ostéopathe animalier");
   const field = profile.getByLabel("Numéro RNA (Registre national d’aptitude)");
   await expect(field).toBeEditable();
-  await expect(profile.getByText("Une fois enregistré, seul le support pourra le modifier.")).toBeVisible();
+  await expect(profile.getByText("Une fois enregistré, seul le responsable de 1002 Pattes pourra le modifier.")).toBeVisible();
 
   await field.fill(NUMBER);
   await profile.getByRole("button", { name: "Enregistrer les modifications" }).click();
   await expect(page.getByText("Profil enregistré et visible sur votre page publique")).toBeVisible({ timeout: 10000 });
   await expect(field, "figé une fois enregistré").not.toBeEditable();
-  await expect(profile.getByText("Numéro vérifié. Contactez le support pour le modifier.")).toBeVisible();
+  await expect(profile.getByText("Numéro vérifié. Pour le modifier, voyez « Aide et contact ».")).toBeVisible();
 
   // L'autre formulaire date d'avant l'enregistrement : il ne doit pas
   // renvoyer l'ancien numéro (vide), ni rien d'autre que ses propres champs.
@@ -83,5 +83,5 @@ test("un autre métier voit un numéro d'agrément facultatif, et ne change plus
   const profession = profile.getByLabel("Profession");
   await expect(profession).toHaveValue("Toiletteur");
   await expect(profession).not.toBeEditable();
-  await expect(profile.getByText("Choisi à la configuration de votre espace. Contactez le support pour le modifier.")).toBeVisible();
+  await expect(profile.getByText("Choisi à la configuration de votre espace. Pour le modifier, voyez « Aide et contact ».")).toBeVisible();
 });

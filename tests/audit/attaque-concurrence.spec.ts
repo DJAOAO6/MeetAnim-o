@@ -87,7 +87,9 @@ test("le compteur d'essais tient face à des essais envoyés en même temps", as
   const html = await (await fetch(`${BASE}/login/verification`, { headers: { Cookie: cookie } })).text();
   for (const chunk of [...new Set(html.match(/\/_next\/static\/[^"'\s]+\.js/g) ?? [])]) {
     const js = await (await fetch(`${BASE}${chunk}`)).text();
-    for (const m of js.matchAll(/"([0-9a-f]{40,})":\{"name":"resendTwoFactorCode"\}/g)) resendActionId = m[1];
+    // Deux écritures : `"<id>":{"name":…}` en développement,
+    // `createServerReference("<id>",…,"resendTwoFactorCode")` une fois compilé.
+    for (const m of js.matchAll(/"([0-9a-f]{40,})":\{"name":"resendTwoFactorCode"\}|createServerReference\)?\("([0-9a-f]{40,})",[^()]*?,"resendTwoFactorCode"\)/g)) resendActionId = m[1] ?? m[2];
   }
 
   // Un premier essai réel de navigateur, intercepté, fournit le corps exact
