@@ -162,3 +162,21 @@ test("A22 — Mon cabinet sur téléphone : la barre reste au-dessus de la barre
     await expect(page.getByText("Modifications non enregistrées")).toHaveCount(0);
   });
 });
+
+test("A13 — Connexion : écran partagé, erreur sous le mot de passe, adresse gardée", async ({ browser }) => {
+  for (const [w, h] of [[1440, 900], [390, 844]] as const) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+    await page.goto(`${process.env.E2E_BASE_URL ?? "http://localhost:3100"}/login`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("region", { name: "1002 Pattes" })).toBeVisible({ visible: w >= 1024 });
+    await page.getByLabel("Adresse e-mail").fill("inconnu-a13@exemple.fr");
+    await page.getByLabel("Mot de passe", { exact: true }).fill("pas-le-bon");
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    const alert = page.getByRole("alert").filter({ hasText: "mot de passe incorrect" });
+    await expect(alert).toBeVisible();
+    await expect(page.getByLabel("Adresse e-mail")).toHaveValue("inconnu-a13@exemple.fr");
+    await expect(page.getByLabel("Adresse e-mail")).toHaveAttribute("aria-describedby", "login-error");
+    await page.screenshot({ path: `test-results/lot5/a13-connexion-${w}.png` });
+    await ctx.close();
+  }
+});
