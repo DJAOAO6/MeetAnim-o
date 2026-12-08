@@ -1,4 +1,4 @@
-import { config } from "dotenv";
+﻿import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
 import { BASE_URL } from "./helpers/base-url";
@@ -150,10 +150,9 @@ test("sur la page de réservation, c'est le professionnel qui décide — pas le
   await expect(vue.locator(".paw-cursor-pointer")).toHaveCount(0);
   await expect(vue.getByText(/effet patte|traînée de pattes/i), "le réglage n'est pas exposé au public").toHaveCount(0);
 
-  // Paramètres › Mise en page › toute la page.
+  // Paramètres › Mise en page › Couleurs et style.
   await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: /toute la page/i }).click();
   const reglage = page.getByRole("checkbox", { name: /remplacer le curseur/i });
   await expect(reglage).not.toBeChecked();
   await expect(page.getByRole("checkbox", { name: /traînée de pattes/i })).not.toBeChecked();
@@ -161,13 +160,12 @@ test("sur la page de réservation, c'est le professionnel qui décide — pas le
 
   // Un brouillon ne change rien pour les visiteurs : c'est toute la raison
   // d'avoir deux versions.
-  await page.getByRole("button", { name: /enregistrer le brouillon/i }).click();
-  await expect(page.getByTestId("save-status")).toHaveText(/modifications enregistrées/i, { timeout: 15000 });
+  await expect(page.getByTestId("editor-status")).toHaveText(/brouillon enregistré/i, { timeout: 15000 });
   await vue.reload({ waitUntil: "networkidle" });
   await expect(vue.locator(".paw-cursor-pointer"), "le brouillon reste invisible des clients").toHaveCount(0);
 
   await page.getByRole("button", { name: "Publier", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toHaveText(/modifications enregistrées/i, { timeout: 15000 });
+  await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
 
   await vue.reload({ waitUntil: "networkidle" });
   await vue.mouse.move(200, 200);

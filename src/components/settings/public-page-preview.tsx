@@ -1,40 +1,83 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { AnimeoLogo } from "@/components/brand/animeo-logo";
 import { BookingHeader } from "@/components/booking/booking-header";
+import { BookingProgress } from "@/components/booking/booking-progress";
+import { ConsultationStep } from "@/components/booking/location-service-steps";
 import { ProfessionalSidebar } from "@/components/booking/sidebar/professional-sidebar";
-import { Card } from "@/components/ui/card";
-import { buttonRadius, densitySpacing, fontStacks, type PublicPageConfig } from "@/data/public-page";
+import { publicThemeStyle, type PublicPageConfig } from "@/data/public-page";
 import type { PublicProfessional } from "@/data/public-booking";
 
-export type PreviewDevice = "desktop" | "tablet" | "mobile";
+export type PreviewDevice = "desktop" | "mobile";
 
 /** Largeurs réelles simulées, pas des approximations : un aperçu qui ment ne sert à rien. */
-const deviceWidth: Record<PreviewDevice, number> = { desktop: 1180, tablet: 820, mobile: 390 };
+const deviceWidth: Record<PreviewDevice, number> = { desktop: 1180, mobile: 390 };
+/** Hauteur visible dans le cadre : un écran d'ordinateur portable, un téléphone. */
+const deviceHeight: Record<PreviewDevice, number> = { desktop: 900, mobile: 844 };
+
+// Gestes sans effet : l'aperçu montre la page, il ne réserve rien. Définis
+// une fois pour toutes, pour ne pas relancer les effets de l'étape.
+const ignore = () => {};
 
 /**
- * Aperçu de la page publique. Deux partis pris :
- *
- * 1. Ce sont les vrais composants de la page publique qui sont rendus
- *    (en-tête, cartes d'informations), pas une imitation. Ce que le
- *    professionnel voit est donc ce que ses clients verront.
- * 2. Le thème est appliqué en redéfinissant les variables CSS que ces
- *    composants lisent déjà (--theme-*). Aucun composant n'a besoin de
- *    connaître l'éditeur, et un futur réglage se branche au même endroit.
- *
- * La largeur simulée est obtenue en rendant la page à sa vraie largeur puis
- * en la mettant à l'échelle : les points de rupture réagissent comme sur
- * l'appareil, ce qu'un simple redimensionnement de conteneur ne ferait pas.
+ * La page publique telle que la verront les clients, au premier écran : les
+ * mêmes composants que /reserver/[slug] (en-tête, étape « Consultation »,
+ * colonne d'informations), avec le brouillon en cours. Rien n'est imité.
  */
-export function PublicPagePreview({ config, professional, device }: { config: PublicPageConfig; professional: PublicProfessional; device: PreviewDevice }) {
-  const width = deviceWidth[device];
-  const spacing = densitySpacing[config.theme.density];
+function PreviewPage({ config, professional }: { config: PublicPageConfig; professional: PublicProfessional }) {
+  const practicalVisible = config.sections.some((section) => section.id === "practical" && section.visible);
+  return (
+    <div style={publicThemeStyle(config.theme) as CSSProperties} className="min-h-full bg-animeo-surface-alt text-animeo-dark">
+      <BookingHeader professional={professional} showRegistration={!practicalVisible} />
+      {professional.availabilityMessage ? (
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+          <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-animeo-dark">
+            {professional.availabilityMessage}
+          </p>
+        </div>
+      ) : null}
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+          <div className="min-w-0">
+            <BookingProgress current={1} />
+            <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
+              <ConsultationStep
+                professional={professional}
+                serviceId={null}
+                mode={null}
+                onServiceChange={ignore}
+                onModeChange={ignore}
+                postalCode=""
+                onPostalCodeChange={ignore}
+                tourZone={null}
+                onNext={ignore}
+              />
+            </section>
+          </div>
+          <ProfessionalSidebar professional={professional} sections={config.sections} className="mt-6 lg:mt-0" />
+        </div>
+        <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 py-6 text-center text-xs font-bold text-animeo-muted">
+          <span>Propulsé par</span><AnimeoLogo size="footer" />
+        </footer>
+      </div>
+    </div>
+  );
+}
 
-  // L'échelle se déduit de la place réellement disponible, mesurée : un
-  // facteur fixe finissait par déborder de la colonne centrale (aperçu rogné
-  // à droite) dès que la fenêtre changeait de taille. Jamais d'agrandissement
-  // au-delà de 1 : un téléphone simulé ne doit pas paraître plus grand que
-  // nature.
+/**
+ * Aperçu de la page publique, en deux présentations :
+ *
+ * - `frame` : un cadre dans l'éditeur sur grand écran. La page est rendue à
+ *   la vraie largeur de l'appareil puis réduite, pour que les points de
+ *   rupture réagissent comme sur l'appareil visé. On y fait défiler la page.
+ * - `full` : plein écran sur téléphone, à la taille réelle.
+ *
+ * Dans les deux cas l'aperçu est inerte : ses boutons ne se cliquent pas, les
+ * réglages sont à côté.
+ */
+export function PublicPagePreview({ config, professional, device, fit = "frame" }: { config: PublicPageConfig; professional: PublicProfessional; device: PreviewDevice; fit?: "frame" | "full" }) {
+  const width = deviceWidth[device];
   const containerRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
   useEffect(() => {
@@ -46,75 +89,29 @@ export function PublicPagePreview({ config, professional, device }: { config: Pu
     return () => observer.disconnect();
   }, []);
 
-  const themeStyle = useMemo<CSSProperties>(() => ({
-    "--theme-primary": config.theme.primaryColor,
-    "--theme-primary-hover": config.theme.primaryColor,
-    "--theme-brand": config.theme.primaryColor,
-    "--theme-accent": config.theme.accentColor,
-    "--theme-background": config.theme.backgroundColor,
-    "--theme-surface": config.theme.surfaceColor,
-    "--theme-surface-alt": config.theme.surfaceColor,
-    "--theme-text": config.theme.textColor,
-    "--theme-heading": config.theme.textColor,
-    "--theme-card-radius": buttonRadius[config.theme.buttonShape],
-    fontFamily: fontStacks[config.theme.font],
-    background: config.theme.backgroundColor,
-    color: config.theme.textColor,
-    width,
-  } as CSSProperties), [config.theme, width]);
+  if (fit === "full") {
+    return (
+      <div className="mx-auto w-full" style={{ maxWidth: width }} data-testid="public-page-preview">
+        <div inert>
+          <PreviewPage config={config} professional={professional} />
+        </div>
+      </div>
+    );
+  }
 
-  const sidebarSections = config.sections.filter((section) => section.id !== "header" && section.id !== "services");
-  const servicesSection = config.sections.find((section) => section.id === "services");
-  const headerIndex = config.sections.findIndex((section) => section.id === "header");
-  const servicesIndex = config.sections.findIndex((section) => section.id === "services");
-
-  // Facteur d'échelle et hauteur simulée par appareil. La page est rendue à
-  // sa vraie largeur puis réduite : les points de rupture réagissent comme
-  // sur l'appareil visé, ce qu'un simple conteneur étroit ne ferait pas.
+  // Jamais d'agrandissement au-delà de 1 : un téléphone simulé ne doit pas
+  // paraître plus grand que nature.
   const scale = available > 0 ? Math.min(1, available / width) : 0.5;
-  const simulatedHeight = 1000;
+  const height = deviceHeight[device];
 
   return (
-    <div ref={containerRef} className="flex justify-center overflow-hidden rounded-xl border border-animeo-border bg-animeo-bg p-4" data-testid="public-page-preview">
-      {/* Boîte aux dimensions réduites : c'est elle qui occupe la place dans la
-          mise en page, la transformation ne changeant pas l'encombrement de
-          son contenu. Sans elle, l'aperçu débordait et se retrouvait rogné. */}
-      <div style={{ width: width * scale, height: simulatedHeight * scale }} className="overflow-hidden rounded-xl shadow-[0_10px_30px_rgb(var(--theme-shadow-rgb)/0.12)]">
-        {/* inert : une miniature, pas une page. Sa carte et ses boutons,
-            réduits à quelques pixels, ne se visent ni au doigt ni au
-            clavier ; les réglages sont à côté. */}
-        <div inert style={{ width, height: simulatedHeight, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-          <div style={themeStyle} className="h-full overflow-hidden">
-            <div className={`mx-auto flex max-w-[1180px] flex-col ${spacing.gap} px-4 ${spacing.section}`}>
-              {headerIndex <= servicesIndex ? <BookingHeader professional={professional} /> : null}
-
-              <div className={`grid ${spacing.gap} lg:grid-cols-[minmax(0,1.7fr)_320px]`}>
-                <Card className={`${spacing.section} px-5`}>
-                  <h2 className="text-lg font-black" style={{ color: config.theme.textColor }}>
-                    {servicesSection?.title ?? "Prendre rendez-vous"}
-                  </h2>
-                  <p className="mt-1 text-sm opacity-70">Choisissez une prestation, un créneau, puis vos coordonnées.</p>
-                  <ul className={`mt-4 grid ${spacing.gap} sm:grid-cols-2`}>
-                    {professional.services.slice(0, 4).map((service) => (
-                      <li key={service.id} className="rounded-2xl border p-4" style={{ borderColor: config.theme.accentColor }}>
-                        <p className="text-sm font-extrabold">{service.name}</p>
-                        <p className="mt-1 text-xs opacity-70">{service.duration} min</p>
-                      </li>
-                    ))}
-                  </ul>
-                  <span
-                    className="mt-5 inline-flex min-h-11 items-center px-5 text-sm font-extrabold text-white"
-                    style={{ background: config.theme.primaryColor, borderRadius: buttonRadius[config.theme.buttonShape] }}
-                  >
-                    Choisir ce créneau
-                  </span>
-                </Card>
-
-                <ProfessionalSidebar professional={professional} sections={sidebarSections} />
-              </div>
-
-              {headerIndex > servicesIndex ? <BookingHeader professional={professional} /> : null}
-            </div>
+    <div ref={containerRef} className="flex justify-center" data-testid="public-page-preview">
+      {/* Boîte aux dimensions réduites : c'est elle qui occupe la place, la
+          transformation ne changeant pas l'encombrement de son contenu. */}
+      <div style={{ width: width * scale, height: height * scale }} className="overflow-hidden rounded-xl border border-animeo-border shadow-[0_10px_30px_rgb(var(--theme-shadow-rgb)/0.12)]">
+        <div style={{ width: width, height, transform: `scale(${scale})`, transformOrigin: "top left" }} className="overflow-y-auto overscroll-contain" tabIndex={0} aria-label="Aperçu de la page, faites défiler pour voir la suite">
+          <div inert>
+            <PreviewPage config={config} professional={professional} />
           </div>
         </div>
       </div>

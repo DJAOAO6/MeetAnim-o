@@ -220,3 +220,24 @@ export const fontStacks: Record<PublicPageFont, string> = {
   system: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   serif: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif",
 };
+
+/**
+ * Le thème de la page publique, traduit en variables CSS que les composants
+ * de réservation lisent déjà. Une seule source pour la vraie page et pour
+ * l'aperçu de l'éditeur : ce qu'on voit dans l'éditeur est ce qui sera publié.
+ */
+export function publicThemeStyle(theme: PublicPageTheme): Record<string, string> {
+  return {
+    "--theme-primary": theme.primaryColor,
+    "--theme-primary-hover": theme.primaryColor,
+    "--theme-brand": theme.primaryColor,
+    "--theme-accent": theme.accentColor,
+    "--theme-background": theme.backgroundColor,
+    "--theme-surface": theme.surfaceColor,
+    "--theme-surface-alt": theme.backgroundColor,
+    "--theme-text": theme.textColor,
+    "--theme-heading": theme.textColor,
+    "--theme-card-radius": buttonRadius[theme.buttonShape],
+    fontFamily: fontStacks[theme.font],
+  };
+}

@@ -1,4 +1,4 @@
-import { config } from "dotenv";
+﻿import { config } from "dotenv";
 import { expect, test } from "./helpers/test";
 import { neon } from "./helpers/sql";
 
@@ -52,18 +52,18 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
 
   // Masquer les horaires, renommer « À propos », changer la couleur principale.
-  await page.getByTestId("block-hours").getByRole("button", { name: "Masquer" }).click();
-  await page.getByTestId("block-about").getByRole("button", { name: "Régler" }).click();
-  await page.getByRole("textbox").first().fill("Qui suis-je");
-  await page.getByRole("button", { name: /toute la page/i }).click();
+  await page.getByTestId("section-hours").getByRole("button", { name: /^Masquer/ }).click();
+  await page.getByTestId("section-about").getByRole("button", { name: "À propos", exact: true }).click();
+  await page.getByTestId("section-about").getByRole("textbox").fill("Qui suis-je");
   await page.getByLabel("Couleur principale").fill("#2f7a6e");
 
-  // Aperçu : les trois formats sont proposés et le contenu suit.
+  // Aperçu : ordinateur et téléphone, et le contenu suit.
   await page.getByRole("button", { name: "Téléphone", exact: true }).click();
   await expect(page.getByTestId("public-page-preview")).toBeVisible();
 
-  await page.getByRole("button", { name: /enregistrer le brouillon/i }).click();
-  await expect(page.getByTestId("save-status")).toHaveText(/modifications enregistrées/i, { timeout: 15000 });
+  await expect(page.getByTestId("public-page-preview").getByText("Qui suis-je", { exact: true })).toBeVisible();
+  // Le brouillon s'enregistre tout seul, peu après la dernière retouche.
+  await expect(page.getByTestId("editor-status")).toHaveText(/brouillon enregistré/i, { timeout: 15000 });
 
   const afterDraft = await storedPages();
   expect(afterDraft.draft, "le brouillon doit être enregistré").not.toBeNull();
@@ -80,7 +80,7 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: "Publier", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toHaveText(/modifications enregistrées/i, { timeout: 15000 });
+  await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
 
   const afterPublish = await storedPages();
   expect(afterPublish.published, "la page doit être publiée").not.toBeNull();
@@ -106,9 +106,9 @@ test("tout remettre d'origine efface le brouillon comme la version publiée", as
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
 
   // Une personnalisation publiée, puis on la regrette.
-  await page.getByTestId("block-hours").getByRole("button", { name: "Masquer" }).click();
+  await page.getByTestId("section-hours").getByRole("button", { name: /^Masquer/ }).click();
   await page.getByRole("button", { name: "Publier", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toHaveText(/modifications enregistrées/i, { timeout: 15000 });
+  await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
   expect((await storedPages()).published).not.toBeNull();
 
   await page.getByRole("button", { name: /tout remettre d’origine/i }).click();
@@ -122,4 +122,65 @@ test("tout remettre d'origine efface le brouillon comme la version publiée", as
   // La page publique retrouve sa présentation d'origine : les horaires sont de retour.
   await page.goto(`/reserver/${slug}`);
   await expect(page.getByRole("heading", { name: "Horaires" })).toBeVisible({ timeout: 15000 });
+});
+
+/**
+ * Téléphone (A25) : « Modifier » ou « Aperçu ». L'aperçu prend tout l'écran,
+ * par-dessus le menu du logiciel et les onglets du bas.
+ */
+test("sur téléphone, l'aperçu s'ouvre en plein écran et se referme", async ({ page }) => {
+  const sql = neon(process.env.DATABASE_URL!);
+  await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/parametres?tab=booking-page");
+  await expect(page.getByRole("button", { name: "Aperçu", exact: true })).toBeVisible({ timeout: 15000 });
+  // Réglages visibles, aperçu replié : pas de miniature illisible sous les réglages.
+  await expect(page.getByTestId("public-page-preview")).toBeHidden();
+
+  await page.getByRole("button", { name: "Aperçu", exact: true }).click();
+  const overlay = page.getByTestId("editor-fullscreen-preview");
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByTestId("public-page-preview")).toBeVisible();
+  // Rien du logiciel par-dessus : en haut comme en bas, c'est l'aperçu qu'on touche.
+  const covered = await page.evaluate(() => {
+    const root = document.querySelector('[data-testid="editor-fullscreen-preview"]');
+    const top = document.elementFromPoint(195, 10);
+    const bottom = document.elementFromPoint(195, 834);
+    return Boolean(root && top && bottom && root.contains(top) && root.contains(bottom));
+  });
+  expect(covered, "l'aperçu couvre tout l'écran").toBe(true);
+  await page.screenshot({ path: "test-results/lot4/a25-apercu-telephone.png" });
+
+  await overlay.getByRole("button", { name: "Modifier" }).click();
+  await expect(overlay).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Sections de la page" })).toBeVisible();
+});
+
+test("ordinateur : réglages à gauche, aperçu à droite", async ({ page }) => {
+  const sql = neon(process.env.DATABASE_URL!);
+  await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/parametres?tab=booking-page");
+  const preview = page.getByTestId("public-page-preview");
+  await expect(preview).toBeVisible({ timeout: 15000 });
+  const settings = await page.getByRole("heading", { name: "Sections de la page" }).boundingBox();
+  const frame = await preview.boundingBox();
+  expect(settings && frame && frame.x > settings.x + 200, "l'aperçu est à droite des réglages").toBe(true);
+  // Le vrai parcours, pas une imitation : l'étape « Consultation » est là.
+  await expect(preview.getByText("Quelle consultation souhaitez-vous ?")).toBeVisible();
+  await page.screenshot({ path: "test-results/lot4/a25-editeur-ordinateur.png" });
+});
+
+/**
+ * Remarque de Loïc (2026-12-08) : ouvrir puis fermer une fenêtre faisait
+ * bouger l'arrière-plan. Le défilement bloqué ne doit plus décaler la page.
+ */
+test("bloquer le défilement ne décale pas la page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/dashboard/parametres?tab=booking-page");
+  await expect(page.getByRole("heading", { name: "Sections de la page" })).toBeVisible({ timeout: 15000 });
+  const width = () => page.evaluate(() => document.documentElement.clientWidth);
+  const before = await width();
+  await page.evaluate(() => { document.body.style.overflow = "hidden"; });
+  expect(await width()).toBe(before);
 });

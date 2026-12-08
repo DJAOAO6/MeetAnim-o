@@ -8,7 +8,7 @@ import { BookingProgress } from "@/components/booking/booking-progress";
 import { PawCursor } from "@/components/ui/paw-cursor";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ProfessionalSidebar } from "@/components/booking/sidebar/professional-sidebar";
-import { DEFAULT_PUBLIC_PAGE, buttonRadius, fontStacks, type PublicPageConfig } from "@/data/public-page";
+import { DEFAULT_PUBLIC_PAGE, publicThemeStyle, type PublicPageConfig } from "@/data/public-page";
 import { ConsultationStep } from "@/components/booking/location-service-steps";
 import { DetailsStep } from "@/components/booking/details-step";
 import { ScheduleStep } from "@/components/booking/schedule-step";
@@ -421,19 +421,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
   // lisent déjà : aucun composant de la page n'a besoin de connaître
   // l'éditeur, et l'aperçu (public-page-preview.tsx) applique exactement les
   // mêmes variables — d'où la fidélité de ce qu'on y voit.
-  const themeStyle = {
-    "--theme-primary": page.theme.primaryColor,
-    "--theme-primary-hover": page.theme.primaryColor,
-    "--theme-brand": page.theme.primaryColor,
-    "--theme-accent": page.theme.accentColor,
-    "--theme-background": page.theme.backgroundColor,
-    "--theme-surface": page.theme.surfaceColor,
-    "--theme-surface-alt": page.theme.backgroundColor,
-    "--theme-text": page.theme.textColor,
-    "--theme-heading": page.theme.textColor,
-    "--theme-card-radius": buttonRadius[page.theme.buttonShape],
-    fontFamily: fontStacks[page.theme.font],
-  } as React.CSSProperties;
+  const themeStyle = publicThemeStyle(page.theme) as React.CSSProperties;
 
   return (
     // data-overlay-root : les fenêtres s'ouvrent ici, sous les couleurs de la
