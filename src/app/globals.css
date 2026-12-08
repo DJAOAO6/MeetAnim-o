@@ -330,6 +330,12 @@
 
 html {
   background: var(--background);
+  /* Une fenêtre, un panneau ou la recherche bloquent le défilement de la
+     page (overflow: hidden sur body) : sous Windows, la barre de défilement
+     disparaissait alors, toute la page s'élargissait de sa largeur, puis se
+     resserrait à la fermeture — l'arrière-plan « bougeait ». La place de la
+     barre est désormais toujours réservée. */
+  scrollbar-gutter: stable;
 }
 
 .dashboard-sidebar {
