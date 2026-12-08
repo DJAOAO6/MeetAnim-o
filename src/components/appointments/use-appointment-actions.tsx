@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { completeAppointmentAction, type SuggestedReminder } from "@/lib/appointments-actions";
 import { saveReminderAction } from "@/lib/reminders-actions";
 import { notify } from "@/lib/notify";
@@ -21,8 +22,19 @@ import { hasModule } from "@/lib/modules";
  * échéance. Les recopier dans un second écran aurait donné deux versions
  * d'un même geste, dont une aurait fini par diverger.
  */
+/** Question posée avant de marquer une consultation comme réalisée (agenda, listes, tournée). */
+export function completionConfirmation(animalName: string, clientName: string) {
+  return {
+    title: "Consultation réalisée ?",
+    message: `${animalName} (${clientName}) : la consultation sera ajoutée au dossier de l’animal.`,
+    confirmLabel: "Oui, réalisée",
+    destructive: false,
+  };
+}
+
 export function useAppointmentActions(onDone: () => void) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [completing, setCompleting] = useState(false);
   // Le rendez-vous est retenu avec la proposition : le rappel porte son nom
   // de client, et la fenêtre peut avoir changé de sélection entre-temps.
@@ -33,6 +45,9 @@ export function useAppointmentActions(onDone: () => void) {
 
   async function complete(appointment: Appointment) {
     if (completing) return;
+    // Demande de Loïc (2026-12-08) : pas de consultation réalisée sur un seul
+    // clic, le geste crée la consultation au dossier de l'animal.
+    if (!(await confirm(completionConfirmation(appointment.animalName, appointment.clientName)))) return;
     setCompleting(true);
     const result = await completeAppointmentAction(appointment.id);
     setCompleting(false);

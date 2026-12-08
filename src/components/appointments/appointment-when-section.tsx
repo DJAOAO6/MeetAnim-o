@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
@@ -39,6 +39,22 @@ type WeekState =
  * d'heure ou de durée ne relance rien, le témoin de disponibilité se calcule
  * sur place (même règle que le serveur, qui garde le dernier mot).
  */
+/**
+ * « Déplacer » (demande de Loïc, 2026-12-08) : ouvre la fenêtre du rendez-vous
+ * puis amène le choix du jour à l'écran, focus sur le jour retenu. La fenêtre
+ * s'ouvre au rendu suivant : on l'attend quelques images, sans plus.
+ */
+export function focusMoveTarget(attempts = 20) {
+  const target = document.querySelector<HTMLElement>("[role='dialog'] [data-move-target]");
+  if (!target) {
+    if (attempts > 0) requestAnimationFrame(() => focusMoveTarget(attempts - 1));
+    return;
+  }
+  target.scrollIntoView({ block: "center", behavior: "smooth" });
+  const day = target instanceof HTMLInputElement ? target : target.querySelector<HTMLElement>("button[aria-pressed='true']") ?? target.querySelector<HTMLElement>("button");
+  day?.focus({ preventScroll: true });
+}
+
 export function AppointmentWhenSection({ date, start, duration, mode, availability, original, autoPick = false, onUpdate }: {
   date: string;
   start: string;
@@ -117,7 +133,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
 
   return (
     <ModalSection title="Quand" action={days.length ? <span className="text-sm text-animeo-muted">Semaine du {weekFormatter.format(parseDateIdToLocalNoon(days[0]))}</span> : null}>
-      <div role="group" aria-label="Jours de la semaine" className="grid grid-cols-4 gap-2 sm:grid-cols-[repeat(6,minmax(0,1fr))_minmax(8.5rem,1.6fr)]">
+      <div role="group" aria-label="Jours de la semaine" data-move-target className="grid grid-cols-4 gap-2 sm:grid-cols-[repeat(6,minmax(0,1fr))_minmax(8.5rem,1.6fr)]">
         {days.map((dayId) => {
           const selected = dayId === date;
           const closed = availability ? isClosed(dayId, availability, mode) : false;

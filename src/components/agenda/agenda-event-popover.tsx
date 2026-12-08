@@ -55,12 +55,18 @@ export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: A
   }, []);
 
   useEffect(() => {
+    // Une fenêtre ouverte par-dessus la fiche (« Consultation réalisée ? »,
+    // « Déplacer ce rendez-vous ? », rappel à programmer…) : ses clics et son
+    // Échap la concernent, pas la fiche, qui reste ouverte derrière.
+    function otherWindowOpen() {
+      return Array.from(document.querySelectorAll('[aria-modal="true"]')).some((element) => !popoverRef.current?.contains(element));
+    }
     function handlePointerDown(event: MouseEvent) {
-      if (confirmingRef.current) return;
+      if (confirmingRef.current || otherWindowOpen()) return;
       if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) onClose();
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (confirmingRef.current) return;
+      if (confirmingRef.current || otherWindowOpen()) return;
       if (event.key === "Escape") { onClose(); return; }
       if (event.key !== "Tab" || !popoverRef.current) return;
       const items = Array.from(popoverRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'));

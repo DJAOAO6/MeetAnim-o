@@ -333,6 +333,14 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
   // comme réalisé — même action serveur que l'agenda (completeAppointmentAction),
   // jamais un chemin parallèle propre aux tournées.
   async function handleCompleteStop(stopId: string, appointmentId: string) {
+    // Même question que dans l'agenda avant de marquer la consultation réalisée.
+    const stop = tourRun?.stops.find((candidate) => candidate.id === stopId);
+    if (!(await confirm({
+      title: "Consultation réalisée ?",
+      message: `${stop?.label ?? "Cet arrêt"} : la consultation sera ajoutée au dossier de l’animal.`,
+      confirmLabel: "Oui, réalisée",
+      destructive: false,
+    }))) return;
     setCompletingStopId(stopId);
     const result = await completeAppointmentAction(appointmentId);
     setCompletingStopId(null);

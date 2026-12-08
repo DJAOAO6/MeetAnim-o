@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import Link from "next/link";
 import { Building2, CalendarClock, Car, Check, CheckCircle, Clock, FileText, MapPin, HandHeart, Navigation, PawPrint, Pencil, Phone, User, X } from "lucide-react";
@@ -156,10 +157,16 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
             l'action crée aussi la consultation au dossier de l'animal et
             propose un rappel à la bonne échéance. */}
         {appointment.status === "confirmed" ? (
-          <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing}>
-            <CheckCircle aria-hidden="true" className="h-4 w-4" />
-            {completing ? "Enregistrement…" : "Consultation réalisée"}
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing}>
+              <CheckCircle aria-hidden="true" className="h-4 w-4" />
+              {completing ? "Enregistrement…" : "Consultation réalisée"}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => { onEdit(); focusMoveTarget(); }}>
+              <CalendarClock aria-hidden="true" className="h-4 w-4" />
+              Déplacer
+            </Button>
+          </div>
         ) : null}
 
         {appointment.status === "completed" && appointment.completedAutomatically ? (

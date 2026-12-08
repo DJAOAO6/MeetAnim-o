@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, fieldDescribedBy, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
@@ -323,7 +323,7 @@ Au ${formatDay(draft.date)} à ${draft.start}`,
           </div>
 
           <div className="sm:col-span-2"><Field label="Prestation"><input value={draft.serviceName} onChange={(event) => update("serviceName", event.target.value)} className={inputClassName} required /></Field></div>
-          <Field label="Date"><input type="date" value={draft.date} onChange={(event) => update("date", event.target.value)} className={inputClassName} required /></Field>
+          <Field label="Date"><input type="date" data-move-target value={draft.date} onChange={(event) => update("date", event.target.value)} className={inputClassName} required /></Field>
           <Field label="Heure"><input type="time" value={draft.start} onChange={(event) => update("start", event.target.value)} className={inputClassName} required /></Field>
           <Field label="Durée"><select value={draft.duration} onChange={(event) => update("duration", Number(event.target.value))} className={inputClassName}>{durationOptions(draft.duration).map((duration) => <option key={duration} value={duration}>{duration} minutes</option>)}</select></Field>
           <Field label="Statut"><select value={draft.status} onChange={(event) => update("status", event.target.value as AppointmentStatus)} className={inputClassName}>{Object.entries(appointmentStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>

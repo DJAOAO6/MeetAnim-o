@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./helpers/test";
+﻿import { expect, test, type Page } from "./helpers/test";
 import { config } from "dotenv";
 import { neon } from "./helpers/sql";
 
@@ -53,7 +53,14 @@ async function openAppointment(page: Page) {
 
 test("réaliser crée une consultation liée, une seule", async ({ page }) => {
   const sheet = await openAppointment(page);
+  // Demande de Loïc (2026-12-08) : le geste se confirme. Refuser ne change rien.
   await sheet.getByRole("button", { name: "Consultation réalisée" }).click();
+  const question = page.getByRole("dialog", { name: "Consultation réalisée ?" });
+  await question.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(question).toBeHidden();
+  expect((await sql`SELECT status::text AS status FROM "Appointment" WHERE id = ${APPOINTMENT_ID}`)[0].status).toBe("CONFIRMED");
+  await sheet.getByRole("button", { name: "Consultation réalisée" }).click();
+  await question.getByRole("button", { name: "Oui, réalisée" }).click();
   await expect.poll(async () => (await sql`SELECT status::text AS status FROM "Appointment" WHERE id = ${APPOINTMENT_ID}`)[0].status).toBe("COMPLETED");
   const consultations = await sql`SELECT "appointmentId" FROM "Consultation" WHERE "animalId" = ${ANIMAL_ID}`;
   expect(consultations.map((row) => row.appointmentId)).toEqual([APPOINTMENT_ID]);
@@ -71,4 +78,26 @@ test("repasser en « Annulé » retire la consultation", async ({ page }) => {
   expect(row.completedAt).toBeNull();
   const [count] = await sql`SELECT count(*)::int AS n FROM "Consultation" WHERE "animalId" = ${ANIMAL_ID}`;
   expect(count.n, "la consultation du rendez-vous est retirée").toBe(0);
+});
+
+test("« Déplacer » amène la date, et changer l'heure se confirme", async ({ page }) => {
+  await sql`UPDATE "Appointment" SET status = 'CONFIRMED', start = '10:00' WHERE id = ${APPOINTMENT_ID}`;
+  const sheet = await openAppointment(page);
+  await sheet.getByRole("button", { name: "Déplacer" }).click();
+  const date = sheet.getByLabel("Date");
+  await expect(date).toBeFocused();
+
+  // Une autre heure, puis l'enregistrement : la question arrive, « Annuler » garde l'horaire.
+  await sheet.getByLabel("Heure").fill("11:30");
+  await sheet.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  const question = page.getByRole("dialog", { name: "Décaler ce rendez-vous ?" });
+  await expect(question).toContainText("à 10:00");
+  await question.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(question).toBeHidden();
+  await expect(sheet, "la fiche reste ouverte derrière").toBeVisible();
+  expect((await sql`SELECT start FROM "Appointment" WHERE id = ${APPOINTMENT_ID}`)[0].start).toBe("10:00");
+
+  await sheet.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await question.getByRole("button", { name: "Décaler", exact: true }).click();
+  await expect.poll(async () => (await sql`SELECT start FROM "Appointment" WHERE id = ${APPOINTMENT_ID}`)[0].start).toBe("11:30");
 });

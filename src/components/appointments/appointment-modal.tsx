@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -33,6 +33,12 @@ import type { Appointment } from "@/data/appointments";
 import type { ClientPickerAnimal, ClientPickerOption } from "@/data/clients";
 import type { AvailabilitySettings, ServiceSettings } from "@/data/settings";
 import type { PracticeMode } from "@/lib/practice-mode";
+import { useConfirm } from "@/components/ui/confirm-provider";
+
+/** « mercredi 9 décembre », pour dire d'où et vers où part un rendez-vous. */
+function dayLabel(dateId: string): string {
+  return new Date(`${dateId}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
 
 export type AppointmentModalContext = {
   services: ServiceSettings[];
@@ -84,6 +90,7 @@ export function AppointmentModal(props: AppointmentModalProps) {
 
 function AppointmentModalForm({ appointment, template, defaultDate, prefill, context, clients, onSave, onSaveVisit, onClose, onCreated }: AppointmentModalProps & { clients: ClientPickerOption[] }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const { services, cabinetAddress, practiceMode, reminderSummary, availability } = context;
   const prefillClient = prefill?.clientId ? clients.find((client) => client.id === prefill.clientId) : undefined;
   const { draft, update, selectClient, clearClient, selectAnimal, selectService, selectPlace, useFreeformClient, setFreeformAnimal, toggleVisitAnimal, updateVisitLine, selectVisitLineService, moveVisitLine } = useAppointmentDraft({ appointment, template, defaultDate, prefill, prefillClient, services, practiceMode });
@@ -178,6 +185,21 @@ function AppointmentModalForm({ appointment, template, defaultDate, prefill, con
     if (!draft.serviceName.trim()) { setError("Choisissez une prestation."); return; }
 
     setError(null);
+
+    // Demande de Loïc (2026-12-08) : un rendez-vous ne change pas de jour ni
+    // d'heure sans confirmation, comme au glisser dans l'agenda.
+    if (appointment && (draft.date !== appointment.date || draft.start !== appointment.start)) {
+      const moved = await confirm({
+        title: "Décaler ce rendez-vous ?",
+        message: `${draft.animalName.trim()} (${draft.clientName.trim()})
+Du ${dayLabel(appointment.date)} à ${appointment.start}
+Au ${dayLabel(draft.date)} à ${draft.start}`,
+        confirmLabel: "Décaler",
+        destructive: false,
+      });
+      if (!moved) return;
+    }
+
     setPending(true);
 
     if (isVisit && onSaveVisit) {

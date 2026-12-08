@@ -92,6 +92,8 @@ test.describe("Écran de journée unifié — actions par arrêt", () => {
     await expect(page.getByRole("button", { name: "Supprimer cette journée" })).toBeVisible();
 
     await completeButton.click();
+    // Comme dans l'agenda, le geste se confirme (décembre 2026).
+    await page.getByRole("dialog", { name: "Consultation réalisée ?" }).getByRole("button", { name: "Oui, réalisée" }).click();
 
     // Après réalisation : badge "Terminé à HH:MM", bouton "Terminé" disparu, progression à jour en base.
     await expect(page.getByText(/Terminé à \d{2}:\d{2}/)).toBeVisible({ timeout: 10000 });

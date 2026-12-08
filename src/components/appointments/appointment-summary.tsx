@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { useVisitMembers } from "@/components/appointments/visit-dialogs";
 import { useAppointmentActions } from "@/components/appointments/use-appointment-actions";
@@ -136,6 +137,9 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
               </Button>
             ) : null}
             <div className="flex gap-2">
+              {appointment.status === "confirmed" ? (
+                <Button type="button" variant="secondary" onClick={() => { onEdit(); focusMoveTarget(); }} className="flex-1">Déplacer</Button>
+              ) : null}
               <Button type="button" variant="secondary" onClick={onEdit} className="flex-1">Modifier</Button>
               {onCancel && appointment.status === "completed" ? (
                 <Button type="button" variant="danger" onClick={onCancel} className="flex-1">Client absent — annuler</Button>
