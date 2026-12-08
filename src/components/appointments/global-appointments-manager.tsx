@@ -25,6 +25,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
     managerOpen,
     selectedAppointmentId,
     managerPendingOnly,
+    managerRescheduleId,
     creatingAppointment,
     newAppointmentDefaultDate,
     newAppointmentPrefill,
@@ -66,8 +67,11 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
 
   // Création : demandée explicitement, ou en modification d'un rendez-vous,
   // ou duplication d'un rendez-vous existant.
-  if (creatingAppointment || editing || duplicating) {
-    const appointment = editing ?? undefined;
+  // « Décaler… » depuis l'accueil : le formulaire de la demande, directement.
+  const rescheduling = !editing && managerRescheduleId ? appointments.find((item) => item.id === managerRescheduleId) ?? null : null;
+
+  if (creatingAppointment || editing || duplicating || rescheduling) {
+    const appointment = editing ?? rescheduling ?? undefined;
 
     return (
       <AppointmentModal
@@ -82,6 +86,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
         onSave={saveAppointment}
         onSaveVisit={saveVisit}
         onClose={() => {
+          if (rescheduling) { closeManager(); return; }
           if (editing || duplicating) {
             // Retour à la liste plutôt que fermeture complète : on y était
             // juste avant, et on y retourne souvent après.
@@ -92,7 +97,7 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
           }
           closeManager();
         }}
-        onCreated={() => { setEditing(null); setDuplicating(null); }}
+        onCreated={() => { setEditing(null); setDuplicating(null); if (rescheduling) closeManager(); }}
       />
     );
   }

@@ -104,8 +104,9 @@ test("les demandes en attente sont à côté du planning, chacune avec son bouto
 
   const answer = requests.getByRole("button", { name: /^Répondre à la demande/ }).first();
   if (await answer.count()) {
+    // Phase 5 de la refonte : « Répondre » ouvre le menu des trois réponses.
     await answer.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("menu", { name: /^Répondre à la demande/ }).getByRole("menuitem", { name: "Décaler…" })).toBeVisible();
   } else {
     await expect(requests.getByText("Aucune demande en attente")).toBeVisible();
   }

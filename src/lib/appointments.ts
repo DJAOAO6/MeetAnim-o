@@ -66,6 +66,7 @@ export function toAppointment(row: {
     expiresAt: row.status === "PENDING" && row.createdAt && row.slotOptions && row.slotOptions.length > 1
       ? requestExpiresAt({ createdAt: row.createdAt, slots: row.slotOptions.map((option) => ({ date: toIsoDate(option.date), start: option.start })) }).toISOString()
       : undefined,
+    requestedAt: row.status === "PENDING" && row.createdAt ? row.createdAt.toISOString() : undefined,
   };
 }
 

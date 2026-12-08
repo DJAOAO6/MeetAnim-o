@@ -48,7 +48,10 @@ type AppointmentsContextValue = {
   newAppointmentDefaultDate: string | undefined;
   /** Créneau choisi dans la grille de l'agenda — voir AppointmentPrefill. */
   newAppointmentPrefill: AppointmentPrefill | undefined;
-  openManager: (appointmentId?: string, options?: { pendingOnly?: boolean }) => void;
+  /** `reschedule` : ouvre directement le formulaire pour proposer un autre horaire (« Décaler… » de l'accueil). */
+  openManager: (appointmentId?: string, options?: { pendingOnly?: boolean; reschedule?: boolean }) => void;
+  /** Demande ouverte directement en « Décaler » (voir openManager). */
+  managerRescheduleId: string | null;
   openNewAppointment: (defaultDate?: string, prefill?: AppointmentPrefill) => void;
   closeManager: () => void;
   saveAppointment: (input: SaveAppointmentInput) => Promise<ActionOutcome>;
@@ -141,12 +144,14 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
   const [managerOpen, setManagerOpen] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
   const [managerPendingOnly, setManagerPendingOnly] = useState(false);
+  const [managerRescheduleId, setManagerRescheduleId] = useState<string | null>(null);
   const [creatingAppointment, setCreatingAppointment] = useState(false);
   const [newAppointmentDefaultDate, setNewAppointmentDefaultDate] = useState<string | undefined>(undefined);
   const [newAppointmentPrefill, setNewAppointmentPrefill] = useState<AppointmentPrefill | undefined>(undefined);
 
-  function openManager(appointmentId?: string, options?: { pendingOnly?: boolean }) {
+  function openManager(appointmentId?: string, options?: { pendingOnly?: boolean; reschedule?: boolean }) {
     setSelectedAppointmentId(appointmentId ?? null);
+    setManagerRescheduleId(options?.reschedule && appointmentId ? appointmentId : null);
     setManagerPendingOnly(options?.pendingOnly ?? false);
     setCreatingAppointment(false);
     setManagerOpen(true);
@@ -155,6 +160,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
   function openNewAppointment(defaultDate?: string, prefill?: AppointmentPrefill) {
     setSelectedAppointmentId(null);
     setCreatingAppointment(true);
+    setManagerRescheduleId(null);
     setNewAppointmentDefaultDate(prefill?.date ?? defaultDate);
     setNewAppointmentPrefill(prefill);
     setManagerOpen(true);
@@ -163,6 +169,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
   function closeManager() {
     setManagerOpen(false);
     setSelectedAppointmentId(null);
+    setManagerRescheduleId(null);
     setCreatingAppointment(false);
     setNewAppointmentDefaultDate(undefined);
     setNewAppointmentPrefill(undefined);
@@ -303,6 +310,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     managerOpen,
     selectedAppointmentId,
     managerPendingOnly,
+    managerRescheduleId,
     creatingAppointment,
     newAppointmentDefaultDate,
     newAppointmentPrefill,

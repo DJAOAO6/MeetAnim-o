@@ -39,6 +39,8 @@ export type Appointment = {
   slotOptions?: AppointmentSlotOption[];
   /** Échéance d'une demande à plusieurs horaires (ISO) : sans réponse d'ici là, elle expire. */
   expiresAt?: string;
+  /** Demande en attente : quand elle est arrivée (ISO), pour « il y a 2 h » sur l'accueil. */
+  requestedAt?: string;
 };
 
 export type AppointmentSlotOption = { id: string; date: string; start: string; rank: number };

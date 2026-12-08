@@ -107,3 +107,106 @@ test.describe("phase 4 — planning du jour", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
   });
 });
+
+test.describe("phase 5 — demandes, relances, tournée", () => {
+  test.describe.configure({ mode: "serial" });
+  const CLIENT_ID = "e2e-accueil-p5-client";
+  const ANIMAL_ID = "e2e-accueil-p5-animal";
+  const REQUEST_ID = "e2e-accueil-p5-demande";
+  const REMINDER_ID = "e2e-accueil-p5-relance";
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const TOMORROW = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+
+  async function cleanup() {
+    await sql`DELETE FROM "Appointment" WHERE id = ${REQUEST_ID}`;
+    await sql`DELETE FROM "Reminder" WHERE id = ${REMINDER_ID}`;
+    await sql`DELETE FROM "Animal" WHERE id = ${ANIMAL_ID}`;
+    await sql`DELETE FROM "Client" WHERE id = ${CLIENT_ID}`;
+  }
+
+  test.beforeAll(async () => {
+    await cleanup();
+    await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES (${CLIENT_ID}, 'Odile', 'Quenouille', '06 11 22 33 44', 'odile.quenouille@example.test', 'Rouen', '', now())`;
+    await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${ANIMAL_ID}, ${CLIENT_ID}, 'Câline', 'Chat', '', '', '', '', '', '', '', '', '', '', now())`;
+    await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientId", "animalId", "clientName", "animalName", "serviceName", mode, location, price, status, notes, "createdAt", "updatedAt")
+      VALUES (${REQUEST_ID}, ${`${TOMORROW}T00:00:00.000Z`}, '14:00', 45, ${CLIENT_ID}, ${ANIMAL_ID}, 'Odile Quenouille', 'Câline', 'Ostéopathie féline', 'CABINET', 'Cabinet', 55, 'PENDING', '', now() - interval '2 hours', now())`;
+    // Très en retard : en tête de la liste, badge rouge.
+    await sql`INSERT INTO "Reminder" (id, "clientId", "animalId", "lastConsultation", delay, "dueDate", status, "updatedAt")
+      VALUES (${REMINDER_ID}, ${CLIENT_ID}, ${ANIMAL_ID}, now() - interval '30 months', 'TWELVE_MONTHS', now() - interval '900 days', 'DUE', now())`;
+  });
+
+  test.afterAll(cleanup);
+
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    test(`cartes de l'accueil (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/dashboard", { waitUntil: "networkidle" });
+
+      const request = page.getByTestId("dashboard-request").filter({ hasText: "Câline" });
+      await expect(request).toContainText("Câline (chat) · Odile Quenouille");
+      await expect(request).toContainText(/· 14h00 · Cabinet/);
+      await expect(request.getByTestId("request-age")).toHaveText(/il y a 2 h|hier/);
+      await expect(request.getByRole("button", { name: "Accepter la demande — Câline" })).toBeVisible();
+      await request.scrollIntoViewIfNeeded();
+      await page.screenshot(shot(`demandes-${width}`));
+
+      const reminder = page.getByTestId("dashboard-reminder").filter({ hasText: "Câline" });
+      await expect(reminder.getByTestId("reminder-delay")).toHaveAttribute("data-tone", "late");
+      await expect(reminder.getByTestId("reminder-delay")).toHaveText(/^\d+ j de retard$/);
+      await reminder.scrollIntoViewIfNeeded();
+      await page.screenshot(shot(`relances-${width}`));
+
+      const departure = page.getByTestId("tour-departure");
+      await expect(departure).toHaveText(/^Départ \S+ \d{1,2} \S+ · \d{2}:\d{2}$/);
+      await departure.scrollIntoViewIfNeeded();
+      await page.screenshot(shot(`tournee-${width}`));
+    });
+  }
+
+  test("« Répondre » : Accepter, Décaler…, Refuser…", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    const reply = page.getByRole("button", { name: "Répondre à la demande — Câline" });
+    await reply.click();
+    const menu = page.getByRole("menu", { name: "Répondre à la demande — Câline" });
+    await expect(menu.getByRole("menuitem")).toHaveText(["Accepter", "Décaler…", "Refuser…"]);
+    await page.screenshot(shot("demandes-repondre-1440"));
+
+    // Décaler… : le formulaire de la demande, directement.
+    await menu.getByRole("menuitem", { name: "Décaler…" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Câline");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // Refuser… : une confirmation d'abord ; on renonce.
+    await reply.click();
+    await page.getByRole("menuitem", { name: "Refuser…" }).click();
+    const confirm = page.getByRole("dialog");
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Revenir" }).click();
+    const [row] = await sql`SELECT status FROM "Appointment" WHERE id = ${REQUEST_ID}`;
+    expect(row.status).toBe("PENDING");
+  });
+
+  test("« Envoyer » relance un client, « Tout relancer » demande confirmation", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+
+    const sendAll = page.getByRole("button", { name: "Tout relancer" });
+    if (await sendAll.isVisible()) {
+      await sendAll.click();
+      const confirm = page.getByRole("dialog");
+      await expect(confirm).toContainText(/Relancer \d+ clients? \?/);
+      await page.screenshot(shot("relances-tout-1440"));
+      await confirm.getByRole("button", { name: "Annuler" }).click();
+      await expect(confirm).toBeHidden();
+    }
+
+    await page.getByRole("button", { name: "Envoyer la relance — Câline, Odile Quenouille" }).click();
+    await expect(page.getByText("1 relance envoyée.")).toBeVisible();
+    await expect.poll(async () => (await sql`SELECT status FROM "Reminder" WHERE id = ${REMINDER_ID}`)[0].status).toBe("SENT");
+  });
+});
