@@ -3,6 +3,8 @@ import { AdminView } from "@/components/admin/admin-view";
 import { SettingsFrame } from "@/components/settings/settings-frame";
 import { requireAdmin } from "@/lib/auth/dal";
 import { getAuditLog, getUsers } from "@/lib/admin/users";
+import { auditDetails } from "@/lib/admin/audit-details";
+import { currentOrganizationId } from "@/lib/organization";
 
 export const metadata: Metadata = { title: "Administration" };
 
@@ -12,7 +14,9 @@ export const metadata: Metadata = { title: "Administration" };
  */
 export default async function AdminPage() {
   const admin = await requireAdmin();
-  const [users, auditLog] = await Promise.all([getUsers(), getAuditLog()]);
+  // 500 derniers événements : le journal se filtre et se déroule dans la page.
+  const [users, auditLog, organizationId] = await Promise.all([getUsers(), getAuditLog(500), currentOrganizationId()]);
+  const details = organizationId ? await auditDetails(auditLog, organizationId) : auditLog.map(() => null);
 
   const safeUsers = users.map((user) => ({
     id: user.id,
@@ -27,7 +31,7 @@ export default async function AdminPage() {
     createdAt: user.createdAt.toISOString(),
   }));
 
-  const safeAuditLog = auditLog.map((entry) => ({
+  const safeAuditLog = auditLog.map((entry, index) => ({
     id: entry.id,
     action: entry.action,
     entityType: entry.entityType,
@@ -35,6 +39,7 @@ export default async function AdminPage() {
     // Une action faite pendant une assistance est au nom du professionnel,
     // mais c'est la plateforme qui l'a faite : le journal du cabinet le dit.
     userLabel: `${entry.user ? `${entry.user.firstName} ${entry.user.lastName}` : "Système"}${entry.impersonator ? ` — par ${entry.impersonator.firstName} ${entry.impersonator.lastName} (assistance)` : ""}`,
+    detail: details[index],
     createdAt: entry.createdAt.toISOString(),
   }));
 

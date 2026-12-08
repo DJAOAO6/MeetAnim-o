@@ -17,6 +17,8 @@ export type AuditLogEntry = {
   entityType: string | null;
   entityId: string | null;
   userLabel: string;
+  /** Ce qui est concerné et ce qui a changé, en mots (src/lib/admin/audit-details.ts). */
+  detail: string | null;
   createdAt: string;
 };
 
@@ -58,4 +60,55 @@ export const auditActionLabels: Record<string, string> = {
   ORGANIZATION_CREATED: "Espace professionnel ouvert",
   ONBOARDING_COMPLETED: "Configuration initiale terminée",
   MODULES_CHANGED: "Modules de l’espace modifiés",
+  REMINDER_CREATED: "Relance programmée",
+  REMINDER_UPDATED: "Relance modifiée",
+  REMINDER_SENT: "Relance envoyée",
+  REMINDER_IGNORED: "Relance ignorée",
+  CALENDAR_CONNECTED: "Agenda externe connecté",
+  CALENDAR_DISCONNECTED: "Agenda externe déconnecté",
+  CALENDAR_SETTINGS_UPDATED: "Réglages de l’agenda externe modifiés",
+  CALENDAR_FEED_TOKEN_REGENERATED: "Lien d’abonnement à l’agenda renouvelé",
+  CLIENTS_IMPORTED: "Clients importés",
+  CLIENT_IMPORT_UNDONE: "Import de clients annulé",
+  CLIENTS_GEOCODED: "Adresses des clients localisées",
+  CLIENT_ARCHIVED: "Fiche client archivée",
+  CLIENT_RESTORED: "Fiche client restaurée",
+  PLACE_UPDATED: "Lieu d’un animal modifié",
+  PLACE_DELETED: "Lieu d’un animal supprimé",
+  DOCUMENT_CREATED: "Document créé",
+  DOCUMENT_FINALIZED: "Document finalisé",
+  DOCUMENT_DELETED: "Document supprimé",
+  SETTINGS_UPDATED: "Paramètres modifiés",
+  ORGANIZATION_SUSPENDED: "Espace suspendu",
+  ORGANIZATION_REACTIVATED: "Espace réactivé",
+  ORGANIZATION_DELETION_SCHEDULED: "Suppression de l’espace programmée",
+  ORGANIZATION_DELETION_CANCELLED: "Suppression de l’espace annulée",
+  ORGANIZATION_EXPORTED: "Données de l’espace exportées",
+  VERIFICATION_REQUESTED: "Vérification du numéro demandée",
+  VERIFICATION_APPROVED: "Numéro vérifié",
+  VERIFICATION_REJECTED: "Numéro refusé",
 };
+
+/** Filtre « Type d'événement » du journal. */
+export type AuditCategory = "access" | "clients" | "appointments" | "accounts";
+
+export const auditCategoryLabels: Record<AuditCategory, string> = {
+  access: "Connexions",
+  clients: "Fiches clients et animaux",
+  appointments: "Rendez-vous et agendas",
+  accounts: "Comptes, droits et réglages",
+};
+
+export function auditCategory(action: string): AuditCategory {
+  if (/^(LOGIN|LOGOUT|PASSWORD|TWO_FACTOR)/.test(action)) return "access";
+  if (/^(CLIENT|ANIMAL|PLACE|REMINDER)/.test(action)) return "clients";
+  if (/^(APPOINTMENT|CALENDAR)/.test(action)) return "appointments";
+  return "accounts";
+}
+
+/** Point de couleur : rouge pour un échec, orange pour ce qui touche aux droits, aux exports ou aux effacements. */
+export function auditTone(action: string): "danger" | "warning" | "neutral" {
+  if (action === "LOGIN_FAILED" || action === "TWO_FACTOR_FAILED") return "danger";
+  if (/^(USER_|ASSISTANCE_|MODULES_CHANGED|ORGANIZATION_)/.test(action) || /(EXPORTED|DELETED)$/.test(action)) return "warning";
+  return "neutral";
+}

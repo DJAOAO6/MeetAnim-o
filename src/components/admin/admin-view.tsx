@@ -22,7 +22,7 @@ export function AdminView({ users, auditLog, currentUserId }: { users: AdminUser
     <>
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-animeo-dark">Administration</h2>
-        <p className="mt-1 text-sm text-animeo-muted">Gestion des comptes et traçabilité des accès — réservé aux administrateurs.</p>
+        <p className="mt-1 text-sm text-animeo-muted">Les comptes de l’équipe, leurs droits, et le journal des accès.</p>
       </div>
 
       <Card className="mb-6 inline-flex max-w-full p-1.5">

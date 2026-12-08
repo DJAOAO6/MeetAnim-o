@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Toggle } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { IconButton } from "@/components/ui/icon-button";
+import { SidePanel } from "@/components/ui/side-panel";
 import {
   createUser,
   deleteUserAction,
@@ -22,28 +22,73 @@ import { roleLabels, type AdminUser } from "@/data/admin";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule, moduleClosedMessage } from "@/lib/modules";
 import { notify } from "@/lib/notify";
-import type { TeamChangeResult } from "@/lib/admin/actions";
-
-/** Un changement refusé par le serveur (dernier administrateur…) se dit, sans casser la page. */
-function reportRefusal(result: TeamChangeResult) {
-  if (!result.ok) notify.error(result.error);
-}
 
 const inputClassName = "h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 
+/** Ce qu'une permission ouvre, sous son nom dans le panneau. */
+const permissionNotes: Record<PermissionKey, string> = {
+  VIEW_FINANCES: "Chiffre d’affaires de l’accueil et page Statistiques.",
+  DELETE_CLIENTS: "Sans elle, une fiche peut seulement être archivée.",
+  MANAGE_PUBLIC_SETTINGS: "Mon cabinet, page de réservation, personnalisation.",
+  MANAGE_DOCUMENTS: "Factures et comptes rendus joints aux fiches.",
+};
+
+const roleNotes: Record<AdminUser["role"], string> = {
+  ADMIN: "Tout l’espace, y compris l’administration, les finances et les suppressions.",
+  PRACTITIONER: "Agenda, clients et relances. Le reste s’ouvre avec les permissions ci-dessous.",
+  SECRETARY: "Agenda, clients et relances. Le reste s’ouvre avec les permissions ci-dessous.",
+};
+
+const lastLoginFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function lastLogin(user: AdminUser): string {
+  return user.lastLoginAt ? lastLoginFormat.format(new Date(user.lastLoginAt)) : "Jamais connecté";
+}
+
+function initials(user: AdminUser): string {
+  return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toLocaleUpperCase("fr-FR");
+}
+
+function Avatar({ user, size = "h-9 w-9" }: { user: AdminUser; size?: string }) {
+  return (
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full text-xs font-semibold ${size} ${user.active ? "bg-animeo-soft text-animeo-dark" : "bg-animeo-bg text-animeo-muted"}`}>
+      {initials(user)}
+    </span>
+  );
+}
+
+function Tag({ children, tone }: { children: string; tone: "positive" | "neutral" }) {
+  return (
+    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tone === "positive" ? "bg-animeo-positive-soft text-animeo-positive" : "bg-animeo-bg text-animeo-muted"}`}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Comptes de l'équipe (refonte A30, maquette validée le 2026-12-08) : un
+ * tableau qui tient dans la page sur ordinateur, une liste sur téléphone, et
+ * « Gérer » qui ouvre le compte dans un panneau — identité, rôle, code par
+ * e-mail, permissions, puis l'accès au compte à part.
+ */
 export function UsersTab({ users, currentUserId }: { users: AdminUser[]; currentUserId: string }) {
   const [state, action, pending] = useActionState<CreateUserState, FormData>(createUser, undefined);
   const [showForm, setShowForm] = useState(false);
+  const [managedId, setManagedId] = useState<string | null>(null);
   // Ajouter des collègues est un module (src/lib/modules.ts).
   const canAddAccounts = hasModule(useCurrentUser()?.modules, "TEAM");
+  const activeCount = users.filter((user) => user.active).length;
+  const managed = users.find((user) => user.id === managedId) ?? null;
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <Card className="overflow-hidden p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-lg font-extrabold text-animeo-dark">Comptes de l’équipe</h2>
-            <p className="mt-1 text-sm text-animeo-muted">{users.length} compte{users.length > 1 ? "s" : ""}</p>
+            <h2 className="text-lg font-semibold text-animeo-dark">Comptes de l’équipe</h2>
+            <p className="text-sm text-animeo-muted">
+              {users.length} compte{users.length > 1 ? "s" : ""} · {activeCount} actif{activeCount > 1 ? "s" : ""}
+            </p>
           </div>
           {canAddAccounts ? (
             showForm
@@ -53,11 +98,11 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
         </div>
 
         {!canAddAccounts ? (
-          <p className="mb-4 rounded-xl bg-animeo-bg px-4 py-3 text-sm text-animeo-muted">{moduleClosedMessage("TEAM")}</p>
+          <p className="mx-5 mb-4 rounded-xl bg-animeo-bg px-4 py-3 text-sm text-animeo-muted sm:mx-6">{moduleClosedMessage("TEAM")}</p>
         ) : null}
 
         {showForm && canAddAccounts ? (
-          <form action={action} className="mb-6 grid gap-3 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <form action={action} className="mx-5 mb-5 grid gap-3 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4 sm:mx-6 sm:grid-cols-2 xl:grid-cols-5">
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-animeo-muted">Prénom</span>
               <input name="firstName" required className={inputClassName} />
@@ -67,15 +112,13 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
               <input name="lastName" required className={inputClassName} />
             </label>
             <label className="block xl:col-span-2">
-              <span className="mb-1 block text-xs font-medium text-animeo-muted">Email</span>
+              <span className="mb-1 block text-xs font-medium text-animeo-muted">E-mail</span>
               <input type="email" name="email" required className={inputClassName} />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-animeo-muted">Rôle</span>
               <select name="role" defaultValue="PRACTITIONER" className={inputClassName}>
-                <option value="ADMIN">Administrateur</option>
-                <option value="PRACTITIONER">Praticien</option>
-                <option value="SECRETARY">Secrétariat</option>
+                {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
             <div className="sm:col-span-2 xl:col-span-5">
@@ -86,205 +129,283 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
             {state?.resetUrl ? (
               <div className="sm:col-span-2 xl:col-span-5 rounded-md bg-animeo-soft px-4 py-3 text-sm text-animeo-dark">
                 <p className="font-extrabold">Compte créé.</p>
-                <p className="mt-1">Un email d’invitation a été envoyé. Si l’envoi n’aboutit pas (emailing pas encore configuré), transmettez ce lien manuellement — valable 24h :</p>
+                <p className="mt-1">Un e-mail d’invitation a été envoyé. Si l’envoi n’aboutit pas (envoi d’e-mails pas encore configuré), transmettez ce lien vous-même — valable 24 h :</p>
                 <code className="mt-2 block break-all rounded-lg bg-white px-3 py-2 text-xs">{state.resetUrl}</code>
               </div>
             ) : null}
           </form>
         ) : null}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] border-collapse text-left">
-            <thead className="text-xs font-medium text-animeo-muted">
-              <tr>
-                <th className="px-3 py-2.5">Compte</th>
-                <th className="px-3 py-2.5">Rôle</th>
-                <th className="px-3 py-2.5">2FA email</th>
-                <th className="px-3 py-2.5">Statut</th>
-                <th className="px-3 py-2.5">Dernière connexion</th>
-                <th className="px-3 py-2.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-animeo-border-soft">
-              {users.map((user) => <UserRow key={user.id} user={user} isSelf={user.id === currentUserId} />)}
-            </tbody>
-          </table>
-        </div>
+        {/* Écran large : le tableau, à colonnes fixes pour tenir dans la largeur. */}
+        <table className="hidden w-full table-fixed border-collapse text-left lg:table">
+          <thead className="bg-animeo-surface-alt text-xs font-medium text-animeo-muted">
+            <tr>
+              <th className="px-5 py-2.5 sm:pl-6">Compte</th>
+              <th className="w-32 px-3 py-2.5">Rôle</th>
+              <th className="w-28 px-3 py-2.5">Double auth.</th>
+              <th className="w-28 px-3 py-2.5">Statut</th>
+              <th className="w-36 px-3 py-2.5">Dernière connexion</th>
+              <th className="w-28 px-5 py-2.5 sm:pr-6"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-animeo-border-soft">
+            {users.map((user) => {
+              const isSelf = user.id === currentUserId;
+              return (
+                <tr key={user.id} data-testid="team-row" className={managedId === user.id ? "bg-animeo-soft/40" : ""}>
+                  <td className="px-5 py-3 sm:pl-6">
+                    <span className={`flex min-w-0 items-center gap-3 ${user.active ? "" : "opacity-60"}`}>
+                      <Avatar user={user} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-animeo-dark">
+                          {user.firstName} {user.lastName}{isSelf ? <span className="ml-1.5 text-xs font-normal text-animeo-muted">(vous)</span> : null}
+                        </span>
+                        <span className="block truncate text-xs text-animeo-muted">{user.email}</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 text-sm text-animeo-text">{roleLabels[user.role]}</td>
+                  <td className="px-3 py-3"><Tag tone={user.twoFactorEnabled ? "positive" : "neutral"}>{user.twoFactorEnabled ? "Activée" : "Désactivée"}</Tag></td>
+                  <td className="px-3 py-3"><Tag tone={user.active ? "positive" : "neutral"}>{user.active ? "Actif" : "Désactivé"}</Tag></td>
+                  <td className="truncate px-3 py-3 text-sm text-animeo-text">{lastLogin(user)}</td>
+                  <td className="px-5 py-3 text-right sm:pr-6">
+                    <Button type="button" size="sm" variant="secondary" active={managedId === user.id} onClick={() => setManagedId(user.id)} aria-label={`Gérer le compte de ${user.firstName} ${user.lastName}`}>
+                      Gérer
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        {/* Téléphone et tablette : une ligne par compte, qui ouvre le compte. */}
+        <ul className="divide-y divide-animeo-border-soft border-t border-animeo-border-soft lg:hidden">
+          {users.map((user) => (
+            <li key={user.id}>
+              <button
+                type="button"
+                onClick={() => setManagedId(user.id)}
+                aria-label={`Gérer le compte de ${user.firstName} ${user.lastName}`}
+                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-animeo-bg ${user.active ? "" : "opacity-60"}`}
+              >
+                <Avatar user={user} size="h-10 w-10" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-animeo-dark">
+                    {user.firstName} {user.lastName}{user.id === currentUserId ? <span className="ml-1.5 text-xs font-normal text-animeo-muted">(vous)</span> : null}
+                  </span>
+                  <span className="block truncate text-xs text-animeo-muted">{roleLabels[user.role]} · {lastLogin(user)}</span>
+                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                    <Tag tone={user.active ? "positive" : "neutral"}>{user.active ? "Actif" : "Désactivé"}</Tag>
+                    <Tag tone={user.twoFactorEnabled ? "positive" : "neutral"}>{user.twoFactorEnabled ? "Code e-mail" : "Sans code e-mail"}</Tag>
+                  </span>
+                </span>
+                <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-animeo-muted" />
+              </button>
+            </li>
+          ))}
+        </ul>
       </Card>
+
+      {managed ? (
+        <AccountPanel key={managed.id} user={managed} isSelf={managed.id === currentUserId} onClose={() => setManagedId(null)} />
+      ) : null}
     </div>
   );
 }
 
-function UserRow({ user, isSelf }: { user: AdminUser; isSelf: boolean }) {
+type Draft = { firstName: string; lastName: string; email: string; role: AdminUser["role"]; twoFactorEnabled: boolean; permissions: string[] };
+
+function draftOf(user: AdminUser): Draft {
+  return { firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role, twoFactorEnabled: user.twoFactorEnabled, permissions: [...user.permissions] };
+}
+
+function samePermissions(first: string[], second: string[]): boolean {
+  return first.length === second.length && first.every((permission) => second.includes(permission));
+}
+
+/**
+ * Le compte choisi : tout se modifie puis s'enregistre d'un coup ;
+ * désactiver et supprimer, à part et confirmés.
+ */
+function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: boolean; onClose: () => void }) {
   const [pending, startTransition] = useTransition();
-  const [editing, setEditing] = useState(false);
-  const [managingPermissions, setManagingPermissions] = useState(false);
-  const [draft, setDraft] = useState({ firstName: user.firstName, lastName: user.lastName, email: user.email });
-  const [editError, setEditError] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>(() => draftOf(user));
+  const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<"deactivate" | "delete" | null>(null);
   const fullName = `${user.firstName} ${user.lastName}`;
 
-  function saveEdit() {
-    startTransition(async () => {
-      setEditError(null);
-      const result = await updateUserProfileAction(user.id, draft);
-      if (!result.ok) {
-        setEditError(result.error);
-        return;
-      }
-      setEditing(false);
-    });
-  }
+  const profileChanged = draft.firstName !== user.firstName || draft.lastName !== user.lastName || draft.email !== user.email;
+  const roleChanged = draft.role !== user.role;
+  const twoFactorChanged = draft.twoFactorEnabled !== user.twoFactorEnabled;
+  const permissionsChanged = !samePermissions(draft.permissions, user.permissions);
+  const dirty = profileChanged || roleChanged || twoFactorChanged || permissionsChanged;
 
-  function cancelEdit() {
-    setDraft({ firstName: user.firstName, lastName: user.lastName, email: user.email });
-    setEditError(null);
-    setEditing(false);
-  }
-
-  function handleDelete() {
-    setConfirming(null);
-    startTransition(async () => {
-      setDeleteError(null);
-      const result = await deleteUserAction(user.id);
-      if (!result.ok) setDeleteError(result.error);
-    });
-  }
-
-  /** Désactiver coupe l'accès de quelqu'un : confirmé. Réactiver ne coupe rien : immédiat. */
-  function changeActive(active: boolean) {
-    if (!active) { setConfirming("deactivate"); return; }
-    startTransition(async () => reportRefusal(await setUserActive(user.id, true)));
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
   }
 
   function togglePermission(key: PermissionKey) {
-    const next = user.permissions.includes(key)
-      ? user.permissions.filter((permission) => permission !== key)
-      : [...user.permissions, key];
-    startTransition(() => setUserPermissions(user.id, next as PermissionKey[]));
+    update("permissions", draft.permissions.includes(key) ? draft.permissions.filter((permission) => permission !== key) : [...draft.permissions, key]);
+  }
+
+  function save() {
+    startTransition(async () => {
+      setError(null);
+      try {
+        if (profileChanged) {
+          const result = await updateUserProfileAction(user.id, { firstName: draft.firstName, lastName: draft.lastName, email: draft.email });
+          if (!result.ok) { setError(result.error); return; }
+        }
+        if (roleChanged) {
+          const result = await setUserRole(user.id, draft.role);
+          if (!result.ok) { setError(result.error); return; }
+        }
+        if (twoFactorChanged) await setUserTwoFactor(user.id, draft.twoFactorEnabled);
+        if (permissionsChanged) await setUserPermissions(user.id, draft.permissions as PermissionKey[]);
+      } catch (caught) {
+        setError(caught instanceof Error && caught.message ? caught.message : "L’enregistrement n’a pas abouti. Réessayez.");
+        return;
+      }
+      notify.success(`Compte de ${draft.firstName} ${draft.lastName} enregistré.`);
+      onClose();
+    });
+  }
+
+  function changeActive(active: boolean) {
+    setConfirming(null);
+    startTransition(async () => {
+      setError(null);
+      const result = await setUserActive(user.id, active);
+      if (!result.ok) { setError(result.error); return; }
+      notify.success(active ? `Compte de ${fullName} réactivé.` : `Compte de ${fullName} désactivé.`);
+    });
+  }
+
+  function remove() {
+    setConfirming(null);
+    startTransition(async () => {
+      setError(null);
+      const result = await deleteUserAction(user.id);
+      if (!result.ok) { setError(result.error); return; }
+      notify.success(`Compte de ${fullName} supprimé.`);
+      onClose();
+    });
   }
 
   return (
-    <>
-      <tr className={pending ? "opacity-50" : ""}>
-        <td className="px-3 py-3">
-          {editing ? (
-            <div className="grid gap-1.5">
-              <div className="flex gap-1.5">
-                <input value={draft.firstName} onChange={(event) => setDraft((current) => ({ ...current, firstName: event.target.value }))} placeholder="Prénom" className="h-9 w-1/2 rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
-                <input value={draft.lastName} onChange={(event) => setDraft((current) => ({ ...current, lastName: event.target.value }))} placeholder="Nom" className="h-9 w-1/2 rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
-              </div>
-              <input type="email" value={draft.email} onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))} placeholder="Email" className="h-9 rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
-            </div>
+    <SidePanel
+      title={fullName}
+      meta={user.email}
+      onClose={onClose}
+      footer={(
+        <div className="flex gap-2">
+          <Button type="button" disabled={!dirty || pending} onClick={save}>{pending ? "Enregistrement…" : "Enregistrer"}</Button>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>Annuler</Button>
+        </div>
+      )}
+    >
+      <div className="space-y-6 p-5">
+        {error ? <p role="alert" className="rounded-lg bg-animeo-danger-soft px-3 py-2 text-sm font-semibold text-animeo-danger">{error}</p> : null}
+
+        <section aria-label="Identité" className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold text-animeo-dark">Prénom</span>
+            <input value={draft.firstName} onChange={(event) => update("firstName", event.target.value)} className={inputClassName} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold text-animeo-dark">Nom</span>
+            <input value={draft.lastName} onChange={(event) => update("lastName", event.target.value)} className={inputClassName} />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-sm font-semibold text-animeo-dark">E-mail</span>
+            <input type="email" value={draft.email} onChange={(event) => update("email", event.target.value)} className={inputClassName} />
+          </label>
+        </section>
+
+        <section className="space-y-4">
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold text-animeo-dark">Rôle</span>
+            <select value={draft.role} onChange={(event) => update("role", event.target.value as AdminUser["role"])} className={inputClassName}>
+              {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <span className="mt-1 block text-xs text-animeo-muted">{roleNotes[draft.role]}</span>
+          </label>
+          <div className="flex items-center gap-3">
+            <Toggle
+              compact
+              checked={draft.twoFactorEnabled}
+              onChange={(enabled) => update("twoFactorEnabled", enabled)}
+              label={draft.twoFactorEnabled ? "Activée" : "Désactivée"}
+              ariaLabel={`Double authentification par e-mail de ${fullName}`}
+            />
+            <span className="text-sm">
+              <span className="block text-animeo-dark">Code par e-mail à la connexion</span>
+              <span className="block text-xs text-animeo-muted">Double authentification</span>
+            </span>
+          </div>
+        </section>
+
+        <section className="border-t border-animeo-border-soft pt-5">
+          <h3 className="text-sm font-semibold text-animeo-dark">Permissions supplémentaires</h3>
+          {draft.role === "ADMIN" ? (
+            <p className="mt-1 text-sm text-animeo-muted">Un administrateur dispose déjà de toutes les permissions.</p>
           ) : (
             <>
-              <p className="font-extrabold text-animeo-dark">{user.firstName} {user.lastName}{isSelf ? <span className="ml-1.5 text-xs font-normal text-animeo-muted">(vous)</span> : null}</p>
-              <p className="text-xs text-animeo-muted">{user.email}</p>
+              <p className="mb-2 text-xs text-animeo-muted">En plus de ce que permet le rôle.</p>
+              <div className="space-y-1">
+                {permissionKeys.map((key) => (
+                  <label key={key} className="flex cursor-pointer items-start gap-3 rounded-lg px-1 py-2 hover:bg-animeo-bg">
+                    <input type="checkbox" checked={draft.permissions.includes(key)} onChange={() => togglePermission(key)} className="mt-0.5 h-4 w-4 shrink-0 accent-animeo-brand" />
+                    <span>
+                      <span className="block text-sm text-animeo-dark">{permissionLabels[key]}</span>
+                      <span className="block text-xs text-animeo-muted">{permissionNotes[key]}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
             </>
           )}
-        </td>
-        <td className="px-3 py-3">
-          <select
-            defaultValue={user.role}
-            disabled={pending}
-            onChange={(event) => {
-              const select = event.currentTarget;
-              startTransition(async () => {
-                const result = await setUserRole(user.id, select.value as AdminUser["role"]);
-                // Refusé (dernier administrateur…) : la liste reprend le rôle réel.
-                if (!result.ok) select.value = user.role;
-                reportRefusal(result);
-              });
-            }}
-            className="rounded-lg border border-animeo-border bg-white px-2 py-1.5 text-xs font-bold text-animeo-dark"
-          >
-            {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </td>
-        <td className="px-3 py-3">
-          <Toggle
-            compact
-            checked={user.twoFactorEnabled}
-            disabled={pending}
-            onChange={(enabled) => startTransition(() => setUserTwoFactor(user.id, enabled))}
-            label={user.twoFactorEnabled ? "Activée" : "Désactivée"}
-            ariaLabel={`Double authentification par e-mail de ${fullName}`}
-          />
-        </td>
-        <td className="px-3 py-3">
-          {/* Son propre compte : l'interrupteur reste éteint à la main, et dit pourquoi. */}
-          <span title={isSelf ? "Vous ne pouvez pas désactiver votre propre compte" : undefined} className="inline-flex">
-            <Toggle compact checked={user.active} disabled={pending || isSelf} onChange={changeActive} label={user.active ? "Actif" : "Désactivé"} ariaLabel={`Compte de ${fullName} actif`} />
-          </span>
-        </td>
-        <td className="px-3 py-3 text-xs font-semibold text-animeo-muted">
-          {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Jamais"}
-        </td>
-        <td className="px-3 py-3">
-          <div className="flex items-center justify-end gap-2">
-            {editing ? (
-              <>
-                <Button type="button" disabled={pending} onClick={saveEdit}>Enregistrer</Button>
-                <Button type="button" variant="secondary" disabled={pending} onClick={cancelEdit}>Annuler</Button>
-              </>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => setEditing(true)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>Modifier</Button>
-            )}
-            <Button type="button" variant="secondary" active={managingPermissions} aria-expanded={managingPermissions} onClick={() => setManagingPermissions((current) => !current)}>Permissions</Button>
-            <IconButton variant="danger" label={isSelf ? "Vous ne pouvez pas supprimer votre propre compte" : `Supprimer le compte de ${fullName}`} tooltip={isSelf ? undefined : "Supprimer"} disabled={pending || isSelf} onClick={() => setConfirming("delete")} tooltipAlign="end">
-              <Trash2 aria-hidden="true" className="h-5 w-5" />
-            </IconButton>
-          </div>
-          {confirming === "deactivate" ? (
-            <ConfirmModal
-              title={`Désactiver le compte de ${fullName} ?`}
-              message="Cette personne ne pourra plus se connecter."
-              confirmLabel="Désactiver"
-              onConfirm={() => { setConfirming(null); startTransition(async () => reportRefusal(await setUserActive(user.id, false))); }}
-              onClose={() => setConfirming(null)}
-            />
-          ) : null}
-          {confirming === "delete" ? (
-            <ConfirmModal
-              title="Supprimer ce compte ?"
-              message={`Supprimer définitivement le compte de ${fullName} ? Cette action est irréversible.`}
-              confirmLabel="Supprimer"
-              onConfirm={handleDelete}
-              onClose={() => setConfirming(null)}
-            />
-          ) : null}
-        </td>
-      </tr>
-      {editError ? (
-        <tr><td colSpan={6} className="px-3 pb-2"><p role="alert" className="rounded-lg bg-animeo-danger-soft px-3 py-2 text-xs font-bold text-animeo-danger">{editError}</p></td></tr>
+        </section>
+
+        <section aria-label="Accès au compte" className="rounded-xl border border-animeo-danger-border p-4">
+          <h3 className="text-sm font-semibold text-animeo-danger">Accès au compte</h3>
+          {isSelf ? (
+            <p className="mt-1 text-xs text-animeo-muted">C’est votre compte : vous ne pouvez ni le désactiver ni le supprimer.</p>
+          ) : (
+            <>
+              <p className="mt-1 mb-3 text-xs text-animeo-muted">Désactiver coupe l’accès tout de suite et garde l’historique. Supprimer n’est possible que pour un compte sans activité.</p>
+              <div className="flex flex-wrap gap-2">
+                {user.active ? (
+                  <Button type="button" variant="danger" size="sm" disabled={pending} onClick={() => setConfirming("deactivate")}>Désactiver le compte…</Button>
+                ) : (
+                  <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => changeActive(true)}>Réactiver le compte</Button>
+                )}
+                <Button type="button" variant="danger" size="sm" disabled={pending} onClick={() => setConfirming("delete")} aria-label={`Supprimer le compte de ${fullName}`}>Supprimer…</Button>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      {confirming === "deactivate" ? (
+        <ConfirmModal
+          title={`Désactiver le compte de ${fullName} ?`}
+          message="Cette personne ne pourra plus se connecter. Son historique est gardé."
+          confirmLabel="Désactiver"
+          onConfirm={() => changeActive(false)}
+          onClose={() => setConfirming(null)}
+        />
       ) : null}
-      {deleteError ? (
-        <tr><td colSpan={6} className="px-3 pb-2"><p role="alert" className="rounded-lg bg-animeo-danger-soft px-3 py-2 text-xs font-bold text-animeo-danger">{deleteError}</p></td></tr>
+      {confirming === "delete" ? (
+        <ConfirmModal
+          title="Supprimer ce compte ?"
+          message={`Supprimer définitivement le compte de ${fullName} ? Cette action est irréversible.`}
+          confirmLabel="Supprimer"
+          onConfirm={remove}
+          onClose={() => setConfirming(null)}
+        />
       ) : null}
-      {managingPermissions ? (
-        <tr>
-          <td colSpan={6} className="px-3 pb-4">
-            <div className="rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
-              {user.role === "ADMIN" ? (
-                <p className="text-xs font-bold text-animeo-muted">Ce compte est administrateur : il dispose déjà de toutes les permissions.</p>
-              ) : (
-                <>
-                  <p className="mb-3 text-xs font-medium text-animeo-muted">Permissions supplémentaires</p>
-                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                    {permissionKeys.map((key) => (
-                      <label key={key} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-animeo-dark">
-                        <input type="checkbox" checked={user.permissions.includes(key)} disabled={pending} onChange={() => togglePermission(key)} className="h-4 w-4 accent-animeo-brand" />
-                        {permissionLabels[key]}
-                      </label>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </td>
-        </tr>
-      ) : null}
-    </>
+    </SidePanel>
   );
 }
