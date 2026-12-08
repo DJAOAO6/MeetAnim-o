@@ -351,7 +351,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
       ) : null}
       {activeTab === "tours" && hasModule(currentUser?.modules, "TOURS") ? <ToursSettingsTab initialTours={tours} initialZones={zones} initialSavedPlaces={savedPlaces} initialPreferences={tourPreferences} departureKnown={departure?.latitude != null} departureLabel={departure?.label ?? "Point de départ"} upcomingGeneratedCounts={upcomingGeneratedCounts} /> : null}
       {activeTab === "appearance" ? (
-        <AppearanceSettings profile={settings.profile} services={services} saving={saving} canEdit={canManagePublicSettings} onSaveTheme={saveTheme} />
+        <AppearanceSettings profile={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSaveTheme={saveTheme} />
       ) : null}
       {activeTab === "navigation" ? <MenuAndHomeSettings /> : null}
       {activeTab === "booking-page" && hasModule(currentUser?.modules, "PUBLIC_PAGE") ? (

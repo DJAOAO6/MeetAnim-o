@@ -9,7 +9,7 @@ import { PersonalizationPreview } from "@/components/settings/personalization-pr
 import { PublicPageEditor } from "@/components/settings/public-page-editor";
 import { ThemeColorsPanel, type ThemeDraft } from "@/components/settings/theme-colors-panel";
 import type { DashboardThemeSettings } from "@/data/dashboard-theme";
-import type { ProfileSettings, ServiceSettings } from "@/data/settings";
+import type { ProfileSettings } from "@/data/settings";
 import type { PublicProfessional } from "@/data/public-booking";
 import type { PublicPageState } from "@/lib/public-page-actions";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
@@ -40,9 +40,8 @@ function draftFromTheme(theme: DashboardThemeSettings): ThemeDraft {
   };
 }
 
-export function AppearanceSettings({ profile, services, saving = false, canEdit = true, onSaveTheme }: {
+export function AppearanceSettings({ profile, saving = false, canEdit = true, onSaveTheme }: {
   profile: ProfileSettings;
-  services: ServiceSettings[];
   saving?: boolean;
   canEdit?: boolean;
   onSaveTheme: (draft: ThemeDraft) => void;
@@ -64,23 +63,27 @@ export function AppearanceSettings({ profile, services, saving = false, canEdit 
     setDraft(draftFromTheme(theme));
   }
 
+  const dirty = JSON.stringify(draft) !== JSON.stringify(draftFromTheme(theme));
+
   return (
-    // grid-cols-1 : sans colonne déclarée sur téléphone, l'aperçu du thème
-    // (un en-tête qui ne se replie pas) élargissait toute la grille. L'aperçu
-    // ne vient à côté qu'à partir de 2xl : la colonne des sections des
-    // Paramètres prend déjà sa place à gauche.
-    <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="min-w-0">
-        <ThemeColorsPanel draft={draft} onChange={setDraft} saving={saving} canEdit={canEdit} onSave={() => onSaveTheme(draft)} />
+    // grid-cols-1 : sans colonne déclarée sur téléphone, l'aperçu élargissait
+    // toute la grille. Il vient à droite à partir de xl (lot 5, A24), sous
+    // les réglages en dessous.
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 xl:order-1">
+        <ThemeColorsPanel draft={draft} onChange={setDraft} saving={saving} canEdit={canEdit} dirty={dirty} onCancel={() => setDraft(draftFromTheme(theme))} onSave={() => onSaveTheme(draft)} />
       </div>
-      <PersonalizationPreview
-        profile={profile}
-        services={services}
-        primaryColor={draft.primaryColor}
-        secondaryColor={draft.secondaryColor}
-        accentColor={draft.accentColor}
-        displayOptions={draft.displayOptions}
-      />
+      <div className="min-w-0 xl:order-2">
+        <PersonalizationPreview
+          firstName={profile.firstName}
+          mode={draft.mode}
+          palette={draft.palette}
+          primaryColor={draft.primaryColor}
+          secondaryColor={draft.secondaryColor}
+          accentColor={draft.accentColor}
+          displayOptions={draft.displayOptions}
+        />
+      </div>
     </div>
   );
 }

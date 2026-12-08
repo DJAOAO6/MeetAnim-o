@@ -91,8 +91,8 @@ test("capture login", async ({ browser }) => {
 
 
 // Le compte de test n'a pas le droit de modifier les paramètres publics : il
-// le reçoit le temps des tests A22, puis retrouve ses droits.
-test.describe("A22 — Mon cabinet", () => {
+// le reçoit le temps des tests A22 et A24, puis retrouve ses droits.
+test.describe("A22, A24 — réglages modifiables", () => {
   const sql = neon(process.env.DATABASE_URL!);
   const EMAIL = "praticien-test@pf-osteo-animale.fr";
   let permissions: string[] | null = null;
@@ -144,4 +144,21 @@ test("A22 — Mon cabinet sur téléphone : la barre reste au-dessus de la barre
   await expect(profile.getByRole("button", { name: "Enregistrer les modifications" })).toBeInViewport();
   await page.screenshot(shot("a22-cabinet-telephone"));
 });
+
+  test("A24 — Apparence : quatre groupes, aperçu qui suit, Annuler", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard/parametres?tab=appearance", { waitUntil: "networkidle" });
+    for (const title of ["Couleurs", "Affichage", "Navigation", "Effets"]) {
+      await expect(page.getByRole("region", { name: title })).toBeVisible();
+    }
+    const preview = page.getByTestId("appearance-preview");
+    await expect(preview).toHaveAttribute("data-theme", "light");
+    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Sombre" }).click();
+    await expect(preview).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByText("Modifications non enregistrées")).toBeVisible();
+    await page.screenshot({ path: "test-results/lot5/a24-apparence.png" });
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(preview).toHaveAttribute("data-theme", "light");
+    await expect(page.getByText("Modifications non enregistrées")).toHaveCount(0);
+  });
 });
