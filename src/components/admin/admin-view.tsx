@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -21,7 +20,10 @@ export function AdminView({ users, auditLog, currentUserId }: { users: AdminUser
 
   return (
     <>
-      <PageHeader title="Administration" description="Gestion des comptes et traçabilité des accès — réservé aux administrateurs." />
+      <div className="mb-4">
+        <h2 className="text-lg font-semibold text-animeo-dark">Administration</h2>
+        <p className="mt-1 text-sm text-animeo-muted">Gestion des comptes et traçabilité des accès — réservé aux administrateurs.</p>
+      </div>
 
       <Card className="mb-6 inline-flex max-w-full p-1.5">
         <Tabs

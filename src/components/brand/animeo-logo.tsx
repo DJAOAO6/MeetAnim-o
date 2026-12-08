@@ -16,7 +16,7 @@ const heights = {
   hero: "clamp(96px, 26vw, 140px)",
   sidebar: "76px",
   // Barre du haut (refonte de l'accueil, 2026-12-08) : 68 px de haut.
-  topbar: "48px",
+  topbar: "60px",
   mobile: "40px",
   footer: "22px",
   // Marque seule (la tête du teckel), pour la barre latérale repliée : le

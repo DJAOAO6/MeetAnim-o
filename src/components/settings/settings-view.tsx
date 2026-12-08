@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
-import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
-import { BellRing, Building2, CalendarSync, Car, Clock, Globe, LayoutDashboard, PanelsTopLeft, Palette, Stethoscope, type LucideIcon } from "lucide-react";
+import { SettingsFrame, settingsHref, useVisibleSettingsGroups, type SettingsSection, type SettingsTarget } from "@/components/settings/settings-frame";
 import { ProfileSettingsTab } from "@/components/settings/profile-settings-tab";
 import { PublicProfileSettingsTab, publicProfileFieldsOf } from "@/components/settings/public-profile-settings-tab";
 import type { VerificationStatus } from "@/lib/registration-number";
@@ -21,7 +20,7 @@ import type { ThemeDraft } from "@/components/settings/theme-colors-panel";
 import { initialSettings, type AvailabilitySettings, type ProfileSettings, type ReminderSettings, type ServiceSettings, type SettingsState } from "@/data/settings";
 import { updateAvailabilityAction, updateBusinessProfileAction, updateReminderSettingsAction, type BusinessProfileData } from "@/lib/business-profile-actions";
 import { hasPermission } from "@/lib/auth/permissions";
-import { hasModule, type ModuleKey } from "@/lib/modules";
+import { hasModule } from "@/lib/modules";
 import type { PublicPageState } from "@/lib/public-page-actions";
 import type { PublicProfessional } from "@/data/public-booking";
 import { notify } from "@/lib/notify";
@@ -29,48 +28,6 @@ import type { Tour, Zone } from "@/data/tours";
 import type { GoogleIntegrationState, IcsFeedState } from "@/lib/calendar";
 import type { SavedPlaceView, TourPreferencesView } from "@/lib/tour-runs";
 import { departurePoint } from "@/lib/practice-mode";
-
-/**
- * Les Paramètres en une colonne de sections, sur un seul niveau, rangées en
- * trois groupes (refonte de décembre 2026, docs/refonte-2026-12/
- * 03-ORGANISATION.md). Chaque réglage est à un seul endroit : la page de
- * réservation se réglait à trois endroits, « Personnalisation » cachait quatre
- * sous-onglets, et les Prestations avaient leur page à part.
- */
-type SettingsSection =
-  | "cabinet" | "services" | "availability" | "reminders" | "tours"
-  | "public" | "booking-page"
-  | "appearance" | "navigation" | "integrations";
-
-type SectionEntry = { id: SettingsSection; label: string; icon: LucideIcon; module?: ModuleKey };
-
-const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
-  {
-    label: "Mon activité",
-    sections: [
-      { id: "cabinet", label: "Mon cabinet", icon: Building2 },
-      { id: "services", label: "Prestations", icon: Stethoscope },
-      { id: "availability", label: "Disponibilités", icon: Clock },
-      { id: "reminders", label: "Rappels", icon: BellRing },
-      { id: "tours", label: "Tournées", icon: Car, module: "TOURS" },
-    ],
-  },
-  {
-    label: "Page de réservation",
-    sections: [
-      { id: "public", label: "Lien et infos publiques", icon: Globe },
-      { id: "booking-page", label: "Mise en page", icon: PanelsTopLeft, module: "PUBLIC_PAGE" },
-    ],
-  },
-  {
-    label: "Mon logiciel",
-    sections: [
-      { id: "appearance", label: "Apparence", icon: Palette },
-      { id: "navigation", label: "Menu et accueil", icon: LayoutDashboard },
-      { id: "integrations", label: "Agenda connecté", icon: CalendarSync, module: "CALENDAR_SYNC" },
-    ],
-  },
-];
 
 /** Anciennes adresses (?tab=…) encore présentes dans des liens et favoris. */
 const legacySections: Record<string, SettingsSection> = {
@@ -110,10 +67,7 @@ let sessionSettings = initialSettings;
 
 export function SettingsView({ verificationStatus, professionLocked, tours, zones, businessProfile, availability, reminders, services, google, icsFeed, savedPlaces, tourPreferences, upcomingGeneratedCounts, publicPage, publicProfessional }: SettingsViewProps) {
   const currentUser = useCurrentUser();
-  // Sections de modules : seulement celles ouvertes à l'espace (src/lib/modules.ts).
-  const visibleGroups = sectionGroups
-    .map((group) => ({ ...group, sections: group.sections.filter((section) => !section.module || hasModule(currentUser?.modules, section.module)) }))
-    .filter((group) => group.sections.length > 0);
+  const visibleGroups = useVisibleSettingsGroups();
   const visibleSections = visibleGroups.flatMap((group) => group.sections);
   const { updateTheme } = useDashboardTheme();
   const canManagePublicSettings = hasPermission(currentUser, "MANAGE_PUBLIC_SETTINGS");
@@ -143,6 +97,12 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
   function setActiveTab(next: SettingsSection) {
     if (next === activeTab) return;
     guardUnsaved(() => applyActiveTab(next));
+  }
+  // Mon compte, Administration, Aide : d'autres pages ; la même question
+  // avant de quitter une saisie.
+  function navigate(target: SettingsTarget) {
+    if (target.kind === "section") setActiveTab(target.id);
+    else guardUnsaved(() => router.push(settingsHref(target)));
   }
 
   // Retour du callback OAuth Google (?tab=integrations&connected=google ou
@@ -269,60 +229,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
           onClose={() => setAvailabilityConflict(null)}
         />
       ) : null}
-      <PageHeader
-        title="Paramètres"
-        description="Configurez votre activité, vos disponibilités et votre page publique de réservation."
-      />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-        {/* Téléphone et tablette : une liste déroulante, groupée comme la
-            colonne de l'ordinateur. */}
-        <div className="lg:hidden">
-          <label htmlFor="settings-section" className="mb-1.5 block text-xs font-extrabold text-animeo-muted">Section</label>
-          <select
-            id="settings-section"
-            value={activeTab}
-            onChange={(event) => setActiveTab(event.target.value as SettingsSection)}
-            className="h-12 w-full rounded-2xl border border-animeo-border bg-white px-4 text-base font-extrabold text-animeo-dark outline-none focus:border-animeo"
-          >
-            {visibleGroups.map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-
-        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)] lg:block lg:self-start">
-          {visibleGroups.map((group) => (
-            <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="mb-5 last:mb-0">
-              <p id={`settings-group-${group.label}`} className="mb-1.5 px-3 text-xs font-bold text-animeo-muted">{group.label}</p>
-              <ul className="space-y-0.5">
-                {group.sections.map((section) => {
-                  const active = section.id === activeTab;
-                  const SectionIcon = section.icon;
-                  return (
-                    <li key={section.id}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab(section.id)}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition ${
-                          active ? "bg-animeo-soft font-semibold text-animeo-dark" : "text-animeo-text hover:bg-animeo-surface hover:text-animeo-dark"
-                        }`}
-                      >
-                        <SectionIcon aria-hidden="true" className={`h-4 w-4 shrink-0 ${active ? "text-animeo" : "text-animeo-muted"}`} strokeWidth={1.75} />
-                        <span className="truncate">{section.label}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        <section aria-label={activeLabel} className="min-w-0">
+      <SettingsFrame active={{ kind: "section", id: activeTab }} label={activeLabel} onNavigate={navigate}>
       {activeTab === "cabinet" ? (
         // Chaque formulaire garde son repère stable (data-testid), et
         // n'envoie que ses propres champs : enregistrer l'un ne rétablit pas
@@ -358,8 +265,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
         <BookingPageSettings canEdit={canManagePublicSettings} publicPage={publicPage} publicProfessional={publicProfessional} />
       ) : null}
       {activeTab === "integrations" && hasModule(currentUser?.modules, "CALENDAR_SYNC") ? <IntegrationsSettingsTab google={google} icsFeed={icsFeed} /> : null}
-        </section>
-      </div>
+      </SettingsFrame>
     </>
   );
 }

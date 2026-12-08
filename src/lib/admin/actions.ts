@@ -127,7 +127,7 @@ export async function createUser(_prevState: CreateUserState, formData: FormData
   }
 
   await logAudit({ userId: admin.id, action: "USER_CREATED", entityType: "User", entityId: user.id });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
 
   return { resetUrl };
 }
@@ -143,7 +143,7 @@ export async function setUserRole(userId: string, role: UserRole): Promise<TeamC
   if (role !== "ADMIN" && await isLastActiveAdmin(member.target)) return { ok: false, error: "L'espace doit garder au moins un administrateur." };
   await prisma.user.update({ where: { id: userId }, data: { role } });
   await logAudit({ userId: admin.id, action: "USER_UPDATED", entityType: "User", entityId: userId, metadata: { role } });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
   return { ok: true };
 }
 
@@ -155,7 +155,7 @@ export async function setUserActive(userId: string, active: boolean): Promise<Te
   if (!active && await isLastActiveAdmin(member.target)) return { ok: false, error: "L'espace doit garder au moins un administrateur actif." };
   await prisma.user.update({ where: { id: userId }, data: { active } });
   await logAudit({ userId: admin.id, action: active ? "USER_UPDATED" : "USER_DEACTIVATED", entityType: "User", entityId: userId, metadata: { active } });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
   return { ok: true };
 }
 
@@ -165,7 +165,7 @@ export async function setUserTwoFactor(userId: string, enabled: boolean) {
   await requireTeamMember(admin, userId);
   await prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: enabled } });
   await logAudit({ userId: admin.id, action: "USER_UPDATED", entityType: "User", entityId: userId, metadata: { twoFactorEnabled: enabled } });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
 }
 
 export type UpdateUserProfileResult = { ok: true } | { ok: false; error: string };
@@ -193,7 +193,7 @@ export async function updateUserProfileAction(userId: string, input: { firstName
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { firstName: true, lastName: true, email: true } });
   await prisma.user.update({ where: { id: userId }, data: { firstName, lastName, email } });
   await logAudit({ userId: admin.id, action: "USER_UPDATED", entityType: "User", entityId: userId, metadata: accountChangeMetadata(before, { firstName, lastName, email }) });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
 
   return { ok: true };
 }
@@ -232,7 +232,7 @@ export async function deleteUserAction(userId: string): Promise<DeleteUserResult
 
   await prisma.user.delete({ where: { id: userId } });
   await logAudit({ userId: admin.id, action: "USER_UPDATED", entityType: "User", entityId: userId, metadata: accountDeletedMetadata() });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
 
   return { ok: true };
 }
@@ -244,5 +244,5 @@ export async function setUserPermissions(userId: string, permissions: Permission
   const validPermissions = permissions.filter((permission) => permissionKeys.includes(permission));
   await prisma.user.update({ where: { id: userId }, data: { permissions: validPermissions } });
   await logAudit({ userId: admin.id, action: "USER_UPDATED", entityType: "User", entityId: userId, metadata: { permissions: validPermissions } });
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/parametres/administration");
 }

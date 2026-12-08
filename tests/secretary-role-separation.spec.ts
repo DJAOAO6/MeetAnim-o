@@ -29,9 +29,20 @@ test.describe("Séparation des rôles — compte Secrétariat", () => {
 
   test("l'accès direct à /dashboard/admin redirige (garde côté serveur, pas seulement un lien masqué)", async ({ page }) => {
     await loginAsSecretary(page);
-    await page.goto("/dashboard/admin");
+    await page.goto("/dashboard/parametres/administration");
     await page.waitForURL("**/dashboard", { timeout: 10000 });
     await expect(page).not.toHaveURL(/\/dashboard\/admin/);
+  });
+
+  test("Paramètres : pas d'Administration dans la colonne, l'ancienne adresse ne l'ouvre pas non plus", async ({ page }) => {
+    await loginAsSecretary(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard/parametres/compte");
+    const nav = page.getByRole("navigation", { name: "Sections des paramètres" });
+    await expect(nav.getByRole("link", { name: /Mon compte/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /Administration/ })).toHaveCount(0);
+    await page.goto("/dashboard/admin");
+    await page.waitForURL("**/dashboard", { timeout: 10000 });
   });
 
   test("l'accès direct à /dashboard/statistiques redirige (garde côté serveur)", async ({ page }) => {

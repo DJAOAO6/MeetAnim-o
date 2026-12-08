@@ -40,7 +40,7 @@ async function login(page: Page) {
 
 async function openToursSettings(page: Page) {
   await page.goto("/dashboard/parametres");
-  await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("button", { name: "Tournées", exact: true }).click();
+  await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("link", { name: "Tournées", exact: true }).click();
 }
 
 test.describe("Paramètres — zones et tournées récurrentes", () => {

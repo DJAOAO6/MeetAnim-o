@@ -239,7 +239,7 @@ test("supprimer le compte d'un auteur est refusé tant qu'il a des comptes rendu
     await page.click('button[type="submit"]');
     await page.waitForURL("**/dashboard**", { timeout: 15000 });
     // Administration › Utilisateurs › ligne de l'auteur › Supprimer.
-    await page.goto(`${BASE}/dashboard/admin`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE}/dashboard/parametres/administration`, { waitUntil: "networkidle" });
     const row = page.getByRole("row").filter({ hasText: `audit-author-${suffix}@example.fr` });
     // La corbeille de la ligne, puis la confirmation dans la fenêtre du logiciel.
     await row.getByRole("button", { name: /^Supprimer le compte de/ }).click();

@@ -272,7 +272,7 @@ test.describe("comptes de l'équipe", () => {
     await sql`
       INSERT INTO "User" (id, email, "passwordHash", "firstName", "lastName", role, permissions, "platformAdmin", "updatedAt")
       VALUES (${`${OTHER}-plateforme`}, ${PLATFORM_IN_OWN}, 'x', 'Plateforme', ${MARKER}, 'ADMIN', ARRAY[]::text[], true, now())`;
-    teamActions = await collectActionIds(["/dashboard/admin"]);
+    teamActions = await collectActionIds(["/dashboard/parametres/administration"]);
   });
 
   test.afterAll(async () => {
@@ -286,7 +286,7 @@ test.describe("comptes de l'équipe", () => {
     // Un décompte avant/après plutôt qu'une date : la colonne est sans fuseau.
     const countLogs = async () => (await sql`SELECT count(*)::int AS n FROM "AuditLog" WHERE action = 'USER_UPDATED' AND "entityId" = ${selfId}`)[0].n as number;
     const before = await countLogs();
-    await callAction(teamActions.setUserPermissions, [selfId, ["DELETE_CLIENTS", "VIEW_FINANCES", "MANAGE_PUBLIC_SETTINGS", "MANAGE_DOCUMENTS"]], "/dashboard/admin");
+    await callAction(teamActions.setUserPermissions, [selfId, ["DELETE_CLIENTS", "VIEW_FINANCES", "MANAGE_PUBLIC_SETTINGS", "MANAGE_DOCUMENTS"]], "/dashboard/parametres/administration");
     expect(await countLogs(), "sinon, les refus ci-dessous ne prouveraient rien").toBe(before + 1);
   });
 
@@ -294,12 +294,12 @@ test.describe("comptes de l'équipe", () => {
     for (const name of ["setUserRole", "setUserActive", "setUserTwoFactor", "setUserPermissions", "updateUserProfileAction", "deleteUserAction"]) {
       expect(teamActions[name], `action ${name} trouvée`).toBeTruthy();
     }
-    await callAction(teamActions.setUserRole, [OTHER_ADMIN, "SECRETARY"], "/dashboard/admin");
-    await callAction(teamActions.setUserActive, [OTHER_ADMIN, false], "/dashboard/admin");
-    await callAction(teamActions.setUserTwoFactor, [OTHER_ADMIN, true], "/dashboard/admin");
-    await callAction(teamActions.setUserPermissions, [OTHER_ADMIN, ["DELETE_CLIENTS"]], "/dashboard/admin");
-    await callAction(teamActions.updateUserProfileAction, [OTHER_ADMIN, { firstName: "Pirate", lastName: "Pirate", email: "pirate-admin@example.fr" }], "/dashboard/admin");
-    await callAction(teamActions.deleteUserAction, [OTHER_ADMIN], "/dashboard/admin");
+    await callAction(teamActions.setUserRole, [OTHER_ADMIN, "SECRETARY"], "/dashboard/parametres/administration");
+    await callAction(teamActions.setUserActive, [OTHER_ADMIN, false], "/dashboard/parametres/administration");
+    await callAction(teamActions.setUserTwoFactor, [OTHER_ADMIN, true], "/dashboard/parametres/administration");
+    await callAction(teamActions.setUserPermissions, [OTHER_ADMIN, ["DELETE_CLIENTS"]], "/dashboard/parametres/administration");
+    await callAction(teamActions.updateUserProfileAction, [OTHER_ADMIN, { firstName: "Pirate", lastName: "Pirate", email: "pirate-admin@example.fr" }], "/dashboard/parametres/administration");
+    await callAction(teamActions.deleteUserAction, [OTHER_ADMIN], "/dashboard/parametres/administration");
 
     const [row] = await sql`SELECT role, active, "twoFactorEnabled", permissions, email, "firstName" FROM "User" WHERE id = ${OTHER_ADMIN}`;
     expect(row, "le compte de l'autre espace existe toujours").toBeTruthy();
@@ -307,8 +307,8 @@ test.describe("comptes de l'équipe", () => {
   });
 
   test("un compte de super-administration n'est modifié que par son titulaire", async () => {
-    await callAction(teamActions.updateUserProfileAction, [`${OTHER}-plateforme`, { firstName: "Pirate", lastName: "Pirate", email: "pirate-plateforme@example.fr" }], "/dashboard/admin");
-    await callAction(teamActions.setUserTwoFactor, [`${OTHER}-plateforme`, true], "/dashboard/admin");
+    await callAction(teamActions.updateUserProfileAction, [`${OTHER}-plateforme`, { firstName: "Pirate", lastName: "Pirate", email: "pirate-plateforme@example.fr" }], "/dashboard/parametres/administration");
+    await callAction(teamActions.setUserTwoFactor, [`${OTHER}-plateforme`, true], "/dashboard/parametres/administration");
     const [row] = await sql`SELECT email, "twoFactorEnabled" FROM "User" WHERE id = ${`${OTHER}-plateforme`}`;
     expect([row.email, row.twoFactorEnabled], "ni son adresse ni sa double authentification n'ont bougé").toEqual([PLATFORM_IN_OWN, false]);
   });

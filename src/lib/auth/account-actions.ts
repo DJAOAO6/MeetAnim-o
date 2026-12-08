@@ -10,6 +10,9 @@ import { passwordSchema } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { consumeAttempt } from "@/lib/rate-limit";
 import { rateLimitKey } from "@/lib/privacy";
+import { hasPermission } from "@/lib/auth/permissions";
+import { currentDb } from "@/lib/organization";
+import { imageProblem } from "@/lib/images/validate-image";
 
 /**
  * « Mon compte » (audit 2026-10, FONC-03, SEC-04, SEC-07) : chacun gère ses
@@ -19,7 +22,19 @@ import { rateLimitKey } from "@/lib/privacy";
  */
 
 export type AccountSession = { id: string; createdAt: string; userAgent: string | null; current: boolean };
-export type AccountOverview = { email: string; twoFactorEnabled: boolean; platformAdmin: boolean; sessions: AccountSession[] };
+/** Téléphone et photo : ceux de Mon cabinet, pour qui peut le modifier (une seule source). */
+export type AccountCabinetFields = { phone: string; photo: string };
+export type AccountOverview = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  passwordChangedAt: string;
+  twoFactorEnabled: boolean;
+  platformAdmin: boolean;
+  sessions: AccountSession[];
+  cabinet: AccountCabinetFields | null;
+};
+export type OwnProfileInput = { firstName: string; lastName: string; cabinet?: AccountCabinetFields };
 export type AccountResult = { ok: true; message: string } | { ok: false; error: string };
 
 const ASSISTANCE_REFUSAL = "Pendant une assistance, ces réglages restent à la main du titulaire du compte.";
@@ -44,8 +59,14 @@ export async function getAccountOverview(): Promise<AccountOverview> {
     orderBy: { createdAt: "desc" },
     select: { id: true, createdAt: true, userAgent: true },
   });
+  const account = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordChangedAt: true } });
+  const cabinet = hasPermission(user, "MANAGE_PUBLIC_SETTINGS") ? await (await currentDb()).businessProfile.findFirst({ select: { phone: true, photo: true } }) : null;
   return {
     email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    passwordChangedAt: (account?.passwordChangedAt ?? new Date()).toISOString(),
+    cabinet: cabinet ? { phone: cabinet.phone ?? "", photo: cabinet.photo ?? "" } : null,
     twoFactorEnabled: user.twoFactorEnabled,
     platformAdmin: user.platformAdmin,
     sessions: sessions.map((session) => ({ id: session.id, createdAt: session.createdAt.toISOString(), userAgent: session.userAgent, current: session.id === payload?.sid })),
@@ -73,7 +94,7 @@ export async function changePasswordAction(_state: AccountResult | undefined, fo
   await prisma.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } });
   await openSession(user.id);
   await logAudit({ userId: user.id, action: "USER_UPDATED", entityType: "User", entityId: user.id, metadata: { password: "changed" } });
-  revalidatePath("/dashboard/compte");
+  revalidatePath("/dashboard/parametres/compte");
   return { ok: true, message: "Mot de passe changé. Vos autres appareils ont été déconnectés." };
 }
 
@@ -88,7 +109,7 @@ export async function setOwnTwoFactorAction(enabled: boolean, currentPassword: s
 
   await prisma.user.update({ where: { id: user.id }, data: { twoFactorEnabled: enabled } });
   await logAudit({ userId: user.id, action: "USER_UPDATED", entityType: "User", entityId: user.id, metadata: { twoFactorEnabled: enabled, self: true } });
-  revalidatePath("/dashboard/compte");
+  revalidatePath("/dashboard/parametres/compte");
   return { ok: true, message: enabled ? "Double authentification activée : un code vous sera demandé à chaque connexion." : "Double authentification désactivée." };
 }
 
@@ -101,6 +122,45 @@ export async function revokeOtherSessionsAction(): Promise<AccountResult> {
     data: { revokedAt: new Date() },
   });
   await logAudit({ userId: user.id, action: "USER_UPDATED", entityType: "User", entityId: user.id, metadata: { sessionsRevoked: count } });
-  revalidatePath("/dashboard/compte");
+  revalidatePath("/dashboard/parametres/compte");
   return { ok: true, message: count > 0 ? `${count} autre${count > 1 ? "s" : ""} session${count > 1 ? "s" : ""} déconnectée${count > 1 ? "s" : ""}.` : "Aucune autre session ouverte." };
+}
+
+/**
+ * Profil de Mon compte (Paramètres › Mon compte, décembre 2026) : prénom et
+ * nom du compte ; téléphone et photo de Mon cabinet pour qui a le droit de le
+ * modifier. L'e-mail sert à se connecter : il ne change pas ici.
+ */
+export async function updateOwnProfileAction(input: OwnProfileInput): Promise<AccountResult> {
+  const user = await requireUser({ allowUnverified: true });
+  if (user.assistance) return { ok: false, error: ASSISTANCE_REFUSAL };
+  const firstName = String(input?.firstName ?? "").trim();
+  const lastName = String(input?.lastName ?? "").trim();
+  if (!firstName || !lastName) return { ok: false, error: "Le prénom et le nom sont obligatoires." };
+  if (firstName.length > 80 || lastName.length > 80) return { ok: false, error: "Le prénom et le nom tiennent en 80 caractères." };
+
+  let cabinetUpdate: { id: string; phone: string; photo: string } | null = null;
+  if (input.cabinet) {
+    if (!hasPermission(user, "MANAGE_PUBLIC_SETTINGS")) return { ok: false, error: "Vous n'avez pas la permission de modifier Mon cabinet." };
+    const db = await currentDb();
+    const existing = await db.businessProfile.findFirst({ select: { id: true, photo: true } });
+    if (!existing) return { ok: false, error: "Renseignez d’abord Mon cabinet." };
+    const phone = String(input.cabinet.phone ?? "").trim();
+    if (phone.length > 30) return { ok: false, error: "Numéro de téléphone trop long." };
+    const photo = String(input.cabinet.photo ?? "");
+    if (photo !== existing.photo) {
+      const problem = imageProblem(photo, { maxChars: 800_000, allowInitials: true });
+      if (problem) return { ok: false, error: problem };
+    }
+    cabinetUpdate = { id: existing.id, phone, photo };
+  }
+
+  await prisma.user.update({ where: { id: user.id }, data: { firstName, lastName } });
+  if (cabinetUpdate) {
+    const db = await currentDb();
+    await db.businessProfile.update({ where: { id: cabinetUpdate.id }, data: { phone: cabinetUpdate.phone, photo: cabinetUpdate.photo } });
+  }
+  await logAudit({ userId: user.id, action: "USER_UPDATED", entityType: "User", entityId: user.id, metadata: { profile: "self", cabinet: Boolean(cabinetUpdate) } });
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "Profil enregistré." };
 }

@@ -29,7 +29,7 @@
   .rdn-layer {
     --rdn-duration: 5.6s;
     --rdn-dog-width: 110px;
-    top: 0.5rem;
+    top: calc(var(--topbar-h) + 0.5rem); /* sous la barre du haut */
     /* Figée au départ de chaque course (style en ligne) : réduire la barre
        pendant une course ne fait pas sauter le chien. */
     left: var(--rdn-left, var(--sidebar-width, 260px));

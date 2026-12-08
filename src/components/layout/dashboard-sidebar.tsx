@@ -9,7 +9,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { OPEN_MENU_EVENT } from "@/components/layout/mobile-bottom-nav";
-import { ChevronRight, KeyRound, LifeBuoy, LogOut, Settings, Shield, ShieldCheck, X } from "lucide-react";
+import { ChevronsUpDown, KeyRound, PanelLeftOpen, LifeBuoy, LogOut, Settings, Shield, ShieldCheck, X } from "lucide-react";
 import { SidebarLinkRow, SidebarNavigation } from "@/components/layout/sidebar-navigation";
 import { IconButton } from "@/components/ui/icon-button";
 import { useSidebar } from "@/components/layout/sidebar-provider";
@@ -34,7 +34,10 @@ function isActive(pathname: string, href: string) {
 export function DashboardSidebar({ showAdmin = false, showStatistics = true, showPlatform = false }: { showAdmin?: boolean; showStatistics?: boolean; showPlatform?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { collapsed, hoverExpanded, showLabels: contextLabels, handleSidebarHover, tablet, tabletOpen, closeTabletMenu } = useSidebar();
+  const { collapsed, hoverExpanded, showLabels: contextLabels, handleSidebarHover, tablet, tabletOpen, closeTabletMenu, toggleCollapsed } = useSidebar();
+  // Menu replié, déplié au survol : il recouvre le bouton de repli de la
+  // barre du haut ; un bouton à côté du logo le garde ouvert.
+  const showPin = hoverExpanded && collapsed && !tablet && !mobileOpen;
   // Tiroir du téléphone ou menu de la tablette posé par-dessus la page : même
   // voile, même piège de focus, même fermeture (Échap, voile, page choisie).
   const drawerOpen = mobileOpen || tabletOpen;
@@ -79,16 +82,70 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
   const showLabels = contextLabels || mobileOpen;
   const user = useCurrentUser();
 
-  // Ferme le popover profil au clic en dehors — même logique que
-  // AddressAutocomplete (src/components/ui/address-autocomplete.tsx).
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  // Élément à placer sous le focus à l'ouverture (clavier comme souris).
+  const profileFocusTarget = useRef<"first" | "last">("first");
+
+  function profileItems() {
+    return Array.from(profileMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  }
+  function openProfileMenu(focus: "first" | "last") {
+    profileFocusTarget.current = focus;
+    setProfileOpen(true);
+  }
+  function closeProfileMenu(returnFocus: boolean) {
+    setProfileOpen(false);
+    if (returnFocus) profileButtonRef.current?.focus({ preventScroll: true });
+  }
+  function handleProfileMenuKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    const items = profileItems();
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      items[(index + step + items.length) % items.length]?.focus();
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      items[event.key === "Home" ? 0 : items.length - 1]?.focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeProfileMenu(true);
+    } else if (event.key === "Tab") {
+      setProfileOpen(false);
+    }
+  }
+
+  // Ouvert : le focus va sur la première (ou la dernière) entrée.
+  useEffect(() => {
+    if (!profileOpen) return;
+    const items = profileItems();
+    (profileFocusTarget.current === "last" ? items[items.length - 1] : items[0])?.focus({ preventScroll: true });
+  }, [profileOpen]);
+
+  // Fermé au clic en dehors, avec Échap (où que soit le focus) et au
+  // changement de page.
   useEffect(() => {
     if (!profileOpen) return;
     function handlePointerDown(event: MouseEvent) {
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) setProfileOpen(false);
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closeProfileMenu(true);
+    }
     document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [profileOpen]);
+  const [profilePath, setProfilePath] = useState(pathname);
+  if (profilePath !== pathname) {
+    setProfilePath(pathname);
+    setProfileOpen(false);
+  }
 
   return (
     <>
@@ -131,7 +188,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         // Survol d'une barre réduite : elle reprend sa pleine largeur par
         // -dessus le contenu (ombre portée, z-index au-dessus), sans toucher
         // à --sidebar-width — le contenu reste donc parfaitement immobile.
-        className={`dashboard-sidebar fixed inset-y-0 left-0 md:top-[var(--topbar-h)] z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 md:pt-4 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-40"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
+        className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 md:pt-0 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-50"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
           // Les deux ombres se décident dans la même branche : laisser un
           // md:shadow-none dans la partie fixe rendait l'ordre des deux
           // utilitaires dépendant de l'ordre de génération de Tailwind, et
@@ -143,13 +200,20 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         }`}
         style={{ backgroundColor: "var(--theme-sidebar)" }}
       >
-        {/* Logo et repli : dans la barre du haut à partir de 768 px. Ici, seulement dans le tiroir du téléphone. */}
-        <div className={`mb-6 flex min-h-11 items-center gap-2 max-md:short:mb-3 md:hidden ${showLabels ? "justify-between px-1" : "flex-col"}`}>
+        {/* Logo en haut du menu, à la hauteur de la barre du haut (qui
+            commence à droite du menu). Le bouton de fermeture ne sert
+            qu'au tiroir du téléphone. */}
+        <div className={`mb-6 flex min-h-11 shrink-0 items-center gap-2 max-md:short:mb-3 md:mb-3 md:h-[var(--topbar-h)] ${showLabels ? `justify-between px-1 ${showPin ? "" : "md:justify-center"}` : "flex-col justify-center"}`}>
           <Link href="/dashboard" onClick={closeDrawer} aria-label="1002 Pattes — Accueil" className="min-w-0">
-            <AnimeoLogo size={showLabels ? "sidebar" : "mark"} tone="light" priority />
+            <AnimeoLogo size={mobileOpen ? "sidebar" : showLabels ? "topbar" : "mark"} tone="light" priority />
           </Link>
 
-          <button type="button" onClick={() => setMobileOpen(false)} aria-label="Fermer le menu" className="dashboard-sidebar-close flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]">
+          {showPin ? (
+            <button type="button" onClick={toggleCollapsed} aria-label="Garder le menu ouvert" title="Garder le menu ouvert" className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--theme-sidebar-text)] transition hover:bg-[var(--theme-sidebar-hover)] md:flex">
+              <PanelLeftOpen aria-hidden="true" className="h-5 w-5" />
+            </button>
+          ) : null}
+          <button type="button" onClick={() => setMobileOpen(false)} aria-label="Fermer le menu" className="dashboard-sidebar-close flex h-11 w-11 md:hidden shrink-0 items-center justify-center rounded-xl bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]">
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
@@ -161,11 +225,11 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
           // sans sous-menu à ouvrir. Sur ordinateur, le sous-menu du compte
           // reste (branche suivante).
           <div className="mt-3 shrink-0 space-y-0.5 border-t border-[var(--theme-sidebar-border)] pt-3 short:mt-2 short:pt-2">
-            <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={isActive(pathname, "/dashboard/parametres")} showLabel onNavigate={() => setMobileOpen(false)} />
-            <SidebarLinkRow label="Mon compte" href="/dashboard/compte" icon={KeyRound} active={isActive(pathname, "/dashboard/compte")} showLabel onNavigate={() => setMobileOpen(false)} />
-            <SidebarLinkRow label="Aide et contact" href="/dashboard/aide" icon={LifeBuoy} active={isActive(pathname, "/dashboard/aide")} showLabel onNavigate={() => setMobileOpen(false)} />
+            <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={pathname === "/dashboard/parametres"} showLabel onNavigate={() => setMobileOpen(false)} />
+            <SidebarLinkRow label="Mon compte" href="/dashboard/parametres/compte" icon={KeyRound} active={isActive(pathname, "/dashboard/parametres/compte")} showLabel onNavigate={() => setMobileOpen(false)} />
+            <SidebarLinkRow label="Aide et contact" href="/dashboard/parametres/aide" icon={LifeBuoy} active={isActive(pathname, "/dashboard/parametres/aide")} showLabel onNavigate={() => setMobileOpen(false)} />
             {showAdmin ? (
-              <SidebarLinkRow label="Administration" href="/dashboard/admin" icon={Shield} active={isActive(pathname, "/dashboard/admin")} showLabel onNavigate={() => setMobileOpen(false)} />
+              <SidebarLinkRow label="Administration" href="/dashboard/parametres/administration" icon={Shield} active={isActive(pathname, "/dashboard/parametres/administration")} showLabel onNavigate={() => setMobileOpen(false)} />
             ) : null}
             {showPlatform ? (
               <SidebarLinkRow label="Super-administration" href="/plateforme" icon={ShieldCheck} active={false} showLabel onNavigate={() => setMobileOpen(false)} />
@@ -184,81 +248,73 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
             ) : null}
           </div>
         ) : user ? (
-          // relative + le popover en absolute/bottom-full : le sous-menu
-          // flotte par-dessus le reste de la sidebar au lieu de le pousser
-          // (la sidebar est une colonne flex de hauteur fixe — un sous-menu
-          // dans le flux normal redimensionnait toute la navigation
-          // au-dessus à chaque ouverture/fermeture).
-          <div ref={profileRef} className="relative mt-3 shrink-0 space-y-1 border-t border-[var(--theme-sidebar-border)] pt-3">
-            {/* Paramètres en accès direct, au-dessus du compte : il n'était
-                atteignable qu'en ouvrant le sous-menu du profil (refonte de
-                décembre 2026, diagnostic G5). */}
-            <SidebarLinkRow label="Paramètres" href="/dashboard/parametres" icon={Settings} active={isActive(pathname, "/dashboard/parametres")} showLabel={showLabels} stackedLabel={tablet && !showLabels ? "Paramètres" : undefined} onNavigate={closeDrawer} />
+          // La carte du compte est un seul bouton ; sa fenêtre (Paramètres,
+          // Se déconnecter) flotte au-dessus d'elle, ou à droite de l'avatar
+          // quand le menu est replié, sans pousser le reste du menu.
+          <div ref={profileRef} className="relative mt-3 shrink-0 border-t border-[var(--theme-sidebar-border)] pt-3">
             <button
+              ref={profileButtonRef}
+              id="account-menu-button"
               type="button"
-              onClick={() => setProfileOpen((current) => !current)}
+              onClick={() => (profileOpen ? closeProfileMenu(false) : openProfileMenu("first"))}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  openProfileMenu(event.key === "ArrowUp" ? "last" : "first");
+                }
+              }}
+              aria-haspopup="menu"
               aria-expanded={profileOpen}
-              aria-label={showLabels ? undefined : `${user.firstName} — mon compte`}
-              title={showLabels ? undefined : `${user.firstName} — mon compte`}
-              className={`flex w-full items-center rounded-md py-2.5 text-left transition hover:bg-[var(--theme-sidebar-hover)] ${showLabels ? "gap-3 px-3" : "justify-center px-0"}`}
+              aria-controls={profileOpen ? "account-menu" : undefined}
+              aria-label={showLabels ? undefined : `${user.firstName} — menu du compte`}
+              title={showLabels ? undefined : `${user.firstName} — menu du compte`}
+              data-testid="account-menu-button"
+              className={`flex w-full items-center rounded-lg border border-[var(--theme-sidebar-border)] py-2 text-left transition ${profileOpen ? "bg-[var(--theme-sidebar-hover)]" : "hover:bg-[var(--theme-sidebar-hover)]"} ${showLabels ? "gap-3 px-2.5" : "justify-center px-0"}`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--theme-sidebar-hover)] text-sm font-black text-[var(--theme-sidebar-text-strong)]">{initialsFor(user.firstName, user.lastName)}</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-animeo-soft text-xs font-bold text-animeo">{initialsFor(user.firstName, user.lastName)}</span>
               {showLabels ? (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-extrabold text-[var(--theme-sidebar-text-strong)]">{user.firstName}</span>
+                    <span className="block truncate text-sm font-semibold text-[var(--theme-sidebar-text-strong)]">{user.firstName}</span>
                     <span className="block truncate text-xs text-[var(--theme-sidebar-text)]">{roleLabels[user.role] ?? user.role}</span>
                   </span>
-                  <ChevronRight aria-hidden="true" className={`h-4 w-4 shrink-0 text-[var(--theme-sidebar-text)] transition-transform ${profileOpen ? "-rotate-90" : ""}`} />
+                  <ChevronsUpDown aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--theme-sidebar-text)]" />
                 </>
               ) : null}
             </button>
 
             {profileMenu.mounted ? (
-              <div data-closing={profileMenu.closing || undefined} className="anim-pop origin-bottom-left absolute bottom-full left-0 z-20 mb-2 w-56 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-2xl border border-animeo-border bg-white p-1.5 shadow-menu">
+              <div
+                ref={profileMenuRef}
+                id="account-menu"
+                role="menu"
+                aria-labelledby="account-menu-button"
+                onKeyDown={handleProfileMenuKey}
+                data-closing={profileMenu.closing || undefined}
+                className={`anim-pop absolute z-20 w-60 max-w-[calc(100vw-2rem)] rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu ${
+                  showLabels ? "bottom-full left-0 mb-2 origin-bottom-left" : "bottom-0 left-full ml-3 origin-bottom-left"
+                }`}
+              >
+                <div role="none" className="mb-1 border-b border-animeo-border-soft px-3 pb-2.5 pt-2">
+                  <p className="truncate text-sm font-semibold text-animeo-dark">{user.firstName}</p>
+                  <p className="truncate text-xs text-animeo-muted">{user.email}</p>
+                </div>
                 <Link
-                  href="/dashboard/compte"
-                  onClick={() => { setProfileOpen(false); closeDrawer(); }}
-                  aria-current={isActive(pathname, "/dashboard/compte") ? "page" : undefined}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
+                  role="menuitem"
+                  tabIndex={-1}
+                  href="/dashboard/parametres"
+                  onClick={() => { closeProfileMenu(true); closeDrawer(); }}
+                  className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-animeo-dark outline-none transition hover:bg-animeo-bg focus-visible:bg-animeo-bg"
                 >
-                  <KeyRound aria-hidden="true" className="h-4 w-4" />
-                  Mon compte
+                  <Settings aria-hidden="true" className="h-4 w-4 text-animeo-muted" />
+                  Paramètres
                 </Link>
-                <Link
-                  href="/dashboard/aide"
-                  onClick={() => { setProfileOpen(false); closeDrawer(); }}
-                  aria-current={isActive(pathname, "/dashboard/aide") ? "page" : undefined}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
-                >
-                  <LifeBuoy aria-hidden="true" className="h-4 w-4" />
-                  Aide et contact
-                </Link>
-                {showAdmin ? (
-                  <Link
-                    href="/dashboard/admin"
-                    onClick={() => { setProfileOpen(false); closeDrawer(); }}
-                    aria-current={isActive(pathname, "/dashboard/admin") ? "page" : undefined}
-                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
-                  >
-                    <Shield aria-hidden="true" className="h-4 w-4" />
-                    Administration
-                  </Link>
-                ) : null}
-                {showPlatform ? (
-                  <Link
-                    href="/plateforme"
-                    onClick={() => { setProfileOpen(false); closeDrawer(); }}
-                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg"
-                  >
-                    <Shield aria-hidden="true" className="h-4 w-4" />
-                    Super-administration
-                  </Link>
-                ) : null}
                 <button
+                  role="menuitem"
+                  tabIndex={-1}
                   type="button"
-                  onClick={() => setLogoutConfirmOpen(true)}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-animeo-danger transition hover:bg-animeo-danger-soft"
+                  onClick={() => { closeProfileMenu(false); setLogoutConfirmOpen(true); }}
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-animeo-danger outline-none transition hover:bg-animeo-danger-soft focus-visible:bg-animeo-danger-soft"
                 >
                   <LogOut aria-hidden="true" className="h-4 w-4" />
                   Se déconnecter

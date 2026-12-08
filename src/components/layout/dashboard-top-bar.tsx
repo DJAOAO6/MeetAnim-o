@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { AnimeoLogo } from "@/components/brand/animeo-logo";
 import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { LiveClock } from "@/components/layout/live-clock";
 import { useSidebar } from "@/components/layout/sidebar-provider";
@@ -10,10 +8,11 @@ import { HeaderSearch } from "@/components/search/header-search";
 import { WeatherNow } from "@/components/layout/weather-now";
 
 /**
- * Barre du haut, pleine largeur, à partir de 768 px (refonte de l'accueil,
- * maquette validée par Loïc le 2026-12-08). Trois colonnes — 1fr / 600 px au
- * plus / 1fr — pour que la recherche soit au centre exact de la page :
- * - à gauche, le logo (sorti du menu latéral) et le repli du menu ;
+ * Barre du haut, à partir de 768 px (refonte de l'accueil, 2026-12-08). Elle
+ * commence à droite du menu latéral, qui garde le logo et toute la hauteur
+ * (demande de Loïc : les deux zones bien séparées). Trois colonnes — 1fr /
+ * 600 px au plus / 1fr — pour que la recherche soit au centre du contenu :
+ * - à gauche, le repli du menu ;
  * - au centre, la recherche ;
  * - à droite, la date et l'heure, la météo et la cloche.
  * Les côtés ne descendent jamais sous la largeur de leur contenu : sur un
@@ -29,12 +28,9 @@ export function DashboardTopBar() {
   return (
     <header
       data-testid="dashboard-top-bar"
-      className="dashboard-top-bar fixed inset-x-0 top-0 z-[61] hidden h-[var(--topbar-h)] grid-cols-[minmax(max-content,1fr)_minmax(0,600px)_minmax(max-content,1fr)] items-center gap-4 border-b border-animeo-border bg-animeo-surface px-4 md:grid lg:gap-6 lg:px-6"
+      className="dashboard-top-bar fixed right-0 left-0 top-0 z-[45] hidden transition-[left] duration-200 ease-out md:left-[var(--sidebar-width)] h-[var(--topbar-h)] grid-cols-[minmax(max-content,1fr)_minmax(0,600px)_minmax(max-content,1fr)] items-center gap-4 border-b border-animeo-border bg-animeo-surface px-4 md:grid lg:gap-6 lg:px-6"
     >
       <div className="flex min-w-0 items-center gap-2">
-        <Link href="/dashboard" aria-label="1002 Pattes — Accueil" className="logo-top shrink-0">
-          <AnimeoLogo size="topbar" tone="light" priority />
-        </Link>
         <button
           type="button"
           onClick={toggleCollapsed}

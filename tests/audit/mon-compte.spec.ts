@@ -56,7 +56,8 @@ test("FONC-03 — changer son mot de passe : l'ancien ne vaut plus, les autres a
   const page = await context.newPage();
   await login(page, OLD_PASSWORD);
   await page.waitForURL("**/dashboard**");
-  await page.goto("/dashboard/compte");
+  await page.goto("/dashboard/parametres/compte");
+  await page.getByRole("button", { name: "Modifier" }).click();
   await page.fill('input[name="currentPassword"]', OLD_PASSWORD);
   await page.fill('input[name="newPassword"]', NEW_PASSWORD);
   await page.fill('input[name="confirmPassword"]', NEW_PASSWORD);
@@ -64,8 +65,8 @@ test("FONC-03 — changer son mot de passe : l'ancien ne vaut plus, les autres a
   await expect(page.getByText("Mot de passe changé.")).toBeVisible();
 
   // Cet appareil reste connecté ; l'autre ne l'est plus.
-  await page.goto("/dashboard/compte");
-  await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
+  await page.goto("/dashboard/parametres/compte");
+  await expect(page.getByRole("heading", { name: "Mot de passe" })).toBeVisible();
   await otherPage.goto("/dashboard");
   await otherPage.waitForURL("**/login**");
 
@@ -78,7 +79,7 @@ test("FONC-03 — changer son mot de passe : l'ancien ne vaut plus, les autres a
   await freshPage.waitForURL("**/dashboard**");
 
   // « Déconnecter les autres appareils » : la session de `page` tombe.
-  await freshPage.goto("/dashboard/compte");
+  await freshPage.goto("/dashboard/parametres/compte");
   await freshPage.getByRole("button", { name: "Déconnecter les autres appareils" }).click();
   // Action importante : elle se confirme (décembre 2026).
   await freshPage.getByRole("dialog", { name: "Déconnecter les autres appareils ?" }).getByRole("button", { name: "Déconnecter", exact: true }).click();
@@ -94,7 +95,7 @@ test("SEC-04 — chacun active lui-même sa double authentification, mot de pass
   const page = await context.newPage();
   await login(page, NEW_PASSWORD);
   await page.waitForURL("**/dashboard**");
-  await page.goto("/dashboard/compte");
+  await page.goto("/dashboard/parametres/compte");
 
   await page.getByLabel("Mot de passe actuel, pour confirmer").fill("faux-mot-de-passe");
   await page.getByRole("button", { name: "Activer la double authentification" }).click();

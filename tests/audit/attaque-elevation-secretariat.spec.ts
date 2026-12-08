@@ -70,7 +70,7 @@ test.beforeAll(async () => {
   selfId = self.id as string;
   originalRole = self.role as string;
   await sql`UPDATE "User" SET role = 'ADMIN' WHERE id = ${selfId}`;
-  teamActions = await actionIdsWithCookie("/dashboard/admin", practitionerCookie());
+  teamActions = await actionIdsWithCookie("/dashboard/parametres/administration", practitionerCookie());
 });
 
 test.afterAll(async () => {
@@ -81,7 +81,7 @@ test("témoin : un administrateur peut bien changer un rôle dans son équipe", 
   expect(teamActions.setUserRole, "action setUserRole trouvée").toBeTruthy();
   const [secretary] = await sql`SELECT id, role FROM "User" WHERE email = ${secretaryEmail}`;
   const before = secretary.role as string;
-  await callAction(teamActions.setUserRole, [secretary.id, "PRACTITIONER"], "/dashboard/admin", practitionerCookie());
+  await callAction(teamActions.setUserRole, [secretary.id, "PRACTITIONER"], "/dashboard/parametres/administration", practitionerCookie());
   const [after] = await sql`SELECT role FROM "User" WHERE id = ${secretary.id}`;
   expect(after.role, "sinon, le refus ci-dessous ne prouverait rien").toBe("PRACTITIONER");
   await sql`UPDATE "User" SET role = ${before}::"UserRole" WHERE id = ${secretary.id}`;
@@ -93,7 +93,7 @@ test("le secrétariat ne peut pas s'élever lui-même au rôle administrateur", 
   const [secretary] = await sql`SELECT id, role FROM "User" WHERE email = ${secretaryEmail}`;
   expect(secretary.role, "le compte part bien du rôle Secrétariat").toBe("SECRETARY");
 
-  const result = await callAction(teamActions.setUserRole, [secretary.id, "ADMIN"], "/dashboard/admin", cookie);
+  const result = await callAction(teamActions.setUserRole, [secretary.id, "ADMIN"], "/dashboard/parametres/administration", cookie);
 
   const [after] = await sql`SELECT role FROM "User" WHERE id = ${secretary.id}`;
   expect(after.role, `le rôle n'a pas changé (réponse : ${result.status} ${result.raw.slice(0, 200)})`).toBe("SECRETARY");
