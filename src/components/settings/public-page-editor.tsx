@@ -451,7 +451,7 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
         </div>
 
         {/* Grand écran : l'aperçu reste à droite, à portée d'œil pendant les réglages. */}
-        <section className="hidden min-w-0 xl:sticky xl:top-4 xl:block" aria-label="Aperçu du brouillon">
+        <section className="hidden min-w-0 xl:sticky xl:top-[calc(var(--topbar-h)+1rem)] xl:block" aria-label="Aperçu du brouillon">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-animeo-dark">Aperçu du brouillon</p>
             <Segmented hideLabel label="Format d’aperçu" options={devices} value={device} onChange={setDevice} />

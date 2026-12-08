@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { HeaderActions } from "@/components/layout/header-actions";
 
 type PageHeaderProps = {
   title: string;
@@ -30,7 +29,6 @@ export function PageHeader({ title, description, action, hiddenOnMobile = false 
             </p>
           ) : null}
         </div>
-        <HeaderActions />
       </div>
       {/* Actions propres à la page (ex. "Nouveau client") sur leur propre
           rangée, alignées à droite en dessous — jamais mélangées à

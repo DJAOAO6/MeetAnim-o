@@ -8,6 +8,7 @@ import { DashboardFloatingActions } from "@/components/dashboard/dashboard-float
 import { DashboardRealtimeRefresh } from "@/components/dashboard/dashboard-realtime-refresh";
 import { RemindersProvider } from "@/components/dashboard/reminders-context";
 import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
+import { DashboardTopBar } from "@/components/layout/dashboard-top-bar";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { DashboardThemeProvider } from "@/components/theme/dashboard-theme-provider";
@@ -111,9 +112,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                 qu'aucune page ait à connaître l'existence de la barre.
                 `md:` seulement : sous ce seuil la navigation est un tiroir
                 posé par-dessus le contenu. */}
-            <div className="min-h-screen overflow-x-clip bg-animeo-bg pt-16 text-animeo-text transition-[padding] duration-200 ease-out md:pl-[var(--sidebar-width,260px)] md:pt-0">
+            <div className="min-h-screen overflow-x-clip bg-animeo-bg pt-16 text-animeo-text transition-[padding] duration-200 ease-out md:pl-[var(--sidebar-width,260px)] md:pt-[var(--topbar-h)]">
               {/* « Quitter sans enregistrer ? » : une seule fenêtre pour tous les formulaires. */}
               <DiscardChangesHost />
+              {/* Barre du haut pleine largeur, à partir de 768 px (refonte de l'accueil). */}
+              <DashboardTopBar />
               <DashboardSidebar showAdmin={user.role === "ADMIN"} showStatistics={hasPermission(user, "VIEW_FINANCES")} showPlatform={user.platformAdmin && !user.assistance} />
               {/* pb-24 sous md : dégagement pour la barre de navigation
                   fixe du bas, sinon elle recouvre la fin du contenu.

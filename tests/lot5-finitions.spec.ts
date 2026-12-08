@@ -46,8 +46,10 @@ for (const palette of ["1002pattes", "classic"] as const) {
   }
 }
 
-for (const [palette, mode, expected] of [["1002pattes", "light", "1002-pattes-logo.png"], ["1002pattes", "dark", "1002-pattes-logo-sombre.png"], ["classic", "light", "1002-pattes-logo-sombre.png"], ["classic", "dark", "1002-pattes-logo-sombre.png"]] as const) {
-  test(`A32 — logo de la barre latérale (${palette}, ${mode})`, async ({ page }) => {
+// Le logo est dans la barre du haut (refonte de l'accueil) : surface claire,
+// sauf en mode sombre — Émeraude clair garde donc le logo d'origine.
+for (const [palette, mode, expected] of [["1002pattes", "light", "1002-pattes-logo.png"], ["1002pattes", "dark", "1002-pattes-logo-sombre.png"], ["classic", "light", "1002-pattes-logo.png"], ["classic", "dark", "1002-pattes-logo-sombre.png"]] as const) {
+  test(`A32 — logo de la barre du haut (${palette}, ${mode})`, async ({ page }) => {
     await useTheme(page, mode, palette);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });

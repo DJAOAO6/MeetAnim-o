@@ -356,7 +356,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
           </div>
         )}
 
-        <aside className="grid min-w-0 grid-cols-1 gap-6 xl:sticky xl:top-6" aria-label="Documents et rappel">
+        <aside className="grid min-w-0 grid-cols-1 gap-6 xl:sticky xl:top-[calc(var(--topbar-h)+1.5rem)]" aria-label="Documents et rappel">
           <div id="fiche-documents" className="scroll-mt-32">
             <ClientDocumentsCard controller={documentsController} animals={animals} consultationLabels={consultationLabels} selectedAnimalId={selectedAnimal?.id} />
           </div>

@@ -4,7 +4,6 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { AvailabilityStatusCard } from "@/components/dashboard/availability-status-card";
 import { DashboardPhoneGlance } from "@/components/dashboard/dashboard-phone-glance";
-import { HeaderActions } from "@/components/layout/header-actions";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
@@ -32,10 +31,6 @@ export function DashboardHeader() {
 
   return (
     <header className="mb-[var(--dashboard-gap)]">
-      <div className="mb-[var(--dashboard-card-gap)] hidden justify-end md:flex">
-        <HeaderActions />
-      </div>
-
       {/* Version sobre (décembre 2026) : le bonjour sans cadre ni
           illustration. La date est dans la carte date et heure, en haut à
           droite ; sur téléphone, où cette carte n'est pas, elle reste ici. */}

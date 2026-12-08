@@ -293,7 +293,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
           </select>
         </div>
 
-        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
+        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)] lg:block lg:self-start">
           {visibleGroups.map((group) => (
             <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="mb-5 last:mb-0">
               <p id={`settings-group-${group.label}`} className="mb-1.5 px-3 text-xs font-bold text-animeo-muted">{group.label}</p>

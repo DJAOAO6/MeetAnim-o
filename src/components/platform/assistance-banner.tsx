@@ -24,7 +24,7 @@ export function AssistanceBanner({ assistedName, impersonatorName, reason, expir
   return (
     <section
       aria-label="Mode assistance"
-      className="sticky top-0 z-40 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-animeo-warning bg-animeo-warning-soft px-4 py-3 text-animeo-dark shadow-sm"
+      className="sticky top-16 z-40 md:top-[var(--topbar-h)] mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-animeo-warning bg-animeo-warning-soft px-4 py-3 text-animeo-dark shadow-sm"
     >
       <div className="min-w-0 text-sm">
         <p className="font-black">

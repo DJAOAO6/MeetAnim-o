@@ -18,7 +18,7 @@ import { CloseButton } from "@/components/ui/close-button";
 import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 
 type NotificationsBellProps = {
-  /** "surface" : bouton blanc sur fond clair (HeaderActions). "onDark" : bouton translucide sur le bandeau mobile de la sidebar. */
+  /** "surface" : bouton blanc sur fond clair (barre du haut). "onDark" : bouton translucide sur le bandeau mobile de la sidebar. */
   variant?: "surface" | "onDark";
 };
 

@@ -42,7 +42,7 @@ function getCalendarDays(visibleDate: Date) {
 
 export function AgendaSidePanel({ weekDates, tours, tourAppointments, onSelectDate }: AgendaSidePanelProps) {
   return (
-    <aside className="grid gap-6 sm:grid-cols-2 xl:sticky xl:top-6 xl:grid-cols-1" aria-label="Informations complémentaires de l’agenda">
+    <aside className="grid gap-6 sm:grid-cols-2 xl:sticky xl:top-[calc(var(--topbar-h)+1.5rem)] xl:grid-cols-1" aria-label="Informations complémentaires de l’agenda">
       <MiniCalendar weekDates={weekDates} onSelectDate={onSelectDate} />
       <NextAppointment />
       <TodayTour tours={tours} tourAppointments={tourAppointments} />

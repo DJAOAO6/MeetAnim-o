@@ -23,6 +23,9 @@
  * via --theme-brand.
  */
 :root {
+  /* Hauteur de la barre du haut, à partir de 768 px (refonte de l'accueil,
+     2026-12-08). Les éléments collants s'alignent dessous. */
+  --topbar-h: 68px;
   /* Rythme du tableau de bord. Une seule source pour l'écart entre les blocs,
      le padding des cartes et l'écart interne d'une carte : sans cela, chaque
      bloc rouvrait le débat et deux cartes voisines ne tombaient jamais au
@@ -416,6 +419,15 @@ html {
 /* Logo sur la barre latérale (A32) : sur barre claire, le logo d'origine ;
    sur barre foncée (Émeraude, mode sombre), la variante au mot « pattes »
    crème, sans la pastille crème qui faisait un rectangle blanc. */
+/* Barre du haut : surface claire, sauf en mode sombre. Émeraude clair n'y
+   prend donc pas la variante crème de sa barre latérale foncée. */
+[data-palette="classic"]:not([data-theme="dark"]) .logo-top .logo-plate .logo-normal {
+  display: inline-block;
+}
+[data-palette="classic"]:not([data-theme="dark"]) .logo-top .logo-plate .logo-on-dark {
+  display: none !important;
+}
+
 .logo-on-dark {
   display: none;
 }

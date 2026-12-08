@@ -737,7 +737,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
           droite en pleine hauteur collante — la carte n'est plus un bloc en
           bas de page, c'est la moitié de l'écran (phase 3 bis). */}
       <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
-        <Card className={`${mobileView === "list" ? "block" : "hidden lg:block"} overflow-hidden lg:sticky lg:top-6`}>
+        <Card className={`${mobileView === "list" ? "block" : "hidden lg:block"} overflow-hidden lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)]`}>
           <div className="flex items-center justify-between border-b border-animeo-border-soft p-4">
             <h3 className="text-sm font-medium text-animeo-dark">Ma tournée</h3>
             {busy ? <span className="text-xs font-bold text-animeo-muted">Recalcul…</span> : null}

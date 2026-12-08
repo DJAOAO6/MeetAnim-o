@@ -3,7 +3,7 @@ import Image from "next/image";
 type AnimeoLogoProps = {
   className?: string;
   priority?: boolean;
-  size?: "hero" | "sidebar" | "mobile" | "footer" | "mark";
+  size?: "hero" | "sidebar" | "topbar" | "mobile" | "footer" | "mark";
   tone?: "dark" | "light";
 };
 
@@ -15,6 +15,8 @@ const LOGO_RATIO = 560 / 329;
 const heights = {
   hero: "clamp(96px, 26vw, 140px)",
   sidebar: "76px",
+  // Barre du haut (refonte de l'accueil, 2026-12-08) : 68 px de haut.
+  topbar: "48px",
   mobile: "40px",
   footer: "22px",
   // Marque seule (la tête du teckel), pour la barre latérale repliée : le

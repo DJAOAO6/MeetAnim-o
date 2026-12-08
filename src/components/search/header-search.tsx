@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -35,7 +35,7 @@ function animalOption(client: ClientPickerOption, animal: ClientPickerOption["an
 }
 
 export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate }: {
-  variant?: "header" | "fullscreen";
+  variant?: "header" | "fullscreen" | "bar";
   autoFocus?: boolean;
   /** Après un choix : la recherche plein écran (mobile) se referme. */
   onNavigate?: () => void;
@@ -71,7 +71,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
   // Ctrl+K / Cmd+K : la recherche, d'où que l'on soit. Seulement le champ
   // visible (celui de l'en-tête est masqué sur mobile).
   useEffect(() => {
-    if (variant !== "header") return;
+    if (variant === "fullscreen") return;
     function onKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       const input = inputRef.current;
@@ -127,6 +127,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
   }
 
   const fullscreen = variant === "fullscreen";
+  const bar = variant === "bar";
   // Position de chaque suggestion dans la liste entière (flèches, aria-activedescendant).
   const renderGroup = (label: string, list: Option[], offset: number) => {
     if (list.length === 0) return null;
@@ -186,10 +187,12 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
             loadDirectory().catch(() => {});
           }}
           onKeyDown={onKeyDown}
-          placeholder="Rechercher un client, un animal…"
+          placeholder={bar ? "Rechercher un client, un animal, un rendez-vous ou une action…" : "Rechercher un client, un animal…"}
           className={fullscreen
             ? "h-12 w-full rounded-2xl border border-animeo-border bg-white pl-11 pr-4 text-base font-semibold text-animeo-dark outline-none placeholder:text-animeo-subtle focus:border-animeo"
-            : "h-11 w-64 rounded-lg border border-animeo-border bg-white pl-11 pr-4 text-sm text-animeo-dark outline-none transition-[width,border-color] placeholder:text-animeo-subtle focus:w-80 focus:border-animeo xl:w-80"}
+            : bar
+              ? "h-[46px] w-full rounded-xl border-0 bg-animeo-surface-alt pl-11 pr-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-muted focus:bg-animeo-surface focus:ring-2 focus:ring-animeo"
+              : "h-11 w-64 rounded-lg border border-animeo-border bg-white pl-11 pr-4 text-sm text-animeo-dark outline-none transition-[width,border-color] placeholder:text-animeo-subtle focus:w-80 focus:border-animeo xl:w-80"}
         />
       </div>
 
@@ -205,14 +208,16 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
         hidden={!expanded || options.length === 0}
         className={fullscreen
           ? "mt-3 min-h-0 overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5"
-          : "absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5 shadow-menu"}
+          : bar
+            ? "absolute inset-x-0 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-animeo-border bg-animeo-surface py-1.5 shadow-menu"
+            : "absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5 shadow-menu"}
       >
         {renderGroup("Clients", groups.clients, 0)}
         {renderGroup("Animaux", groups.animals, groups.clients.length)}
         {renderGroup("Vous cherchiez peut-être", groups.approximate, groups.clients.length + groups.animals.length)}
       </div>
       {expanded && options.length === 0 ? (
-        <p aria-hidden="true" className={fullscreen ? "mt-4 px-1 text-sm text-animeo-muted" : "absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-animeo-border bg-white px-4 py-3 text-sm text-animeo-muted shadow-menu"}>
+        <p aria-hidden="true" className={fullscreen ? "mt-4 px-1 text-sm text-animeo-muted" : (bar ? "absolute inset-x-0 z-50 mt-2 rounded-2xl border border-animeo-border bg-animeo-surface px-4 py-3 text-sm text-animeo-muted shadow-menu" : "absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-animeo-border bg-white px-4 py-3 text-sm text-animeo-muted shadow-menu")}>
           Aucun client ni animal ne correspond. Entrée : chercher dans la liste des clients.
         </p>
       ) : null}

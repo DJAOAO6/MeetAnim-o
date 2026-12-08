@@ -779,11 +779,11 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           </Card>
 
           {selectedDay ? (
-            <div className="2xl:sticky 2xl:top-6">
+            <div className="2xl:sticky 2xl:top-[calc(var(--topbar-h)+1.5rem)]">
               <DayDetailPanel date={selectedDay} appointments={appointments} tours={tours} availability={availability} onClose={() => setSelectedDay(null)} onViewDay={() => jumpToDay(selectedDay)} />
             </div>
           ) : (
-            <Card className="p-5 text-sm text-animeo-muted 2xl:sticky 2xl:top-6">
+            <Card className="p-5 text-sm text-animeo-muted 2xl:sticky 2xl:top-[calc(var(--topbar-h)+1.5rem)]">
               Cliquez sur un jour pour voir le détail de ses rendez-vous.
             </Card>
           )}
@@ -802,7 +802,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               <YearCalendarView year={yearValue} appointments={appointments} tours={tours} availability={availability} onSelectMonth={jumpToMonth} />
             </Card>
           </div>
-          <div className="xl:sticky xl:top-6">
+          <div className="xl:sticky xl:top-[calc(var(--topbar-h)+1.5rem)]">
             <YearSidePanel year={yearValue} appointments={appointments} tours={tours} />
           </div>
           </div>

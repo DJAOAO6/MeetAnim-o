@@ -361,7 +361,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
           d'onglets, sur une ligne, et la liste gagne un dégagement en bas :
           elle ne recouvre plus ni l'en-tête ni les dernières fiches. */}
       {selectionMode && selectedIds.size > 0 ? (
-        <div role="region" aria-label="Sélection" data-testid="clients-selection-bar" className="z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] md:sticky md:top-4 md:mb-4 md:justify-between md:px-4 md:py-3">
+        <div role="region" aria-label="Sélection" data-testid="clients-selection-bar" className="z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] md:sticky md:top-[calc(var(--topbar-h)+1rem)] md:mb-4 md:justify-between md:px-4 md:py-3">
           <p className="min-w-0 flex-1 truncate text-sm font-medium md:flex-none md:text-base">{selectedIds.size} client{selectedIds.size > 1 ? "s" : ""} sélectionné{selectedIds.size > 1 ? "s" : ""}</p>
           <div className="flex shrink-0 gap-2">
             <Button type="button" variant="secondary" onClick={() => setSelectedIds(new Set())} aria-label="Désélectionner" icon={<X aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">

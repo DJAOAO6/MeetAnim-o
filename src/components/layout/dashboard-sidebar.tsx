@@ -9,7 +9,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { OPEN_MENU_EVENT } from "@/components/layout/mobile-bottom-nav";
-import { ChevronRight, KeyRound, LifeBuoy, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shield, ShieldCheck, X } from "lucide-react";
+import { ChevronRight, KeyRound, LifeBuoy, LogOut, Settings, Shield, ShieldCheck, X } from "lucide-react";
 import { SidebarLinkRow, SidebarNavigation } from "@/components/layout/sidebar-navigation";
 import { IconButton } from "@/components/ui/icon-button";
 import { useSidebar } from "@/components/layout/sidebar-provider";
@@ -34,7 +34,7 @@ function isActive(pathname: string, href: string) {
 export function DashboardSidebar({ showAdmin = false, showStatistics = true, showPlatform = false }: { showAdmin?: boolean; showStatistics?: boolean; showPlatform?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { collapsed, hoverExpanded, showLabels: contextLabels, toggleCollapsed, handleSidebarHover, tablet, tabletOpen, closeTabletMenu } = useSidebar();
+  const { collapsed, hoverExpanded, showLabels: contextLabels, handleSidebarHover, tablet, tabletOpen, closeTabletMenu } = useSidebar();
   // Tiroir du téléphone ou menu de la tablette posé par-dessus la page : même
   // voile, même piège de focus, même fermeture (Échap, voile, page choisie).
   const drawerOpen = mobileOpen || tabletOpen;
@@ -98,7 +98,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         </Link>
         {/* Recherche et cloche dans un même conteneur fixe, pour ne pas
             empiler une seconde barre d'en-tête sous 768px : celles de
-            HeaderActions sont masquées sur mobile et vivent ici à la place
+            la barre du haut sont masquées sur mobile et vivent ici à la place
             (PROMPT-NOTIFICATIONS.md §B2 bis, option 1).
             Pas de bouton de menu ici : le tiroir s'ouvre par « Menu », dans
             la barre du bas — un seul accès, là où le pouce se trouve. */}
@@ -131,7 +131,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         // Survol d'une barre réduite : elle reprend sa pleine largeur par
         // -dessus le contenu (ombre portée, z-index au-dessus), sans toucher
         // à --sidebar-width — le contenu reste donc parfaitement immobile.
-        className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-40"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
+        className={`dashboard-sidebar fixed inset-y-0 left-0 md:top-[var(--topbar-h)] z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 md:pt-4 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-40"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
           // Les deux ombres se décident dans la même branche : laisser un
           // md:shadow-none dans la partie fixe rendait l'ordre des deux
           // utilitaires dépendant de l'ordre de génération de Tailwind, et
@@ -143,23 +143,11 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         }`}
         style={{ backgroundColor: "var(--theme-sidebar)" }}
       >
-        <div className={`mb-6 flex min-h-11 items-center gap-2 max-md:short:mb-3 ${showLabels ? "justify-between px-1" : "flex-col"}`}>
+        {/* Logo et repli : dans la barre du haut à partir de 768 px. Ici, seulement dans le tiroir du téléphone. */}
+        <div className={`mb-6 flex min-h-11 items-center gap-2 max-md:short:mb-3 md:hidden ${showLabels ? "justify-between px-1" : "flex-col"}`}>
           <Link href="/dashboard" onClick={closeDrawer} aria-label="1002 Pattes — Accueil" className="min-w-0">
             <AnimeoLogo size={showLabels ? "sidebar" : "mark"} tone="light" priority />
           </Link>
-
-          {/* Repli : masqué sous md, où la navigation passe par le tiroir. */}
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label={tablet ? (tabletOpen ? "Refermer le menu" : "Déployer le menu") : collapsed ? "Déployer le menu" : "Réduire le menu"}
-            title={tablet ? (tabletOpen ? "Refermer le menu" : "Déployer le menu") : collapsed ? "Déployer le menu" : "Réduire le menu"}
-            aria-pressed={tablet ? undefined : !collapsed}
-            aria-expanded={tablet ? tabletOpen : undefined}
-            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--theme-sidebar-text-strong)] transition hover:bg-[var(--theme-sidebar-hover)] md:flex"
-          >
-            {(tablet ? !tabletOpen : collapsed) ? <PanelLeftOpen aria-hidden="true" className="h-5 w-5" /> : <PanelLeftClose aria-hidden="true" className="h-5 w-5" />}
-          </button>
 
           <button type="button" onClick={() => setMobileOpen(false)} aria-label="Fermer le menu" className="dashboard-sidebar-close flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]">
             <X aria-hidden="true" className="h-5 w-5" />

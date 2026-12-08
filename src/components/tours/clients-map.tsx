@@ -1792,7 +1792,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         </Card>
         </div>
 
-        {isPhone ? null : <Card className="overflow-hidden xl:sticky xl:top-6">{listPanel}</Card>}
+        {isPhone ? null : <Card className="overflow-hidden xl:sticky xl:top-[calc(var(--topbar-h)+1.5rem)]">{listPanel}</Card>}
       </div>
 
     </div>

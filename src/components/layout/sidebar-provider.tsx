@@ -233,13 +233,11 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     }
     const current = preferencesSnapshot();
     const next = current.defaultState === "collapsed" ? "expanded" : "collapsed";
-    // Le bouton est dans la barre : en la repliant, le contenu change sous
-    // le curseur et le navigateur renvoie un survol. Sans ce verrou, la
-    // barre se rouvrirait aussitôt en flyout et le bouton semblerait sans
-    // effet. Le verrou tombe dès que le curseur sort vraiment de la barre —
-    // et il n'est posé qu'au repli, un déploiement n'ayant rien à craindre
-    // d'un survol.
-    hoverSuppressed.current = next === "collapsed";
+    // Le bouton est dans la barre du haut (refonte de l'accueil), hors du
+    // menu : le replier ne fait plus passer le menu sous le curseur, aucun
+    // survol parasite à bloquer. (Avant, dans le menu, un verrou empêchait
+    // la barre de se rouvrir aussitôt en flyout.)
+    hoverSuppressed.current = false;
     // Vrai changement de largeur : les cartes et graphiques dimensionnés en
     // pixels ne se redessinent que sur un redimensionnement. Jamais pendant
     // un simple survol, qui ne change rien à la place disponible.
