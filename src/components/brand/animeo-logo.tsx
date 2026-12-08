@@ -34,11 +34,11 @@ export function AnimeoLogo({ className = "", priority = false, size = "sidebar",
   const height = heights[size];
   const isMark = size === "mark";
 
-  const image = (
-    <span className="relative inline-block" style={{ height, aspectRatio: String(isMark ? MARK_RATIO : LOGO_RATIO) }}>
+  const renderImage = (src: string, alt: string, extraClassName = "") => (
+    <span className={`relative inline-block ${extraClassName}`} style={{ height, aspectRatio: String(isMark ? MARK_RATIO : LOGO_RATIO) }}>
       <Image
-        src={isMark ? "/1002-pattes-mark.png" : "/1002-pattes-logo.png"}
-        alt="1002 Pattes"
+        src={src}
+        alt={alt}
         fill
         priority={priority}
         sizes={isMark ? "48px" : "(max-width: 768px) 160px, 280px"}
@@ -46,9 +46,19 @@ export function AnimeoLogo({ className = "", priority = false, size = "sidebar",
       />
     </span>
   );
+  const image = renderImage(isMark ? "/1002-pattes-mark.png" : "/1002-pattes-logo.png", "1002 Pattes");
 
   if (tone === "light") {
-    return <span className={`inline-flex rounded-xl bg-[var(--theme-logo-plate)] px-2 py-1 ${className}`}>{image}</span>;
+    // Barre foncée (Émeraude, mode sombre) : le logo au mot « pattes » crème,
+    // sans pastille (A32, validé par Loïc le 2026-12-08). Le choix se fait en
+    // CSS (.logo-plate, globals.css), selon le thème du conteneur.
+    if (isMark) return <span className={`logo-plate inline-flex rounded-xl bg-[var(--theme-logo-plate)] px-2 py-1 ${className}`}>{image}</span>;
+    return (
+      <span className={`logo-plate inline-flex rounded-xl bg-[var(--theme-logo-plate)] px-2 py-1 ${className}`}>
+        {renderImage("/1002-pattes-logo.png", "1002 Pattes", "logo-normal")}
+        {renderImage("/1002-pattes-logo-sombre.png", "1002 Pattes", "logo-on-dark")}
+      </span>
+    );
   }
 
   return <span className={`inline-flex ${className}`}>{image}</span>;

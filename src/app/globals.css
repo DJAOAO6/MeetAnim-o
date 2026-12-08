@@ -413,6 +413,25 @@ html {
   background-color: var(--theme-sidebar);
 }
 
+/* Logo sur la barre latérale (A32) : sur barre claire, le logo d'origine ;
+   sur barre foncée (Émeraude, mode sombre), la variante au mot « pattes »
+   crème, sans la pastille crème qui faisait un rectangle blanc. */
+.logo-on-dark {
+  display: none;
+}
+[data-palette="classic"] .logo-plate,
+[data-theme="dark"] .logo-plate {
+  background-color: transparent;
+}
+[data-palette="classic"] .logo-plate .logo-normal,
+[data-theme="dark"] .logo-plate .logo-normal {
+  display: none;
+}
+[data-palette="classic"] .logo-plate .logo-on-dark,
+[data-theme="dark"] .logo-plate .logo-on-dark {
+  display: inline-block;
+}
+
 [data-dashboard-theme] .theme-selected-option {
   border-color: var(--theme-primary);
   background-color: color-mix(in srgb, var(--theme-primary) 14%, var(--theme-surface));
