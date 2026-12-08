@@ -1,4 +1,8 @@
+import { config } from "dotenv";
 import { expect, test } from "./helpers/test";
+import { neon } from "./helpers/sql";
+
+config({ path: ".env.local" });
 
 /**
  * Lot 4 de la refonte (décembre 2026) : page de réservation, composition
@@ -178,5 +182,62 @@ test.describe("Lot 4 — réservation", () => {
 
     await infos.click();
     await expect(page.locator("#infos-pratiques")).toBeInViewport();
+  });
+  test("A28 : vérifier (Modifier par partie, case en erreur, halo), un seul envoi au double clic, écran « Demande envoyée »", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    const lastName = "Lot4Envoi";
+    await sql`DELETE FROM "Appointment" WHERE "clientName" LIKE ${"%" + lastName}`;
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/reserver/${slug}`);
+      await page.locator("button[aria-pressed]").filter({ hasText: "Ostéopathie canine" }).first().click();
+      await page.getByRole("button", { name: "Consultation au cabinet", exact: true }).click();
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await page.locator('[role="gridcell"][aria-disabled="false"]').first().click();
+      await page.locator("button", { hasText: /^\d{2}:\d{2}$/ }).first().click();
+      await page.getByRole("button", { name: "Continuer" }).click();
+
+      await page.locator("#booking-details-firstName").fill("Camille");
+      await page.locator("#booking-details-lastName").fill(lastName);
+      await page.locator("#booking-details-phone").fill("0612345678");
+      await page.locator("#booking-details-email").fill("camille.lot4envoi@example.com");
+      await page.locator("#booking-details-email").blur();
+      await page.waitForTimeout(400);
+      for (const [selector, value] of [["#booking-details-address", "1 rue des Tests"], ["#booking-details-postalCode", "76000"], ["#booking-details-city", "Rouen"]] as const) {
+        const field = page.locator(selector);
+        if (await field.count()) { await field.fill(value); await field.blur(); }
+      }
+      await page.waitForTimeout(400);
+      await page.locator("#booking-details-animalName").fill("Filou");
+      await page.locator("#booking-details-reason").fill("Boiterie depuis une semaine");
+      await page.locator("#booking-details-reason").blur();
+      await page.getByRole("button", { name: "Continuer" }).click();
+
+      await expect(page.getByRole("heading", { name: "Vérifiez votre demande" })).toBeVisible();
+      await expect(page.getByText("Ce n’est pas encore un rendez-vous")).toBeVisible();
+      for (const part of ["Consultation", "Date et heure", "Vos coordonnées", "Votre animal"]) {
+        await expect(page.getByRole("button", { name: `Modifier : ${part}` })).toBeVisible();
+      }
+      // Pas d'ajout à l'agenda avant l'envoi.
+      await expect(page.getByText("Google Agenda")).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Envoyer ma demande" }).click();
+      await expect(page.locator("#booking-consent-error")).toBeVisible();
+      await page.getByRole("checkbox").check();
+      await expect(page.getByTestId("booking-next")).toHaveClass(/guide-pulse/);
+      await page.screenshot({ path: shot("a28-verifier"), fullPage: true });
+
+      await page.getByRole("button", { name: "Envoyer ma demande" }).dblclick();
+      await expect(page.getByRole("heading", { name: /Demande envoyée à/ })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText("Montant", { exact: true })).toBeVisible();
+      await expect(page.getByText("Référence", { exact: true })).toBeVisible();
+      await expect(page.getByText("Noter la date en attendant")).toBeVisible();
+      await page.screenshot({ path: shot("a28-envoyee"), fullPage: true });
+
+      const sent = await sql`SELECT id FROM "Appointment" WHERE "clientName" LIKE ${"%" + lastName}`;
+      expect(sent).toHaveLength(1);
+    } finally {
+      await sql`DELETE FROM "Appointment" WHERE "clientName" LIKE ${"%" + lastName}`;
+    }
   });
 });

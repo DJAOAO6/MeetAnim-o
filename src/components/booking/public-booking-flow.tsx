@@ -342,8 +342,15 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
     setOwner((current) => ({ ...current, ...value }));
   }
 
+  // Verrou immédiat contre le double envoi (double clic, double appui) :
+  // l'état `submitting` ne change qu'au rendu suivant, trop tard pour un
+  // second clic rapproché (lot 4, A28).
+  const sendingRef = useRef(false);
+
   async function submitRequest() {
     if (!mode || !service || !dateId || !time) return;
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
@@ -380,6 +387,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
     });
 
     setSubmitting(false);
+    sendingRef.current = false;
 
     if (!result.ok) {
       setSubmitError(result.error);
@@ -549,7 +557,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
               onNext={() => setScreen("summary")}
             />
           ) : null}
-          {screen === "summary" && mode && service && dateId && time ? <BookingSummary professional={professional} mode={mode} service={service} address={address} dateId={dateId} time={time} choices={multiSlot && slotChoices.length > 1 ? slotChoices : undefined} owner={owner} animal={animal} consultationPrice={consultationPrice} travelFee={travelFee} submitting={submitting} submitError={submitError} onBack={goToPreviousScreen} onSubmit={submitRequest} /> : null}
+          {screen === "summary" && mode && service && dateId && time ? <BookingSummary professional={professional} mode={mode} service={service} address={address} dateId={dateId} time={time} choices={multiSlot && slotChoices.length > 1 ? slotChoices : undefined} owner={owner} animal={animal} consultationPrice={consultationPrice} travelFee={travelFee} submitting={submitting} submitError={submitError} onBack={goToPreviousScreen} onSubmit={submitRequest} onEdit={(step) => setScreen(step === 1 ? "consultation" : step === 2 ? "schedule" : "details")} /> : null}
           {screen === "success" && request && service ? <BookingSuccess professional={professional} request={request} service={service} onReset={resetBooking} /> : null}
         </section>
           </div>

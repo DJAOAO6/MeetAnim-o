@@ -7,7 +7,7 @@ import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, 
 import { buildIcsContent, formatBookingDateLabels, formatBookingReference } from "@/lib/booking-validation";
 import { buildGoogleCalendarLink, buildOutlookCalendarLink } from "@/lib/calendar/client-calendar-links";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, CalendarPlus, Check, Info, MapPin, PawPrint, User } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Info, MapPin, PawPrint, Phone, Stethoscope, User } from "lucide-react";
 import { formatDuration } from "@/lib/agenda-selection";
 
 type BookingSummaryProps = {
@@ -27,6 +27,8 @@ type BookingSummaryProps = {
   submitError?: string | null;
   onBack: () => void;
   onSubmit: () => void;
+  /** Rouvre une étape (1 consultation, 2 date et heure, 3 vous et votre animal) pour corriger. */
+  onEdit?: (step: number) => void;
 };
 
 function addMinutes(time: string, minutes: number) {
@@ -35,7 +37,7 @@ function addMinutes(time: string, minutes: number) {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function BookingSummary({ professional, mode, service, address, dateId, time, choices, owner, animal, consultationPrice, travelFee, submitting = false, submitError, onBack, onSubmit }: BookingSummaryProps) {
+export function BookingSummary({ professional, mode, service, address, dateId, time, choices, owner, animal, consultationPrice, travelFee, submitting = false, submitError, onBack, onSubmit, onEdit }: BookingSummaryProps) {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [consentMissing, setConsentMissing] = useState(false);
   const consentRef = useRef<HTMLInputElement>(null);
@@ -64,11 +66,15 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
 
   return (
     <form onSubmit={submit}>
-      <StepHeading eyebrow="Étape 4 · Confirmation" title="Vérifiez votre demande" description={`${animal.name} · ${service.name} · ${formatDuration(service.duration)}`} />
+      <StepHeading eyebrow="Étape 4 · Vérifier et envoyer" title="Vérifiez votre demande" description={`Ce n’est pas encore un rendez-vous : ${professional.firstName} le confirme après l’envoi.`} />
 
       {/* Une seule liste, lue de haut en bas : quand, où, qui, combien. */}
       <dl className="divide-y divide-animeo-border rounded-lg border border-animeo-border bg-white text-sm">
-        <SummaryRow icon={<CalendarDays aria-hidden="true" className="h-4 w-4" />} label={multiple ? "Vos horaires" : "Date"}>
+        <SummaryRow icon={<Stethoscope aria-hidden="true" className="h-4 w-4" />} label="Consultation" onEdit={onEdit ? () => onEdit(1) : undefined}>
+          {service.name}
+          <span className="block text-animeo-muted">{formatDuration(service.duration)}</span>
+        </SummaryRow>
+        <SummaryRow icon={<CalendarDays aria-hidden="true" className="h-4 w-4" />} label={multiple ? "Vos horaires" : "Date et heure"} onEdit={onEdit ? () => onEdit(2) : undefined}>
           {multiple ? (
             <ol className="space-y-0.5">
               {multiple.map((choice, index) => (
@@ -79,15 +85,15 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
             <>{date.fullLabel}<span className="block text-animeo-muted">{time} – {addMinutes(time, service.duration)}</span></>
           )}
         </SummaryRow>
-        <SummaryRow icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label={mode === "CABINET" ? "Au cabinet" : "À domicile"}>
+        <SummaryRow icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label={mode === "CABINET" ? "Au cabinet" : "À domicile"} onEdit={onEdit ? () => onEdit(mode === "CABINET" ? 1 : 3) : undefined}>
           {place.map((line) => <span key={line} className="block">{line}</span>)}
         </SummaryRow>
-        <SummaryRow icon={<User aria-hidden="true" className="h-4 w-4" />} label="Vos coordonnées">
+        <SummaryRow icon={<User aria-hidden="true" className="h-4 w-4" />} label="Vos coordonnées" onEdit={onEdit ? () => onEdit(3) : undefined}>
           {owner.firstName} {owner.lastName}
           <span className="block text-animeo-muted">{owner.phone}</span>
           <span className="block break-all text-animeo-muted">{owner.email}</span>
         </SummaryRow>
-        <SummaryRow icon={<PawPrint aria-hidden="true" className="h-4 w-4" />} label="Votre animal">
+        <SummaryRow icon={<PawPrint aria-hidden="true" className="h-4 w-4" />} label="Votre animal" onEdit={onEdit ? () => onEdit(3) : undefined}>
           {[animal.name, animal.species, animal.breed].filter(Boolean).join(" · ")}
         </SummaryRow>
         <div className="px-4 py-3.5 sm:px-5">
@@ -138,7 +144,7 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
         <span aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
         <span>
           Pour annuler ou déplacer ensuite, répondez à l’e-mail de {professional.firstName}
-          {professional.phone ? <> ou appelez au <a href={`tel:${professional.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-animeo underline underline-offset-2">{professional.phone}</a></> : null}.
+          {professional.showPhonePublicly && professional.phone.trim() ? <> ou appelez au <a href={`tel:${professional.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-animeo underline underline-offset-2">{professional.phone}</a></> : null}.
         </span>
       </p>
       {submitError ? <p role="alert" aria-live="polite" className="mt-3 rounded-lg border border-animeo-danger-border bg-animeo-danger-soft px-3.5 py-3 text-sm font-semibold text-animeo-danger">{submitError} Revenez à l’étape précédente pour choisir un autre horaire.</p> : null}
@@ -146,12 +152,13 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
         onBack={onBack}
         nextLabel={submitting ? "Envoi en cours…" : "Envoyer ma demande"}
         loading={submitting}
+        pulseKey={privacyAccepted ? "case-cochee" : null}
       />
     </form>
   );
 }
 
-function SummaryRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+function SummaryRow({ icon, label, children, onEdit }: { icon: ReactNode; label: string; children: ReactNode; onEdit?: () => void }) {
   return (
     <div className="flex gap-3 px-4 py-3.5 sm:px-5">
       <span className="mt-0.5 shrink-0 text-animeo-muted">{icon}</span>
@@ -159,6 +166,12 @@ function SummaryRow({ icon, label, children }: { icon: ReactNode; label: string;
         <dt className="text-animeo-muted sm:w-36 sm:shrink-0">{label}</dt>
         <dd className="mt-0.5 text-animeo-dark sm:mt-0">{children}</dd>
       </div>
+      {/* Lot 4 (A28) : chaque partie se corrige sur place, sans tout refaire. */}
+      {onEdit ? (
+        <button type="button" onClick={onEdit} aria-label={`Modifier : ${label}`} className="-my-2 min-h-11 shrink-0 self-start rounded-md px-1.5 text-sm font-semibold text-animeo underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark">
+          Modifier
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -172,8 +185,10 @@ export function BookingSuccess({ professional, request, service, onReset }: { pr
   const lieu = request.mode === "CABINET" ? [professional.cabinetAddress, professional.cabinetCity].filter(Boolean).join(", ") :[request.address?.city, request.address?.postalCode].filter(Boolean).join(" · ");
   const reference = formatBookingReference(request.id);
 
-  const calendarSummary = `${service.name} — ${request.animal.name}`;
-  const calendarDescription = `Rendez-vous avec ${professional.firstName} ${professional.lastName} (${professional.company}). Demande en attente de validation, référence ${reference}.`;
+  // L'événement dit qu'il est provisoire (lot 4, A28) : tant que le
+  // professionnel n'a pas confirmé, ce n'est qu'une demande.
+  const calendarSummary = `Demande en attente – ${professional.firstName} ${professional.lastName} (${service.name})`;
+  const calendarDescription = `Demande de rendez-vous pour ${request.animal.name}, pas encore confirmée par ${professional.firstName} ${professional.lastName}${professional.company ? ` (${professional.company})` : ""}. Référence ${reference}. Vous recevrez un e-mail de confirmation ou une autre proposition d’horaire.`;
   const calendarLocation = request.mode === "CABINET" ? lieu : (lieu || "À domicile");
   const calendarLinkInput = { title: calendarSummary, description: calendarDescription, location: calendarLocation, dateId: request.date, start: request.time, durationMinutes: service.duration };
 
@@ -218,32 +233,51 @@ export function BookingSuccess({ professional, request, service, onReset }: { pr
         </div>
       </div>
 
-      <div className="mt-6 rounded-lg border border-animeo-border p-4 sm:p-5">
-        <p className="text-base font-semibold text-animeo-dark">{request.animal.name} · {service.name}</p>
+      <p className="mt-4 text-base leading-6 text-animeo-dark">
+        {professional.firstName} vous répond par e-mail pour {proposed ? "retenir l’un de vos horaires" : "confirmer ou vous proposer un autre horaire"}. Un récapitulatif part vers <span className="font-semibold">{request.owner.email}</span>.
+      </p>
+
+      <dl className="mt-5 divide-y divide-animeo-border rounded-lg border border-animeo-border bg-white px-4 text-sm sm:px-5">
+        <SuccessLine label="Consultation">{service.name} · {request.animal.name}</SuccessLine>
         {proposed ? (
-          <>
-            <p className="mt-2 text-sm text-animeo-dark">Votre demande porte sur {proposed.length} horaires. Vous recevrez un email dès que {professional.firstName} en aura retenu un.</p>
-            <ol className="mt-2 space-y-1">
+          <SuccessLine label="Horaires proposés">
+            <span className="block">Votre demande porte sur {proposed.length} horaires.</span>
+            <ol className="mt-1 space-y-0.5">
               {proposed.map((choice, index) => (
-                <li key={`${choice.date}-${choice.time}`} className="text-sm text-animeo-dark"><span className="text-animeo-muted">{choiceRankLabel(index + 1)} · </span>{formatBookingDateLabels(choice.date).fullLabel} à {choice.time}</li>
+                <li key={`${choice.date}-${choice.time}`}><span className="text-animeo-muted">{choiceRankLabel(index + 1)} · </span>{formatBookingDateLabels(choice.date).fullLabel} à {choice.time}</li>
               ))}
             </ol>
-          </>
+          </SuccessLine>
         ) : (
-          <p className="mt-1.5 text-sm text-animeo-dark">{date.fullLabel} à {request.time}</p>
+          <SuccessLine label="Demandé pour">{date.fullLabel} à {request.time}</SuccessLine>
         )}
-        <p className="mt-0.5 text-sm text-animeo-muted">{request.mode === "CABINET" ? "Au cabinet" : "À domicile"}{lieu ? ` · ${lieu}` : ""}</p>
-        {proposed ? null : <p className="mt-3 border-t border-animeo-border pt-3 text-sm leading-6 text-animeo-muted">{professional.firstName} confirme chaque demande. Vous recevrez un email dès que ce sera fait.</p>}
-      </div>
+        <SuccessLine label="Lieu">{request.mode === "CABINET" ? "Au cabinet" : "À domicile"}{lieu ? ` · ${lieu}` : ""}</SuccessLine>
+        <SuccessLine label="Montant"><span className="font-semibold tabular-nums">{request.totalPrice} €</span>{request.travelFee > 0 ? <span className="text-animeo-muted"> dont {request.travelFee} € de déplacement</span> : null}</SuccessLine>
+        <SuccessLine label="Référence"><span className="tabular-nums">{reference}</span></SuccessLine>
+      </dl>
 
-      {proposed ? null : <div className="mt-6">
-        <p className="mb-2 text-sm font-semibold text-animeo-dark">Ajouter à mon agenda</p>
+      {professional.showPhonePublicly && professional.phone.trim() ? (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-sm text-animeo-muted">Une question, un changement ?</span>
+          <a href={`tel:${professional.phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-lg border border-animeo-border bg-white px-4 text-sm font-semibold text-animeo-dark outline-none transition hover:border-animeo focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2">
+            <Phone aria-hidden="true" className="h-4 w-4" />Appeler {professional.firstName}
+          </a>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-animeo-muted">Une question, un changement ? Répondez à l’e-mail de {professional.firstName}.</p>
+      )}
+
+      {/* Seulement après l'envoi, et marqué provisoire (lot 4, A28). Plusieurs
+          horaires (C8) : rien à noter tant qu'aucun n'est retenu. */}
+      {proposed ? null : <div className="mt-6 border-t border-animeo-border pt-5">
+        <p className="text-sm font-semibold text-animeo-dark">Noter la date en attendant</p>
+        <p className="mb-2 mt-0.5 text-xs text-animeo-muted">L’événement s’appelle « Demande en attente » jusqu’à la réponse de {professional.firstName}.</p>
         <div className="grid gap-2 sm:grid-cols-3">
           <a href={googleCalendarHref} target="_blank" rel="noopener noreferrer" className={calendarLinkClassName}>
             <GoogleGIcon />
             Google Agenda
           </a>
-          <a href={icsHref} download={`rendez-vous-${reference}.ics`} className={calendarLinkClassName}>
+          <a href={icsHref} download={`demande-${reference}.ics`} className={calendarLinkClassName}>
             <CalendarPlus aria-hidden="true" className="h-4 w-4 shrink-0" />
             Apple Calendar
           </a>
@@ -255,6 +289,15 @@ export function BookingSuccess({ professional, request, service, onReset }: { pr
       </div>}
 
       <Button type="button" variant="secondary" onClick={onReset} className="mt-6 w-full touch-manipulation sm:w-auto">Faire une autre demande</Button>
+    </div>
+  );
+}
+
+function SuccessLine({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:gap-4">
+      <dt className="text-animeo-muted sm:w-36 sm:shrink-0">{label}</dt>
+      <dd className="text-animeo-dark">{children}</dd>
     </div>
   );
 }
