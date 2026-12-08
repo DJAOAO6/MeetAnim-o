@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { lockPageScroll } from "@/lib/scroll-lock";
 import { useClosingTransition } from "@/components/ui/use-presence";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -93,11 +94,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
   // La page derrière ne doit pas défiler quand on fait défiler la modale :
   // sur iOS en particulier, le doigt entraîne sinon le document entier et on
   // perd sa place dans la liste au moment de fermer.
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, []);
+  useEffect(() => lockPageScroll(), []);
 
   // Sur téléphone, une fenêtre prend tout l'écran ; seules les petites
   // (une question, une décision) restent une feuille posée en bas.

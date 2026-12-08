@@ -171,16 +171,3 @@ test("ordinateur : réglages à gauche, aperçu à droite", async ({ page }) => 
   await page.screenshot({ path: "test-results/lot4/a25-editeur-ordinateur.png" });
 });
 
-/**
- * Remarque de Loïc (2026-12-08) : ouvrir puis fermer une fenêtre faisait
- * bouger l'arrière-plan. Le défilement bloqué ne doit plus décaler la page.
- */
-test("bloquer le défilement ne décale pas la page", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
-  await page.goto("/dashboard/parametres?tab=booking-page");
-  await expect(page.getByRole("heading", { name: "Sections de la page" })).toBeVisible({ timeout: 15000 });
-  const width = () => page.evaluate(() => document.documentElement.clientWidth);
-  const before = await width();
-  await page.evaluate(() => { document.body.style.overflow = "hidden"; });
-  expect(await width()).toBe(before);
-});

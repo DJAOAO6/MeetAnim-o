@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -268,11 +269,10 @@ export function MobileSearchButton({ className = "" }: { className?: string }) {
       buttonRef.current?.focus();
     }
     window.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      unlock();
     };
   }, [open]);
 

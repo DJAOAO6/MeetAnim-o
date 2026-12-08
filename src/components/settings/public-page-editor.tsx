@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -318,9 +319,8 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
     if (view !== "preview") return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setView("edit"); };
     window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
+    const unlock = lockPageScroll();
+    return () => { window.removeEventListener("keydown", onKey); unlock(); };
   }, [view]);
 
   const statusText = saveState === "saving"

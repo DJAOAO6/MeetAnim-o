@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useId, type ReactNode } from "react";
 import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
@@ -32,11 +33,7 @@ export function SidePanel({ title, meta, onClose, footer, children, width = 440 
   const panelRef = useModalFocusTrap<HTMLElement>(close);
   const titleId = useId();
 
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, []);
+  useEffect(() => lockPageScroll(), []);
 
   return (
     <OverlayPortal>
