@@ -109,13 +109,18 @@ test.describe("accueil : Disponibilités du jour", () => {
         await page.clock.setFixedTime(morning);
         await page.goto("/dashboard", { waitUntil: "networkidle" });
         const card = page.getByTestId("dashboard-availability");
-        // Fermé à la main : toujours rouge.
-        await expect(card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`)).toContainText("Fermé");
-        await expect(card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`)).toContainText("Réservations en ligne désactivées");
-        // Ouvert : vert avec les horaires, ou rouge « Pas de créneau aujourd'hui » un jour chômé.
-        await expect(card.locator(`li[data-mode='${cabinet ? "cabinet" : "home"}']`)).toContainText(/Ouvert.*Aujourd’hui de|Fermé.*Pas de créneau/);
-        // Téléphone (lot 3, A12) : la carte devient une ligne avec « Gérer ».
-        await expect(card.getByRole("button", { name: width < 768 ? "Gérer" : "Gérer les disponibilités", exact: true })).toBeVisible();
+        // Réservation fermée à la main : rouge.
+        const closed = card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`);
+        await expect(closed).toHaveAttribute("data-tone", "red");
+        await expect(closed).toContainText("Réservations en ligne désactivées");
+        // Ouverte, à 10 h : « En consultation jusqu'à … » (ou « Commence à », « Pause »)
+        // avec les horaires, ou « Pas de consultation aujourd'hui » un jour chômé.
+        // Plus de « Ouvert / Fermé » (refonte de l'accueil).
+        const open = card.locator(`li[data-mode='${cabinet ? "cabinet" : "home"}']`);
+        await expect(open).toContainText(/(En consultation jusqu’à|Commence à|Pause, reprise à).*Horaires .* · réservation en ligne ouverte|Pas de consultation aujourd’hui/);
+        await expect(open).not.toContainText(/Ouvert|Fermé/);
+        // « Gérer » sur téléphone, le même bouton « Gérer les disponibilités ».
+        await expect(card.getByRole("button", { name: "Gérer les disponibilités", exact: true })).toBeVisible();
         await page.screenshot(shot(`accueil-${name}-${width}`));
       });
     }
