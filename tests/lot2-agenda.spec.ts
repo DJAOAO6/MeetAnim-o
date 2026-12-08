@@ -17,11 +17,13 @@ const CONFIRMED = `e2e-lot2-confirme-${stamp}`;
 
 test.beforeAll(async () => {
   const [monday] = await sql`SELECT to_char(date_trunc('week', (now() AT TIME ZONE 'Europe/Paris')::date), 'YYYY-MM-DD') AS d`;
+  // Le rendez-vous confirmé est aujourd'hui : il doit aussi paraître dans le planning du jour de l'accueil.
+  const [today] = await sql`SELECT to_char((now() AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d`;
   await sql`
     INSERT INTO "Appointment" (id, "clientName", "animalName", "animalSpecies", "serviceName", date, start, duration, mode, location, price, status, notes, "updatedAt")
     VALUES
       (${PENDING}, ${`Martin ${stamp}`}, 'Filou', 'Chien', 'Ostéopathie canine', ${monday.d}::date, '10:00', 45, 'CABINET', 'Cabinet', 60, 'PENDING', 'Lombaire', now()),
-      (${CONFIRMED}, ${`Durand ${stamp}`}, 'Moka', 'Chat', 'Ostéopathie féline', ${monday.d}::date, '11:00', 60, 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now())`;
+      (${CONFIRMED}, ${`Durand ${stamp}`}, 'Moka', 'Chat', 'Ostéopathie féline', ${today.d}::date, '11:00', 60, 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now())`;
 });
 test.afterAll(async () => {
   await sql`DELETE FROM "Appointment" WHERE id IN (${PENDING}, ${CONFIRMED})`;

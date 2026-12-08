@@ -372,7 +372,12 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // aujourd'hui si l'année affichée est l'année courante sinon le 1er
   // janvier en Année.
   function smartDefaultDateId(): string {
-    if (isGridView) return dateId(activeDates[0]);
+    if (isGridView) {
+      // Semaine en cours : aujourd'hui, pas le lundi déjà passé. Une autre
+      // semaine : son premier jour affiché.
+      const todayId = dateId(new Date());
+      return activeDates.some((date) => dateId(date) === todayId) ? todayId : dateId(activeDates[0]);
+    }
     if (view === "month") return dateId(selectedDay ?? monthDate);
     const today = new Date();
     return yearValue === today.getFullYear() ? dateId(today) : dateId(new Date(yearValue, 0, 1, 12));
