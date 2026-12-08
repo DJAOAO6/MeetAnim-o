@@ -7,7 +7,8 @@ import type { Client } from "@/data/clients";
 import type { Reminder } from "@/data/reminders";
 import type { Tour, TourAppointment, Zone } from "@/data/tours";
 import type { AvailabilitySettings } from "@/data/settings";
-import type { PracticeMode } from "@/lib/practice-mode";
+import { departurePoint, type PracticeMode } from "@/lib/practice-mode";
+import type { Coordinates } from "@/data/tours";
 import { requireUser } from "@/lib/auth/dal";
 
 export type DashboardOverviewData = {
@@ -22,6 +23,8 @@ export type DashboardOverviewData = {
   // Horaires, fermetures programmées et message client : le badge du tableau
   // de bord annonce « fermé du 25 au 2 », pas seulement « ouvert ».
   availability: AvailabilitySettings;
+  /** Cabinet, ou point de départ privé : d'où se compte la route vers une visite à domicile. */
+  departure: Coordinates | null;
 };
 
 export async function getDashboardOverviewData(): Promise<DashboardOverviewData> {
@@ -39,5 +42,7 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
     getAvailability(),
   ]);
 
-  return { clients, tours, zones, tourAppointments, reminders, practiceMode: businessProfile.practiceMode, cabinetAvailable: businessProfile.cabinetAvailable, homeAvailable: businessProfile.homeAvailable, availability };
+  const start = departurePoint(businessProfile);
+  const departure = start?.latitude != null && start.longitude != null ? { lat: start.latitude, lng: start.longitude } : null;
+  return { clients, tours, zones, tourAppointments, reminders, practiceMode: businessProfile.practiceMode, cabinetAvailable: businessProfile.cabinetAvailable, homeAvailable: businessProfile.homeAvailable, availability, departure };
 }
