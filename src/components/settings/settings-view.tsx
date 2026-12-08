@@ -138,7 +138,8 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
   // Changer de section avec des disponibilités non enregistrées : on
   // demande avant de les perdre (audit du 2026-12-07, A18).
   const [availabilityDirty, setAvailabilityDirty] = useState(false);
-  const { guard: guardUnsaved } = useUnsavedChangesWarning(availabilityDirty);
+  const [profileDirty, setProfileDirty] = useState(false);
+  const { guard: guardUnsaved } = useUnsavedChangesWarning(availabilityDirty || profileDirty);
   function setActiveTab(next: SettingsSection) {
     if (next === activeTab) return;
     guardUnsaved(() => applyActiveTab(next));
@@ -327,7 +328,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
         // n'envoie que ses propres champs : enregistrer l'un ne rétablit pas
         // ce que l'autre vient d'enregistrer.
         <section data-testid="settings-profile">
-          <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
+          <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onDirtyChange={setProfileDirty} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
         </section>
       ) : null}
       {activeTab === "services" ? (

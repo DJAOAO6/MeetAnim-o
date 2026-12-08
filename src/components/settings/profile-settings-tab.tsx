@@ -2,10 +2,10 @@
 
 import { ProfessionField, RegistrationNumberField } from "@/components/settings/profession-fields";
 import { registrationNumberState, requiresRna, type VerificationStatus } from "@/lib/registration-number";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
-import { Field, ImagePicker, SectionTitle, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
+import { Field, ImagePicker, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import type { GeocodedAddress } from "@/data/geocoding";
 import type { ProfileSettings } from "@/data/settings";
@@ -21,14 +21,77 @@ type ProfileSettingsTabProps = {
   saving?: boolean;
   canEdit?: boolean;
   onSave: (value: ProfileSettings) => void;
+  /** Prévient la page : changer de section demande alors confirmation. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
+
+/** Les champs que ce formulaire modifie, comptés dans « N modifications ». */
+const TRACKED_FIELDS = [
+  "photo", "logo", "firstName", "lastName", "profession", "company", "registrationNumber",
+  "phone", "email", "address", "postalCode", "city", "location", "bio",
+  "practiceMode", "departureLabel", "departureAddress",
+] as const satisfies readonly (keyof ProfileSettings)[];
+
+function initialArea(value: ProfileSettings): ServiceAreaDraft {
+  return { label: value.serviceAreaLabel ?? "", latitude: value.serviceAreaLatitude, longitude: value.serviceAreaLongitude, radiusKm: value.serviceAreaLabel ? value.serviceAreaRadiusKm : 30 };
+}
+
+function sameArea(a: ServiceAreaDraft, b: ServiceAreaDraft) {
+  return a.label.trim() === b.label.trim() && a.latitude === b.latitude && a.longitude === b.longitude && a.radiusKm === b.radiusKm;
+}
+
+const SECTIONS = [
+  { id: "cabinet-vous", label: "Vous" },
+  { id: "cabinet-contact", label: "Contact et cabinet" },
+  { id: "cabinet-secteur", label: "Secteur et mode d’exercice" },
+  { id: "cabinet-presentation", label: "Présentation" },
+] as const;
+
+/** Une section de la page : carte titrée, repérée par le sommaire. */
+function CabinetSection({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
+  return (
+    <Card className="scroll-mt-24 p-5 sm:p-6" id={id} aria-labelledby={`${id}-title`} role="region">
+      <div className="mb-5">
+        <h2 id={`${id}-title`} className="text-base font-semibold text-animeo-dark">{title}</h2>
+        <p className="mt-1 text-sm text-animeo-muted">{description}</p>
+      </div>
+      {children}
+    </Card>
+  );
+}
 
 const fieldLabelClassName = "mb-2 block text-sm font-bold text-animeo-dark";
 
-export function ProfileSettingsTab({ value, verificationStatus, professionLocked, saving = false, canEdit = true, onSave }: ProfileSettingsTabProps) {
+export function ProfileSettingsTab({ value, verificationStatus, professionLocked, saving = false, canEdit = true, onSave, onDirtyChange }: ProfileSettingsTabProps) {
   const [draft, setDraft] = useState(value);
   // Secteur d'intervention : choisi par commune et rayon ; le texte public en est tiré.
-  const [area, setArea] = useState<ServiceAreaDraft>({ label: value.serviceAreaLabel ?? "", latitude: value.serviceAreaLatitude, longitude: value.serviceAreaLongitude, radiusKm: value.serviceAreaLabel ? value.serviceAreaRadiusKm : 30 });
+  const [area, setArea] = useState<ServiceAreaDraft>(() => initialArea(value));
+  const [currentSection, setCurrentSection] = useState<string>(SECTIONS[0].id);
+
+  // Une modification = un champ différent de ce qui est enregistré. Le
+  // secteur compte pour une seule, et seulement quand il est proposé.
+  const changes = TRACKED_FIELDS.filter((key) => (draft[key] ?? "") !== (value[key] ?? "")).length
+    + (visitsHomes(draft.practiceMode) && !sameArea(area, initialArea(value)) ? 1 : 0);
+  const dirty = changes > 0;
+
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
+  // Sommaire : la section la plus haute visible est mise en avant.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const visible = new Map<string, boolean>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) visible.set(entry.target.id, entry.isIntersecting);
+      const first = SECTIONS.find((section) => visible.get(section.id));
+      if (first) setCurrentSection(first.id);
+    }, { rootMargin: "-80px 0px -55% 0px" });
+    for (const section of SECTIONS) {
+      const element = document.getElementById(section.id);
+      if (element) observer.observe(element);
+    }
+    return () => observer.disconnect();
+  }, []);
 
   function update<K extends keyof ProfileSettings>(key: K, next: ProfileSettings[K]) {
     setDraft((current) => ({ ...current, [key]: next }));
@@ -36,6 +99,11 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
 
   function applySelectedAddress(result: GeocodedAddress) {
     setDraft((current) => ({ ...current, address: result.label, postalCode: result.postcode, city: result.city }));
+  }
+
+  function cancel() {
+    setDraft(value);
+    setArea(initialArea(value));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -48,65 +116,60 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
     onSave(visitsHomes(draft.practiceMode) ? { ...draft, ...serviceAreaFields(area) } : draft);
   }
 
+  function goTo(id: string) {
+    const element = document.getElementById(id);
+    if (!element) return;
+    element.scrollIntoView({ behavior: "smooth", block: "start" });
+    setCurrentSection(id);
+  }
+
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} className="xl:grid xl:grid-cols-[minmax(0,48rem)_11rem] xl:gap-8">
+      <div className="min-w-0 space-y-4">
       {!canEdit ? (
         <div role="status" className="rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-bold text-animeo-warning">Vous n’avez pas la permission de modifier les paramètres publics. Contactez un administrateur.</div>
       ) : null}
-      <fieldset disabled={!canEdit} className="space-y-6 disabled:opacity-60">
-      <Card className="p-5 sm:p-6">
-        <SectionTitle title="Mon profil" description="Ces informations seront utilisées sur votre espace professionnel et votre page publique." />
-        <div className="mb-6 grid gap-4 md:grid-cols-2">
-          <ImagePicker label="Photo du professionnel" value={draft.photo} onChange={(next) => update("photo", next)} />
-          <ImagePicker label="Logo de l’entreprise" value={draft.logo} onChange={(next) => update("logo", next)} shape="square" />
+      <fieldset disabled={!canEdit} className="min-w-0 space-y-4 disabled:opacity-60">
+      <CabinetSection id="cabinet-vous" title="Vous" description="Sur votre espace et votre page de réservation.">
+        <div className="mb-5 grid gap-4 sm:grid-cols-2">
+          <ImagePicker label="Photo" value={draft.photo} onChange={(next) => update("photo", next)} />
+          <ImagePicker label="Logo (facultatif)" value={draft.logo} onChange={(next) => update("logo", next)} shape="square" />
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Prénom"><input value={draft.firstName} onChange={(event) => update("firstName", event.target.value)} className={inputClassName} required /></Field>
-          <Field label="Nom"><input value={draft.lastName} onChange={(event) => update("lastName", event.target.value)} className={inputClassName} required /></Field>
+          <Field label="Prénom"><input value={draft.firstName} onChange={(event) => update("firstName", event.target.value)} className={inputClassName} autoComplete="given-name" required /></Field>
+          <Field label="Nom"><input value={draft.lastName} onChange={(event) => update("lastName", event.target.value)} className={inputClassName} autoComplete="family-name" required /></Field>
           <ProfessionField id="settings-profession" label="Profession" locked={professionLocked} value={draft.profession} onChange={(next) => update("profession", next)} inputClassName={inputClassName} labelClassName={fieldLabelClassName} />
-          <Field label="Nom de l’entreprise"><input value={draft.company} onChange={(event) => update("company", event.target.value)} className={inputClassName} /></Field>
           {/* Numéro RNA pour un ostéopathe (figé une fois vérifié), agrément facultatif sinon. */}
-          <div className="md:col-span-2">
-            <RegistrationNumberField
-              id="settings-registration-number"
-              rna={requiresRna(draft.profession)}
-              state={registrationNumberState(verificationStatus, value.registrationNumber)}
-              value={draft.registrationNumber ?? ""}
-              onChange={(next) => update("registrationNumber", next.trim() ? next : null)}
-              inputClassName={inputClassName}
-              labelClassName={fieldLabelClassName}
-            />
-          </div>
-          <Field label="Téléphone"><input type="tel" value={draft.phone} onChange={(event) => update("phone", event.target.value)} className={inputClassName} /></Field>
-          <Field label="Email"><input type="email" value={draft.email} onChange={(event) => update("email", event.target.value)} className={inputClassName} /></Field>
-          {hasCabinet(draft.practiceMode) ? (
-            <>
-              <div className="md:col-span-2">
-                <Field label="Adresse du cabinet">
-                  <AddressAutocomplete value={draft.address} onQueryChange={(value) => update("address", value)} onSelect={applySelectedAddress} inputClassName={inputClassName} />
-                </Field>
-              </div>
-              <Field label="Code postal"><input value={draft.postalCode} onChange={(event) => update("postalCode", event.target.value)} className={inputClassName} inputMode="numeric" /></Field>
-              <Field label="Ville"><input value={draft.city} onChange={(event) => update("city", event.target.value)} className={inputClassName} /></Field>
-            </>
-          ) : null}
-          {visitsHomes(draft.practiceMode) ? (
-            <div className="md:col-span-2">
-              <h3 className="mb-3 text-sm font-black text-animeo-dark">Secteur d’intervention</h3>
-              <ServiceAreaFields idPrefix="profile-area" draft={area} onChange={setArea} currentText={value.serviceAreaLabel ? undefined : value.location || undefined} />
-            </div>
-          ) : (
-            <div className="md:col-span-2"><Field label="Zone d’intervention" hint="Affichée sur votre page publique, ex. « Rouen et Normandie »."><input value={draft.location} onChange={(event) => update("location", event.target.value)} className={inputClassName} /></Field></div>
-          )}
-          <div className="md:col-span-2"><Field label="Bio courte"><textarea value={draft.bio} onChange={(event) => update("bio", event.target.value)} className={textareaClassName} /></Field></div>
+          <RegistrationNumberField
+            id="settings-registration-number"
+            rna={requiresRna(draft.profession)}
+            state={registrationNumberState(verificationStatus, value.registrationNumber)}
+            value={draft.registrationNumber ?? ""}
+            onChange={(next) => update("registrationNumber", next.trim() ? next : null)}
+            inputClassName={inputClassName}
+            labelClassName={fieldLabelClassName}
+          />
+          <div className="md:col-span-2"><Field label="Nom de l’entreprise" hint="Facultatif : s’affiche à côté de votre nom."><input value={draft.company} onChange={(event) => update("company", event.target.value)} className={`${inputClassName} md:max-w-md`} autoComplete="organization" /></Field></div>
         </div>
-      </Card>
+      </CabinetSection>
 
-      <Card className="p-5 sm:p-6">
-        <SectionTitle
-          title="Mode d’exercice"
-          description="Votre façon de travailler, pas une fermeture passagère : elle décide de ce que vos clients peuvent réserver, et de ce qui vous est proposé ici."
-        />
+      <CabinetSection id="cabinet-contact" title={hasCabinet(draft.practiceMode) ? "Contact et cabinet" : "Contact"} description={hasCabinet(draft.practiceMode) ? "Comment vos clients vous joignent et où vous trouver." : "Comment vos clients vous joignent."}>
+        <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
+          <Field label="Téléphone"><input type="tel" value={draft.phone} onChange={(event) => update("phone", event.target.value)} className={inputClassName} autoComplete="tel" /></Field>
+          <Field label="E-mail"><input type="email" value={draft.email} onChange={(event) => update("email", event.target.value)} className={inputClassName} autoComplete="email" /></Field>
+        </div>
+        {hasCabinet(draft.practiceMode) ? (
+          <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_7rem_12rem]">
+            <Field label="Adresse du cabinet">
+              <AddressAutocomplete value={draft.address} onQueryChange={(value) => update("address", value)} onSelect={applySelectedAddress} inputClassName={inputClassName} />
+            </Field>
+            <Field label="Code postal"><input value={draft.postalCode} onChange={(event) => update("postalCode", event.target.value)} className={inputClassName} inputMode="numeric" autoComplete="postal-code" /></Field>
+            <Field label="Ville"><input value={draft.city} onChange={(event) => update("city", event.target.value)} className={inputClassName} autoComplete="address-level2" /></Field>
+          </div>
+        ) : null}
+      </CabinetSection>
+
+      <CabinetSection id="cabinet-secteur" title="Secteur et mode d’exercice" description="Votre façon de travailler, pas une fermeture passagère : elle décide de ce que vos clients peuvent réserver.">
         <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Mode d’exercice">
           {PRACTICE_MODES.map((mode) => {
             const selected = draft.practiceMode === mode.value;
@@ -116,23 +179,30 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
                 type="button"
                 aria-pressed={selected}
                 onClick={() => update("practiceMode", mode.value)}
-                className={`rounded-2xl border p-4 text-left transition ${selected ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-white hover:border-animeo"}`}
+                className={`rounded-xl border p-4 text-left transition ${selected ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-animeo-surface hover:border-animeo"}`}
               >
-                <span className="block text-sm font-black text-animeo-dark">{mode.label}</span>
-                <span className="mt-1 block text-xs font-semibold text-animeo-muted">{mode.description}</span>
+                <span className="block text-sm font-semibold text-animeo-dark">{mode.label}</span>
+                <span className="mt-1 block text-xs text-animeo-muted">{mode.description}</span>
               </button>
             );
           })}
         </div>
 
+        {visitsHomes(draft.practiceMode) ? (
+          <div className="mt-5">
+            <h3 className="mb-3 text-sm font-semibold text-animeo-dark">Secteur d’intervention</h3>
+            <ServiceAreaFields idPrefix="profile-area" draft={area} onChange={setArea} currentText={value.serviceAreaLabel ? undefined : value.location || undefined} />
+          </div>
+        ) : (
+          <div className="mt-5"><Field label="Zone d’intervention" hint="Affichée sur votre page publique, ex. « Rouen et Normandie »."><input value={draft.location} onChange={(event) => update("location", event.target.value)} className={`${inputClassName} md:max-w-md`} /></Field></div>
+        )}
+
         {hasCabinet(draft.practiceMode) ? null : (
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <p className="text-sm font-bold text-animeo-muted">
-                Sans cabinet, vos tournées partent d’ailleurs : votre domicile, un local, une écurie. Cette adresse sert à calculer vos trajets et
-                n’apparaît jamais sur votre page de réservation.
-              </p>
-            </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
+            <p className="text-sm text-animeo-muted md:col-span-2">
+              Sans cabinet, vos tournées partent d’ailleurs : votre domicile, un local, une écurie. Cette adresse sert à calculer vos trajets et
+              n’apparaît jamais sur votre page de réservation.
+            </p>
             <Field label="Nom du point de départ" hint="Pour vous y retrouver, ex. « Maison » ou « Local ».">
               <input value={draft.departureLabel ?? ""} onChange={(event) => update("departureLabel", event.target.value || null)} className={inputClassName} placeholder="Maison" />
             </Field>
@@ -146,12 +216,55 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
             </Field>
           </div>
         )}
-      </Card>
+      </CabinetSection>
 
-      <div className="flex justify-end">
-                <Button type="submit" disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer les modifications"}</Button>
+      <CabinetSection id="cabinet-presentation" title="Présentation" description="Quelques lignes sur votre approche, affichées sur votre page de réservation.">
+        <Field label="Bio courte"><textarea value={draft.bio} onChange={(event) => update("bio", event.target.value)} className={textareaClassName} /></Field>
+      </CabinetSection>
+
+      {/* Toujours à portée, collée au bas de l'écran (au-dessus de la barre
+          du téléphone) : elle dit ce qui reste à enregistrer (A22). */}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
+        <p role="status" data-testid="profile-dirty-status" className="flex w-full items-center gap-2 text-sm font-medium text-animeo-dark empty:hidden sm:mr-auto sm:w-auto">
+          {dirty ? (
+            <>
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-animeo-warning" />
+              {changes === 1 ? "1 modification non enregistrée" : `${changes} modifications non enregistrées`}
+            </>
+          ) : null}
+        </p>
+        <div className="ml-auto flex gap-2">
+          {dirty ? <Button type="button" variant="secondary" onClick={cancel} disabled={saving}>Annuler</Button> : null}
+          {/* « Enregistrer » sur téléphone ; le nom complet reste lu. */}
+          <Button type="submit" disabled={saving}>{saving ? "Enregistrement…" : <>Enregistrer<span className="max-sm:sr-only"> les modifications</span></>}</Button>
+        </div>
       </div>
       </fieldset>
+      </div>
+
+      <nav aria-label="Sur cette page" className="hidden xl:block">
+        <div className="sticky top-24">
+          <p className="mb-2 text-xs font-medium text-animeo-muted">Sur cette page</p>
+          <ul className="space-y-0.5 border-l border-animeo-border">
+            {SECTIONS.map((section) => {
+              const active = currentSection === section.id;
+              const label = section.id === "cabinet-contact" && !hasCabinet(draft.practiceMode) ? "Contact" : section.label;
+              return (
+                <li key={section.id}>
+                  <a
+                    href={`#${section.id}`}
+                    onClick={(event) => { event.preventDefault(); goTo(section.id); }}
+                    aria-current={active ? "true" : undefined}
+                    className={`-ml-px block border-l-2 py-1.5 pl-3 text-sm transition ${active ? "border-animeo font-semibold text-animeo-dark" : "border-transparent text-animeo-muted hover:text-animeo-dark"}`}
+                  >
+                    {label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </nav>
     </form>
   );
 }

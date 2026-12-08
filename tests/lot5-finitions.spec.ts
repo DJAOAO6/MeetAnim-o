@@ -1,4 +1,8 @@
+import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { neon } from "./helpers/sql";
+
+config({ path: ".env.local" });
 
 /**
  * Lot finitions (cahier V3, jalon 6). Captures dans test-results/lot5.
@@ -58,3 +62,86 @@ for (const [palette, mode, expected] of [["1002pattes", "light", "1002-pattes-lo
     await plate.screenshot(shot(`a32-logo-${palette}-${mode}`));
   });
 }
+
+/** Captures de l'existant pour les maquettes du lot 5 (CAPTURE_AVANT=1). */
+const pages: Array<[string, string]> = [
+  ["admin", "/dashboard/admin"], ["compte", "/dashboard/compte"], ["plateforme", "/plateforme"],
+  ["cabinet", "/dashboard/parametres?tab=cabinet"], ["dispos", "/dashboard/parametres?tab=availability"], ["rappels", "/dashboard/parametres?tab=reminders"],
+  ["prestations", "/dashboard/parametres?tab=services"], ["apparence", "/dashboard/parametres?tab=appearance"], ["menu", "/dashboard/parametres?tab=navigation"],
+];
+for (const [name, path] of pages) for (const [w, h] of [[1440, 900], [390, 844]]) {
+  test(`capture ${name} ${w}`, async ({ page }) => {
+    test.skip(!process.env.CAPTURE_AVANT, "captures « avant » des maquettes, à la demande");
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `test-results/lot5-avant/${name}-${w}.png`, fullPage: true });
+  });
+}
+test("capture login", async ({ browser }) => {
+  test.skip(!process.env.CAPTURE_AVANT, "captures « avant » des maquettes, à la demande");
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+    await page.goto(`${process.env.E2E_BASE_URL ?? "http://localhost:3100"}/login`, { waitUntil: "networkidle" });
+    await page.screenshot({ path: `test-results/lot5-avant/login-${w}.png`, fullPage: true });
+    await ctx.close();
+  }
+});
+
+
+// Le compte de test n'a pas le droit de modifier les paramètres publics : il
+// le reçoit le temps des tests A22, puis retrouve ses droits.
+test.describe("A22 — Mon cabinet", () => {
+  const sql = neon(process.env.DATABASE_URL!);
+  const EMAIL = "praticien-test@pf-osteo-animale.fr";
+  let permissions: string[] | null = null;
+  test.describe.configure({ mode: "serial" });
+  test.beforeAll(async () => {
+    const [row] = await sql`SELECT permissions FROM "User" WHERE email = ${EMAIL}`;
+    permissions = (row as { permissions: string[] }).permissions;
+    await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
+  });
+  test.afterAll(async () => {
+    if (permissions) await sql`UPDATE "User" SET permissions = ${permissions} WHERE email = ${EMAIL}`;
+  });
+
+test("A22 — Mon cabinet : sections, sommaire et barre d’enregistrement", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/parametres?tab=cabinet", { waitUntil: "networkidle" });
+  const profile = page.getByTestId("settings-profile");
+  for (const title of ["Vous", "Secteur et mode d’exercice", "Présentation"]) {
+    await expect(profile.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  }
+  const toc = profile.getByRole("navigation", { name: "Sur cette page" });
+  await expect(toc).toBeVisible();
+
+  const status = profile.getByTestId("profile-dirty-status");
+  await expect(status).toHaveText("");
+  await expect(profile.getByRole("button", { name: "Annuler" })).toHaveCount(0);
+
+  const firstName = profile.getByLabel("Prénom");
+  const before = await firstName.inputValue();
+  await firstName.fill(`${before}x`);
+  await profile.getByLabel("Bio courte").fill("Une bio de test");
+  await expect(status).toHaveText("2 modifications non enregistrées");
+  await page.screenshot(shot("a22-cabinet-modifie"));
+
+  await profile.getByRole("button", { name: "Annuler" }).click();
+  await expect(firstName).toHaveValue(before);
+  await expect(status).toHaveText("");
+
+  await toc.getByRole("link", { name: "Présentation" }).click();
+  await expect(profile.getByLabel("Bio courte")).toBeInViewport();
+});
+
+test("A22 — Mon cabinet sur téléphone : la barre reste au-dessus de la barre du bas", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/parametres?tab=cabinet", { waitUntil: "networkidle" });
+  const profile = page.getByTestId("settings-profile");
+  await profile.getByLabel("Prénom").fill("Paulinex");
+  await expect(profile.getByTestId("profile-dirty-status")).toHaveText("1 modification non enregistrée");
+  await expect(profile.getByRole("button", { name: "Enregistrer les modifications" })).toBeInViewport();
+  await page.screenshot(shot("a22-cabinet-telephone"));
+});
+});
