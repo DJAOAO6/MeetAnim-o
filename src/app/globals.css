@@ -292,6 +292,10 @@
   --color-animeo-secondary: var(--theme-secondary);
   --color-animeo-dark: var(--theme-heading);
   --color-animeo-deep: var(--theme-heading-deep);
+  /* Voile des fenêtres et des panneaux (A32) : un gris très sombre neutre
+     dans tous les thèmes. Pris sur --theme-heading-deep, il devenait blanc
+     en mode sombre et éclairait la page au lieu de l'assombrir. */
+  --color-animeo-veil: #0b0f13;
   --color-animeo-bg: var(--theme-background);
   --color-animeo-surface: var(--theme-surface);
   --color-animeo-surface-alt: var(--theme-surface-alt);

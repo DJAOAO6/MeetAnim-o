@@ -34,7 +34,7 @@ export function ChoiceModal({ title, message, choices, cancelLabel = "Annuler", 
   const variants = { primary: "primary", danger: "dangerSolid", neutral: "secondary" } as const;
   return (
     <OverlayPortal>
-      <div className="fixed inset-0 z-[75] flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
+      <div className="fixed inset-0 z-[75] flex items-center justify-center bg-animeo-veil/60 p-4 backdrop-blur-sm" role="presentation">
         <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="choice-dialog-title" aria-describedby="choice-dialog-message" className="w-full max-w-md rounded-xl bg-white shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none">
           <div className="p-6">
             <h2 id="choice-dialog-title" className="text-lg font-semibold text-animeo-dark">{title}</h2>

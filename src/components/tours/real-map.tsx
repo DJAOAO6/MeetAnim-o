@@ -708,7 +708,7 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
       ) : null}
       {bottomSheet}
       {wheelHint ? (
-        <div role="status" className="pointer-events-none absolute inset-x-0 top-3 z-[500] mx-auto w-fit rounded-xl bg-animeo-dark/85 px-3 py-2 text-xs font-bold text-white">
+        <div role="status" className="pointer-events-none absolute inset-x-0 top-3 z-[500] mx-auto w-fit rounded-xl bg-animeo-veil/85 px-3 py-2 text-xs font-bold text-white">
           Cliquez sur la carte pour zoomer à la molette (ou Ctrl + molette)
         </div>
       ) : null}

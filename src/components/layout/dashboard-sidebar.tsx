@@ -112,9 +112,9 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         </div>
       </header>
 
-      {mobileOpen ? <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="anim-veil fixed inset-0 z-50 bg-animeo-dark/45 backdrop-blur-[2px] md:hidden" /> : null}
+      {mobileOpen ? <button type="button" aria-label="Fermer le menu" onClick={() => setMobileOpen(false)} className="anim-veil fixed inset-0 z-50 bg-animeo-veil/45 backdrop-blur-[2px] md:hidden" /> : null}
       {/* Tablette : le menu complet s'ouvre par-dessus la page, sans la décaler (lot 1, A07). */}
-      {tabletOpen ? <button type="button" aria-label="Fermer le menu" onClick={closeTabletMenu} className="anim-veil fixed inset-0 z-[55] hidden bg-animeo-dark/45 md:block" /> : null}
+      {tabletOpen ? <button type="button" aria-label="Fermer le menu" onClick={closeTabletMenu} className="anim-veil fixed inset-0 z-[55] hidden bg-animeo-veil/45 md:block" /> : null}
 
       <aside
         ref={asideRef}

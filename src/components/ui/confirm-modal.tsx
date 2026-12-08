@@ -24,7 +24,7 @@ export function ConfirmModal({ title, message, confirmLabel = "Confirmer", cance
 
   return (
     <OverlayPortal>
-      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-animeo-deep/60 p-4 backdrop-blur-sm" role="presentation">
+      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-animeo-veil/60 p-4 backdrop-blur-sm" role="presentation">
         <section
           ref={dialogRef}
           tabIndex={-1}

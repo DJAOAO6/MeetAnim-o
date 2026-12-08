@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { useClosingTransition } from "@/components/ui/use-presence";
@@ -104,7 +104,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
     <OverlayPortal>
       <div
         data-closing={closing || undefined}
-        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-deep/60 backdrop-blur-sm ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
+        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-veil/60 backdrop-blur-sm ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
         role="presentation"
         onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
       >

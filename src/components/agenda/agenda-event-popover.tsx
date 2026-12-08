@@ -96,7 +96,7 @@ export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: A
   }
 
   return createPortal(
-    <div data-closing={closing || undefined} className="anim-veil fixed inset-0 z-[70] bg-animeo-deep/20" role="presentation">
+    <div data-closing={closing || undefined} className="anim-veil fixed inset-0 z-[70] bg-animeo-veil/20" role="presentation">
       <div
         ref={popoverRef}
         role="dialog"

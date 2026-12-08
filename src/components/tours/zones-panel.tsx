@@ -70,7 +70,7 @@ export function ZonesPanel({ zones, tours, onClose, onNewZone, onEditZone, onDel
 
   return (
     <OverlayPortal>
-      <div className="fixed inset-0 z-50 flex justify-end bg-animeo-deep/45 backdrop-blur-sm" role="presentation">
+      <div className="fixed inset-0 z-50 flex justify-end bg-animeo-veil/45 backdrop-blur-sm" role="presentation">
         <section
           ref={panelRef}
           tabIndex={-1}
@@ -126,7 +126,7 @@ export function ZonesPanel({ zones, tours, onClose, onNewZone, onEditZone, onDel
         </section>
 
         {reassigning ? (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-animeo-deep/55 p-4" role="presentation">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-animeo-veil/55 p-4" role="presentation">
             <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)]">
               <h3 className="text-base font-medium text-animeo-dark">Réassigner puis supprimer</h3>
               <p className="mt-2 text-sm text-animeo-muted">
@@ -159,7 +159,7 @@ export function ZonesPanel({ zones, tours, onClose, onNewZone, onEditZone, onDel
         ) : null}
 
         {blockedDelete ? (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-animeo-deep/55 p-4" role="presentation">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-animeo-veil/55 p-4" role="presentation">
             <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)]">
               <h3 className="text-base font-medium text-animeo-dark">Impossible de supprimer « {blockedDelete.name} »</h3>
               <p className="mt-2 text-sm text-animeo-muted">

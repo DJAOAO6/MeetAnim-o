@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
@@ -66,7 +66,7 @@ function Segmented<T extends string>({ label, options, value, onChange, hideLabe
             type="button"
             aria-pressed={value === option.id}
             onClick={() => onChange(option.id)}
-            className={`min-h-10 rounded-md px-3 text-xs font-semibold transition ${value === option.id ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+            className={`min-h-11 rounded-md px-3 text-xs font-semibold transition sm:min-h-10 ${value === option.id ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
           >
             {option.label}
           </button>

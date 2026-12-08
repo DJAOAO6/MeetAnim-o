@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useId, type ReactNode } from "react";
@@ -39,7 +39,7 @@ export function SidePanel({ title, meta, onClose, footer, children, width = 440 
     <OverlayPortal>
       <div
         data-closing={closing || undefined}
-        className="anim-veil fixed inset-0 z-[70] flex justify-end bg-animeo-deep/30"
+        className="anim-veil fixed inset-0 z-[70] flex justify-end bg-animeo-veil/30"
         role="presentation"
         onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
       >
