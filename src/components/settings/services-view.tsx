@@ -7,7 +7,7 @@ import { ServicesSettingsTab } from "@/components/settings/services-settings-tab
 import { Toggle } from "@/components/settings/settings-fields";
 import { Card } from "@/components/ui/card";
 import { initialSettings, type ServiceSettings } from "@/data/settings";
-import type { PracticeMode } from "@/lib/practice-mode";
+import { visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { hasPermission } from "@/lib/auth/permissions";
 import { deleteServiceAction, saveServiceAction } from "@/lib/services-actions";
 import { notify } from "@/lib/notify";
@@ -77,10 +77,6 @@ export function ServicesView({ initialServices, zoneNames, defaultDuration, prac
     notify.success(value ? "Frais kilométriques activés" : "Frais kilométriques désactivés");
   }
 
-  const activeServices = services.filter((service) => service.active).length;
-  const cabinetServices = services.filter((service) => service.active && service.cabinetEnabled).length;
-  const homeServices = services.filter((service) => service.active && service.homeEnabled).length;
-
   return (
     <>
       {embedded ? null : (
@@ -90,36 +86,18 @@ export function ServicesView({ initialServices, zoneNames, defaultDuration, prac
         />
       )}
 
-      <section aria-label="Résumé des prestations" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Prestations" value={services.length} detail="au total" />
-        <SummaryCard label="Actives" value={activeServices} detail="visibles à la réservation" />
-        <SummaryCard label="Au cabinet" value={cabinetServices} detail="prestations actives" />
-        <SummaryCard label="À domicile" value={homeServices} detail="prestations actives" accent />
-      </section>
-
-      <Card className="mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div>
-          <h3 className="text-base font-black text-animeo-dark">Frais kilométriques</h3>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-animeo-muted">Option avancée : facturer le déplacement au kilomètre plutôt qu’un montant fixe ou par zone. Désactivée par défaut ; une fois activée, elle devient disponible comme mode de calcul dans chaque prestation.</p>
-        </div>
-        <Toggle checked={kilometricFeesEnabled} onChange={updateKilometricFeesEnabled} label={kilometricFeesEnabled ? "Activés" : "Désactivés"} disabled={!canManagePublicSettings} />
-      </Card>
-
       <ServicesSettingsTab services={services} practiceMode={practiceMode} zoneNames={zoneNames} kilometricFeesEnabled={kilometricFeesEnabled} defaultDuration={defaultDuration} saving={saving} canEdit={canManagePublicSettings} onSave={saveService} onToggle={toggleService} onDelete={removeService} />
 
-      <p className="mt-5 rounded-2xl border border-animeo-border bg-white p-4 text-sm leading-6 text-animeo-muted">
-        Ces prestations sont enregistrées et apparaissent immédiatement sur votre page publique de réservation.
-      </p>
+      {/* Options rares, sous le tableau (lot 5, A23). Sans domicile, pas de déplacement à facturer. */}
+      {visitsHomes(practiceMode) ? (
+        <Card className="mt-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-animeo-dark">Options</h3>
+            <p className="mt-1 max-w-2xl text-sm text-animeo-muted">Frais au kilomètre : facturer le déplacement selon la distance plutôt qu’un montant fixe. Une fois activés, ils se choisissent dans chaque prestation.</p>
+          </div>
+          <Toggle checked={kilometricFeesEnabled} onChange={updateKilometricFeesEnabled} label={kilometricFeesEnabled ? "Activés" : "Désactivés"} ariaLabel="Frais kilométriques" disabled={!canManagePublicSettings} />
+        </Card>
+      ) : null}
     </>
-  );
-}
-
-function SummaryCard({ label, value, detail, accent = false }: { label: string; value: number; detail: string; accent?: boolean }) {
-  return (
-    <Card className="p-5">
-      <p className="text-sm font-bold text-animeo-muted">{label}</p>
-      <p className={`mt-2 text-3xl font-black ${accent ? "text-animeo-accent" : "text-animeo"}`}>{value}</p>
-      <p className="mt-1 text-xs text-animeo-muted">{detail}</p>
-    </Card>
   );
 }

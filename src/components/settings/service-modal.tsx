@@ -16,6 +16,8 @@ import { APPOINTMENT_DURATION_PRESETS } from "@/data/durations";
 
 type ServiceModalProps = {
   service?: ServiceSettings;
+  /** Nouvelle prestation pré-remplie (« Dupliquer ») : créée, jamais modifiée. */
+  template?: ServiceSettings;
   zoneNames: string[];
   kilometricFeesEnabled: boolean;
   practiceMode: PracticeMode;
@@ -49,13 +51,13 @@ const emptyServiceBase: Omit<ServiceSettings, "duration"> = {
   photoUrl: null,
 };
 
-export function ServiceModal({ service, zoneNames, kilometricFeesEnabled, practiceMode, defaultDuration, saving, onClose, onSave }: ServiceModalProps) {
+export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabled, practiceMode, defaultDuration, saving, onClose, onSave }: ServiceModalProps) {
   // Une prestation ne peut être proposée que là où le professionnel exerce :
   // sans cabinet, pas de tarif cabinet à régler ni d'interrupteur à laisser
   // traîner. Le mode non pratiqué est forcé à « non proposé ».
   const offersCabinet = hasCabinet(practiceMode);
   const offersHome = visitsHomes(practiceMode);
-  const [draft, setDraft] = useState<ServiceSettings>(service ?? { ...emptyServiceBase, duration: defaultDuration });
+  const [draft, setDraft] = useState<ServiceSettings>(service ?? template ?? { ...emptyServiceBase, duration: defaultDuration });
   const [durationMode, setDurationMode] = useState(standardDurations.includes(draft.duration) ? String(draft.duration) : "custom");
   const [initialSnapshot] = useState(() => JSON.stringify(draft));
   const isDirty = JSON.stringify(draft) !== initialSnapshot;
