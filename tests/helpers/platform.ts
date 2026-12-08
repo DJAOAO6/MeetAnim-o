@@ -53,3 +53,13 @@ export async function loginAsPlatform(page: Page, sql: SqlTag, platformId: strin
   // Sans cabinet, l'espace professionnel renvoie vers la super-administration.
   await page.waitForURL("**/plateforme**", { timeout: 15000 });
 }
+
+/**
+ * Ouvre un espace dans la super-administration (refonte A31 : un seul espace
+ * affiché à la fois). La recherche porte sur le nom, l'adresse de la page et
+ * les comptes (nom, adresse électronique).
+ */
+export async function openSpace(page: Page, query: string): Promise<void> {
+  await page.getByLabel("Rechercher un espace").fill(query);
+  await page.getByRole("list", { name: "Espaces professionnels" }).getByRole("button").first().click();
+}

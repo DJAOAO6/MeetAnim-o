@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
-import { createPlatformAccount, loginAsPlatform, removePlatformAccount } from "./helpers/platform";
+import { createPlatformAccount, loginAsPlatform, openSpace, removePlatformAccount } from "./helpers/platform";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -82,6 +82,7 @@ async function platformPage(browser: Browser) {
   const context = await browser.newContext();
   const page = await context.newPage();
   await loginAsPlatform(page, sql, platformId, PLATFORM_EMAIL);
+  await openSpace(page, "E2E Suspension");
   return { context, page, card: page.getByRole("region", { name: /^E2E Suspension/ }) };
 }
 
@@ -143,6 +144,7 @@ test("suspendre coupe tout ; réactiver rétablit tout", async ({ browser }) => 
   await assistant.goto("/dashboard", { waitUntil: "networkidle" });
   await assistant.getByRole("button", { name: "Terminer l’assistance" }).click();
   await assistant.waitForURL("**/plateforme**", { timeout: 15000 });
+  await openSpace(assistant, "E2E Suspension");
 
   // Réactivation : tout revient.
   await platform.card.getByRole("button", { name: "Réactiver" }).click();

@@ -31,7 +31,7 @@ export function VerificationReview({ organizationId, organizationName, verificat
 
   if (verification.status === "REJECTED") {
     return (
-      <p className="mb-4 rounded-2xl border border-animeo-border-soft bg-animeo-bg px-4 py-3 text-sm text-animeo-dark">
+      <p className="rounded-xl border border-animeo-border bg-animeo-surface px-5 py-4 text-sm text-animeo-dark">
         <span className="font-extrabold">Numéro RNA refusé</span>
         {verification.registrationNumber ? ` (${verification.registrationNumber})` : ""} — en attente d’une correction du professionnel.
         {verification.note ? <span className="mt-1 block text-animeo-muted">Motif : « {verification.note} »</span> : null}
@@ -49,7 +49,7 @@ export function VerificationReview({ organizationId, organizationName, verificat
   }
 
   return (
-    <section aria-label={`Vérification du numéro RNA de ${organizationName}`} className="mb-4 rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft p-4">
+    <section aria-label={`Vérification du numéro RNA de ${organizationName}`} className="rounded-xl border border-animeo-warning-border bg-animeo-warning-soft p-5 sm:p-6">
       <dl className="grid gap-x-6 gap-y-1 text-sm text-animeo-dark sm:grid-cols-[auto_1fr]">
         <dt className="font-bold text-animeo-muted">Métier</dt>
         <dd>{verification.profession || "—"}</dd>

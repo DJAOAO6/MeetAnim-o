@@ -39,27 +39,28 @@ export default async function PlatformPage() {
   const pendingVerifications = organizations.filter((organization) => organization.verification.status === "PENDING");
   const failing = health.checks.filter((check) => !check.ok);
 
+  const header = (
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-animeo-muted">Super-administration</p>
+      <h1 className="text-2xl font-black text-animeo-dark">Espaces professionnels</h1>
+      <p className="mt-1 text-sm text-animeo-muted">
+        {organizations.length} espace{organizations.length > 1 ? "s" : ""} professionnel{organizations.length > 1 ? "s" : ""}. Pour voir le contenu d’un espace, assistez l’un de ses comptes.
+      </p>
+    </div>
+  );
+
   return (
-    <main className="mx-auto min-h-screen max-w-5xl bg-animeo-bg p-4 sm:p-8">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-animeo-muted">Super-administration</p>
-          <h1 className="text-2xl font-black text-animeo-dark">Espaces professionnels</h1>
-          <p className="mt-1 text-sm text-animeo-muted">
-            {organizations.length} espace{organizations.length > 1 ? "s" : ""} professionnel{organizations.length > 1 ? "s" : ""}. Pour voir le contenu d’un espace, assistez l’un de ses comptes.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {access.user.organizationId ? (
-            <Link href="/dashboard" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md}`}>
-              Mon espace
-            </Link>
-          ) : null}
-          <form action={logout}>
-            <Button type="submit" variant="secondary">Se déconnecter</Button>
-          </form>
-        </div>
-      </header>
+    <main className="mx-auto min-h-screen max-w-7xl bg-animeo-bg p-4 sm:p-8">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        {access.user.organizationId ? (
+          <Link href="/dashboard" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md}`}>
+            Mon espace
+          </Link>
+        ) : null}
+        <form action={logout}>
+          <Button type="submit" variant="secondary">Se déconnecter</Button>
+        </form>
+      </div>
 
       {pendingVerifications.length > 0 || failing.length > 0 ? (
         <section role="status" aria-label="À traiter" className="mb-6 space-y-2 rounded-2xl border border-animeo-border bg-white p-4 text-sm">
@@ -76,16 +77,17 @@ export default async function PlatformPage() {
         </section>
       ) : null}
 
-      <div className="mb-6">
-        {/* Hors de l'espace professionnel : sa propre fenêtre de confirmation. */}
-        <ConfirmProvider>
-          <InvitationsPanel
-            invitations={invitations.map((invitation) => ({ ...invitation, createdAt: invitation.createdAt.toISOString(), expiresAt: invitation.expiresAt.toISOString() }))}
-          />
-        </ConfirmProvider>
-      </div>
-
       <PlatformView
+        header={header}
+        invitationCount={invitations.length}
+        invitationsPanel={
+          // Hors de l'espace professionnel : sa propre fenêtre de confirmation.
+          <ConfirmProvider>
+            <InvitationsPanel
+              invitations={invitations.map((invitation) => ({ ...invitation, createdAt: invitation.createdAt.toISOString(), expiresAt: invitation.expiresAt.toISOString() }))}
+            />
+          </ConfirmProvider>
+        }
         organizations={organizations.map((organization) => ({
           ...organization,
           createdAt: organization.createdAt.toISOString(),

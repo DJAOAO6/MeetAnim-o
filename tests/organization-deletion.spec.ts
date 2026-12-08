@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 import { neon } from "./helpers/sql";
-import { createPlatformAccount, loginAsPlatform, removePlatformAccount } from "./helpers/platform";
+import { createPlatformAccount, loginAsPlatform, openSpace, removePlatformAccount } from "./helpers/platform";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -73,6 +73,7 @@ function region(page: Page, name: string) {
 
 async function openDeletion(page: Page, name: string) {
   await page.goto("/plateforme", { waitUntil: "networkidle" });
+  await openSpace(page, name);
   await region(page, name).getByRole("button", { name: "Supprimer l’espace…" }).click();
   const dialog = page.getByRole("dialog", { name: `Supprimer ${name}` });
   await expect(dialog).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "./helpers/test";
 import { config } from "dotenv";
 import { neon } from "./helpers/sql";
-import { createPlatformAccount, loginAsPlatform, removePlatformAccount } from "./helpers/platform";
+import { createPlatformAccount, loginAsPlatform, openSpace, removePlatformAccount } from "./helpers/platform";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -50,6 +50,7 @@ async function invite(browser: Browser): Promise<string> {
   try {
     const page = await context.newPage();
     await loginAsPlatform(page, sql, platformId, PLATFORM_EMAIL);
+    await page.getByRole("button", { name: "Inviter un professionnel" }).click();
     await page.getByLabel("Adresse e-mail").fill(INVITEE_EMAIL);
     await page.getByLabel("Nom de l’activité").fill("Élodie Comportement");
     await page.getByRole("button", { name: "Envoyer l’invitation" }).click();
@@ -258,7 +259,9 @@ test("un lien d'invitation ne sert qu'une fois", async ({ browser }) => {
   try {
     const page = await context.newPage();
     await loginAsPlatform(page, sql, platformId, PLATFORM_EMAIL);
+    await openSpace(page, INVITEE_EMAIL);
     await expect(page.getByRole("heading", { name: "Élodie Comportement" })).toBeVisible();
+    await page.getByRole("button", { name: "Inviter un professionnel" }).click();
     await page.getByLabel("Adresse e-mail").fill(INVITEE_EMAIL);
     await page.getByLabel("Nom de l’activité").fill("Doublon");
     await page.getByRole("button", { name: "Envoyer l’invitation" }).click();
@@ -298,6 +301,7 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
     // La plateforme ouvre le module.
     const admin = await platform.newPage();
     await loginAsPlatform(admin, sql, platformId, PLATFORM_EMAIL);
+    await openSpace(admin, INVITEE_EMAIL);
     const modules = admin.getByRole("group", { name: "Modules de Élodie Comportement" });
     await modules.getByLabel(/Tournées et carte/).check();
     await modules.getByRole("button", { name: "Enregistrer les modules" }).click();
@@ -488,6 +492,7 @@ test("un ostéopathe animalier donne son numéro RNA ; son espace attend la vér
       const helper = await platform.newPage();
       await loginAsPlatform(helper, sql, platformId, PLATFORM_EMAIL);
       await helper.goto("/plateforme", { waitUntil: "networkidle" });
+      await openSpace(helper, INVITEE_EMAIL);
       const row = helper.getByRole("listitem").filter({ hasText: INVITEE_EMAIL });
       await row.getByRole("button", { name: "Assister" }).click();
       await row.getByLabel("Motif de l’assistance").fill("Test automatique : espace en attente de vérification");

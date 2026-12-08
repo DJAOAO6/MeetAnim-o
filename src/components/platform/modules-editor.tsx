@@ -32,13 +32,13 @@ export function ModulesEditor({ organizationId, organizationName, initialModules
   }
 
   return (
-    <fieldset className="mt-4 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
-      <legend className="px-1 text-sm font-extrabold text-animeo-dark">Modules de {organizationName}</legend>
+    <fieldset className="rounded-xl border border-animeo-border bg-animeo-surface p-5 sm:p-6">
+      <legend className="float-left mb-1 w-full text-base font-semibold text-animeo-dark">Modules<span className="sr-only"> de {organizationName}</span></legend>
       <p className="text-xs text-animeo-muted">Toujours inclus : accueil, agenda, réservation en ligne, clients et animaux, prestations, rappel automatique de rendez-vous.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {MODULE_KEYS.map((key) => (
-          <label key={key} className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-animeo-border bg-white px-3 py-2.5">
-            <input type="checkbox" checked={draft.includes(key)} onChange={() => toggle(key)} className="mt-0.5 h-4 w-4 accent-[var(--theme-brand)]" />
+          <label key={key} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-animeo-bg">
+            <input type="checkbox" checked={draft.includes(key)} onChange={() => toggle(key)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--theme-brand)]" />
             <span>
               <span className="block text-sm font-bold text-animeo-dark">{MODULES[key].label}</span>
               <span className="block text-xs text-animeo-muted">{MODULES[key].description}</span>

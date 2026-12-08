@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
-import { createPlatformAccount as createAccount, loginAsPlatform as login, PLATFORM_PASSWORD, removePlatformAccount as removeAccount } from "./helpers/platform";
+import { createPlatformAccount as createAccount, loginAsPlatform as login, openSpace, PLATFORM_PASSWORD, removePlatformAccount as removeAccount } from "./helpers/platform";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -45,6 +45,7 @@ async function loginAsPlatform(page: Page) {
 /** Ouvre l'assistance d'un compte depuis la liste de la plateforme. */
 async function startAssistance(page: Page, email: string, reason: string) {
   await page.goto("/plateforme", { waitUntil: "networkidle" });
+  await openSpace(page, email);
   const row = page.getByRole("listitem").filter({ hasText: email });
   await row.getByRole("button", { name: "Assister" }).click();
   await row.getByLabel("Motif de l’assistance").fill(reason);
@@ -91,6 +92,7 @@ test("une assistance exige un motif, s'affiche en permanence, et chaque action e
   await expect(page.getByRole("heading", { name: "Espaces professionnels" })).toBeVisible();
 
   // Sans motif : refusé, et rien n'est ouvert.
+  await openSpace(page, PRACTITIONER_EMAIL);
   const row = page.getByRole("listitem").filter({ hasText: PRACTITIONER_EMAIL });
   await row.getByRole("button", { name: "Assister" }).click();
   await row.getByRole("button", { name: /^Ouvrir l’assistance/ }).click();
