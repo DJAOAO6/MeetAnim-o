@@ -210,3 +210,49 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
     await expect.poll(async () => (await sql`SELECT status FROM "Reminder" WHERE id = ${REMINDER_ID}`)[0].status).toBe("SENT");
   });
 });
+
+test.describe("phase 6 — chiffres clés et rendez-vous de la semaine", () => {
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    test(`courbes, comparaisons et sept colonnes (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/dashboard", { waitUntil: "networkidle" });
+
+      const stats = page.getByTestId("block-stats");
+      const cards = stats.getByTestId("kpi-card");
+      const count = await cards.count();
+      expect(count).toBeGreaterThanOrEqual(4);
+      // Chaque chiffre se compare à la même date le mois dernier.
+      await expect(stats.getByTestId("kpi-comparison")).toHaveCount(count);
+      await expect(cards.nth(0).getByTestId("kpi-comparison")).toHaveText(/^(↗ ?\+\d+|↘ ?−\d+|=) vs \d{1,2} \S+$/);
+      await expect(cards.nth(1).getByTestId("kpi-comparison")).toContainText(/vs sem\. du \d{1,2} /);
+      await expect(cards.nth(2).getByTestId("kpi-comparison")).toContainText(/vs 1(–\d{1,2})? /);
+      for (const trend of await stats.getByTestId("kpi-comparison").evaluateAll((items) => items.map((item) => item.getAttribute("data-trend")))) {
+        expect(["up", "down", "equal"]).toContain(trend);
+      }
+      if (width === 1440) await expect(stats.getByTestId("kpi-sparkline")).toHaveCount(count);
+      await stats.scrollIntoViewIfNeeded();
+      await page.screenshot(shot(`chiffres-${width}`));
+
+      const chart = page.getByTestId("block-activityChart");
+      const columns = chart.getByTestId("week-column");
+      await expect(columns).toHaveCount(7);
+      await expect(chart.locator("[data-when='today']")).toHaveCount(1);
+      const days = await columns.evaluateAll((items) => items.map((item) => ({
+        closed: item.hasAttribute("data-closed"),
+        count: Number(item.querySelector("[data-testid=week-count]")?.textContent ?? "0"),
+        bar: item.querySelector<HTMLElement>("[data-testid=week-bar]")?.getBoundingClientRect().height ?? 0,
+        closedText: item.textContent?.includes("Fermé") ?? false,
+      })));
+      const max = Math.max(...days.map((day) => day.count));
+      const tallest = Math.max(...days.map((day) => day.bar));
+      for (const day of days) {
+        if (day.closed) { expect(day.closedText).toBe(true); continue; }
+        // Pas de barre pour zéro ; hauteur proportionnelle au jour le plus chargé.
+        if (day.count === 0) expect(day.bar).toBe(0);
+        else expect(Math.abs(day.bar - (tallest * day.count) / max)).toBeLessThanOrEqual(1.5);
+      }
+      await chart.scrollIntoViewIfNeeded();
+      await page.screenshot(shot(`rendez-vous-semaine-${width}`));
+    });
+  }
+});

@@ -141,7 +141,9 @@ test("le graphique change de pas avec la période choisie", async ({ page }) => 
   await page.goto("/dashboard", { waitUntil: "networkidle" });
 
   const chart = page.getByTestId("block-activityChart");
-  await expect(chart.getByText("Un point par jour")).toBeVisible();
+  // Semaine : sept colonnes, une par jour (phase 6 de la refonte de l'accueil).
+  await expect(chart.getByText(/^\d+ cette semaine$/)).toBeVisible();
+  await expect(chart.getByTestId("week-column")).toHaveCount(7);
   await chart.getByRole("combobox", { name: "Période du graphique" }).selectOption("year");
   await expect(chart.getByText("Un point par mois")).toBeVisible();
   // Douze points, un par mois : la courbe suit vraiment la période.

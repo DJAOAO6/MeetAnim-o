@@ -5,18 +5,21 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { PeriodSelect, type DashboardPeriod } from "@/components/dashboard/dashboard-period";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
+import { useAvailabilityState } from "@/components/availability/availability-state-provider";
+import { daySlotsFor } from "@/lib/availability-status";
+import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 import { RevenueChart } from "@/components/stats/stats-ui";
 import { dateId, referenceDate, startOfWeek, weekDatesFrom } from "@/components/dashboard/dashboard-date";
 
 const weekdayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+const fullDayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const monthFormatter = new Intl.DateTimeFormat("fr-FR", { month: "short" });
 
 function capitalize(value: string) {
   return value.charAt(0).toLocaleUpperCase("fr-FR") + value.slice(1).replace(".", "");
 }
 
-const subtitles: Record<DashboardPeriod, string> = {
-  week: "Un point par jour",
+const subtitles: Record<Exclude<DashboardPeriod, "week">, string> = {
   month: "Un point par semaine",
   year: "Un point par mois",
 };
@@ -49,18 +52,36 @@ export function DashboardActivityChart() {
     }
   }, [ensureRange, period]);
 
+  const { availability, practiceMode } = useAvailabilityState();
+
+  // Semaine (phase 6 de la refonte de l'accueil) : sept colonnes, une par jour.
+  const week = useMemo(() => {
+    if (!mounted) return null;
+    const active = appointments.filter((appointment) => appointment.status !== "cancelled");
+    const todayId = dateId(referenceDate());
+    const days = weekDatesFrom(startOfWeek(referenceDate())).map((date) => {
+      const id = dateId(date);
+      const count = active.filter((appointment) => appointment.date === id).length;
+      const open = (hasCabinet(practiceMode) && daySlotsFor(availability, "cabinet", date).length > 0)
+        || (visitsHomes(practiceMode) && daySlotsFor(availability, "home", date).length > 0);
+      return {
+        id,
+        label: capitalize(weekdayFormatter.format(date)),
+        fullLabel: fullDayFormatter.format(date),
+        count,
+        // Un jour sans horaires ni rendez-vous est « Fermé » ; avec un rendez-vous, il compte.
+        closed: !open && count === 0,
+        when: (id < todayId ? "past" : id === todayId ? "today" : "future") as "past" | "today" | "future",
+      };
+    });
+    return { days, total: days.reduce((sum, day) => sum + day.count, 0), max: Math.max(1, ...days.map((day) => day.count)) };
+  }, [mounted, appointments, availability, practiceMode]);
+
   const series = useMemo(() => {
-    if (!mounted) return [];
+    if (!mounted || period === "week") return [];
     const active = appointments.filter((appointment) => appointment.status !== "cancelled");
     const countBetween = (from: string, to: string) => active.filter((appointment) => appointment.date >= from && appointment.date <= to).length;
     const today = referenceDate();
-
-    if (period === "week") {
-      return weekDatesFrom(startOfWeek(today)).map((date) => {
-        const id = dateId(date);
-        return { label: capitalize(weekdayFormatter.format(date)), value: countBetween(id, id) };
-      });
-    }
 
     if (period === "month") {
       // Semaines calendaires du mois courant, bornées au mois : la dernière
@@ -92,20 +113,78 @@ export function DashboardActivityChart() {
     <DashboardCard
       icon="chartLine"
       title="Rendez-vous"
-      subtitle={subtitles[period]}
+      subtitle={period === "week" ? (week ? `${week.total} cette semaine` : "Cette semaine") : subtitles[period]}
       action={<PeriodSelect value={period} onChange={setPeriod} label="Période du graphique" />}
     >
-      <RevenueChart
-        data={series}
-        title="Nombre de rendez-vous sur la période"
-        ariaLabel="Nombre de rendez-vous sur la période"
-        valueSuffix=""
-        roundStep={2}
-        // La courbe vit ici dans une carte bien plus étroite que la page
-        // Statistiques : sans cette largeur minimale réduite, elle imposait un
-        // défilement horizontal dans sa propre carte dès 1024 px.
-        minWidthClassName="min-w-[320px]"
-      />
+      {period === "week" ? (
+        week ? <WeekColumns days={week.days} max={week.max} /> : <div className="h-[170px] max-sm:h-[120px]" />
+      ) : (
+        <RevenueChart
+          data={series}
+          title="Nombre de rendez-vous sur la période"
+          ariaLabel="Nombre de rendez-vous sur la période"
+          valueSuffix=""
+          roundStep={2}
+          // La courbe vit ici dans une carte bien plus étroite que la page
+          // Statistiques : sans cette largeur minimale réduite, elle imposait un
+          // défilement horizontal dans sa propre carte dès 1024 px.
+          minWidthClassName="min-w-[320px]"
+        />
+      )}
     </DashboardCard>
+  );
+}
+
+type WeekDay = { id: string; label: string; fullLabel: string; count: number; closed: boolean; when: "past" | "today" | "future" };
+
+/**
+ * Sept colonnes (maquette validée le 2026-12-08) : hauteur = nombre de
+ * rendez-vous rapporté au jour le plus chargé, pas de barre pour zéro.
+ * Orange foncé pour les jours passés et aujourd'hui, clair pour ceux à venir ;
+ * aujourd'hui encadré, les jours fermés grisés avec « Fermé ».
+ */
+function WeekColumns({ days, max }: { days: WeekDay[]; max: number }) {
+  return (
+    <div>
+      <p className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-animeo-muted" aria-hidden="true">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-animeo" />Passés et aujourd’hui</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-animeo/35" />À venir</span>
+      </p>
+      <ol aria-label="Rendez-vous par jour, cette semaine" className="grid grid-cols-7 gap-1.5 px-1 sm:gap-3.5 sm:px-3">
+        {days.map((day) => (
+          <li
+            key={day.id}
+            data-testid="week-column"
+            data-when={day.when}
+            data-closed={day.closed || undefined}
+            className={day.when === "today" ? "rounded-md outline-[1.5px] outline-offset-4 outline-animeo outline-solid" : ""}
+          >
+            <span className="sr-only">
+              {day.fullLabel}{day.when === "today" ? " (aujourd’hui)" : ""} : {day.closed ? "fermé" : `${day.count} rendez-vous`}
+            </span>
+            <div aria-hidden="true" className="flex h-[170px] flex-col items-center justify-end border-b-[1.5px] border-animeo-border max-sm:h-[120px]">
+              {day.closed ? (
+                <span className="pb-1 text-xs text-animeo-subtle">Fermé</span>
+              ) : (
+                <>
+                  <span data-testid="week-count" className="mb-1 text-[13px] font-semibold tabular-nums text-animeo-dark">{day.count}</span>
+                  {day.count > 0 ? (
+                    <span
+                      data-testid="week-bar"
+                      className={`block w-[70%] rounded-t-md sm:w-[56%] ${day.when === "future" ? "bg-animeo/35" : "bg-animeo"}`}
+                      style={{ height: `calc(${day.count / max} * (100% - 1.5rem))` }}
+                    />
+                  ) : null}
+                </>
+              )}
+            </div>
+            <span aria-hidden="true" className={`mt-1.5 block text-center text-xs ${day.closed ? "text-animeo-subtle" : "text-animeo-text"}`}>
+              {day.label}
+              {day.when === "today" ? <span className="font-semibold text-animeo max-sm:hidden"> · auj.</span> : null}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
