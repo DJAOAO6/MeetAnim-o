@@ -28,7 +28,7 @@ export function DashboardTopBar() {
   return (
     <header
       data-testid="dashboard-top-bar"
-      className="dashboard-top-bar fixed right-0 left-0 top-0 z-[45] hidden transition-[left] duration-200 ease-out md:left-[var(--sidebar-width)] h-[var(--topbar-h)] grid-cols-[minmax(max-content,1fr)_minmax(0,600px)_minmax(max-content,1fr)] items-center gap-4 border-b border-animeo-border bg-animeo-surface px-4 md:grid lg:gap-6 lg:px-6"
+      className="dashboard-top-bar fixed right-0 left-0 top-0 z-[45] hidden has-[[data-search-open]]:z-[56] transition-[left] duration-200 ease-out md:left-[var(--sidebar-width)] h-[var(--topbar-h)] grid-cols-[minmax(max-content,1fr)_minmax(0,600px)_minmax(max-content,1fr)] items-center gap-4 border-b border-animeo-border bg-animeo-surface px-4 md:grid lg:gap-6 lg:px-6"
     >
       <div className="flex min-w-0 items-center gap-2">
         <button
