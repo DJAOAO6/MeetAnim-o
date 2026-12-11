@@ -132,7 +132,7 @@ function RequestRow({ appointment, now, onAccept, onReschedule, onDecline, onOpe
       <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-animeo-soft text-animeo-dark">
         <SpeciesGlyph species={appointment.animalSpecies} className="h-5 w-5" />
       </span>
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-animeo">
+      <button type="button" onClick={onOpen} className="min-h-11 min-w-0 flex-1 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-animeo">
         <span className="block truncate text-sm">
           <span className="font-medium text-animeo-dark">{name}</span>
           {species && appointment.animalName ? <span className="text-animeo-muted"> ({species})</span> : null}
@@ -150,7 +150,7 @@ function RequestRow({ appointment, now, onAccept, onReschedule, onDecline, onOpe
       ) : null}
       <span className="flex w-full items-center justify-end gap-2 pl-12">
         {canAcceptDirectly ? (
-          <Button type="button" size="sm" onClick={onAccept} aria-label={`Accepter la demande — ${name}`} icon={<Check aria-hidden="true" className="h-4 w-4" />}>
+          <Button type="button" size="sm" className="max-sm:min-h-11" onClick={onAccept} aria-label={`Accepter la demande — ${name}`} icon={<Check aria-hidden="true" className="h-4 w-4" />}>
             Accepter
           </Button>
         ) : null}
@@ -189,7 +189,7 @@ function ReplyMenu({ name, canAcceptDirectly, onAccept, onReschedule, onDecline 
       <Button
         ref={triggerRef}
         type="button"
-        size="sm"
+        size="sm" className="max-sm:min-h-11"
         variant="secondary"
         aria-label={label}
         aria-haspopup="menu"

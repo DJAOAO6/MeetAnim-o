@@ -108,7 +108,7 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
                       <td className="px-3 py-2 text-right tabular-nums text-animeo-dark">{service.duration} min</td>
                       {showCabinet ? <PriceCell enabled={service.cabinetEnabled} price={service.cabinetPrice} /> : null}
                       {showHome ? <PriceCell enabled={service.homeEnabled} price={service.homePrice} /> : null}
-                      {showHome ? <td className={`px-3 py-2 ${service.homeEnabled && service.travelFeesEnabled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{service.homeEnabled ? travelFeeLabel(service) : "—"}</td> : null}
+                      {showHome ? <td className={`px-3 py-2 ${service.homeEnabled && service.travelFeesEnabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{service.homeEnabled ? travelFeeLabel(service) : "—"}</td> : null}
                       <td className="px-3 py-2 text-right text-animeo-dark">{service.suggestedReminder}</td>
                       <td className="px-3 py-1">
                         {/* Un état qu'on allume ou éteint : un interrupteur qui agit tout de suite. */}
@@ -191,7 +191,7 @@ export function ServicesSettingsShortcut() {
 }
 
 function PriceCell({ enabled, price }: { enabled: boolean; price: number }) {
-  return <td className={`px-3 py-2 text-right tabular-nums ${enabled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{enabled ? `${formatNumber(price, 2)} €` : <><span aria-hidden="true">—</span><span className="sr-only">Non proposée</span></>}</td>;
+  return <td className={`px-3 py-2 text-right tabular-nums ${enabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{enabled ? `${formatNumber(price, 2)} €` : <><span aria-hidden="true">—</span><span className="sr-only">Non proposée</span></>}</td>;
 }
 
 function phonePrices(service: ServiceSettings, showCabinet: boolean, showHome: boolean) {

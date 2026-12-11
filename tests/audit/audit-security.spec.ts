@@ -185,7 +185,7 @@ test("une photo de téléphone de plusieurs Mo s'enregistre, réduite, et survit
   const page = await context.newPage();
   try {
     await page.goto(`${BASE}/dashboard/parametres?tab=cabinet`, { waitUntil: "networkidle" });
-    const picker = page.locator("div", { has: page.getByText("Photo du professionnel", { exact: true }) }).locator('input[type="file"]').first();
+    const picker = page.locator("div", { has: page.getByText("Photo", { exact: true }) }).locator('input[type="file"]').first();
     await picker.setInputFiles({ name: "photo-telephone.jpg", mimeType: "image/jpeg", buffer: photo });
     // L'aperçu ne change qu'une fois la réduction terminée : c'est lui qu'on
     // attend, pas la disparition d'un libellé qui n'est peut-être pas encore

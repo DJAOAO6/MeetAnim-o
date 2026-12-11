@@ -41,7 +41,10 @@ async function layerBox(layer: Locator) {
   // première heure touchait l'en-tête au lieu de la grille (TEST-01).
   await layer.evaluate((element) => {
     const heading = document.querySelector("[data-testid='agenda-day-heading']");
-    (element as HTMLElement).style.scrollMarginTop = `${(heading?.getBoundingClientRect().height ?? 0) + 8}px`;
+    // Et sous la barre du haut, fixe depuis décembre 2026 : l'en-tête des
+    // jours colle juste en dessous (top: var(--topbar-h)).
+    const topbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 0;
+    (element as HTMLElement).style.scrollMarginTop = `${topbar + (heading?.getBoundingClientRect().height ?? 0) + 8}px`;
     element.scrollIntoView({ block: "start" });
   });
   return (await layer.boundingBox())!;

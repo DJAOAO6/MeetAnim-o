@@ -206,16 +206,18 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
         aria-label={`Voir le rendez-vous de ${appointment.animalName}${appointment.animalSpecies ? ` (${appointment.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}${badge ? `, ${badge.toLocaleLowerCase("fr-FR")}` : ""}${past ? ", passé" : ""}`}
         data-highlighted={highlighted || undefined}
         data-past={past || undefined}
-        className={`flex min-h-14 cursor-pointer items-center gap-3 px-[var(--dashboard-card-padding)] py-2.5 outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark sm:gap-4 ${highlighted ? "bg-animeo-soft/60 hover:bg-animeo-soft" : "hover:bg-animeo-bg"} ${past ? "opacity-55" : ""}`}
+        className={`flex min-h-14 cursor-pointer items-center gap-3 px-[var(--dashboard-card-padding)] py-2.5 outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark sm:gap-4 ${highlighted ? "bg-animeo-soft/60 hover:bg-animeo-soft" : "hover:bg-animeo-bg"}`}
       >
-        <span className="w-11 shrink-0 text-sm font-medium tabular-nums text-animeo-dark">{appointment.start}</span>
-        <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${place.tile}`}>
+        {/* Passé : texte secondaire plutôt que transparence, qui faisait tomber
+            le contraste sous 4,5:1 ; seuls l'icône et le point s'estompent. */}
+        <span className={`w-11 shrink-0 text-sm font-medium tabular-nums ${past ? "text-animeo-muted" : "text-animeo-dark"}`}>{appointment.start}</span>
+        <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${place.tile} ${past ? "opacity-50" : ""}`}>
           <place.Icon className="h-4 w-4" strokeWidth={1.75} />
         </span>
         <span className="min-w-0 flex-1">
           {/* Texte continu : sur téléphone, il passe à la ligne sans laisser
               l'icône ou le lieu seuls dans leur colonne. */}
-          <span className="block text-sm font-medium text-animeo-dark sm:truncate">
+          <span className={`block text-sm font-medium sm:truncate ${past ? "text-animeo-muted" : "text-animeo-dark"}`}>
             {/* L'espèce, silhouette et nom (lot 2, demande de Loïc). */}
             <SpeciesGlyph species={appointment.animalSpecies} className="mr-1.5 inline-block h-4 w-4 align-[-3px]" />
             {appointment.animalName}

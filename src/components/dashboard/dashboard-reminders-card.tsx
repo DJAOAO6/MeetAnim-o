@@ -75,7 +75,7 @@ export function DashboardRemindersCard({ reminders }: { reminders: Reminder[] })
       title="Relances à envoyer"
       count={{ value: dueReminders.length, label: "relances en attente" }}
       action={dueReminders.length > 1 ? (
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void sendAll()} icon={<Icon name="send" className="h-4 w-4 max-sm:hidden" />}>
+        <Button type="button" size="sm" className="max-sm:min-h-11" variant="secondary" disabled={busy} onClick={() => void sendAll()} icon={<Icon name="send" className="h-4 w-4 max-sm:hidden" />}>
           Tout relancer
         </Button>
       ) : undefined}
@@ -102,7 +102,7 @@ export function DashboardRemindersCard({ reminders }: { reminders: Reminder[] })
                     </span>
                   ) : null}
                 </span>
-                <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void send([reminder.id])} aria-label={`Envoyer la relance — ${reminder.animalName}, ${reminder.clientName}`} icon={<Icon name="send" className="h-4 w-4" />}>
+                <Button type="button" size="sm" className="max-sm:min-h-11" variant="secondary" disabled={busy} onClick={() => void send([reminder.id])} aria-label={`Envoyer la relance — ${reminder.animalName}, ${reminder.clientName}`} icon={<Icon name="send" className="h-4 w-4" />}>
                   {sending.has(reminder.id) ? "Envoi…" : "Envoyer"}
                 </Button>
               </li>

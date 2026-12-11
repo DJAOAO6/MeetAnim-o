@@ -67,6 +67,10 @@ test("un horaire proposé par une demande en attente est occupé, puis libéré 
   const dialog = page.getByRole("dialog", { name: "Nouveau rendez-vous" });
   await dialog.getByRole("button", { name: "Cabinet", exact: true }).click();
   await dialog.getByLabel("Date", { exact: true }).fill(dateId);
+  // Attendre les créneaux du jour : la première heure libre est choisie
+  // d'office à leur arrivée (A09) et écraserait une heure tapée avant.
+  await expect(dialog.getByRole("group", { name: "Créneaux libres" })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: "Créneaux libres" }).getByRole("button", { pressed: true })).toHaveCount(1);
   await dialog.getByLabel("Heure", { exact: true }).fill(time);
   await expect(dialog.getByRole("status").filter({ hasText: "Conflit avec un rendez-vous existant" })).toBeVisible({ timeout: 10000 });
 

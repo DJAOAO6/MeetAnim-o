@@ -271,7 +271,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
               data-testid="account-menu-button"
               className={`flex w-full items-center rounded-lg border border-[var(--theme-sidebar-border)] py-2 text-left transition ${profileOpen ? "bg-[var(--theme-sidebar-hover)]" : "hover:bg-[var(--theme-sidebar-hover)]"} ${showLabels ? "gap-3 px-2.5" : "justify-center px-0"}`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-animeo-soft text-xs font-bold text-animeo">{initialsFor(user.firstName, user.lastName)}</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-animeo-soft text-xs font-bold text-animeo-dark">{initialsFor(user.firstName, user.lastName)}</span>
               {showLabels ? (
                 <>
                   <span className="min-w-0 flex-1">
