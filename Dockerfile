@@ -1,5 +1,9 @@
 FROM node:22-slim
 
+# OpenSSL : Prisma le cherche au démarrage (sinon « failed to detect the
+# libssl/openssl version » à chaque lancement, et un repli hasardeux).
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./
