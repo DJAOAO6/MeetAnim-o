@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { clickMapFilter, closeMapFilters } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
 
 config({ path: ".env.local" });
@@ -57,7 +58,7 @@ async function login(page: Page) {
 
 const popup = (page: Page) => page.getByRole("link", { name: "Voir la fiche client" });
 const marker = (page: Page, lastName: string) => page.locator(`.leaflet-marker-icon[title*="${lastName}"]`);
-const dueToggle = (page: Page) => page.locator("button[aria-pressed]").filter({ hasText: /^À relancer$/ });
+const toggleDue = async (page: Page) => { await clickMapFilter(page, "Relances", "À relancer seulement"); await closeMapFilters(page); };
 const row = (page: Page, lastName: string) => page.locator("[data-client-row]").filter({ hasText: lastName });
 
 async function openMap(page: Page) {
@@ -144,9 +145,9 @@ test.describe("Carte clients — sélection et désélection", () => {
   test("un filtre qui écarte le client choisi referme sa fiche", async ({ page }) => {
     await marker(page, "SelectionAE2E").click();
     await expect(popup(page)).toBeVisible();
-    await dueToggle(page).click();
+    await toggleDue(page);
     await expect(popup(page)).toHaveCount(0);
-    await dueToggle(page).click();
+    await toggleDue(page);
     await expect(popup(page), "il ne revient pas sélectionné").toHaveCount(0);
   });
 });

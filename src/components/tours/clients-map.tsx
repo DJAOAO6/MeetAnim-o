@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BellRing, Bookmark, CalendarClock, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Crosshair, History, House, ListChecks, LocateFixed, MapPin, Maximize2, Minimize2, MousePointerClick, Navigation, Phone, Route, SlidersHorizontal, SquareDashedMousePointer, Star, Trash2, UserRound, X } from "lucide-react";
+import { BellRing, CalendarClock, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Crosshair, History, House, ListChecks, LocateFixed, MapPin, Maximize2, Minimize2, MousePointerClick, Navigation, Phone, Route, SquareDashedMousePointer, Star, Trash2, UserRound, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { UnifiedSearch, type UnifiedSearchSelection } from "@/components/search/unified-search";
@@ -25,6 +25,8 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
 import { ActionMenu } from "@/components/ui/action-menu";
+import { FilterChoices, FilterSection, FiltersButton, FilterToggles } from "@/components/ui/filters-popover";
+import { PageHeader } from "@/components/layout/page-header";
 import { IconButton } from "@/components/ui/icon-button";
 import { deleteMapViewAction, saveMapViewAction } from "@/lib/map-views-actions";
 import type { MapViewSummary } from "@/lib/map-views";
@@ -32,14 +34,14 @@ import type { AnimalSpecies } from "@/data/tours";
 import type { MapAppointment, MapClientAnimal, MapClientSummary } from "@/data/map-clients";
 import type { PublicZone } from "@/data/public-booking";
 import {
-  ACTIVITY_RANGES, addDaysToDateId, appointmentsInRange, mapModeParam, matchesVisitFilter, MAP_MODES, parseActivityRange, parseMapMode, parseVisitFilter,
+  ACTIVITY_RANGES, addDaysToDateId, appointmentsInRange, mapModeParam, matchesVisitFilter, parseActivityRange, parseMapMode, parseVisitFilter,
   parseZoneFilter, positionQuality, positionQualitySummary, sanitizeMapQuery, VISIT_FILTERS, visitTier, zoneFilterParam, zoneIdsOf,
   type ActivityRange, type MapMode, type PositionQuality, type VisitFilter, type ZoneFilter,
 } from "@/lib/map-modes";
 import { MapBottomSheet, type SheetSnap } from "@/components/tours/map-bottom-sheet";
 import type { RealMapBasemap } from "@/components/tours/real-map";
 import { PrepareTourModal } from "@/components/tours/prepare-tour-modal";
-import { APPOINTMENT_LEGEND, appointmentStatusColors, appointmentTitle, MapAppointmentCard, MapAppointmentList, MapModeSwitcher, Segmented, ToursPanel, type PlannedTour } from "@/components/tours/map-modes";
+import { APPOINTMENT_LEGEND, appointmentStatusColors, appointmentTitle, MapAppointmentCard, MapAppointmentList, MapViewMenu, ToursPanel, type PlannedTour } from "@/components/tours/map-modes";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
@@ -83,6 +85,9 @@ const ZONE_LEGEND = [
   { color: "var(--theme-brand)", label: "Dans une zone" },
   { color: "var(--theme-subtle)", label: "Non rattaché" },
 ];
+
+/** Une vue enregistrée dans le panneau Filtres (la vue ouverte : aria-current). */
+const viewEntryClassName = "flex min-h-11 w-full items-center rounded-lg px-2.5 text-left text-sm font-medium text-animeo-dark transition hover:bg-animeo-bg aria-[current=true]:bg-animeo-soft aria-[current=true]:font-semibold sm:min-h-9";
 
 const mapTitles: Record<MapMode, string> = {
   clients: "Répartition des clients",
@@ -322,8 +327,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const isPhone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
   // A16 : sur téléphone, la carte d'abord — vues, espèces, légende et
   // réglages se rangent derrière « Filtres ».
-  const [phoneFiltersOpen, setPhoneFiltersOpen] = useState(false);
-  const phoneFold = phoneFiltersOpen ? "" : "max-sm:hidden";
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("compact");
   // Liste par pages : des milliers de lignes ne s'affichent pas d'un coup.
   const [listLimit, setListLimit] = useState(LIST_PAGE_SIZE);
@@ -341,16 +344,13 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const toolsRef = useRef<HTMLDivElement>(null);
   // Mes vues (phase 8.6) : cadrages enregistrés du compte.
   const [views, setViews] = useState<MapViewSummary[]>(savedViews);
-  const [viewsOpen, setViewsOpen] = useState(false);
   const [savingView, setSavingView] = useState(false);
   const [viewToDelete, setViewToDelete] = useState<MapViewSummary | null>(null);
   // Qualité des positions (phase 8.7) : filtre et détail de l'indicateur.
   const [qualityFilter, setQualityFilter] = useState<PositionQuality | null>(null);
   const [qualityOpen, setQualityOpen] = useState(false);
   const qualityRef = useRef<HTMLDivElement>(null);
-  const viewsRef = useRef<HTMLDivElement>(null);
   const [selectedSpecies, setSelectedSpecies] = useState<AnimalSpecies[]>(initialUrl.species);
-  const [speciesPanelOpen, setSpeciesPanelOpen] = useState(false);
   const [dueOnly, setDueOnly] = useState(initialUrl.due);
   const [colorMode, setColorMode] = useState<ColorMode>(initialUrl.color);
   // Liste limitée à ce que montre la carte, mise à jour à chaque déplacement.
@@ -404,18 +404,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     () => typeof window !== "undefined" && window.matchMedia(CIRCLE_HANDLE_MIN_WIDTH_QUERY).matches,
   );
 
-  const speciesPanelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
-      if (speciesPanelRef.current && !speciesPanelRef.current.contains(event.target as Node)) setSpeciesPanelOpen(false);
-    }
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (viewsRef.current && !viewsRef.current.contains(event.target as Node)) setViewsOpen(false);
       if (qualityRef.current && !qualityRef.current.contains(event.target as Node)) setQualityOpen(false);
     }
     document.addEventListener("mousedown", handlePointerDown);
@@ -1021,7 +1011,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       if (bounds) fitTo(bounds);
     }
     loadPlaceContours(state, requestId);
-    setViewsOpen(false);
   }
 
   async function saveView(name: string): Promise<boolean> {
@@ -1095,6 +1084,18 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     ...(qualityFilter ? [{ key: "quality", label: qualityFilterLabels[qualityFilter], onRemove: () => setQualityFilter(null) }] : []),
   ];
 
+  // Bouton « Filtres » : ce qui retire des lignes (le tri n'en retire aucune).
+  const filterCount = activeFilterTokens.length + (hasPerimeter ? 1 : 0) + (visibleOnly ? 1 : 0) + (mapMode === "reminders" && visitFilter !== "all" ? 1 : 0);
+  const resultLabel = mapMode === "activity"
+    ? `${activityAppointments.length} rendez-vous`
+    : `${visibleClients.length} client${visibleClients.length > 1 ? "s" : ""}`;
+  function resetFilters() {
+    clearAllFilters();
+    setVisibleOnly(false);
+    setVisitFilter("all");
+    setSortMode("name");
+  }
+
   // Liste vide : dire pourquoi, et proposer le geste utile (élargir).
   const tierAbove = (perimeterCenter?.me ? AROUND_ME_TIERS : PERIMETER_RADIUS_TIERS).filter((km) => km > perimeterRadiusKm);
   const emptyList: { title: string; detail?: string; widen?: number[] } =
@@ -1116,13 +1117,9 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         <>
           <div className="border-b border-animeo-border-soft px-5 py-4">
             <h2 className="font-extrabold text-animeo-dark">Rendez-vous</h2>
-            <p className="mt-0.5 text-xs text-animeo-muted">
-              {homeAppointmentCount} à domicile · {activityAppointments.length - homeAppointmentCount} au cabinet{hasPerimeter ? " · dans le périmètre" : ""}
+            <p key={`rdv-${activityAppointments.length}`} role="status" className="animate-count-pulse mt-0.5 text-xs text-animeo-muted">
+              {activityAppointments.length} rendez-vous · {homeAppointmentCount} à domicile · {activityAppointments.length - homeAppointmentCount} au cabinet{hasPerimeter || visibleOnly ? " · dans cette zone" : ""}
             </p>
-            <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-animeo-dark">
-              <input type="checkbox" checked={visibleOnly} onChange={(event) => setVisibleOnly(event.target.checked)} className="h-4 w-4 rounded border-animeo-border text-animeo focus:ring-animeo" />
-              Uniquement cette zone
-            </label>
           </div>
           <MapAppointmentList appointments={activityAppointments} todayId={todayId} selectedId={selectedAppointmentId} onSelect={toggleAppointment} hoveredId={hoveredId} onHover={setHoveredId} contained={!isPhone} />
         </>
@@ -1132,31 +1129,14 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         <ToursPanel zones={zones} plannedTours={plannedTours} zoneCounts={zoneCounts} unattachedCount={unattachedCount} totalCount={clients.length} filter={zoneFilter} onFilter={chooseZoneFilter} />
       ) : null}
       <div className="border-b border-animeo-border-soft px-5 py-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-extrabold text-animeo-dark">{mapMode === "reminders" ? "Clients à revoir" : mapMode === "tours" && zoneFilter ? "Clients de la sélection" : "Clients visibles"}</h2>
-            <p className="mt-0.5 text-xs text-animeo-muted">
-              {sortMode === "distance" && proximityOrigin ? `À vol d’oiseau depuis ${proximityOrigin.label}` : hasPerimeter ? "Filtrés par périmètre" : "Sélection synchronisée avec la carte"}
-            </p>
-            <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-animeo-dark">
-              <input type="checkbox" checked={visibleOnly} onChange={(event) => setVisibleOnly(event.target.checked)} className="h-4 w-4 rounded border-animeo-border text-animeo focus:ring-animeo" />
-              Uniquement cette zone
-            </label>
-          </div>
-          <div role="group" aria-label="Trier la liste" className="flex shrink-0 rounded-xl bg-animeo-bg p-1">
-            <button type="button" aria-pressed={sortMode === "name"} onClick={() => chooseSort("name")} className={`min-h-11 rounded-lg px-2.5 text-xs font-extrabold transition sm:min-h-9 ${sortMode === "name" ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}>Nom</button>
-            <button
-              type="button"
-              aria-pressed={sortMode === "distance"}
-              onClick={() => chooseSort("distance")}
-              disabled={!proximityCandidate}
-              title={proximityCandidate ? `Trier par distance depuis ${proximityCandidate.label}` : "Choisissez un client, ou renseignez l’adresse de votre lieu d’exercice"}
-              className={`min-h-11 rounded-lg px-2.5 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 ${sortMode === "distance" ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
-            >
-              Proximité
-            </button>
-          </div>
-        </div>
+        <h2 className="font-extrabold text-animeo-dark">{mapMode === "reminders" ? "Clients à revoir" : mapMode === "tours" && zoneFilter ? "Clients de la sélection" : "Clients visibles"}</h2>
+        <p className="mt-0.5 text-xs text-animeo-muted">
+          <span key={visibleClients.length} role="status" className="animate-count-pulse inline-block font-bold text-animeo-dark">
+            {visibleClients.length} client{visibleClients.length > 1 ? "s" : ""} · {pluralizeAnimals(animalCount)}
+          </span>
+          {" · "}
+          {sortMode === "distance" && proximityOrigin ? `à vol d’oiseau depuis ${proximityOrigin.label}` : hasPerimeter || visibleOnly ? "dans cette zone" : "synchronisés avec la carte"}
+        </p>
       </div>
       {visibleClients.length > 0 ? (
         <div ref={listRef} data-testid="map-client-list" className={`relative divide-y divide-animeo-border-soft ${isPhone ? "" : "max-h-[650px] overflow-y-auto"}`}>
@@ -1259,6 +1239,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
 
   if (clients.length === 0) {
     return (
+      <>
+      <PageHeader title="Carte des clients" description="Où sont vos clients, qui revoir, où aller." />
       <Card className="p-4 sm:p-5">
         <MapEmptyState
           title="Votre carte est encore vide"
@@ -1266,6 +1248,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           actions={<Link href="/dashboard/clients?nouveau=1" className="inline-flex min-h-11 items-center rounded-xl bg-animeo px-4 text-sm font-extrabold text-white transition hover:bg-animeo-hover">Ajouter un client</Link>}
         />
       </Card>
+      </>
     );
   }
   const noClientLocated = clients.every((client) => !client.coordinates);
@@ -1281,128 +1264,95 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           />
         </Card>
       ) : null}
-      <Card className="p-3 sm:p-5">
-        {/* Mode de la carte, et l'option propre à ce mode. */}
-        <div className="mb-3 flex flex-col items-start gap-2 border-b border-animeo-border-soft pb-3 max-sm:mb-2 max-sm:border-b-0 max-sm:pb-0">
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-            <MapModeSwitcher mode={mapMode} onChange={changeMode} />
-            <p className={`text-xs font-semibold text-animeo-muted ${phoneFold}`} data-testid="map-mode-question">{MAP_MODES.find((mode) => mode.id === mapMode)!.question}</p>
-            <div ref={viewsRef} className={`relative ml-auto ${phoneFold}`}>
-              <button
-                type="button"
-                onClick={() => setViewsOpen((current) => !current)}
-                aria-haspopup="true"
-                aria-expanded={viewsOpen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-animeo-bg px-3.5 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
-              >
-                <Bookmark aria-hidden="true" className="h-3.5 w-3.5" />
-                {activeView ? activeView.name : !viewQuery ? "Tous mes clients" : "Mes vues"}
-                <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              </button>
-              {viewsOpen ? (
-                <div role="group" aria-label="Mes vues" className="absolute right-0 z-30 mt-1.5 w-72 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
-                  <button type="button" onClick={() => applyMapQuery("")} aria-current={!viewQuery ? "true" : undefined} className="flex min-h-11 w-full items-center rounded-lg px-2.5 text-left text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg aria-[current=true]:bg-animeo-soft">
+      <PageHeader
+        title="Carte des clients"
+        // En Relances, la réserve reste visible : la carte organise, elle ne prescrit pas.
+        description={mapMode === "reminders" ? "Dernière visite et rappels, pour vous organiser — pas une indication de soin." : "Où sont vos clients, qui revoir, où aller."}
+        toolbarFrom="xl"
+        toolbar={(
+          <>
+            <div className="min-w-44 flex-1 basis-56 xl:max-w-md"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
+            <MapViewMenu mode={mapMode} onChange={changeMode} />
+            <FiltersButton activeCount={filterCount} canReset={filterCount > 0 || sortMode !== "name"} onReset={resetFilters} resultLabel={resultLabel}>
+              {(closeFilters) => (<>
+              <FilterSection title="Mes vues">
+                <div className="grid gap-0.5">
+                  <button type="button" onClick={() => applyMapQuery("")} aria-current={!viewQuery ? "true" : undefined} className={viewEntryClassName}>
                     Tous mes clients
                   </button>
                   {views.map((view) => (
                     <div key={view.id} className="flex items-center">
-                      <button type="button" onClick={() => applyMapQuery(view.query)} aria-current={activeView?.id === view.id ? "true" : undefined} className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-2.5 text-left text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg aria-[current=true]:bg-animeo-soft">
+                      <button type="button" onClick={() => applyMapQuery(view.query)} aria-current={activeView?.id === view.id ? "true" : undefined} className={`${viewEntryClassName} min-w-0 flex-1`}>
                         <span className="truncate">{view.name}</span>
                       </button>
-                      <IconButton variant="danger" label={`Supprimer la vue ${view.name}`} tooltip="Supprimer" onClick={() => { setViewToDelete(view); setViewsOpen(false); }} tooltipAlign="end">
+                      <IconButton variant="danger" label={`Supprimer la vue ${view.name}`} tooltip="Supprimer" onClick={() => { closeFilters(); setViewToDelete(view); }} tooltipAlign="end">
                         <Trash2 aria-hidden="true" className="h-5 w-5" />
                       </IconButton>
                     </div>
                   ))}
-                  <div className="my-1 border-t border-animeo-border-soft" />
-                  <button type="button" onClick={() => { setSavingView(true); setViewsOpen(false); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-extrabold text-animeo transition hover:bg-animeo-bg">
+                  <button type="button" onClick={() => { closeFilters(); setSavingView(true); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold text-animeo transition hover:bg-animeo-bg sm:min-h-9">
                     <Star aria-hidden="true" className="h-4 w-4" />Enregistrer cette vue
                   </button>
                 </div>
+              </FilterSection>
+              {mapMode === "activity" ? (
+                <FilterSection title="Période">
+                  <FilterChoices name="carte-periode" value={activityRange} options={ACTIVITY_RANGES.map((range) => ({ value: range.id, label: range.label }))} onChange={(range) => { setActivityRange(range); setSelectedAppointmentId(null); }} />
+                </FilterSection>
               ) : null}
-            </div>
-          </div>
-          {savingView ? <SaveViewModal existingNames={views.map((view) => view.name)} onSave={saveView} onClose={() => setSavingView(false)} /> : null}
-          {viewToDelete ? (
-            <ConfirmModal
-              title={`Supprimer la vue « ${viewToDelete.name} » ?`}
-              message="La carte n’est pas modifiée : seul ce raccourci disparaît."
-              confirmLabel="Supprimer"
-              cancelLabel="Annuler"
-              onConfirm={() => deleteView(viewToDelete)}
-              onClose={() => setViewToDelete(null)}
-            />
-          ) : null}
-          {mapMode === "activity" ? <div className={phoneFold}><Segmented label="Période" options={ACTIVITY_RANGES} value={activityRange} onChange={(range) => { setActivityRange(range); setSelectedAppointmentId(null); }} size="sm" /></div> : null}
-          {mapMode === "reminders" ? <div className={phoneFold}><Segmented label="Suivi des visites" options={VISIT_FILTERS} value={visitFilter} onChange={setVisitFilter} size="sm" /></div> : null}
-        </div>
-        {/* Une seule ligne seulement quand la recherche garde une largeur
-            utile (menu latéral ouvert à 800 px : deux lignes). */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 gap-2 lg:flex-1">
-            <div className="min-w-0 flex-1"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
-            <button
-              type="button"
-              onClick={() => setPhoneFiltersOpen((open) => !open)}
-              aria-expanded={phoneFiltersOpen}
-              aria-label={`Filtres et réglages de la carte${activeFilterTokens.length > 0 ? ` (${activeFilterTokens.length} actifs)` : ""}`}
-              className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border sm:hidden ${phoneFiltersOpen || activeFilterTokens.length > 0 ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-white text-animeo-dark"}`}
-            >
-              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-              {activeFilterTokens.length > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-animeo px-1 text-[11px] font-bold text-white">{activeFilterTokens.length}</span> : null}
-            </button>
-          </div>
-
-          <div className={`flex flex-wrap items-center gap-2 ${phoneFold}`}>
-            <div ref={speciesPanelRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setSpeciesPanelOpen((current) => !current)}
-                data-testid="map-species-button"
-                aria-haspopup="true"
-                aria-expanded={speciesPanelOpen}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${selectedSpecies.length > 0 ? "bg-animeo text-white" : "bg-animeo-bg text-animeo-muted hover:bg-animeo-soft hover:text-animeo-dark"}`}
-              >
-                {speciesButtonLabel(selectedSpecies)}
-                <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              </button>
-              {speciesPanelOpen ? (
-                <div role="group" aria-label="Filtrer par espèce" className="absolute right-0 z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
-                  {animalSpeciesList.map((species) => (
-                    <label key={species} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-bold text-animeo-dark transition hover:bg-animeo-bg">
-                      <input type="checkbox" checked={selectedSpecies.includes(species)} onChange={() => toggleSpecies(species)} className="h-4 w-4 shrink-0 rounded border-animeo-border text-animeo focus:ring-animeo" />
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: resolveSpeciesColor(theme.speciesColors, species) }} />
-                      {species}
-                    </label>
-                  ))}
-                </div>
+              {mapMode === "reminders" ? (
+                <FilterSection title="Suivi des visites">
+                  <FilterChoices name="carte-suivi" value={visitFilter} options={VISIT_FILTERS.map((filter) => ({ value: filter.id, label: filter.label }))} onChange={setVisitFilter} />
+                </FilterSection>
               ) : null}
-            </div>
-
-            {mapMode === "clients" || mapMode === "tours" ? <button
-              type="button"
-              onClick={() => setDueOnly((current) => !current)}
-              aria-pressed={dueOnly}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${dueOnly ? "bg-animeo-accent text-animeo-dark" : "bg-animeo-warning-soft text-animeo-warning hover:bg-animeo-warning-soft"}`}
-            >
-              <Icon name="bell" className="h-3.5 w-3.5" />
-              À relancer
-            </button> : null}
-
-            {mapMode === "activity" ? (
-              <span key={`rdv-${activityAppointments.length}`} role="status" className="animate-count-pulse inline-block text-xs font-bold text-animeo-muted">
-                {activityAppointments.length} rendez-vous · {homeAppointmentCount} à domicile
-              </span>
-            ) : (
-              <span key={visibleClients.length} role="status" className="animate-count-pulse inline-block text-xs font-bold text-animeo-muted">
-                {visibleClients.length} client{visibleClients.length > 1 ? "s" : ""} · {pluralizeAnimals(animalCount)}
-              </span>
-            )}
-          </div>
-        </div>
-
+              <FilterSection title="Espèce">
+                <FilterToggles
+                  options={animalSpeciesList.map((species) => ({ key: species, label: species, checked: selectedSpecies.includes(species), color: resolveSpeciesColor(theme.speciesColors, species) }))}
+                  onToggle={(species) => toggleSpecies(species as AnimalSpecies)}
+                />
+              </FilterSection>
+              {mapMode === "clients" || mapMode === "tours" ? (
+                <FilterSection title="Relances">
+                  <FilterToggles options={[{ key: "due", label: "À relancer seulement", checked: dueOnly }]} onToggle={() => setDueOnly((current) => !current)} />
+                </FilterSection>
+              ) : null}
+              <FilterSection title="Zone">
+                <FilterToggles options={[{ key: "visible", label: "Uniquement la zone affichée", checked: visibleOnly }]} onToggle={() => setVisibleOnly((current) => !current)} />
+                <p className="mt-2 text-xs text-animeo-muted">Pour un périmètre, cherchez une commune, un département ou une adresse.</p>
+              </FilterSection>
+              {mapMode !== "activity" ? (
+                <FilterSection title="Trier la liste">
+                  <FilterChoices
+                    name="carte-tri"
+                    value={sortMode}
+                    options={[
+                      { value: "name", label: "Nom" },
+                      { value: "distance", label: "Proximité", disabled: !proximityCandidate, title: proximityCandidate ? `Trier par distance depuis ${proximityCandidate.label}` : "Choisissez un client, ou renseignez l’adresse de votre lieu d’exercice" },
+                    ]}
+                    onChange={chooseSort}
+                  />
+                </FilterSection>
+              ) : null}
+              </>)}
+            </FiltersButton>
+          </>
+        )}
+      />
+      {savingView ? <SaveViewModal existingNames={views.map((view) => view.name)} onSave={saveView} onClose={() => setSavingView(false)} /> : null}
+      {viewToDelete ? (
+        <ConfirmModal
+          title={`Supprimer la vue « ${viewToDelete.name} » ?`}
+          message="La carte n’est pas modifiée : seul ce raccourci disparaît."
+          confirmLabel="Supprimer"
+          cancelLabel="Annuler"
+          onConfirm={() => deleteView(viewToDelete)}
+          onClose={() => setViewToDelete(null)}
+        />
+      ) : null}
+      {/* Ce qui restreint la carte en ce moment, et ce que l'on sait de la zone. */}
+      <div className="flex flex-col gap-3 empty:hidden">
         {activeFilterTokens.length > 0 || hasPerimeter ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-animeo-border-soft pt-3">
+          <div className="flex flex-wrap items-center gap-2">
             {activeFilterTokens.map((token) => (
               <button key={token.key} type="button" onClick={token.onRemove} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-animeo-soft px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft-strong">
                 {token.label}
@@ -1461,7 +1411,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         ) : null}
 
         {perimeterCenter ? (
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-animeo-soft px-4 py-3 text-sm text-animeo-dark">
+          <div className="flex items-center gap-3 rounded-2xl bg-animeo-soft px-4 py-3 text-sm text-animeo-dark">
             <Icon name="map" className="h-5 w-5 shrink-0 text-animeo" />
             <p>
               {perimeterCenter.me ? (
@@ -1475,7 +1425,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         ) : null}
 
         {positionError ? (
-          <div role="alert" className="mt-4 flex items-start gap-3 rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark">
+          <div role="alert" className="flex items-start gap-3 rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark">
             <LocateFixed aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-animeo-warning" />
             <div className="min-w-0 flex-1">
               <p className="font-extrabold">Position non disponible</p>
@@ -1491,7 +1441,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         ) : null}
 
         {hasPerimeter && mapMode !== "activity" && (notSeenInPerimeter.length > 0 || dueInPerimeter.length > 0 || homeAppointmentsInPerimeter.length > 0) ? (
-          <section aria-label="Dans cette zone" data-testid="map-insights" className="mt-3 rounded-2xl border border-animeo-border bg-white px-4 py-1">
+          <section aria-label="Dans cette zone" data-testid="map-insights" className="rounded-2xl border border-animeo-border bg-white px-4 py-1">
             <ul className="divide-y divide-animeo-border-soft">
               {notSeenInPerimeter.length > 0 ? (
                 <InsightLine icon={<History aria-hidden="true" className="h-4 w-4" />}>
@@ -1527,7 +1477,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         ) : null}
 
         {territory ? (
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-animeo-soft px-4 py-3 text-sm text-animeo-dark" role="status">
+          <div className="flex items-center gap-3 rounded-2xl bg-animeo-soft px-4 py-3 text-sm text-animeo-dark" role="status">
             <Icon name="map" className="h-5 w-5 shrink-0 text-animeo" />
             {territory.status === "ready" ? (
               <p>
@@ -1544,7 +1494,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             )}
           </div>
         ) : null}
-      </Card>
+      </div>
 
       {/* Annonce du client parcouru, pour les lecteurs d'écran. */}
       <p aria-live="polite" className="sr-only" data-testid="map-navigation-live">{navigationAnnouncement}</p>
@@ -1552,7 +1502,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       <div onKeyDown={handleNavigationKeys} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_360px]">
         <div ref={mapCardRef} className={fullscreen ? "overflow-y-auto bg-animeo-bg p-4" : undefined}>
         <Card className="p-3 sm:p-5">
-          <div className={`mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${phoneFold}`}>
+          <div className={`mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between`}>
             <div>
               <h2 className="font-extrabold text-animeo-dark">{mapTitles[mapMode]}</h2>
               <p className="mt-0.5 text-xs text-animeo-muted">{mapMode === "activity" ? "Rendez-vous à domicile localisés ; ceux du cabinet sont dans la liste" : "Cliquez sur un point pour afficher sa fiche"}</p>
@@ -1676,7 +1626,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
 
             {/* Parcourir les clients localisés, dans l'ordre de la liste : deux
                 flèches autour du compteur. */}
-            <div role="group" aria-label="Parcourir les clients sur la carte" className={`ml-auto items-center gap-1.5 ${mapMode === "activity" ? "hidden" : "flex"} ${phoneFold}`}>
+            <div role="group" aria-label="Parcourir les clients sur la carte" className={`ml-auto items-center gap-1.5 ${mapMode === "activity" ? "hidden" : "flex"}`}>
               <IconButton label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} tooltipAlign="end">
                 <ChevronLeft aria-hidden="true" className="h-5 w-5" />
               </IconButton>
@@ -2103,10 +2053,4 @@ function MapClientPopup({ client, location = null, onClose, docked = false, home
 
 function PopupLine({ label, value }: { label: string; value: string }) {
   return <div className="flex items-start justify-between gap-3"><dt className="text-animeo-muted">{label}</dt><dd className="text-right font-extrabold text-animeo-dark">{value}</dd></div>;
-}
-
-function speciesButtonLabel(selected: AnimalSpecies[]): string {
-  if (selected.length === 0) return "Espèce";
-  if (selected.length === 1) return selected[0];
-  return `${selected.length} espèces`;
 }

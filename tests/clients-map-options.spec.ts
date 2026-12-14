@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { clickMapFilter, closeMapFilters } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
 
 config({ path: ".env.local" });
@@ -126,7 +127,8 @@ test.describe("Carte clients — options avancées", () => {
     await page.waitForTimeout(900);
     await page.keyboard.press("Escape");
 
-    await page.getByLabel("Uniquement cette zone").check();
+    await clickMapFilter(page, "Zone", "Uniquement la zone affichée");
+    await closeMapFilters(page);
     await expect(row(page, "OptionsBrestE2E"), "Brest n'est pas à l'écran").toHaveCount(0);
     await expect(row(page, "OptionsQuimperE2E")).toBeVisible();
     await expect.poll(() => page.url()).toContain("vue=visible");
@@ -134,7 +136,8 @@ test.describe("Carte clients — options avancées", () => {
     await row(page, "OptionsQuimperE2E").hover();
     await expect(marker(page, "OptionsQuimperE2E"), "halo sur le marqueur").toHaveClass(/map-marker-highlight/);
 
-    await page.getByLabel("Uniquement cette zone").uncheck();
+    await clickMapFilter(page, "Zone", "Uniquement la zone affichée");
+    await closeMapFilters(page);
     await expect(row(page, "OptionsBrestE2E")).toBeVisible();
   });
 

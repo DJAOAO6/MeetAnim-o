@@ -29,7 +29,8 @@ export function FiltersButton({ activeCount, canReset, onReset, resultLabel, chi
   onReset: () => void;
   /** « 12 clients » : rappelé au pied du panneau, ce que l'on va voir. */
   resultLabel?: string;
-  children: ReactNode;
+  /** Une fonction reçoit `close` : un choix qui ouvre une fenêtre referme d'abord le panneau. */
+  children: ReactNode | ((close: () => void) => ReactNode);
   align?: "start" | "end";
   className?: string;
 }) {
@@ -66,6 +67,8 @@ export function FiltersButton({ activeCount, canReset, onReset, resultLabel, chi
       document.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [open, phone]);
+
+  const content = typeof children === "function" ? children(() => setOpen(false)) : children;
 
   const footer = (
     <div className="flex items-center justify-between gap-3">
@@ -104,7 +107,7 @@ export function FiltersButton({ activeCount, canReset, onReset, resultLabel, chi
 
       {phone && open ? (
         <Modal title="Filtres et tri" onClose={() => close(true)} size="sm" footer={footer}>
-          <div id={panelId} className="grid gap-5">{children}</div>
+          <div id={panelId} className="grid gap-5">{content}</div>
         </Modal>
       ) : null}
 
@@ -117,7 +120,7 @@ export function FiltersButton({ activeCount, canReset, onReset, resultLabel, chi
           data-closing={closing || undefined}
           className={`anim-pop absolute top-[calc(100%+0.375rem)] z-[35] w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-animeo-border bg-animeo-surface p-4 text-left shadow-menu ${align === "end" ? "right-0 origin-top-right" : "left-0 origin-top-left"}`}
         >
-          <div className="grid gap-4">{children}</div>
+          <div className="grid gap-4">{content}</div>
           <div className="mt-4 border-t border-animeo-border-soft pt-3">{footer}</div>
         </div>
       ) : null}
@@ -142,17 +145,14 @@ export function FilterSection({ title, children }: { title: string; children: Re
 export function FilterChoices<T extends string>({ name, value, options, onChange }: {
   name: string;
   value: T;
-  options: Array<{ value: T; label: string; count?: number }>;
+  options: Array<{ value: T; label: string; count?: number; disabled?: boolean; title?: string }>;
   onChange: (value: T) => void;
 }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {options.map((option) => (
-        <label
-          key={option.value}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-animeo-border bg-animeo-surface px-3 text-sm text-animeo-dark transition hover:border-animeo-border-strong has-[:checked]:border-animeo has-[:checked]:bg-animeo-soft has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-animeo sm:min-h-9"
-        >
-          <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} className="sr-only" />
+        <label key={option.value} title={option.title} className={chipClassName}>
+          <input type="radio" name={name} value={option.value} checked={value === option.value} disabled={option.disabled} onChange={() => onChange(option.value)} className="sr-only" />
           {option.label}
           {option.count !== undefined ? <span className="tabular-nums text-animeo-muted">{option.count}</span> : null}
         </label>
@@ -160,6 +160,30 @@ export function FilterChoices<T extends string>({ name, value, options, onChange
     </div>
   );
 }
+
+/**
+ * Choix multiples ou interrupteur seul (« À relancer seulement »), même
+ * apparence que `FilterChoices` : de vraies cases à cocher, en pastilles.
+ */
+export function FilterToggles({ options, onToggle }: {
+  options: Array<{ key: string; label: string; checked: boolean; count?: number; color?: string }>;
+  onToggle: (key: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {options.map((option) => (
+        <label key={option.key} className={chipClassName}>
+          <input type="checkbox" checked={option.checked} onChange={() => onToggle(option.key)} className="sr-only" />
+          {option.color ? <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: option.color }} /> : null}
+          {option.label}
+          {option.count !== undefined ? <span className="tabular-nums text-animeo-muted">{option.count}</span> : null}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+const chipClassName = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-animeo-border bg-animeo-surface px-3 text-sm text-animeo-dark transition hover:border-animeo-border-strong has-[:checked]:border-animeo has-[:checked]:bg-animeo-soft has-[:checked]:font-semibold has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-animeo sm:min-h-9";
 
 /** Champ de recherche des pages de liste : même hauteur que les boutons voisins. */
 export function SearchField({ label, value, onChange, placeholder, className = "" }: {

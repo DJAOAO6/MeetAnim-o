@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { chooseMapMode, closeMapFilters, mapFilter } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
 
 config({ path: ".env.local" });
@@ -55,7 +56,7 @@ async function login(page: Page) {
   await page.waitForURL("**/dashboard**", { timeout: 10000 });
 }
 
-const modeButton = (page: Page, name: string) => page.getByRole("tablist", { name: "Mode de la carte" }).getByRole("tab", { name });
+const viewButton = (page: Page) => page.getByRole("button", { name: /^Vue de la carte/ });
 const secteur = "/dashboard/carte?lieu=49.00000,0.60000&nom=Secteur%20test&rayon=5";
 
 test.describe("Carte clients — informations d'un secteur", () => {
@@ -79,14 +80,15 @@ test.describe("Carte clients — informations d'un secteur", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
 
     await insights.getByRole("button", { name: "Voir les RDV" }).click();
-    await expect(modeButton(page, "Activité")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("group", { name: "Période" }).getByRole("button", { name: "7 jours" })).toHaveAttribute("aria-pressed", "true");
+    await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Activité");
+    await expect(await mapFilter(page, "Période", "7 jours")).toBeChecked();
+    await closeMapFilters(page);
     await expect(page.locator('[data-appointment-row="tmp-insights-appt"]')).toBeVisible();
 
     await page.goto(secteur, { waitUntil: "networkidle" });
     await page.getByTestId("map-insights").getByRole("button", { name: "Voir les 3" }).click();
-    await expect(modeButton(page, "Relances")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("group", { name: "Suivi des visites" }).getByRole("button", { name: "Plus de 12 mois ou jamais" })).toHaveAttribute("aria-pressed", "true");
+    await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Relances");
+    await expect(await mapFilter(page, "Suivi des visites", "Plus de 12 mois ou jamais")).toBeChecked();
   });
 
   test("les groupes de points disent ce qu'ils contiennent, selon le mode", async ({ page }) => {
@@ -98,7 +100,7 @@ test.describe("Carte clients — informations d'un secteur", () => {
     await expect(group).toBeVisible({ timeout: 15000 });
     await expect(group, "pastille des clients à relancer").toContainText("3");
 
-    await modeButton(page, "Relances").click();
+    await chooseMapMode(page, "Relances");
     const reminders = page.locator('.leaflet-marker-icon[title="3 clients ici, dont 3 à relancer — afficher le détail"]');
     await expect(reminders).toBeVisible();
     await expect(reminders.locator("svg"), "la cloche des relances").toHaveCount(1);

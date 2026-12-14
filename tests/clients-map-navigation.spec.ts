@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { clickMapFilter, closeMapFilters } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
 
 config({ path: ".env.local" });
@@ -127,8 +128,9 @@ test.describe("Carte clients — navigation entre clients", () => {
 
   test("proximité : depuis le client choisi, le plus proche d'abord, distances en km", async ({ page }) => {
     await row(page, "a").getByRole("button").first().click();
-    await page.getByRole("button", { name: "Proximité" }).click();
-    await expect(page.getByText("À vol d’oiseau depuis Test NavAlphaE2E")).toBeVisible();
+    await clickMapFilter(page, "Trier la liste", "Proximité");
+    await closeMapFilters(page);
+    await expect(page.getByText(/vol d’oiseau depuis Test NavAlphaE2E/)).toBeVisible();
     const order = await locatedOrder(page);
     expect(order[0], "le client choisi en tête (0 km)").toBe(rowId("a"));
     expect(order.indexOf(rowId("b"))).toBeLessThan(order.indexOf(rowId("c")));

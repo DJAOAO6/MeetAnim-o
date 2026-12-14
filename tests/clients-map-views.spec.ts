@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { mapFilter, openMapFilters } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
 
 config({ path: ".env.local" });
@@ -29,8 +30,8 @@ async function login(page: Page) {
   await page.waitForURL("**/dashboard**", { timeout: 10000 });
 }
 
-const modeButton = (page: Page, name: string) => page.getByRole("tablist", { name: "Mode de la carte" }).getByRole("tab", { name });
-const viewsButton = (page: Page) => page.getByRole("button", { expanded: false }).filter({ hasText: /Mes vues|Tous mes clients|E2E/ }).first();
+const viewButton = (page: Page) => page.getByRole("button", { name: /^Vue de la carte/ });
+const savedViews = async (page: Page) => (await openMapFilters(page)).getByRole("group", { name: "Mes vues" });
 
 test.describe("Carte clients — vues enregistrées", () => {
   test.beforeAll(cleanup);
@@ -40,38 +41,34 @@ test.describe("Carte clients — vues enregistrées", () => {
     await login(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard/carte?mode=relances&suivi=old&especes=Chien", { waitUntil: "networkidle" });
-    await expect(modeButton(page, "Relances")).toHaveAttribute("aria-selected", "true");
+    await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Relances");
 
-    await viewsButton(page).click();
-    await page.getByRole("group", { name: "Mes vues" }).getByRole("button", { name: "Enregistrer cette vue" }).click();
-    const dialog = page.getByRole("dialog");
+    await (await savedViews(page)).getByRole("button", { name: "Enregistrer cette vue" }).click();
+    const dialog = page.getByRole("dialog").filter({ has: page.locator("#map-view-name") });
     await dialog.getByLabel("Nom").fill(VIEW_NAME);
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText(`Vue « ${VIEW_NAME} » enregistrée.`)).toBeVisible();
-    await expect(viewsButton(page)).toContainText(VIEW_NAME);
+    await expect((await savedViews(page)).getByRole("button", { name: VIEW_NAME, exact: true })).toHaveAttribute("aria-current", "true");
 
     const sql = neon(process.env.DATABASE_URL!);
     const [saved] = await sql`SELECT query FROM "MapView" WHERE name = ${VIEW_NAME}`;
     expect(saved.query).toBe("mode=relances&suivi=old&especes=Chien");
 
     // Retour à la carte complète.
-    await viewsButton(page).click();
-    await page.getByRole("group", { name: "Mes vues" }).getByRole("button", { name: "Tous mes clients" }).click();
-    await expect(modeButton(page, "Clients")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("map-species-button")).toHaveText("Espèce");
+    await (await savedViews(page)).getByRole("button", { name: "Tous mes clients" }).click();
+    await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Clients");
+    await expect(await mapFilter(page, "Espèce", "Chien")).not.toBeChecked();
     await expect.poll(() => new URL(page.url()).search).toBe("");
 
     // La vue rouverte redonne exactement la carte enregistrée, même après rechargement.
     await page.reload({ waitUntil: "networkidle" });
-    await viewsButton(page).click();
-    await page.getByRole("group", { name: "Mes vues" }).getByRole("button", { name: VIEW_NAME, exact: true }).click();
-    await expect(modeButton(page, "Relances")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("group", { name: "Suivi des visites" }).getByRole("button", { name: "Plus de 12 mois ou jamais" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("map-species-button")).toHaveText("Chien");
+    await (await savedViews(page)).getByRole("button", { name: VIEW_NAME, exact: true }).click();
+    await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Relances");
+    await expect(await mapFilter(page, "Suivi des visites", "Plus de 12 mois ou jamais")).toBeChecked();
+    await expect(await mapFilter(page, "Espèce", "Chien")).toBeChecked();
 
-    await viewsButton(page).click();
-    await page.getByRole("button", { name: `Supprimer la vue ${VIEW_NAME}` }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+    await (await savedViews(page)).getByRole("button", { name: `Supprimer la vue ${VIEW_NAME}` }).click();
+    await page.getByRole("dialog", { name: /Supprimer la vue/ }).getByRole("button", { name: "Supprimer", exact: true }).click();
     await expect(page.getByText(`Vue « ${VIEW_NAME} » supprimée.`)).toBeVisible();
     const remaining = await sql`SELECT id FROM "MapView" WHERE name = ${VIEW_NAME}`;
     expect(remaining).toHaveLength(0);

@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { clickMapFilter, closeMapFilters } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
 
 config({ path: ".env.local" });
@@ -81,10 +82,13 @@ test.describe("Carte clients — modes", () => {
 
   test("le choix du mode passe dans l'adresse", async ({ page }) => {
     await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
-    const modes = page.getByRole("tablist", { name: "Mode de la carte" });
-    await expect(modes.getByRole("tab", { name: "Clients" })).toHaveAttribute("aria-selected", "true");
-    await modes.getByRole("tab", { name: "Activité" }).click();
-    await expect(page.getByTestId("map-mode-question")).toHaveText("Où vais-je travailler ?");
+    const viewButton = page.getByRole("button", { name: /^Vue de la carte/ });
+    await expect(viewButton).toHaveAccessibleName("Vue de la carte : Clients");
+    await viewButton.click();
+    await expect(page.getByRole("menuitemradio", { name: /^Clients/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("menuitemradio", { name: /^Activité/ })).toContainText("Où vais-je travailler ?");
+    await page.getByRole("menuitemradio", { name: /^Activité/ }).click();
+    await expect(viewButton).toHaveAccessibleName("Vue de la carte : Activité");
     await expect.poll(() => page.url()).toContain("mode=activite");
   });
 
@@ -99,7 +103,8 @@ test.describe("Carte clients — modes", () => {
     await expect(page.getByRole("link", { name: "Fiche client" })).toHaveAttribute("href", "/dashboard/clients/tmp-modes-client-in");
 
     // Aujourd'hui seulement : le rendez-vous à domicile (dans deux jours) sort.
-    await page.getByRole("group", { name: "Période" }).getByRole("button", { name: "Aujourd’hui" }).click();
+    await clickMapFilter(page, "Période", "Aujourd’hui");
+    await closeMapFilters(page);
     await expect(appointmentRow(page, "tmp-modes-appt-home")).toHaveCount(0);
     const cabinet = appointmentRow(page, "tmp-modes-appt-cabinet");
     await cabinet.getByRole("button").first().click();
@@ -111,9 +116,10 @@ test.describe("Carte clients — modes", () => {
 
   test("Relances : filtrer par ancienneté de la dernière visite", async ({ page }) => {
     await page.goto("/dashboard/carte?mode=relances&suivi=old", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("map-mode-question")).toContainText("pas une indication de soin");
+    await expect(page.getByText("pas une indication de soin")).toBeVisible();
     await expect(clientRow(page, "ModesDansZoneE2E"), "jamais vu").toBeVisible();
-    await page.getByRole("group", { name: "Suivi des visites" }).getByRole("button", { name: "Moins de 3 mois" }).click();
+    await clickMapFilter(page, "Suivi des visites", "Moins de 3 mois");
+    await closeMapFilters(page);
     await expect(clientRow(page, "ModesDansZoneE2E")).toHaveCount(0);
     await expect.poll(() => page.url()).toContain("suivi=recent");
   });

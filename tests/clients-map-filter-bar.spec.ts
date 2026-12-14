@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
+import { clickMapFilter, closeMapFilters, mapFilter, openMapFilters } from "./helpers/map-filters";
 
 config({ path: ".env.local" });
 
@@ -69,16 +70,6 @@ async function openMap(page: Page) {
   await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
 }
 
-/** Bouton Espèce (son libellé change avec le filtre : repéré par son marqueur de test). */
-function speciesButtonLocator(page: Page) {
-  return page.getByTestId("map-species-button");
-}
-
-/** Bouton « À relancer » : seul bouton de bascule portant aria-pressed dans la barre de filtres (hors jetons, qui n'en portent pas). */
-function dueButtonLocator(page: Page) {
-  return page.locator('button[aria-pressed]').filter({ hasText: "À relancer" });
-}
-
 test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
   test.beforeEach(async ({ page }) => {
     await cleanup();
@@ -91,36 +82,31 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     await cleanup();
   });
 
-  test("le bouton Espèce ouvre un panneau multi-sélection dont le libellé reflète l'état", async ({ page }) => {
+  test("le panneau Filtres porte les espèces en choix multiple, et le compte du bouton suit", async ({ page }) => {
     await openMap(page);
 
-    const speciesButton = speciesButtonLocator(page);
-    await expect(speciesButton).toBeVisible();
-    await expect(speciesButton).toHaveText("Espèce");
-    await speciesButton.click();
+    const filtersButton = page.getByRole("button", { name: /^Filtres/ });
+    await expect(filtersButton).toHaveText("Filtres");
+    await clickMapFilter(page, "Espèce", "Chien");
+    await expect(await mapFilter(page, "Espèce", "Chien")).toBeChecked();
+    await expect(filtersButton).toContainText("1");
 
-    const panel = page.getByRole("group", { name: "Filtrer par espèce" });
-    await expect(panel).toBeVisible();
-    await panel.getByText("Chien", { exact: true }).click();
-    await expect(speciesButton).toHaveText("Chien");
-
-    await panel.getByText("Chat", { exact: true }).click();
-    await expect(speciesButton).toHaveText("2 espèces");
+    await clickMapFilter(page, "Espèce", "Chat");
+    await expect(await mapFilter(page, "Espèce", "Chat")).toBeChecked();
+    await expect(filtersButton).toContainText("2");
   });
 
-  test("« À relancer » reste hors du panneau Espèce, filtre indépendant", async ({ page }) => {
+  test("« À relancer seulement » est un filtre à part des espèces", async ({ page }) => {
     await openMap(page);
 
-    await speciesButtonLocator(page).click();
-    const panel = page.getByRole("group", { name: "Filtrer par espèce" });
-    await expect(panel).toBeVisible();
-    await expect(panel.getByText("À relancer")).toHaveCount(0);
+    const panel = await openMapFilters(page);
+    await expect(panel.getByRole("group", { name: "Espèce" }).getByText("À relancer")).toHaveCount(0);
 
-    const dueButton = dueButtonLocator(page);
-    await expect(dueButton).toBeVisible();
-    await expect(dueButton).toHaveAttribute("aria-pressed", "false");
-    await dueButton.click();
-    await expect(dueButton).toHaveAttribute("aria-pressed", "true");
+    const due = await mapFilter(page, "Relances", "À relancer seulement");
+    await expect(due).not.toBeChecked();
+    await clickMapFilter(page, "Relances", "À relancer seulement");
+    await expect(due).toBeChecked();
+    await closeMapFilters(page);
 
     // Seul le chien (rappel dû) reste visible dans la liste "Clients visibles".
     const clientsList = page.getByTestId("map-client-list");
@@ -134,9 +120,9 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     const clearAllButton = page.getByRole("button", { name: "Tout effacer" });
     await expect(clearAllButton).toHaveCount(0);
 
-    await speciesButtonLocator(page).click();
-    await page.getByRole("group", { name: "Filtrer par espèce" }).getByText("Chien", { exact: true }).click();
-    await dueButtonLocator(page).click();
+    await clickMapFilter(page, "Espèce", "Chien");
+    await clickMapFilter(page, "Relances", "À relancer seulement");
+    await closeMapFilters(page);
 
     // Chaque jeton porte son libellé suivi d'une croix ("Chien ×") : pas de
     // correspondance exacte possible sur le seul libellé, mais chacun est un
@@ -147,42 +133,37 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
 
     await clearAllButton.click();
     await expect(page.getByRole("button", { name: "Tout effacer" })).toHaveCount(0);
-    await expect(speciesButtonLocator(page)).toHaveText("Espèce");
-    await expect(dueButtonLocator(page)).toHaveAttribute("aria-pressed", "false");
+    await expect(await mapFilter(page, "Espèce", "Chien")).not.toBeChecked();
+    await expect(await mapFilter(page, "Relances", "À relancer seulement")).not.toBeChecked();
+    await closeMapFilters(page);
 
     const clientsList = page.getByTestId("map-client-list");
     await expect(clientsList.getByText(catAnimalName)).toBeVisible();
   });
 
-  test("à 380px : le champ occupe la ligne, les contrôles passent derrière « Filtres », cibles tactiles ≥ 44px", async ({ page }) => {
+  test("à 380px : le champ occupe la ligne, Vue et Filtres dessous, cibles tactiles ≥ 44px", async ({ page }) => {
     await page.setViewportSize({ width: 380, height: 900 });
     await openMap(page);
-    // Lot 3 (A16) : sur téléphone, la carte d'abord — espèces et relances
-    // se rangent derrière le bouton « Filtres ».
-    await expect(speciesButtonLocator(page)).toBeHidden();
-    await page.getByRole("button", { name: /^Filtres et réglages de la carte/ }).click();
 
     const search = page.getByPlaceholder("Rechercher un client, un animal ou un lieu");
-    const speciesButton = speciesButtonLocator(page);
-    const dueButton = dueButtonLocator(page);
-
+    const viewButton = page.getByRole("button", { name: /^Vue de la carte/ });
+    const filtersButton = page.getByRole("button", { name: /^Filtres/ });
     await expect(search).toBeVisible();
-    await expect(speciesButton).toBeVisible();
-    await expect(dueButton).toBeVisible();
 
     const searchBox = await search.boundingBox();
-    const speciesBox = await speciesButton.boundingBox();
-    const dueBox = await dueButton.boundingBox();
+    const viewBox = await viewButton.boundingBox();
+    const filtersBox = await filtersButton.boundingBox();
     expect(searchBox).not.toBeNull();
-    expect(speciesBox).not.toBeNull();
-    expect(dueBox).not.toBeNull();
-
-    // Le champ occupe toute la largeur disponible, les boutons passent sur
-    // une ligne distincte (en dessous du champ).
-    expect(searchBox!.y).toBeLessThan(speciesBox!.y);
+    expect(viewBox).not.toBeNull();
+    expect(filtersBox).not.toBeNull();
+    expect(searchBox!.y).toBeLessThan(viewBox!.y);
     expect(searchBox!.width).toBeGreaterThan(250);
+    expect(viewBox!.height).toBeGreaterThanOrEqual(44);
+    expect(filtersBox!.height).toBeGreaterThanOrEqual(44);
 
-    expect(speciesBox!.height).toBeGreaterThanOrEqual(44);
-    expect(dueBox!.height).toBeGreaterThanOrEqual(44);
+    // Sur téléphone, le panneau est une feuille : ses pastilles font 44 px.
+    await clickMapFilter(page, "Espèce", "Chien");
+    const chip = (await mapFilter(page, "Espèce", "Chien")).locator("xpath=..");
+    expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 });

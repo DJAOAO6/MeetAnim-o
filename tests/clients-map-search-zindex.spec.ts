@@ -45,15 +45,16 @@ test.describe("Carte clients — dropdown de recherche au-dessus des contrôles 
     const listbox = page.getByRole("listbox", { name: "Résultats de recherche" });
     await expect(listbox).toBeVisible({ timeout: 10000 });
 
-    // Le point central du bouton zoom doit désormais résoudre vers un
-    // élément situé DANS le dropdown, pas vers le contrôle Leaflet.
-    const zoomBox = await zoomIn.boundingBox();
-    expect(zoomBox).not.toBeNull();
-    const elementAtZoomPoint = await page.evaluate(({ x, y }) => {
+    // La recherche est dans l'en-tête depuis la refonte (décembre 2026) : sa
+    // liste descend sur la carte. Son bas doit rester au premier plan, pas
+    // sous les contrôles ou les tuiles de Leaflet.
+    const listBox = await listbox.boundingBox();
+    expect(listBox).not.toBeNull();
+    const onTop = await page.evaluate(({ x, y }) => {
       const el = document.elementFromPoint(x, y);
       return el?.closest('[role="listbox"]') !== null;
-    }, { x: zoomBox!.x + zoomBox!.width / 2, y: zoomBox!.y + zoomBox!.height / 2 });
-    expect(elementAtZoomPoint).toBe(true);
+    }, { x: listBox!.x + listBox!.width / 2, y: listBox!.y + listBox!.height - 8 });
+    expect(onTop).toBe(true);
 
     // Fermeture du dropdown, puis le zoom doit rester réellement cliquable
     // (Playwright échoue lui-même si un overlay invisible intercepte le clic).

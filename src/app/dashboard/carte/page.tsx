@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ClientsMap } from "@/components/tours/clients-map";
-import { PageHeader } from "@/components/layout/page-header";
 import { getMapAppointments, getMapClientSummaries } from "@/lib/map-clients";
 import { parisDateId } from "@/lib/paris-time";
 import { getMapViews } from "@/lib/map-views";
@@ -25,8 +24,9 @@ export default async function CartePage() {
   const cabinetCoordinates = profile.latitude != null && profile.longitude != null ? { lat: profile.latitude, lng: profile.longitude } : null;
 
   return (
+    // L'en-tête (titre, recherche, vue, filtres) est rendu par ClientsMap :
+    // ses commandes dépendent de l'état de la carte.
     <>
-      <PageHeader title="Carte des clients" description="Visualisez vos clients et leurs animaux sur une carte." />
       <ClientsMap
         clients={mapClients}
         cabinetCoordinates={cabinetCoordinates}

@@ -121,12 +121,11 @@ test.describe("A16 — carte téléphone", () => {
   test("carte d'abord, recherche et modes au-dessus, liste en tiroir", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("map-species-button")).toBeHidden();
     await page.waitForTimeout(1500);
     await page.screenshot(shot("carte-telephone"));
     await page.screenshot(shot("carte-telephone-entier", true));
-    await page.getByRole("button", { name: /^Filtres et réglages de la carte/ }).click();
-    await expect(page.getByTestId("map-species-button")).toBeVisible();
+    await page.getByRole("button", { name: /^Filtres/ }).click();
+    await expect(page.getByRole("dialog", { name: "Filtres et tri" }).getByRole("group", { name: "Espèce" })).toBeVisible();
   });
 });
 

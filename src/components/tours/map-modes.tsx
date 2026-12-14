@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, CalendarClock, House, Navigation, Route, UserRound } from "lucide-react";
-import { Fragment, useEffect, useRef } from "react";
+import { Building2, CalendarClock, Check, ChevronDown, House, Navigation, Route, UserRound } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { CloseButton } from "@/components/ui/close-button";
-import { Tabs } from "@/components/ui/tabs";
+import { ActionMenu } from "@/components/ui/action-menu";
 import { dayHeading, MAP_MODES, type MapMode, type ZoneFilter } from "@/lib/map-modes";
 import type { MapAppointment } from "@/data/map-clients";
 import type { PublicZone } from "@/data/public-booking";
@@ -34,39 +34,46 @@ export function appointmentTitle(appointment: MapAppointment, todayId: string): 
 }
 
 /** Contrôle segmenté compact, partagé par les modes et leurs options. */
-export function Segmented<T extends string>({ label, options, value, onChange, size = "md" }: {
-  label: string;
-  options: ReadonlyArray<{ id: T; label: string }>;
-  value: T;
-  onChange: (value: T) => void;
-  size?: "md" | "sm";
-}) {
+/**
+ * « Vue : Clients ▾ » (refonte de la carte, décembre 2026) : les quatre
+ * lectures de la carte dans un menu, chacune avec la question à laquelle
+ * elle répond. Elles occupaient auparavant une rangée d'onglets au-dessus
+ * de la carte.
+ */
+export function MapViewMenu({ mode, onChange }: { mode: MapMode; onChange: (mode: MapMode) => void }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const current = MAP_MODES.find((item) => item.id === mode)!;
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl bg-animeo-bg p-1">
-      {options.map((option) => {
-        const active = option.id === value;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option.id)}
-            className={`shrink-0 rounded-lg font-extrabold transition ${size === "md" ? "min-h-9 px-3 text-xs" : "min-h-8 px-2.5 text-xs"} ${active ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-export function MapModeSwitcher({ mode, onChange }: { mode: MapMode; onChange: (mode: MapMode) => void }) {
-  // Des onglets, pas un sélecteur : chaque mode change ce que montrent la
-  // carte et la liste.
-  return (
-    <div className="max-w-full rounded-2xl bg-animeo-bg p-1">
-      <Tabs label="Mode de la carte" size="sm" tabs={MAP_MODES} value={mode} onChange={onChange} />
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Vue de la carte : ${current.label}`}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); setOpen(true); } }}
+        className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-sm font-semibold text-animeo-dark transition ${open ? "border-animeo bg-animeo-soft" : "border-animeo-border-strong bg-animeo-surface hover:bg-animeo-soft"}`}
+      >
+        <span className="font-medium text-animeo-muted">Vue :</span>
+        {current.label}
+        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0" />
+      </button>
+      <ActionMenu
+        open={open}
+        onClose={(returnFocus) => { setOpen(false); if (returnFocus) triggerRef.current?.focus(); }}
+        label="Vue de la carte"
+        containerRef={containerRef}
+        items={MAP_MODES.map((item) => ({
+          label: item.label,
+          description: item.question,
+          checked: item.id === mode,
+          icon: item.id === mode ? <Check aria-hidden="true" className="text-animeo" /> : <span aria-hidden="true" className="w-4 shrink-0" />,
+          onSelect: () => onChange(item.id),
+        }))}
+      />
     </div>
   );
 }

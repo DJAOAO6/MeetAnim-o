@@ -23,6 +23,8 @@ export type ActionMenuItem = {
   disabledReason?: string;
   /** Choix courant d'une liste exclusive (application de navigation…). */
   checked?: boolean;
+  /** Une ligne d'explication sous l'intitulé (les vues de la carte). */
+  description?: string;
 };
 
 const ITEM_SELECTOR = '[role^="menuitem"]:not(:disabled)';
@@ -105,6 +107,7 @@ function MenuEntry({ item, separated, onDone }: { item: ActionMenuItem; separate
       <span className="min-w-0">
         {item.label}
         {item.disabledReason ? <span className="block text-xs font-normal">{item.disabledReason}</span> : null}
+        {item.description ? <span className="block text-xs font-normal text-animeo-muted">{item.description}</span> : null}
       </span>
     </>
   );
