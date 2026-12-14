@@ -112,7 +112,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                 qu'aucune page ait à connaître l'existence de la barre.
                 `md:` seulement : sous ce seuil la navigation est un tiroir
                 posé par-dessus le contenu. */}
-            <div className="min-h-screen overflow-x-clip bg-animeo-bg pt-16 text-animeo-text transition-[padding] duration-200 ease-out md:pl-[calc(var(--sidebar-width,260px)+2*var(--layout-gap))] md:pt-[var(--topbar-h)]">
+            <div className="min-h-screen overflow-x-clip bg-animeo-bg pt-16 text-animeo-text transition-[padding] duration-200 ease-out md:pl-[calc(var(--sidebar-width,260px)+2*var(--layout-gap))] md:pt-[var(--content-top)]">
               {/* « Quitter sans enregistrer ? » : une seule fenêtre pour tous les formulaires. */}
               <DiscardChangesHost />
               {/* Barre du haut pleine largeur, à partir de 768 px (refonte de l'accueil). */}
@@ -130,7 +130,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                   page, ils recouvraient le coin droit du contenu — « Enregistrer
                   les rappels », les menus « Plus d’actions »…
                   Même principe sur téléphone pour le « + » de l'agenda. */}
-              <main className="isolate mx-auto min-h-screen max-w-[1600px] p-4 pb-24 sm:p-7 lg:p-10 md:pb-7 lg:pb-10 md:has-[~[data-floating-actions]]:pb-48 max-sm:has-[~[data-floating-mobile]]:pb-40">
+              <main className="isolate mx-auto min-h-screen max-w-[1600px] p-4 pb-24 sm:p-7 lg:p-10 md:pt-2 lg:pt-2 md:pb-7 lg:pb-10 md:has-[~[data-floating-actions]]:pb-48 max-sm:has-[~[data-floating-mobile]]:pb-40">
                 {user.assistance ? (
                   <AssistanceBanner
                     assistedName={`${user.firstName} ${user.lastName}`.trim()}

@@ -147,7 +147,7 @@ export function SettingsFrame({ active, label, onNavigate, children }: { active:
           ) : null}
         </div>
 
-        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-[calc(var(--topbar-h)+1.5rem)] lg:block lg:self-start">
+        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-[calc(var(--content-top)+0.5rem)] lg:block lg:self-start">
           {groups.map((group) => (
             <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="mb-5">
               <p id={`settings-group-${group.label}`} className="mb-1.5 px-3 text-xs font-bold text-animeo-muted">{group.label}</p>

@@ -379,10 +379,11 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
         {expanded ? (options.length > 0 ? `${options.length} suggestion${options.length > 1 ? "s" : ""}` : "Aucun résultat") : ""}
       </p>
 
-      {/* Le reste de la page s'assombrit sous la barre du haut, pour que
-          les résultats ressortent ; un clic dessus referme la recherche. */}
+      {/* Toute la fenêtre s'assombrit autour de la barre du haut, qui passe
+          au-dessus quand la recherche est ouverte (z-56), pour que les
+          résultats ressortent ; un clic dessus referme la recherche. */}
       {showVeil
-        ? createPortal(<div aria-hidden="true" data-testid="search-veil" className="anim-veil fixed inset-x-0 bottom-0 top-[var(--topbar-h)] z-[55] bg-animeo-veil/45" />, document.body)
+        ? createPortal(<div aria-hidden="true" data-testid="search-veil" className="anim-veil fixed inset-0 z-[55] bg-animeo-veil/45" />, document.body)
         : null}
 
       <div

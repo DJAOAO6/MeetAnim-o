@@ -29,12 +29,15 @@
   /* Surfaces flottantes (layout L1, décembre 2026) : à partir de 768 px, le
      menu latéral et la barre du haut sont des cartes détachées des bords de
      la fenêtre. --layout-gap : leur marge avec la fenêtre et entre elles ;
-     --content-top : où commence le contenu, sous la barre flottante.
+     --topbar-bottom : bas de la barre flottante, où s'arrête la bande de fond
+     qui la borde et où collent les en-têtes pleine largeur ;
+     --content-top : où commence le contenu, une marge sous la barre.
      Couleurs et ombres : dans les blocs de thème et dans @theme inline, pour
      suivre la palette de l'élément et non celle de la racine. */
   --layout-gap: 16px;
   --floating-radius: 16px;
   --content-top: calc(var(--topbar-h) + 2 * var(--layout-gap));
+  --topbar-bottom: calc(var(--content-top) - var(--layout-gap));
   /* Rythme du tableau de bord. Une seule source pour l'écart entre les blocs,
      le padding des cartes et l'écart interne d'une carte : sans cela, chaque
      bloc rouvrait le débat et deux cartes voisines ne tombaient jamais au

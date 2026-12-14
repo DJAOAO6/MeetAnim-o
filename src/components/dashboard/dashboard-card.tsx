@@ -17,6 +17,9 @@ import { Icon, type IconName } from "@/components/ui/icon";
  * s'étirent à la hauteur de la plus haute, et leur pied (bouton « Voir
  * tout… ») se retrouve aligné d'une carte à l'autre grâce à `footer`, qui est
  * poussé en bas.
+ *
+ * Bordure et ombre des surfaces flottantes (layout L1) ; le rayon reste celui
+ * que la personne a choisi dans ses préférences (--theme-card-radius).
  */
 export function DashboardCard({ children, footer, className = "", ...header }: DashboardCardHeaderProps & {
   children?: ReactNode;
@@ -25,7 +28,7 @@ export function DashboardCard({ children, footer, className = "", ...header }: D
   className?: string;
 }) {
   return (
-    <Card className={`flex h-full flex-col p-[var(--dashboard-card-padding)] ${className}`}>
+    <Card className={`flex h-full flex-col border-floating-border! p-[var(--dashboard-card-padding)] shadow-floating ${className}`}>
       {header.title ? <DashboardCardHeader {...header} /> : null}
       {children}
       {footer ? <div className="mt-auto pt-[var(--dashboard-card-gap)]">{footer}</div> : null}

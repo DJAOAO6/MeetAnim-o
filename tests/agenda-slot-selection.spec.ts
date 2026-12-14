@@ -42,8 +42,10 @@ async function layerBox(layer: Locator) {
   await layer.evaluate((element) => {
     const heading = document.querySelector("[data-testid='agenda-day-heading']");
     // Et sous la barre du haut, fixe depuis décembre 2026 : l'en-tête des
-    // jours colle juste en dessous (top: var(--topbar-h)).
-    const topbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 0;
+    // jours colle juste en dessous (top: var(--topbar-bottom), soit la
+    // hauteur de la barre plus sa marge depuis le layout flottant L1).
+    const rootStyle = getComputedStyle(document.documentElement);
+    const topbar = (parseFloat(rootStyle.getPropertyValue("--topbar-h")) || 0) + (parseFloat(rootStyle.getPropertyValue("--layout-gap")) || 0);
     (element as HTMLElement).style.scrollMarginTop = `${topbar + (heading?.getBoundingClientRect().height ?? 0) + 8}px`;
     element.scrollIntoView({ block: "start" });
   });
