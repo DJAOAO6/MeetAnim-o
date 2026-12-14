@@ -33,6 +33,8 @@ async function metrics(page: Page) {
       asideRight: Math.round(aside.right),
       mainLeft: Math.round(main.left),
       mainWidth: Math.round(main.width),
+      // Marge entre le menu flottant et le contenu (layout L1).
+      gap: parseFloat(getComputedStyle(document.body).getPropertyValue("--layout-gap")) || 0,
       scrolled,
     };
   });
@@ -63,8 +65,10 @@ test("le contenu récupère l'espace quand la barre se replie", async ({ page })
       // plafonné pour rester lisible (max-w-[1600px] sur les très grands
       // écrans) : il s'y recentre alors dans la place disponible, ce qui se
       // vérifie par des marges gauche et droite équivalentes.
-      const available = width - collapsed.asideWidth;
-      const centred = Math.abs((collapsed.mainLeft - collapsed.asideRight) - (width - collapsed.mainLeft - collapsed.mainWidth)) <= 2;
+      // Le contenu commence une marge (--layout-gap) après le bord du menu flottant.
+      const contentStart = collapsed.asideRight + collapsed.gap;
+      const available = width - contentStart;
+      const centred = Math.abs((collapsed.mainLeft - contentStart) - (width - collapsed.mainLeft - collapsed.mainWidth)) <= 2;
       const grew = collapsed.mainWidth > expanded.mainWidth;
       if (!grew && !(collapsed.mainWidth < available && centred)) {
         failures.push(`${label} à ${width}px : le contenu n'a ni élargi ni recentré (${collapsed.mainWidth}px pour ${available}px disponibles)`);

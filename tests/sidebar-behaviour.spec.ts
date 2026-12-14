@@ -69,11 +69,11 @@ test("le survol déplie la barre sans déplacer le contenu", async ({ page }) =>
 
   // Bouton depuis l'état survolé : la barre s'ouvre pour de bon, et là, le
   // contenu se décale.
-  // Déplié au survol, le menu recouvre le bouton de la barre du haut : le
-  // bouton « Garder le menu ouvert », à côté du logo, prend le relais.
+  // Le bouton de repli est dans l'en-tête du menu (layout L1) : déplié au
+  // survol, « Déployer le menu » le garde ouvert.
   await page.locator("aside").hover();
   await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "Garder le menu ouvert" }).click();
+  await page.locator("aside").getByRole("button", { name: "Déployer le menu" }).click();
   await page.waitForTimeout(500);
   const expanded = await contentBox(page);
   expect(expanded.asideWidth).toBeGreaterThan(200);

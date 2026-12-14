@@ -233,11 +233,10 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     }
     const current = preferencesSnapshot();
     const next = current.defaultState === "collapsed" ? "expanded" : "collapsed";
-    // Le bouton est dans la barre du haut (refonte de l'accueil), hors du
-    // menu : le replier ne fait plus passer le menu sous le curseur, aucun
-    // survol parasite à bloquer. (Avant, dans le menu, un verrou empêchait
-    // la barre de se rouvrir aussitôt en flyout.)
-    hoverSuppressed.current = false;
+    // Le bouton est dans l'en-tête du menu (layout L1) : au repli, le curseur
+    // peut rester sur la carte réduite. Le survol reste neutralisé jusqu'à ce
+    // qu'il la quitte, sinon elle se redéplierait aussitôt par-dessus.
+    hoverSuppressed.current = next === "collapsed";
     // Vrai changement de largeur : les cartes et graphiques dimensionnés en
     // pixels ne se redessinent que sur un redimensionnement. Jamais pendant
     // un simple survol, qui ne change rien à la place disponible.

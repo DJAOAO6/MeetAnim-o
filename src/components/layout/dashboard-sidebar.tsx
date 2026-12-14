@@ -9,7 +9,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { OPEN_MENU_EVENT } from "@/components/layout/mobile-bottom-nav";
-import { ChevronsUpDown, KeyRound, PanelLeftOpen, LifeBuoy, LogOut, Settings, Shield, ShieldCheck, X } from "lucide-react";
+import { ChevronsUpDown, KeyRound, PanelLeftClose, PanelLeftOpen, LifeBuoy, LogOut, Settings, Shield, ShieldCheck, X } from "lucide-react";
 import { SidebarLinkRow, SidebarNavigation } from "@/components/layout/sidebar-navigation";
 import { IconButton } from "@/components/ui/icon-button";
 import { useSidebar } from "@/components/layout/sidebar-provider";
@@ -37,7 +37,8 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
   const { collapsed, hoverExpanded, showLabels: contextLabels, handleSidebarHover, tablet, tabletOpen, closeTabletMenu, toggleCollapsed } = useSidebar();
   // Menu replié, déplié au survol : il recouvre le bouton de repli de la
   // barre du haut ; un bouton à côté du logo le garde ouvert.
-  const showPin = hoverExpanded && collapsed && !tablet && !mobileOpen;
+  const toggleLabel = tablet ? (tabletOpen ? "Refermer le menu" : "Déployer le menu") : collapsed ? "Déployer le menu" : "Réduire le menu";
+  const showOpenIcon = tablet ? !tabletOpen : collapsed;
   // Tiroir du téléphone ou menu de la tablette posé par-dessus la page : même
   // voile, même piège de focus, même fermeture (Échap, voile, page choisie).
   const drawerOpen = mobileOpen || tabletOpen;
@@ -188,31 +189,36 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         // Survol d'une barre réduite : elle reprend sa pleine largeur par
         // -dessus le contenu (ombre portée, z-index au-dessus), sans toucher
         // à --sidebar-width — le contenu reste donc parfaitement immobile.
-        className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col border-r border-[var(--theme-sidebar-border)] px-3 py-6 max-md:short:py-3 md:pt-0 text-[var(--theme-sidebar-text)] shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-50"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
-          // Les deux ombres se décident dans la même branche : laisser un
-          // md:shadow-none dans la partie fixe rendait l'ordre des deux
-          // utilitaires dépendant de l'ordre de génération de Tailwind, et
-          // c'est « pas d'ombre » qui l'emportait — le flyout se posait alors
-          // sur le contenu sans aucune séparation visible.
-          hoverExpanded
-            ? "md:w-[260px] md:shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.18)]"
-            : "md:w-[var(--sidebar-width)] md:shadow-none"
+        className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col px-3 py-6 max-md:border-r max-md:border-[var(--theme-sidebar-border)] max-md:shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] max-md:short:py-3 md:inset-y-[var(--layout-gap)] md:left-[var(--layout-gap)] md:rounded-floating md:border md:border-floating-border md:py-3 md:shadow-raised text-[var(--theme-sidebar-text)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-50"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
+          // Carte flottante (layout L1) : même ombre surélevée réduite,
+          // dépliée au survol ou ouverte par-dessus sur tablette.
+          hoverExpanded ? "md:w-[260px]" : "md:w-[var(--sidebar-width)]"
         }`}
         style={{ backgroundColor: "var(--theme-sidebar)" }}
       >
-        {/* Logo en haut du menu, à la hauteur de la barre du haut (qui
-            commence à droite du menu). Le bouton de fermeture ne sert
-            qu'au tiroir du téléphone. */}
-        <div className={`mb-6 flex min-h-11 shrink-0 items-center gap-2 max-md:short:mb-3 md:mb-3 md:h-[var(--topbar-h)] ${showLabels ? `justify-between px-1 ${showPin ? "" : "md:justify-center"}` : "flex-col justify-center"}`}>
+        {/* En-tête du menu : logo à gauche, bouton de repli à droite (layout
+            L1, le bouton a quitté la barre du haut) ; réduit ou en tablette,
+            l'un au-dessus de l'autre. Le bouton de fermeture ne sert qu'au
+            tiroir du téléphone. */}
+        <div className={`mb-6 flex min-h-11 shrink-0 items-center gap-2 max-md:short:mb-3 md:mb-3 ${showLabels ? "justify-between px-1" : "flex-col justify-center"}`}>
           <Link href="/dashboard" onClick={closeDrawer} aria-label="1002 Pattes — Accueil" className="min-w-0">
             <AnimeoLogo size={mobileOpen ? "sidebar" : showLabels ? "topbar" : "mark"} tone="light" priority />
           </Link>
 
-          {showPin ? (
-            <button type="button" onClick={toggleCollapsed} aria-label="Garder le menu ouvert" title="Garder le menu ouvert" className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--theme-sidebar-text)] transition hover:bg-[var(--theme-sidebar-hover)] md:flex">
-              <PanelLeftOpen aria-hidden="true" className="h-5 w-5" />
-            </button>
-          ) : null}
+          {/* Repli : sur ordinateur, réduit ou déplie pour de bon (déplié au
+              survol, il garde le menu ouvert) ; sur tablette, ouvre ou
+              referme le menu par-dessus la page. */}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            aria-pressed={tablet ? undefined : !collapsed}
+            aria-expanded={tablet ? tabletOpen : undefined}
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--theme-sidebar-text)] transition hover:bg-[var(--theme-sidebar-hover)] hover:text-[var(--theme-sidebar-text-strong)] md:flex"
+          >
+            {showOpenIcon ? <PanelLeftOpen aria-hidden="true" className="h-5 w-5" /> : <PanelLeftClose aria-hidden="true" className="h-5 w-5" />}
+          </button>
           <button type="button" onClick={() => setMobileOpen(false)} aria-label="Fermer le menu" className="dashboard-sidebar-close flex h-11 w-11 md:hidden shrink-0 items-center justify-center rounded-xl bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)]">
             <X aria-hidden="true" className="h-5 w-5" />
           </button>

@@ -112,7 +112,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                 qu'aucune page ait à connaître l'existence de la barre.
                 `md:` seulement : sous ce seuil la navigation est un tiroir
                 posé par-dessus le contenu. */}
-            <div className="min-h-screen overflow-x-clip bg-animeo-bg pt-16 text-animeo-text transition-[padding] duration-200 ease-out md:pl-[var(--sidebar-width,260px)] md:pt-[var(--topbar-h)]">
+            <div className="min-h-screen overflow-x-clip bg-animeo-bg pt-16 text-animeo-text transition-[padding] duration-200 ease-out md:pl-[calc(var(--sidebar-width,260px)+2*var(--layout-gap))] md:pt-[var(--topbar-h)]">
               {/* « Quitter sans enregistrer ? » : une seule fenêtre pour tous les formulaires. */}
               <DiscardChangesHost />
               {/* Barre du haut pleine largeur, à partir de 768 px (refonte de l'accueil). */}
