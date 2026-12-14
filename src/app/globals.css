@@ -26,6 +26,15 @@
   /* Hauteur de la barre du haut, à partir de 768 px (refonte de l'accueil,
      2026-12-08). Les éléments collants s'alignent dessous. */
   --topbar-h: 68px;
+  /* Surfaces flottantes (layout L1, décembre 2026) : à partir de 768 px, le
+     menu latéral et la barre du haut sont des cartes détachées des bords de
+     la fenêtre. --layout-gap : leur marge avec la fenêtre et entre elles ;
+     --content-top : où commence le contenu, sous la barre flottante.
+     Couleurs et ombres : dans les blocs de thème et dans @theme inline, pour
+     suivre la palette de l'élément et non celle de la racine. */
+  --layout-gap: 16px;
+  --floating-radius: 16px;
+  --content-top: calc(var(--topbar-h) + 2 * var(--layout-gap));
   /* Rythme du tableau de bord. Une seule source pour l'écart entre les blocs,
      le padding des cartes et l'écart interne d'une carte : sans cela, chaque
      bloc rouvrait le débat et deux cartes voisines ne tombaient jamais au
@@ -118,6 +127,7 @@
   --theme-tour-text: #55417f;
   --theme-tour-soft: #eeeaf8;
   --theme-shadow-rgb: 31 41 51;
+  --floating-border: rgb(var(--theme-shadow-rgb) / 0.07);
   --theme-card-radius: 8px;
   --theme-font-family: var(--font-inter);
   --background: var(--theme-background);
@@ -167,6 +177,9 @@
   --theme-tour-text: #cfc3ee;
   --theme-tour-soft: #2a2838;
   --theme-shadow-rgb: 0 0 0;
+  /* En sombre, l'ombre se voit à peine : c'est ce trait qui détache les
+     surfaces flottantes du fond. */
+  --floating-border: rgb(255 255 255 / 0.08);
 }
 
 /* Ancien thème Émeraude : valeurs d'origine conservées. */
@@ -218,6 +231,7 @@
   --theme-tour-text: #55417f;
   --theme-tour-soft: #eeeaf8;
   --theme-shadow-rgb: 24 59 69;
+  --floating-border: rgb(var(--theme-shadow-rgb) / 0.07);
   --theme-card-radius: 8px;
 }
 
@@ -256,6 +270,9 @@
   --theme-tour-text: #cfc3ee;
   --theme-tour-soft: #2b2944;
   --theme-shadow-rgb: 0 0 0;
+  /* En sombre, l'ombre se voit à peine : c'est ce trait qui détache les
+     surfaces flottantes du fond. */
+  --floating-border: rgb(255 255 255 / 0.08);
 }
 
 /* Taille minimale des petits textes : 13 px au lieu des 12 px de Tailwind
@@ -287,6 +304,12 @@
      menus d'actions, notifications, recherche, listes déroulantes. Inline :
      la couleur suit le thème de l'élément, pas celui de la racine. */
   --shadow-menu: 0 12px 32px rgb(var(--theme-shadow-rgb) / 0.14), 0 2px 6px rgb(var(--theme-shadow-rgb) / 0.06);
+  /* Surfaces flottantes (layout L1) : la barre du haut et les cartes portent
+     l'ombre légère ; le menu latéral, surface la plus haute, l'ombre surélevée. */
+  --shadow-floating: 0 1px 2px rgb(var(--theme-shadow-rgb) / 0.04), 0 6px 20px rgb(var(--theme-shadow-rgb) / 0.06);
+  --shadow-raised: 0 1px 2px rgb(var(--theme-shadow-rgb) / 0.06), 0 4px 10px rgb(var(--theme-shadow-rgb) / 0.05), 0 18px 40px -10px rgb(var(--theme-shadow-rgb) / 0.22);
+  --color-floating-border: var(--floating-border);
+  --radius-floating: var(--floating-radius);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-animeo: var(--theme-primary);
