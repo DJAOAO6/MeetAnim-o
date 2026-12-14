@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { expect, test } from "./helpers/test";
 import { neon } from "./helpers/sql";
+import type { Page } from "@playwright/test";
 
 config({ path: ".env.local" });
 
@@ -70,12 +71,11 @@ test.describe("Rappels clients (réel, non simulé)", () => {
     expect(reminder.note).toBe("Suivi E2E");
     expect(reminder.lastConsultation).toBeTruthy();
 
-    // La table rend une version bureau (grille) et une version mobile
-    // (<article>) simultanément, la CSS ne montrant que l'une des deux
-    // selon le viewport (breakpoint lg) — on scope via l'ancêtre commun aux
-    // deux structures pour rester correct quel que soit le viewport.
-    const visibleCheckbox = page.getByLabel("Sélectionner le rappel de RappelE2E").and(page.locator(":visible"));
-    const row = visibleCheckbox.locator("xpath=ancestor::*[self::article or contains(@class,'grid-cols-[38px')][1]");
+    // La table rend une version bureau (lignes role=row) et une version
+    // mobile (<article>) simultanément, la CSS ne montrant que l'une des
+    // deux selon la largeur. Les cases n'existent qu'en mode sélection
+    // (décembre 2026) : la ligne se trouve par son contenu.
+    const row = reminderRow(page);
     await expect(row).toBeVisible();
   });
 
@@ -85,8 +85,7 @@ test.describe("Rappels clients (réel, non simulé)", () => {
     await sql`INSERT INTO "Reminder" (id, "clientId", "animalId", "lastConsultation", delay, "dueDate", status, "updatedAt") VALUES ('tmp-reminder-send', ${testClientId}, ${testAnimalId}, now(), 'SIX_MONTHS', ${today}::date, 'DUE', now())`;
 
     await page.goto("/dashboard/rappels", { waitUntil: "networkidle" });
-    const visibleCheckbox = page.getByLabel("Sélectionner le rappel de RappelE2E").and(page.locator(":visible"));
-    const row = visibleCheckbox.locator("xpath=ancestor::*[self::article or contains(@class,'grid-cols-[38px')][1]");
+    const row = reminderRow(page);
     await expect(row).toBeVisible();
 
     await row.getByRole("button", { name: "Relancer" }).click();
@@ -108,8 +107,7 @@ test.describe("Rappels clients (réel, non simulé)", () => {
     await sql`INSERT INTO "Reminder" (id, "clientId", "animalId", "lastConsultation", delay, "dueDate", status, "updatedAt") VALUES ('tmp-reminder-ignore', ${testClientId}, ${testAnimalId}, now(), 'THREE_MONTHS', ${today}::date, 'DUE', now())`;
 
     await page.goto("/dashboard/rappels", { waitUntil: "networkidle" });
-    const visibleCheckbox = page.getByLabel("Sélectionner le rappel de RappelE2E").and(page.locator(":visible"));
-    const row = visibleCheckbox.locator("xpath=ancestor::*[self::article or contains(@class,'grid-cols-[38px')][1]");
+    const row = reminderRow(page);
     await expect(row).toBeVisible();
 
     await row.getByRole("button", { name: "Plus d’actions pour RappelE2E" }).click();
@@ -120,3 +118,8 @@ test.describe("Rappels clients (réel, non simulé)", () => {
     expect(reminder.status).toBe("IGNORED");
   });
 });
+
+/** La ligne visible du rappel de RappelE2E, en tableau comme en liste. */
+function reminderRow(page: Page) {
+  return page.locator('[role="row"], article').filter({ hasText: "RappelE2E" }).and(page.locator(":visible"));
+}

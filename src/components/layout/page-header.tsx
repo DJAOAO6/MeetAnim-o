@@ -12,6 +12,8 @@ type PageHeaderProps = {
    * avec `action`.
    */
   toolbar?: ReactNode;
+  /** Largeur à partir de laquelle la barre rejoint la ligne du titre (xl quand elle porte beaucoup de commandes). */
+  toolbarFrom?: "lg" | "xl";
   /**
    * Téléphone : en-tête lu par les lecteurs d'écran mais pas affiché, quand
    * la page porte déjà son propre titre visible (l'agenda : la date du jour).
@@ -19,15 +21,15 @@ type PageHeaderProps = {
   hiddenOnMobile?: boolean;
 };
 
-export function PageHeader({ title, description, action, toolbar, hiddenOnMobile = false }: PageHeaderProps) {
+export function PageHeader({ title, description, action, toolbar, toolbarFrom = "lg", hiddenOnMobile = false }: PageHeaderProps) {
   if (toolbar) {
     return (
-      <header className={`mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 ${hiddenOnMobile ? "max-sm:sr-only" : ""}`}>
+      <header className={`mb-5 flex flex-col gap-4 ${toolbarFrom === "xl" ? "xl:flex-row xl:items-center xl:justify-between xl:gap-6" : "lg:flex-row lg:items-center lg:justify-between lg:gap-6"} ${hiddenOnMobile ? "max-sm:sr-only" : ""}`}>
         <div className="min-w-0 shrink-0">
           <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark">{title}</h1>
           {description ? <p className="mt-1 hidden text-sm text-animeo-muted sm:block">{description}</p> : null}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-1 lg:flex-nowrap lg:justify-end">{toolbar}</div>
+        <div className={`flex min-w-0 flex-wrap items-center gap-2 ${toolbarFrom === "xl" ? "xl:flex-1 xl:flex-nowrap xl:justify-end" : "lg:flex-1 lg:flex-nowrap lg:justify-end"}`}>{toolbar}</div>
       </header>
     );
   }

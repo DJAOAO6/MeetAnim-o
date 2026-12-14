@@ -57,15 +57,16 @@ test.describe("A18 — relances", () => {
   test("téléphone : les chiffres filtrent, une ligne par relance", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/rappels?filtre=a-relancer", { waitUntil: "networkidle" });
-    const counters = page.getByRole("region", { name: "Statistiques des relances" });
-    const due = counters.getByRole("button", { name: /À relancer/ });
-    await expect(due).toHaveAttribute("aria-pressed", "true");
+    // Onglets de statut avec compteurs depuis décembre 2026 (ils remplacent
+    // les quatre cartes chiffrées).
+    const tabs = page.getByRole("tablist", { name: "Statut des rappels" });
+    const due = tabs.getByRole("tab", { name: /À relancer/ });
+    await expect(due).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(/En retard de \d+ jours?/).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Relancer" }).first()).toBeVisible();
     await page.screenshot(shot("relances-telephone"));
-    await due.click();
-    await expect(due).toHaveAttribute("aria-pressed", "false");
-    await counters.getByRole("button", { name: /À venir/ }).click();
+    await tabs.getByRole("tab", { name: /À venir/ }).click();
+    await expect(due).toHaveAttribute("aria-selected", "false");
     await expect(page.getByText(/En retard de/)).toHaveCount(0);
   });
 });

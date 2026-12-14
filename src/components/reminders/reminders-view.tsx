@@ -2,30 +2,27 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ReminderModal } from "@/components/reminders/reminder-modal";
 import { ReminderScheduleModal, type ReminderFormValue } from "@/components/reminders/reminder-schedule-modal";
 import { RemindersTable } from "@/components/reminders/reminders-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { FilterChoices, FiltersButton, FilterSection, SearchField } from "@/components/ui/filters-popover";
 import { Icon } from "@/components/ui/icon";
+import { Tabs } from "@/components/ui/tabs";
 import { notify } from "@/lib/notify";
 import { ignoreReminderAction, saveReminderAction, sendReminderAction, sendRemindersBulkAction } from "@/lib/reminders-actions";
 import type { Reminder, ReminderClientOption, ReminderStatus } from "@/data/reminders";
 
 type PeriodFilter = "current" | "next" | "all";
-type StatusFilter = "all" | ReminderStatus;
+type StatusTab = "all" | ReminderStatus;
+type SortOption = "date" | "client";
 
 type RemindersViewProps = {
   /** Ouvrir sur les seules relances à faire, toutes dates. */
   dueOnly?: boolean;
   initialReminders: Reminder[];
-  initialStats: {
-    due: number;
-    sent: number;
-    booked: number;
-    upcoming: number;
-  };
   clientOptions: ReminderClientOption[];
   professionalSlug: string;
   messageTemplate: string;
@@ -36,37 +33,41 @@ function referenceDate() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
 }
 
-// A18 : les chiffres sont les filtres. Toucher un chiffre filtre la liste,
-// le toucher à nouveau la rend entière.
-const statsConfig: Array<{
-  key: keyof RemindersViewProps["initialStats"];
-  label: string;
-  status: ReminderStatus;
-}> = [
-  { key: "due", label: "À relancer", status: "À relancer" },
-  { key: "upcoming", label: "À venir", status: "À venir" },
-  { key: "sent", label: "Envoyés", status: "Rappel envoyé" },
-  { key: "booked", label: "RDV repris", status: "RDV repris" },
+// Onglets de statut (refonte de décembre 2026) : ils remplacent les quatre
+// grandes cartes chiffrées. Leurs compteurs se lisent sur les mêmes lignes
+// que le tableau — recherche et période comprises, clients archivés exclus
+// (getReminders les écarte déjà) : un compteur vaut toujours le nombre de
+// lignes que l'onglet affiche. Avant, les cartes comptaient toutes les dates
+// et les clients archivés, et ne tombaient jamais juste.
+const statusTabs: Array<{ id: StatusTab; label: string }> = [
+  { id: "all", label: "Toutes" },
+  { id: "À relancer", label: "À relancer" },
+  { id: "À venir", label: "À venir" },
+  { id: "Rappel envoyé", label: "Envoyés" },
+  { id: "RDV repris", label: "RDV repris" },
+  { id: "Ignoré", label: "Ignorés" },
 ];
 
-const periodFilters: Array<{ value: PeriodFilter; label: string }> = [
+const periodOptions: Array<{ value: PeriodFilter; label: string }> = [
   { value: "current", label: "Ce mois-ci" },
   { value: "next", label: "Mois prochain" },
   { value: "all", label: "Toutes les dates" },
 ];
 
-export function RemindersView({ dueOnly = false, initialReminders, initialStats, clientOptions, professionalSlug, messageTemplate }: RemindersViewProps) {
+const sortOptions: Array<{ value: SortOption; label: string }> = [
+  { value: "date", label: "Date du rappel" },
+  { value: "client", label: "Client (A → Z)" },
+];
+
+export function RemindersView({ dueOnly = false, initialReminders, clientOptions, professionalSlug, messageTemplate }: RemindersViewProps) {
   const router = useRouter();
-  // saveReminderAction/sendReminderAction/... recalculent le statut et
-  // (à la création) l'antériorité réelle côté serveur — plutôt que de
-  // dupliquer cette logique côté client dans un état local, on affiche
-  // directement les props (fraîches après chaque router.refresh() suivant
-  // une mutation réussie, qui ré-exécute RappelsPage).
   const reminders = initialReminders;
-  const stats = initialStats;
   const [query, setQuery] = useState("");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>(dueOnly ? "all" : "current");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(dueOnly ? "À relancer" : "all");
+  const [statusTab, setStatusTab] = useState<StatusTab>(dueOnly ? "À relancer" : "all");
+  const [sortBy, setSortBy] = useState<SortOption>("date");
+  // Mode sélection : les cases n'apparaissent qu'après « Sélectionner ».
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeReminder, setActiveReminder] = useState<Reminder | null>(null);
   const [scheduleReminder, setScheduleReminder] = useState<Reminder | "new" | null>(null);
@@ -74,30 +75,60 @@ export function RemindersView({ dueOnly = false, initialReminders, initialStats,
   const [isSaving, setIsSaving] = useState(false);
   const [isBulkSending, setIsBulkSending] = useState(false);
 
-  const filteredReminders = useMemo(() => {
+  // Recherche et période : la base commune des onglets et de leurs compteurs.
+  const { inScope, overdueFromPreviousMonths } = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("fr-FR");
+    const today = referenceDate();
+    const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+    const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1, 12);
+    const isLateFromBefore = (reminder: Reminder) => reminder.status === "À relancer" && new Date(`${reminder.dueDate}T12:00:00`) < firstOfMonth;
 
-    return reminders.filter((reminder) => {
+    const rows = reminders.filter((reminder) => {
       const dueDate = new Date(`${reminder.dueDate}T12:00:00`);
-      const today = referenceDate();
-      const matchesCurrentMonth = dueDate.getFullYear() === today.getFullYear()
-        && dueDate.getMonth() === today.getMonth();
-      const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1, 12);
-      const matchesNextMonth = dueDate.getFullYear() === nextMonthDate.getFullYear()
-        && dueDate.getMonth() === nextMonthDate.getMonth();
-      // « Ce mois-ci » garde aussi les relances en retard d'un mois passé :
-      // elles restent à faire.
-      const overdue = reminder.status === "À relancer" && dueDate < today;
+      const matchesCurrentMonth = dueDate.getFullYear() === today.getFullYear() && dueDate.getMonth() === today.getMonth();
+      const matchesNextMonth = dueDate.getFullYear() === nextMonthDate.getFullYear() && dueDate.getMonth() === nextMonthDate.getMonth();
+      // « Ce mois-ci » garde les relances en retard des mois précédents
+      // (décision de Loïc, 2026-12-14) : elles restent à faire. Le compte en
+      // est affiché sous les onglets, pour que ce ne soit pas une surprise.
+      const lateFromBefore = isLateFromBefore(reminder);
       const matchesPeriod = periodFilter === "all"
-        || (periodFilter === "current" && (matchesCurrentMonth || overdue))
+        || (periodFilter === "current" && (matchesCurrentMonth || lateFromBefore))
         || (periodFilter === "next" && matchesNextMonth);
-      const matchesStatus = statusFilter === "all" || reminder.status === statusFilter;
       const matchesQuery = !normalizedQuery
         || `${reminder.clientName} ${reminder.animalName}`.toLocaleLowerCase("fr-FR").includes(normalizedQuery);
-
-      return matchesPeriod && matchesStatus && matchesQuery;
+      return matchesPeriod && matchesQuery;
     });
-  }, [periodFilter, query, reminders, statusFilter]);
+    const overdue = periodFilter === "current" ? rows.filter(isLateFromBefore).length : 0;
+    return { inScope: rows, overdueFromPreviousMonths: overdue };
+  }, [periodFilter, query, reminders]);
+
+  const tabCounts = useMemo(() => {
+    const counts = new Map<StatusTab, number>([["all", inScope.length]]);
+    for (const reminder of inScope) counts.set(reminder.status, (counts.get(reminder.status) ?? 0) + 1);
+    return counts;
+  }, [inScope]);
+
+  const filteredReminders = useMemo(() => {
+    const rows = statusTab === "all" ? inScope : inScope.filter((reminder) => reminder.status === statusTab);
+    if (sortBy === "client") return [...rows].sort((a, b) => a.clientName.localeCompare(b.clientName, "fr-FR"));
+    return rows;
+  }, [inScope, sortBy, statusTab]);
+
+  // Jamais de sélection invisible : une ligne qui sort de la liste (onglet,
+  // période, recherche) sort aussi de la sélection.
+  const visibleIds = new Set(filteredReminders.map((reminder) => reminder.id));
+  if (Array.from(selectedIds).some((id) => !visibleIds.has(id))) {
+    setSelectedIds(new Set(Array.from(selectedIds).filter((id) => visibleIds.has(id))));
+  }
+
+  const dueCount = reminders.filter((reminder) => reminder.status === "À relancer").length;
+  const selectedDueCount = reminders.filter((reminder) => selectedIds.has(reminder.id) && reminder.status === "À relancer").length;
+  const activeFilterCount = periodFilter !== "current" ? 1 : 0;
+
+  function exitSelectionMode() {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }
 
   function toggleSelected(id: string) {
     setSelectedIds((current) => {
@@ -127,14 +158,13 @@ export function RemindersView({ dueOnly = false, initialReminders, initialStats,
 
     if (dueIds.length === 0) {
       notify.info("Aucun rappel arrivé à échéance parmi la sélection.");
-      setSelectedIds(new Set());
       return;
     }
 
     setIsBulkSending(true);
     const result = await sendRemindersBulkAction(dueIds);
     setIsBulkSending(false);
-    setSelectedIds(new Set());
+    exitSelectionMode();
 
     if (result.sentIds.length > 0) {
       notify.success(`${result.sentIds.length} rappel${result.sentIds.length > 1 ? "s ont" : " a"} été envoyé${result.sentIds.length > 1 ? "s" : ""}.`);
@@ -196,116 +226,121 @@ export function RemindersView({ dueOnly = false, initialReminders, initialStats,
   // Pas de toast ici : le filtre et la sélection changent visiblement à
   // l'écran (liste filtrée sur "À relancer", cases cochées), un message
   // supplémentaire ferait doublon.
+  // « Lancer les rappels » : toutes les relances arrivées à échéance, quelle
+  // que soit la date — elles sont sélectionnées, on n'a plus qu'à envoyer.
   function launchDueReminders() {
     const dueIds = reminders.filter((reminder) => reminder.status === "À relancer").map((reminder) => reminder.id);
+    setQuery("");
     setPeriodFilter("all");
-    setStatusFilter("À relancer");
+    setStatusTab("À relancer");
+    setSelectionMode(true);
     setSelectedIds(new Set(dueIds));
   }
+
+  const resultLabel = `${filteredReminders.length} rappel${filteredReminders.length > 1 ? "s" : ""}`;
 
   return (
     <>
       <PageHeader
         title="Relances"
-        description="Suivez les animaux à relancer et gardez le contact avec vos clients."
-        action={(
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="max-sm:shrink-0">
-              Programmer<span className="max-sm:hidden">&nbsp;un rappel</span>
+        description="Les animaux à revoir et les rappels à envoyer."
+        toolbarFrom="xl"
+        toolbar={(
+          <>
+            <SearchField label="Rechercher un client ou un animal" value={query} onChange={setQuery} placeholder="Client ou animal" className="min-w-44 flex-1 basis-48 xl:max-w-xs" />
+            <FiltersButton
+              activeCount={activeFilterCount}
+              canReset={activeFilterCount > 0 || sortBy !== "date"}
+              onReset={() => { setPeriodFilter("current"); setSortBy("date"); }}
+              resultLabel={resultLabel}
+            >
+              <FilterSection title="Période">
+                <FilterChoices name="relances-periode" value={periodFilter} onChange={setPeriodFilter} options={periodOptions} />
+              </FilterSection>
+              <FilterSection title="Trier par">
+                <FilterChoices name="relances-tri" value={sortBy} onChange={setSortBy} options={sortOptions} />
+              </FilterSection>
+            </FiltersButton>
+            <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="whitespace-nowrap">
+              <span>Programmer<span className="max-2xl:hidden"> un rappel</span></span>
             </Button>
-            {stats.due > 0 ? (
-              <Button type="button" onClick={launchDueReminders} icon={<Icon name="send" className="h-4 w-4" />} className="whitespace-nowrap max-sm:flex-1">Lancer les rappels</Button>
-            ) : null}
-          </div>
+            <Button
+              type="button"
+              onClick={launchDueReminders}
+              disabled={dueCount === 0}
+              title={dueCount === 0 ? "Aucun rappel arrivé à échéance" : undefined}
+              icon={<Icon name="send" className="h-4 w-4" />}
+              className="whitespace-nowrap max-sm:flex-1"
+            >
+              Lancer les rappels{dueCount > 0 ? ` (${dueCount})` : ""}
+            </Button>
+          </>
         )}
       />
 
-      {/* Les chiffres filtrent la liste. Seul « À relancer » prend une
-          couleur : c'est le chiffre qui demande d'agir. */}
-      <section aria-label="Statistiques des relances" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0">
-        {statsConfig.map((item) => {
-          const active = statusFilter === item.status;
-          const hot = item.key === "due" && stats.due > 0;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                setStatusFilter(active ? "all" : item.status);
-                if (!active && item.key === "due") setPeriodFilter("all");
-              }}
-              className={`min-w-[6.5rem] shrink-0 rounded-lg border px-3 py-2 text-left transition sm:px-4 sm:py-3 ${
-                active
-                  ? `border-2 ${hot ? "border-animeo-warning bg-animeo-warning-soft" : "border-animeo bg-animeo-soft"}`
-                  : "border-animeo-border bg-white hover:border-animeo"
-              }`}
-            >
-              <span className={`block text-xl font-semibold tabular-nums sm:text-2xl ${hot ? "text-animeo-warning" : "text-animeo-dark"}`}>{stats[item.key]}</span>
-              <span className="block text-xs text-animeo-muted sm:text-sm">{item.label}</span>
-            </button>
-          );
-        })}
-      </section>
-
-      <div className="mb-4 flex gap-2">
-        <label className="relative block min-w-0 flex-1 xl:max-w-sm">
-          <span className="sr-only">Rechercher un client ou un animal</span>
-          <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-animeo-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Client ou animal"
-            className="h-11 w-full rounded-lg border border-animeo-border bg-white pl-10 pr-4 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
+      <section aria-label="Rappels" className="rounded-[var(--theme-card-radius,18px)] border border-animeo-border bg-animeo-surface">
+        {/* Onglets de statut, puis le nombre de lignes et « Sélectionner ». */}
+        <div className="flex flex-col gap-2 border-b border-animeo-border-soft px-3 pt-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-4">
+          <Tabs
+            label="Statut des rappels"
+            variant="underline"
+            size="sm"
+            value={statusTab}
+            onChange={setStatusTab}
+            className="min-w-0"
+            tabs={statusTabs.map((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              count: tabCounts.get(tab.id) ?? 0,
+              // Ce qui demande d'agir se repère sans couleur seule : un point
+              // devant « À relancer », et son compteur.
+              icon: tab.id === "À relancer" && (tabCounts.get(tab.id) ?? 0) > 0 ? <span aria-hidden="true" className="h-2 w-2 rounded-full bg-animeo-warning" /> : undefined,
+            }))}
           />
-        </label>
-        <label className="shrink-0">
-          <span className="sr-only">Période</span>
-          <select
-            value={periodFilter}
-            onChange={(event) => setPeriodFilter(event.target.value as PeriodFilter)}
-            className="h-11 rounded-lg border border-animeo-border bg-white pl-3 pr-8 text-sm font-medium text-animeo-dark outline-none focus:border-animeo"
-          >
-            {periodFilters.map((filter) => <option key={filter.value} value={filter.value}>{filter.label}</option>)}
-          </select>
-        </label>
-      </div>
-
-      <p className="mb-2 text-sm text-animeo-muted" aria-live="polite">
-        {filteredReminders.length} rappel{filteredReminders.length > 1 ? "s" : ""} affiché{filteredReminders.length > 1 ? "s" : ""}
-        {statusFilter !== "all" ? (
-          <>
-            {" · "}
-            <button type="button" onClick={() => setStatusFilter("all")} className="font-medium text-animeo-dark underline underline-offset-2">Tout afficher</button>
-          </>
-        ) : null}
-      </p>
-
-      {selectedIds.size > 0 ? (
-        <div className="sticky top-20 z-30 md:top-[var(--content-top)] mb-4 flex flex-col gap-3 rounded-2xl bg-animeo-dark px-5 py-4 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 min-w-9 items-center justify-center rounded-xl bg-white/10 px-2 font-black">{selectedIds.size}</span>
-            <p className="font-extrabold">{selectedIds.size} rappel{selectedIds.size > 1 ? "s" : ""} sélectionné{selectedIds.size > 1 ? "s" : ""}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={() => setSelectedIds(new Set())}>Annuler</Button>
-            <Button type="button" onClick={() => markAsSent(Array.from(selectedIds))} disabled={isBulkSending}>
-              {isBulkSending ? "Envoi…" : "Envoyer les rappels"}
-            </Button>
+          <div className="flex shrink-0 items-center justify-between gap-3 pb-2 sm:justify-end">
+            <p className="text-sm text-animeo-muted" aria-live="polite">
+              <span className="font-semibold text-animeo-dark">{filteredReminders.length}</span> rappel{filteredReminders.length > 1 ? "s" : ""}
+            </p>
+            {/* En mode sélection, on en sort par « Annuler », dans la barre de sélection. */}
+            {filteredReminders.length > 0 && !selectionMode ? (
+              <Button type="button" variant="secondary" onClick={() => setSelectionMode(true)}>Sélectionner</Button>
+            ) : null}
           </div>
         </div>
-      ) : null}
 
-      <RemindersTable
-        reminders={filteredReminders}
-        selectedIds={selectedIds}
-        onToggleSelected={toggleSelected}
-        onToggleAll={toggleAllVisible}
-        onRemind={setActiveReminder}
-        onEdit={setScheduleReminder}
-        onIgnore={ignoreReminder}
-      />
+        {overdueFromPreviousMonths > 0 ? (
+          <p className="border-b border-animeo-border-soft px-4 py-2 text-xs text-animeo-muted">
+            Dont <span className="font-semibold text-animeo-warning">{overdueFromPreviousMonths} en retard</span> des mois précédents, gardé{overdueFromPreviousMonths > 1 ? "s" : ""} dans « Ce mois-ci » tant qu’ils ne sont pas traités.
+          </p>
+        ) : null}
+
+        {selectionMode ? (
+          <div role="region" aria-label="Sélection" className="flex flex-wrap items-center justify-between gap-2 border-b border-animeo-border-soft bg-animeo-surface-alt px-4 py-2.5">
+            <p className="text-sm text-animeo-dark">
+              {selectedIds.size === 0 ? "Cochez les rappels à traiter." : (
+                <><span className="font-semibold">{selectedIds.size}</span> sélectionné{selectedIds.size > 1 ? "s" : ""}{selectedDueCount !== selectedIds.size ? ` · ${selectedDueCount} à envoyer` : ""}</>
+              )}
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" variant="secondary" onClick={exitSelectionMode}>Annuler</Button>
+              <Button type="button" onClick={() => markAsSent(Array.from(selectedIds))} disabled={isBulkSending || selectedDueCount === 0} icon={<Icon name="send" className="h-4 w-4" />}>
+                {isBulkSending ? "Envoi…" : `Envoyer${selectedDueCount > 0 ? ` ${selectedDueCount} rappel${selectedDueCount > 1 ? "s" : ""}` : ""}`}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <RemindersTable
+          reminders={filteredReminders}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onToggleSelected={toggleSelected}
+          onToggleAll={toggleAllVisible}
+          onRemind={setActiveReminder}
+          onEdit={setScheduleReminder}
+          onIgnore={ignoreReminder}
+        />
+      </section>
 
       {activeReminder ? (
         <ReminderModal reminder={activeReminder} professionalSlug={professionalSlug} messageTemplate={messageTemplate} sending={isSending} onClose={() => setActiveReminder(null)} onSend={sendSingleReminder} />

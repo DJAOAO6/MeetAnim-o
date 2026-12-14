@@ -2,7 +2,6 @@
 
 import { ActionMenuButton } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import type { Reminder, ReminderStatus } from "@/data/reminders";
@@ -10,6 +9,8 @@ import { CalendarCog, EyeOff, PawPrint, Send } from "lucide-react";
 
 type RemindersTableProps = {
   reminders: Reminder[];
+  /** Les cases n'existent qu'en mode sélection : pas de colonne vide sinon. */
+  selectionMode: boolean;
   selectedIds: Set<string>;
   onToggleSelected: (id: string) => void;
   onToggleAll: () => void;
@@ -18,13 +19,27 @@ type RemindersTableProps = {
   onIgnore: (reminder: Reminder) => void;
 };
 
+// Une couleur par statut, prise dans les jetons du thème (clair et sombre) :
+// ambre à relancer, bleu à venir, violet discret envoyé, vert RDV repris,
+// gris ignoré. Le libellé est toujours écrit : la couleur n'est jamais seule.
 const statusStyles: Record<ReminderStatus, string> = {
   "À relancer": "bg-animeo-warning-soft text-animeo-warning",
-  "Rappel envoyé": "bg-animeo-info-soft text-animeo-dark",
-  "RDV repris": "bg-animeo-positive-soft text-animeo-hover",
+  "À venir": "bg-animeo-info-soft text-animeo-home-text",
+  "Rappel envoyé": "bg-animeo-tour-soft text-animeo-tour-text",
+  "RDV repris": "bg-animeo-positive-soft text-animeo-positive",
   "Ignoré": "bg-animeo-border-soft text-animeo-muted",
-  "À venir": "bg-[#eeeaf8] text-[#6c5598]",
 };
+
+const statusLabel: Record<ReminderStatus, string> = {
+  "À relancer": "À relancer",
+  "À venir": "À venir",
+  "Rappel envoyé": "Envoyé",
+  "RDV repris": "RDV repris",
+  "Ignoré": "Ignoré",
+};
+
+const desktopColumns = "grid-cols-[minmax(0,1.2fr)_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,.55fr)_minmax(0,.9fr)_minmax(0,.7fr)_168px]";
+const desktopColumnsWithSelection = "grid-cols-[28px_minmax(0,1.2fr)_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,.55fr)_minmax(0,.9fr)_minmax(0,.7fr)_168px]";
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" })
@@ -32,76 +47,81 @@ function formatDate(date: string) {
 }
 
 export function RemindersTable(props: RemindersTableProps) {
-  const { reminders, selectedIds, onToggleAll } = props;
+  const { reminders, selectionMode, selectedIds, onToggleAll } = props;
   const allSelected = reminders.length > 0 && reminders.every((reminder) => selectedIds.has(reminder.id));
+  const columns = selectionMode ? desktopColumnsWithSelection : desktopColumns;
 
   if (reminders.length === 0) {
     return (
-      <Card className="px-6 py-16 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-animeo-soft text-animeo-dark">
-          <Icon name="bell" className="h-7 w-7" />
+      <div className="px-6 py-14 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-animeo-soft text-animeo-dark">
+          <Icon name="bell" className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 font-extrabold text-animeo-dark">Aucun rappel trouvé</h3>
-        <p className="mt-1 text-sm text-animeo-muted">Modifiez la recherche ou les filtres sélectionnés.</p>
-      </Card>
+        <h3 className="mt-3 font-semibold text-animeo-dark">Aucun rappel ici</h3>
+        <p className="mt-1 text-sm text-animeo-muted">Changez d’onglet, de recherche ou de période.</p>
+      </div>
     );
   }
 
   return (
-    <Card className="overflow-visible">
-      {/* lg (pas 2xl) : même seuil desktop/mobile que clients-list.tsx —
-          overflow-x-auto + min-w permet un défilement horizontal plutôt que
-          de forcer 7 colonnes serrées dès 1024px, au lieu de retomber sur
-          les cartes mobiles jusqu'à 1536px (incohérence visuelle sur les
-          largeurs d'écran de portable les plus courantes, 1280-1440px). */}
-      {/* Même seuil que clients-list.tsx, pour la même raison : à 1024 px la
-          place utile n'est que de 686 px une fois la barre latérale déduite. */}
-      <div className="hidden overflow-x-auto xl:block">
-        <div className="min-w-[980px]">
-          <div className="grid grid-cols-[38px_1.05fr_.75fr_1fr_.65fr_.9fr_.8fr_170px] items-center gap-3 rounded-t-3xl border-b border-animeo-border-soft bg-animeo-surface-alt px-5 py-3 text-xs font-medium text-animeo-muted">
-            <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label="Sélectionner tous les rappels affichés" className="h-4 w-4 accent-animeo-brand" />
-            <span>Client</span>
-            <span>Animal</span>
-            <span>Dernière consultation</span>
-            <span>Délai</span>
-            <span>Date du rappel</span>
-            <span>Statut</span>
-            <span className="text-right">Action</span>
-          </div>
-          <div className="divide-y divide-animeo-border-soft">
-            {reminders.map((reminder) => <DesktopRow key={reminder.id} reminder={reminder} {...props} />)}
-          </div>
+    <>
+      {/* Tableau à partir de xl : à 1024 px la place utile est trop étroite
+          pour sept colonnes, la liste à une colonne y est plus lisible. */}
+      <div className="hidden xl:block" role="table" aria-label="Rappels">
+        <div role="row" className={`grid ${columns} items-center gap-4 border-b border-animeo-border-soft px-4 py-2.5 text-xs font-medium text-animeo-muted`}>
+          {selectionMode ? (
+            <span role="columnheader">
+              <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label="Sélectionner tous les rappels affichés" className="h-4 w-4 accent-animeo-brand" />
+            </span>
+          ) : null}
+          <span role="columnheader">Client</span>
+          <span role="columnheader">Animal</span>
+          <span role="columnheader">Dernière consultation</span>
+          <span role="columnheader">Délai</span>
+          <span role="columnheader">Date du rappel</span>
+          <span role="columnheader">Statut</span>
+          <span role="columnheader" className="text-right"><span className="sr-only">Actions</span></span>
+        </div>
+        <div className="divide-y divide-animeo-border-soft">
+          {reminders.map((reminder) => <DesktopRow key={reminder.id} reminder={reminder} columns={columns} {...props} />)}
         </div>
       </div>
 
       <div className="divide-y divide-animeo-border-soft xl:hidden">
         {reminders.map((reminder) => <MobileReminderRow key={reminder.id} reminder={reminder} {...props} />)}
       </div>
-    </Card>
+    </>
   );
 }
 
-function DesktopRow({ reminder, selectedIds, onToggleSelected, onRemind, onEdit, onIgnore }: RemindersTableProps & { reminder: Reminder }) {
+function DesktopRow({ reminder, columns, selectionMode, selectedIds, onToggleSelected, onRemind, onEdit, onIgnore }: RemindersTableProps & { reminder: Reminder; columns: string }) {
+  const selected = selectedIds.has(reminder.id);
   return (
-    <div className={`grid grid-cols-[38px_1.05fr_.75fr_1fr_.65fr_.9fr_.8fr_170px] items-center gap-3 px-5 py-4 transition ${selectedIds.has(reminder.id) ? "bg-animeo-soft/55" : "hover:bg-animeo-bg/70"}`}>
-      <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="h-4 w-4 accent-animeo-brand" />
+    <div role="row" className={`grid ${columns} min-h-16 items-center gap-4 px-4 py-2.5 transition-colors ${selected ? "bg-animeo-soft/60" : "hover:bg-animeo-surface-alt"}`}>
+      {selectionMode ? (
+        <span role="cell">
+          <input type="checkbox" checked={selected} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="h-4 w-4 accent-animeo-brand" />
+        </span>
+      ) : null}
       <ClientCell reminder={reminder} />
       <AnimalCell reminder={reminder} />
-      <span className="text-sm font-semibold text-animeo-muted">{reminder.lastConsultation}</span>
-      <span className="text-sm font-extrabold text-animeo-dark">{reminder.delay}</span>
-      <span className="text-sm font-bold text-animeo-dark">{formatDate(reminder.dueDate)}</span>
-      <StatusBadge status={reminder.status} />
-      <RowActions reminder={reminder} onRemind={onRemind} onEdit={onEdit} onIgnore={onIgnore} />
+      <span role="cell" className="text-sm text-animeo-muted">{reminder.lastConsultation}</span>
+      <span role="cell" className="text-sm text-animeo-dark">{reminder.delay}</span>
+      <span role="cell" className="text-sm font-medium text-animeo-dark">{formatDate(reminder.dueDate)}</span>
+      <span role="cell"><StatusBadge status={reminder.status} /></span>
+      <span role="cell"><RowActions reminder={reminder} onRemind={onRemind} onEdit={onEdit} onIgnore={onIgnore} /></span>
     </div>
   );
 }
 
 /** A18 : une ligne par relance — qui, quand, et le geste à faire. */
-function MobileReminderRow({ reminder, selectedIds, onToggleSelected, onRemind, onEdit, onIgnore }: RemindersTableProps & { reminder: Reminder }) {
+function MobileReminderRow({ reminder, selectionMode, selectedIds, onToggleSelected, onRemind, onEdit, onIgnore }: RemindersTableProps & { reminder: Reminder }) {
   const due = dueLine(reminder);
   return (
-    <article className={`flex items-start gap-3 px-4 py-3 ${selectedIds.has(reminder.id) ? "bg-animeo-soft/55" : ""}`}>
-      <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="mt-1 h-4 w-4 shrink-0 accent-animeo-brand max-sm:hidden" />
+    <article className={`flex items-start gap-3 px-4 py-3 ${selectedIds.has(reminder.id) ? "bg-animeo-soft/60" : ""}`}>
+      {selectionMode ? (
+        <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="mt-1 h-5 w-5 shrink-0 accent-animeo-brand" />
+      ) : null}
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-center gap-1.5 text-sm">
           <SpeciesGlyph species={reminder.animalSpecies} className="h-4 w-4 shrink-0 text-animeo-muted" />
@@ -143,27 +163,31 @@ function ClientCell({ reminder }: { reminder: Reminder }) {
   const initials = reminder.clientName.split(" ").map((part) => part[0]).join("").slice(0, 2);
 
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-animeo-soft text-xs font-black text-animeo-dark">{initials}</span>
-      <span className="truncate text-sm font-extrabold text-animeo-dark">{reminder.clientName}</span>
+    <div role="cell" className="flex min-w-0 items-center gap-2.5">
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-animeo-soft text-xs font-semibold uppercase text-animeo-dark">{initials}</span>
+      <span className="truncate text-sm font-semibold text-animeo-dark">{reminder.clientName}</span>
     </div>
   );
 }
 
 function AnimalCell({ reminder }: { reminder: Reminder }) {
   return (
-    <div>
-      <p className="text-sm font-extrabold text-animeo-dark">{reminder.animalName}</p>
-      <p className="mt-0.5 text-xs font-semibold text-animeo-muted">{reminder.animalSpecies}</p>
+    <div role="cell" className="flex min-w-0 items-center gap-2">
+      <SpeciesGlyph species={reminder.animalSpecies} className="h-4 w-4 shrink-0 text-animeo-muted" />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-animeo-dark">{reminder.animalName}</p>
+        <p className="truncate text-xs text-animeo-muted">{reminder.animalSpecies}</p>
+      </div>
     </div>
   );
 }
 
 function StatusBadge({ status }: { status: ReminderStatus }) {
-  return <span className={`inline-flex w-fit rounded-full px-2.5 py-1.5 text-xs font-black ${statusStyles[status]}`}>{status}</span>;
+  return <span className={`inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[status]}`}>{statusLabel[status]}</span>;
 }
 
 function RowActions({ reminder, onRemind, onEdit, onIgnore }: Pick<RemindersTableProps, "onRemind" | "onEdit" | "onIgnore"> & { reminder: Reminder }) {
+  const open = reminder.status === "À relancer" || reminder.status === "À venir";
   return (
     <div className="flex items-center justify-end gap-2">
       {reminder.status === "À relancer" ? (
@@ -172,9 +196,11 @@ function RowActions({ reminder, onRemind, onEdit, onIgnore }: Pick<RemindersTabl
       <ActionMenuButton
         label={`Plus d’actions pour ${reminder.animalName}`}
         sheetTitle={`Rappel de ${reminder.animalName}`}
+        // Seulement les gestes qui ont un sens pour ce statut : un rendez-vous
+        // repris ou un rappel ignoré ne se reprogramme ni ne s'ignore.
         items={[
-          { label: "Modifier la date", icon: <CalendarCog aria-hidden="true" strokeWidth={1.75} />, onSelect: () => onEdit(reminder) },
-          { label: "Ignorer", icon: <EyeOff aria-hidden="true" strokeWidth={1.75} />, disabled: reminder.status === "Ignoré", onSelect: () => onIgnore(reminder) },
+          ...(open ? [{ label: "Modifier la date", icon: <CalendarCog aria-hidden="true" strokeWidth={1.75} />, onSelect: () => onEdit(reminder) }] : []),
+          ...(open || reminder.status === "Rappel envoyé" ? [{ label: "Ignorer", icon: <EyeOff aria-hidden="true" strokeWidth={1.75} />, onSelect: () => onIgnore(reminder) }] : []),
           { label: "Voir la fiche animal", icon: <PawPrint aria-hidden="true" strokeWidth={1.75} />, href: `/dashboard/clients/${reminder.clientId}` },
         ]}
       />

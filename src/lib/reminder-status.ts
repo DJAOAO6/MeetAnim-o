@@ -18,11 +18,6 @@ export function dueRemindersWhere(now: Date = new Date()) {
   return { status: { in: OPEN_STATUSES }, dueDate: { lte: reminderReference(now) } };
 }
 
-/** Relances pas encore traitées, à échéance future. */
-export function upcomingRemindersWhere(now: Date = new Date()) {
-  return { status: { in: OPEN_STATUSES }, dueDate: { gt: reminderReference(now) } };
-}
-
 /** Statut à montrer : DUE/UPCOMING recalculé d'après la date. */
 export function effectiveReminderStatus<S extends string>(status: S, dueDate: Date, now: Date = new Date()): S | "DUE" | "UPCOMING" {
   if (status !== "DUE" && status !== "UPCOMING") return status;
