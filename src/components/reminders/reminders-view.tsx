@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { ReminderModal } from "@/components/reminders/reminder-modal";
@@ -8,11 +8,12 @@ import { ReminderScheduleModal, type ReminderFormValue } from "@/components/remi
 import { RemindersTable } from "@/components/reminders/reminders-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { FilterChoices, FiltersButton, FilterSection, SearchField } from "@/components/ui/filters-popover";
 import { Icon } from "@/components/ui/icon";
 import { Tabs } from "@/components/ui/tabs";
 import { notify } from "@/lib/notify";
-import { ignoreReminderAction, saveReminderAction, sendReminderAction, sendRemindersBulkAction } from "@/lib/reminders-actions";
+import { ignoreReminderAction, saveReminderAction, sendReminderAction, sendRemindersBulkAction, undoIgnoreReminderAction } from "@/lib/reminders-actions";
 import type { Reminder, ReminderClientOption, ReminderStatus } from "@/data/reminders";
 
 type PeriodFilter = "current" | "next" | "all";
@@ -74,6 +75,8 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
   const [isSending, setIsSending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isBulkSending, setIsBulkSending] = useState(false);
+  const bulkSendingRef = useRef(false);
+  const confirm = useConfirm();
 
   // Recherche et période : la base commune des onglets et de leurs compteurs.
   const { inScope, overdueFromPreviousMonths } = useMemo(() => {
@@ -153,7 +156,13 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
     });
   }
 
+  // Envoi groupé (refonte, décembre 2026) : une confirmation qui donne le
+  // nombre exact d'e-mails, et un verrou contre le double clic — le bouton
+  // est grisé, et un second appel pendant l'envoi est ignoré. Le serveur ne
+  // renvoie de toute façon jamais un rappel déjà envoyé (échéance atteinte et
+  // statut ouvert seulement).
   async function markAsSent(ids: string[]) {
+    if (bulkSendingRef.current) return;
     const dueIds = reminders.filter((reminder) => ids.includes(reminder.id) && reminder.status === "À relancer").map((reminder) => reminder.id);
 
     if (dueIds.length === 0) {
@@ -161,18 +170,37 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
       return;
     }
 
-    setIsBulkSending(true);
-    const result = await sendRemindersBulkAction(dueIds);
-    setIsBulkSending(false);
-    exitSelectionMode();
+    const skipped = ids.length - dueIds.length;
+    const plural = dueIds.length > 1;
+    const confirmed = await confirm({
+      title: `Envoyer ${dueIds.length} rappel${plural ? "s" : ""} ?`,
+      message: `Un e-mail de rappel part à ${plural ? `chacun des ${dueIds.length} clients concernés` : "ce client"}, avec le message habituel.${skipped > 0 ? ` ${skipped} rappel${skipped > 1 ? "s" : ""} de la sélection ne ${skipped > 1 ? "sont" : "est"} pas à relancer et ne ${skipped > 1 ? "partiront" : "partira"} pas.` : ""}`,
+      confirmLabel: `Envoyer ${dueIds.length} rappel${plural ? "s" : ""}`,
+      destructive: false,
+    });
+    if (!confirmed) return;
 
-    if (result.sentIds.length > 0) {
-      notify.success(`${result.sentIds.length} rappel${result.sentIds.length > 1 ? "s ont" : " a"} été envoyé${result.sentIds.length > 1 ? "s" : ""}.`);
+    bulkSendingRef.current = true;
+    setIsBulkSending(true);
+    try {
+      const result = await sendRemindersBulkAction(dueIds);
+      exitSelectionMode();
+      if (result.sentIds.length > 0) {
+        notify.success(`${result.sentIds.length} rappel${result.sentIds.length > 1 ? "s ont" : " a"} été envoyé${result.sentIds.length > 1 ? "s" : ""}.`);
+      }
+      if (result.failedNames.length > 0) {
+        notify.error(`Échec de l'envoi pour : ${result.failedNames.join(", ")}.`);
+      }
+      if (result.sentIds.length === 0 && result.failedNames.length === 0) {
+        notify.info("Aucun rappel n’est parti : ils avaient déjà été traités.");
+      }
+      router.refresh();
+    } catch {
+      notify.error("L’envoi n’a pas pu aboutir. Vérifiez votre connexion puis réessayez.");
+    } finally {
+      bulkSendingRef.current = false;
+      setIsBulkSending(false);
     }
-    if (result.failedNames.length > 0) {
-      notify.error(`Échec de l'envoi pour : ${result.failedNames.join(", ")}.`);
-    }
-    if (result.sentIds.length > 0) router.refresh();
   }
 
   async function sendSingleReminder(reminder: Reminder, message: string) {
@@ -203,7 +231,23 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
       return;
     }
 
-    notify.success(`Le rappel de ${reminder.animalName} a été ignoré.`);
+    // Pas de confirmation pour un geste réversible : « Annuler » dans le
+    // message rend au rappel son statut d'avant.
+    const previous = reminder.status === "Rappel envoyé" ? "SENT" : "OPEN";
+    notify.success(`Le rappel de ${reminder.animalName} a été ignoré.`, {
+      action: {
+        label: "Annuler",
+        onClick: async () => {
+          const undo = await undoIgnoreReminderAction(reminder.id, previous);
+          if (!undo.ok) {
+            notify.error(undo.error);
+            return;
+          }
+          notify.success(`Le rappel de ${reminder.animalName} est rétabli.`);
+          router.refresh();
+        },
+      },
+    });
     router.refresh();
   }
 
@@ -261,14 +305,14 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
                 <FilterChoices name="relances-tri" value={sortBy} onChange={setSortBy} options={sortOptions} />
               </FilterSection>
             </FiltersButton>
-            <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="whitespace-nowrap">
+            <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} aria-label="Programmer un rappel" icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="whitespace-nowrap">
               <span>Programmer<span className="max-2xl:hidden"> un rappel</span></span>
             </Button>
             <Button
               type="button"
               onClick={launchDueReminders}
               disabled={dueCount === 0}
-              title={dueCount === 0 ? "Aucun rappel arrivé à échéance" : undefined}
+              title={dueCount === 0 ? "Aucun rappel arrivé à échéance" : `Sélectionne les ${dueCount} rappels arrivés à échéance, toutes dates ; l’envoi se confirme ensuite.`}
               icon={<Icon name="send" className="h-4 w-4" />}
               className="whitespace-nowrap max-sm:flex-1"
             >

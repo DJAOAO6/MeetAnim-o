@@ -124,6 +124,31 @@ export async function ignoreReminderAction(id: string): Promise<ReminderActionRe
 }
 
 /**
+ * « Annuler » juste après « Ignorer » (refonte des relances, décembre 2026) :
+ * le rappel reprend son statut d'avant — envoyé, ou ouvert (à relancer ou à
+ * venir, recalculé d'après sa date). Seulement depuis « ignoré » : un rappel
+ * repris entre-temps n'est pas touché. Journalisé comme une modification
+ * (pas de nouvelle valeur d'audit, donc pas de migration).
+ */
+export async function undoIgnoreReminderAction(id: string, previous: "OPEN" | "SENT"): Promise<ReminderActionResult> {
+  await requireModule("REMINDERS");
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Session expirée, merci de vous reconnecter." };
+  if (previous !== "OPEN" && previous !== "SENT") return { ok: false, error: "Statut inconnu." };
+  const db = await currentDb();
+
+  const existing = await db.reminder.findUnique({ where: { id }, select: { status: true } });
+  if (!existing) return { ok: false, error: "Ce rappel n'existe plus." };
+  if (existing.status !== "IGNORED") return { ok: false, error: "Ce rappel n'est plus ignoré." };
+
+  await db.reminder.update({ where: { id }, data: { status: previous === "SENT" ? "SENT" : "DUE" } });
+  await logAudit({ userId: user.id, action: "REMINDER_UPDATED", entityType: "Reminder", entityId: id, metadata: { undo: "ignore" } });
+  revalidatePath("/dashboard/rappels");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+/**
  * Best-effort comme submitPublicBookingAction : un client sans email (champ
  * non obligatoire à la création d'une fiche) ne doit jamais faire planter
  * l'envoi, juste être signalé à l'utilisateur.

@@ -117,6 +117,44 @@ test.describe("Rappels clients (réel, non simulé)", () => {
     const [reminder] = await sql`SELECT status FROM "Reminder" WHERE id = 'tmp-reminder-ignore'`;
     expect(reminder.status).toBe("IGNORED");
   });
+
+  test("envoi groupé : une confirmation avec le nombre exact, puis SENT en base", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    const today = new Date().toISOString().slice(0, 10);
+    await sql`INSERT INTO "Reminder" (id, "clientId", "animalId", "lastConsultation", delay, "dueDate", status, "updatedAt") VALUES ('tmp-reminder-bulk', ${testClientId}, ${testAnimalId}, now(), 'SIX_MONTHS', ${today}::date, 'DUE', now())`;
+
+    await page.goto("/dashboard/rappels", { waitUntil: "networkidle" });
+    await expect(page.locator('input[type="checkbox"]:visible')).toHaveCount(0);
+    await page.getByRole("button", { name: "Sélectionner" }).click();
+    await page.getByLabel("Sélectionner le rappel de RappelE2E").and(page.locator(":visible")).check();
+    await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Envoyer 1 rappel" }).click();
+
+    const confirmDialog = page.getByRole("dialog", { name: "Envoyer 1 rappel ?" });
+    await expect(confirmDialog).toBeVisible();
+    // Rien ne part tant que ce n'est pas confirmé.
+    const [before] = await sql`SELECT status FROM "Reminder" WHERE id = 'tmp-reminder-bulk'`;
+    expect(before.status).toBe("DUE");
+    await confirmDialog.getByRole("button", { name: "Envoyer 1 rappel" }).click();
+
+    await expect.poll(async () => (await sql`SELECT status FROM "Reminder" WHERE id = 'tmp-reminder-bulk'`)[0].status, { timeout: 10000 }).toBe("SENT");
+    await expect(page.locator('input[type="checkbox"]:visible')).toHaveCount(0);
+  });
+
+  test("ignorer puis « Annuler » rend au rappel son statut", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    const today = new Date().toISOString().slice(0, 10);
+    await sql`INSERT INTO "Reminder" (id, "clientId", "animalId", "lastConsultation", delay, "dueDate", status, "updatedAt") VALUES ('tmp-reminder-undo', ${testClientId}, ${testAnimalId}, now(), 'THREE_MONTHS', ${today}::date, 'DUE', now())`;
+
+    await page.goto("/dashboard/rappels", { waitUntil: "networkidle" });
+    const row = reminderRow(page);
+    await row.getByRole("button", { name: "Plus d’actions pour RappelE2E" }).click();
+    await row.getByRole("menuitem", { name: "Ignorer" }).click();
+    await expect.poll(async () => (await sql`SELECT status FROM "Reminder" WHERE id = 'tmp-reminder-undo'`)[0].status, { timeout: 10000 }).toBe("IGNORED");
+
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect.poll(async () => (await sql`SELECT status FROM "Reminder" WHERE id = 'tmp-reminder-undo'`)[0].status, { timeout: 10000 }).toBe("DUE");
+    await expect(row.getByText("À relancer")).toBeVisible({ timeout: 10000 });
+  });
 });
 
 /** La ligne visible du rappel de RappelE2E, en tableau comme en liste. */
