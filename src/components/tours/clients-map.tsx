@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BellRing, CalendarClock, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Crosshair, History, House, ListChecks, LocateFixed, MapPin, Maximize2, Minimize2, MousePointerClick, Navigation, Phone, Route, SquareDashedMousePointer, Star, Trash2, UserRound, X } from "lucide-react";
+import { BellRing, CalendarClock, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Crosshair, History, House, Layers, ListChecks, LocateFixed, MapPin, Maximize2, Minimize2, MousePointerClick, Navigation, PanelRightClose, PanelRightOpen, Phone, Route, SquareDashedMousePointer, Star, Trash2, UserRound, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { UnifiedSearch, type UnifiedSearchSelection } from "@/components/search/unified-search";
@@ -24,7 +24,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
-import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { FilterChoices, FilterSection, FiltersButton, FilterToggles } from "@/components/ui/filters-popover";
 import { PageHeader } from "@/components/layout/page-header";
 import { IconButton } from "@/components/ui/icon-button";
@@ -88,13 +88,6 @@ const ZONE_LEGEND = [
 
 /** Une vue enregistrée dans le panneau Filtres (la vue ouverte : aria-current). */
 const viewEntryClassName = "flex min-h-11 w-full items-center rounded-lg px-2.5 text-left text-sm font-medium text-animeo-dark transition hover:bg-animeo-bg aria-[current=true]:bg-animeo-soft aria-[current=true]:font-semibold sm:min-h-9";
-
-const mapTitles: Record<MapMode, string> = {
-  clients: "Répartition des clients",
-  activity: "Rendez-vous à venir",
-  reminders: "Suivi des visites",
-  tours: "Zones et tournées",
-};
 
 const VISIT_LEGEND = [
   { color: "var(--theme-success)", label: "Moins de 3 mois" },
@@ -300,6 +293,12 @@ const CIRCLE_HANDLE_MIN_WIDTH_QUERY = "(min-width: 640px)";
 const LIST_PAGE_SIZE = 150;
 // Téléphone : carte plein écran et panneau glissant (phase 8.4).
 const PHONE_QUERY = "(max-width: 639px)";
+const WIDE_QUERY = "(min-width: 1024px)";
+function subscribeWide(onChange: () => void) {
+  const media = window.matchMedia(WIDE_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
 function subscribePhone(onChange: () => void) {
   const media = window.matchMedia(PHONE_QUERY);
   media.addEventListener("change", onChange);
@@ -325,6 +324,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   // Rendu serveur : mise en page grand écran ; le téléphone bascule au
   // montage, sans écart d'hydratation.
   const isPhone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
+  // Grand écran (lg) : la liste est à droite de la carte et défile dans son panneau.
+  const wideLayout = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => false);
   // A16 : sur téléphone, la carte d'abord — vues, espèces, légende et
   // réglages se rangent derrière « Filtres ».
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("compact");
@@ -339,6 +340,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const [areaTool, setAreaTool] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // Grand écran : la liste à droite de la carte se replie (bouton sur la carte pour la rouvrir).
+  const [listOpen, setListOpen] = useState(true);
   // Clients d'une journée à préparer (sélection, ou suggestion d'un secteur).
   const [preparingTourIds, setPreparingTourIds] = useState<string[] | null>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -1115,20 +1118,22 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     <>
       {mapMode === "activity" ? (
         <>
-          <div className="border-b border-animeo-border-soft px-5 py-4">
+          <div className="relative border-b border-animeo-border-soft bg-animeo-surface px-5 py-4 lg:sticky lg:top-0 lg:z-10 lg:pr-14">
+            {isPhone ? null : <ListFoldButton onClick={() => setListOpen(false)} />}
             <h2 className="font-extrabold text-animeo-dark">Rendez-vous</h2>
             <p key={`rdv-${activityAppointments.length}`} role="status" className="animate-count-pulse mt-0.5 text-xs text-animeo-muted">
               {activityAppointments.length} rendez-vous · {homeAppointmentCount} à domicile · {activityAppointments.length - homeAppointmentCount} au cabinet{hasPerimeter || visibleOnly ? " · dans cette zone" : ""}
             </p>
           </div>
-          <MapAppointmentList appointments={activityAppointments} todayId={todayId} selectedId={selectedAppointmentId} onSelect={toggleAppointment} hoveredId={hoveredId} onHover={setHoveredId} contained={!isPhone} />
+          <MapAppointmentList appointments={activityAppointments} todayId={todayId} selectedId={selectedAppointmentId} onSelect={toggleAppointment} hoveredId={hoveredId} onHover={setHoveredId} contained={!isPhone && !wideLayout} />
         </>
       ) : (
       <>
       {mapMode === "tours" ? (
         <ToursPanel zones={zones} plannedTours={plannedTours} zoneCounts={zoneCounts} unattachedCount={unattachedCount} totalCount={clients.length} filter={zoneFilter} onFilter={chooseZoneFilter} />
       ) : null}
-      <div className="border-b border-animeo-border-soft px-5 py-4">
+      <div className="relative border-b border-animeo-border-soft bg-animeo-surface px-5 py-4 lg:sticky lg:top-0 lg:z-10 lg:pr-14">
+        {isPhone ? null : <ListFoldButton onClick={() => setListOpen(false)} />}
         <h2 className="font-extrabold text-animeo-dark">{mapMode === "reminders" ? "Clients à revoir" : mapMode === "tours" && zoneFilter ? "Clients de la sélection" : "Clients visibles"}</h2>
         <p className="mt-0.5 text-xs text-animeo-muted">
           <span key={visibleClients.length} role="status" className="animate-count-pulse inline-block font-bold text-animeo-dark">
@@ -1139,7 +1144,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         </p>
       </div>
       {visibleClients.length > 0 ? (
-        <div ref={listRef} data-testid="map-client-list" className={`relative divide-y divide-animeo-border-soft ${isPhone ? "" : "max-h-[650px] overflow-y-auto"}`}>
+        <div ref={listRef} data-testid="map-client-list" className={`relative divide-y divide-animeo-border-soft ${isPhone ? "" : "max-h-[650px] overflow-y-auto lg:max-h-none lg:overflow-visible"}`}>
           {orderedClients.slice(0, shownCount).map((client, index) => {
             const selected = selectedClient?.id === client.id;
             const distance = distanceFrom(client);
@@ -1252,6 +1257,15 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     );
   }
   const noClientLocated = clients.every((client) => !client.coordinates);
+  const toolItems: ActionMenuItem[] = [
+    ...(mapMode !== "activity" ? [
+      // Tracer au doigt est peu fiable : sur téléphone, les clients visibles et le mode sélection suffisent.
+      ...(isPhone ? [] : [{ label: "Sélectionner une zone", icon: <SquareDashedMousePointer aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => { setAreaTool(true); setSelectedId(null); } }]),
+      { label: "Sélectionner les clients visibles", icon: <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: selectVisibleClients },
+      { label: selectMode ? "Quitter le mode sélection" : "Choisir des clients un par un", icon: <MousePointerClick aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => { setSelectMode((current) => !current); setSelectedId(null); } },
+    ] : []),
+    ...(sectorZones.length > 0 && mapMode !== "tours" ? [{ label: "Afficher les zones de tournée", checked: showZones, icon: <Route aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => setShowZones((current) => !current) }] : []),
+  ];
 
   return (
     <div className="space-y-3 sm:space-y-6">
@@ -1499,27 +1513,140 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       {/* Annonce du client parcouru, pour les lecteurs d'écran. */}
       <p aria-live="polite" className="sr-only" data-testid="map-navigation-live">{navigationAnnouncement}</p>
 
-      <div onKeyDown={handleNavigationKeys} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_360px]">
-        <div ref={mapCardRef} className={fullscreen ? "overflow-y-auto bg-animeo-bg p-4" : undefined}>
-        <Card className="p-3 sm:p-5">
-          <div className={`mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between`}>
-            <div>
-              <h2 className="font-extrabold text-animeo-dark">{mapTitles[mapMode]}</h2>
-              <p className="mt-0.5 text-xs text-animeo-muted">{mapMode === "activity" ? "Rendez-vous à domicile localisés ; ceux du cabinet sont dans la liste" : "Cliquez sur un point pour afficher sa fiche"}</p>
-              {mapMode !== "activity" && qualitySummary.total > 0 ? (
-                <div ref={qualityRef} className="relative mt-2">
-                  <button
-                    type="button"
-                    onClick={() => setQualityOpen((current) => !current)}
-                    aria-haspopup="true"
-                    aria-expanded={qualityOpen}
-                    className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg bg-animeo-bg px-2.5 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft sm:min-h-9"
-                  >
-                    <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-animeo-muted" />
-                    Localisation : {qualitySummary.reliablePercent} % fiable
-                  </button>
+      {/* Carte et liste dans un seul espace, à la hauteur de l'écran (refonte
+          de décembre 2026) : les commandes de la carte sont posées dessus,
+          la liste se replie pour laisser toute la place à la carte. */}
+      <section
+        ref={mapCardRef}
+        aria-label="Carte et liste des clients"
+        onKeyDown={handleNavigationKeys}
+        className={`flex flex-col overflow-hidden bg-animeo-surface sm:rounded-2xl sm:border sm:border-animeo-border sm:shadow-raised lg:flex-row ${fullscreen ? "h-dvh" : "lg:h-[max(34rem,calc(100dvh-var(--content-top)-6.25rem))]"}`}
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="space-y-2 p-2 empty:hidden">
+          {areaTool ? (
+            <p role="status" className="flex items-center gap-2 rounded-xl bg-animeo-dark px-3 py-2 text-xs font-bold text-white">
+              <SquareDashedMousePointer aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Tracez un rectangle sur la carte pour sélectionner les clients qu’il contient.
+              <Button type="button" variant="secondary" onClick={() => setAreaTool(false)} className="ml-auto shrink-0">Annuler</Button>
+            </p>
+          ) : selectMode ? (
+            <p role="status" className="flex items-center gap-2 rounded-xl bg-animeo-dark px-3 py-2 text-xs font-bold text-white">
+              <MousePointerClick aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Touchez des clients (carte ou liste) pour les ajouter à la sélection.
+              <Button type="button" variant="secondary" onClick={() => setSelectMode(false)} className="ml-auto shrink-0">Terminer</Button>
+            </p>
+          ) : null}
+          {marked.length > 0 && mapMode !== "activity" ? (
+            <div role="region" aria-label="Sélection" data-testid="map-selection-bar" className="flex flex-wrap items-center gap-2 rounded-2xl border border-animeo-border bg-animeo-soft px-3 py-2.5">
+              <p className="mr-auto text-sm font-extrabold text-animeo-dark">{marked.length} client{marked.length > 1 ? "s" : ""} sélectionné{marked.length > 1 ? "s" : ""}</p>
+              <Button type="button" onClick={() => setPreparingTourIds(marked)} disabled={markedLocatedCount === 0} icon={<Route aria-hidden="true" className="h-4 w-4" />}>Préparer une tournée</Button>
+              {markedDue.length > 0 ? <SendRemindersButton clients={markedDue} scope="de la sélection" onDone={() => router.refresh()} /> : null}
+              <Button type="button" variant="secondary" onClick={clearMarked}>Tout désélectionner</Button>
+            </div>
+          ) : null}
+          </div>
+          {preparingTourIds ? (
+            <PrepareTourModal
+              clientIds={preparingTourIds}
+              locatedCount={clients.filter((client) => preparingTourIds.includes(client.id) && client.coordinates).length}
+              defaultDateId={addDaysToDateId(todayId, 1)}
+              onClose={() => setPreparingTourIds(null)}
+            />
+          ) : null}
+          <RealMap
+            frameClassName={isPhone ? "rounded-2xl border border-animeo-border" : ""}
+            controls={
+              <div className="flex flex-col gap-2">
+                <IconButton label={locating ? "Localisation…" : perimeterCenter?.me ? "Recentrer sur moi" : "Autour de moi"} active={Boolean(perimeterCenter?.me)} onClick={locateMe} disabled={locating} tooltipSide="left" className="shadow-sm disabled:cursor-wait">
+                  <LocateFixed aria-hidden="true" className="h-5 w-5" />
+                </IconButton>
+                <IconButton label="Recentrer sur mes clients" onClick={recenter} tooltipSide="left" className="shadow-sm">
+                  <Crosshair aria-hidden="true" className="h-5 w-5" />
+                </IconButton>
+                <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} active={fullscreen} onClick={toggleFullscreen} tooltipSide="left" className="shadow-sm">
+                  {fullscreen ? <Minimize2 aria-hidden="true" className="h-5 w-5" /> : <Maximize2 aria-hidden="true" className="h-5 w-5" />}
+                </IconButton>
+                {toolItems.length > 0 ? (
+                  <div ref={toolsRef} className="relative">
+                    <IconButton
+                      label="Outils de carte"
+                      active={areaTool || selectMode || showZones}
+                      onClick={() => setToolsOpen((current) => !current)}
+                      aria-haspopup="menu"
+                      aria-expanded={toolsOpen}
+                      tooltipSide="left"
+                      className={`shadow-sm ${toolsOpen ? "[&>[data-tooltip]]:hidden!" : ""}`}
+                    >
+                      <Layers aria-hidden="true" className="h-5 w-5" />
+                    </IconButton>
+                    <ActionMenu
+                      open={toolsOpen}
+                      onClose={() => setToolsOpen(false)}
+                      label="Outils de carte"
+                      containerRef={toolsRef}
+                      items={toolItems}
+                      footer={!isPhone && mapMode !== "activity" ? <p className="px-3 pb-1.5 pt-1 text-xs text-animeo-muted">Astuce : Ctrl + clic (⌘ + clic sur Mac) ajoute un client à la sélection.</p> : undefined}
+                    />
+                  </div>
+                ) : null}
+                {!isPhone && !listOpen ? (
+                  <IconButton label="Afficher la liste" onClick={() => setListOpen(true)} tooltipSide="left" className="shadow-sm max-lg:hidden">
+                    <PanelRightOpen aria-hidden="true" className="h-5 w-5" />
+                  </IconButton>
+                ) : null}
+              </div>
+            }
+            points={points}
+            selectedId={mapMode === "activity" ? (selectedAppointment?.coordinates ? selectedAppointment.id : undefined) : selectedLocation?.key}
+            onSelect={mapMode === "activity" ? toggleAppointment : (id, options) => handleClientPick(id, options?.additive ?? false)}
+            areaSelect={areaTool}
+            onAreaSelect={selectArea}
+            autoFit={!hasPerimeter}
+            clusterKind={mapMode === "activity" ? "appointments" : mapMode === "reminders" ? "reminders" : "clients"}
+            basemap={basemap}
+            onBasemapChange={setBasemap}
+            onBackgroundClick={() => { setSelectedId(null); setSelectedAppointmentId(null); setPracticeOpen(false); }}
+            // ← → passent d'un client à l'autre (voir handleNavigationKeys) ;
+            // la carte se déplace à la souris, au doigt, ou par les boutons.
+            keyboard={false}
+            // Fiche en bas à droite (large) : le point choisi s'affiche
+            // au-dessus et à gauche, jamais dessous. Sur téléphone, la fiche
+            // passe sous la carte : centrage exact.
+            selectedOffset={isPhone ? { x: 0, y: 170 } : showCircleHandle ? { x: 160, y: 90 } : undefined}
+            // Hauteur suivant l'écran, jamais plus que la fenêtre : la page
+            // reste lisible autour de la carte.
+            // Hauteur : tout l'espace de la carte sur grand écran, une part de
+            // l'écran en dessous (la liste passe sous la carte).
+            heightClassName={isPhone ? "h-[calc(100dvh-26rem)] min-h-[360px]" : "h-[min(610px,70dvh)] min-h-[340px] lg:h-full lg:min-h-0"}
+            bottomOverlay={isPhone ? undefined : (
+              <div className="flex max-w-full flex-col items-start gap-2">
+                {mapMode !== "activity" ? (
+                  <div role="group" aria-label="Parcourir les clients sur la carte" className="flex items-center gap-0.5 rounded-xl border border-animeo-border bg-animeo-surface/95 p-0.5 shadow-sm">
+                    <IconButton variant="quiet" label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} className="h-9! w-9!">
+                      <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+                    </IconButton>
+                    <span className="min-w-[4.5rem] px-1 text-center text-xs font-bold tabular-nums text-animeo-dark" data-testid="map-navigation-counter">
+                      {navIndex >= 0 ? `${navIndex + 1} / ${orderedLocated.length}` : `${orderedLocated.length} localisé${orderedLocated.length > 1 ? "s" : ""}`}
+                    </span>
+                    <IconButton variant="quiet" label="Client suivant" onClick={() => goTo(1)} disabled={orderedLocated.length === 0 || navIndex === orderedLocated.length - 1} className="h-9! w-9!">
+                      <ChevronRight aria-hidden="true" className="h-5 w-5" />
+                    </IconButton>
+                    {qualitySummary.total > 0 ? (
+                      <div ref={qualityRef} className="relative border-l border-animeo-border-soft pl-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setQualityOpen((current) => !current)}
+                          aria-haspopup="true"
+                          aria-expanded={qualityOpen}
+                          aria-label={`Localisation : ${qualitySummary.reliablePercent} % fiable`}
+                          className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-animeo-muted transition hover:bg-animeo-soft hover:text-animeo-dark"
+                        >
+                          <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
+                          {qualitySummary.reliablePercent} % fiable
+                        </button>
                   {qualityOpen ? (
-                    <div role="group" aria-label="Qualité des positions" className="absolute left-0 z-30 mt-1.5 w-80 rounded-xl border border-animeo-border bg-white p-3 text-sm shadow-menu">
+                    <div role="group" aria-label="Qualité des positions" className="absolute bottom-[calc(100%+0.5rem)] left-0 z-30 w-80 rounded-xl border border-animeo-border bg-white p-3 text-sm shadow-menu">
                       <p className="text-xs text-animeo-muted">Sur {qualitySummary.total} client{qualitySummary.total > 1 ? "s" : ""} :</p>
                       <ul className="mt-1.5 space-y-1">
                         {(["precise", "approximate", "unknown"] as const).map((quality) => (
@@ -1546,17 +1673,20 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                       </div>
                     </div>
                   ) : null}
-                </div>
-              ) : null}
-            </div>
-            <div className="flex flex-col gap-2 sm:items-end">
-              {mapMode === "clients" ? <label className="inline-flex items-center gap-2 text-xs font-extrabold text-animeo-muted">
-                Couleur
-                <select value={colorMode} onChange={(event) => setColorMode(event.target.value as ColorMode)} className="min-h-9 rounded-lg border border-animeo-border bg-white px-2 text-xs font-extrabold text-animeo-dark">
-                  {(Object.keys(colorModeLabels) as ColorMode[]).map((mode) => <option key={mode} value={mode}>{colorModeLabels[mode]}</option>)}
-                </select>
-              </label> : null}
-              <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-animeo-muted" aria-label="Légende">
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-animeo-border bg-animeo-surface/95 px-3 py-1.5 text-xs font-semibold text-animeo-muted shadow-sm">
+                  {mapMode === "clients" ? (
+                    <label className="inline-flex items-center gap-1.5">
+                      Couleur
+                      <select value={colorMode} onChange={(event) => setColorMode(event.target.value as ColorMode)} className="min-h-8 rounded-md border border-animeo-border bg-animeo-surface px-1.5 text-xs font-semibold text-animeo-dark">
+                        {(Object.keys(colorModeLabels) as ColorMode[]).map((mode) => <option key={mode} value={mode}>{colorModeLabels[mode]}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Légende">
                 {mapMode === "activity" ? APPOINTMENT_LEGEND.map((item) => (
                   <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
                 )) : mapMode === "tours" ? ZONE_LEGEND.map((item) => (
@@ -1584,120 +1714,10 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                   </>
                 )}
                 {mapMode !== "activity" && mapMode !== "tours" && effectiveColor !== "due" && effectiveColor !== "quality" ? <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-animeo-accent shadow-sm" />À relancer</span> : null}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" active={Boolean(perimeterCenter?.me)} onClick={locateMe} disabled={locating} icon={<LocateFixed aria-hidden="true" className="h-4 w-4" />} className="disabled:cursor-wait">
-              {locating ? "Localisation…" : perimeterCenter?.me ? "Recentrer sur moi" : "Autour de moi"}
-            </Button>
-            {sectorZones.length > 0 && mapMode !== "tours" ? (
-              <Button type="button" variant="secondary" active={showZones} aria-pressed={showZones} onClick={() => setShowZones((current) => !current)}>Zones de tournée</Button>
-            ) : null}
-            {mapMode !== "activity" ? (
-              <div ref={toolsRef} className="relative">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  active={areaTool || selectMode}
-                  onClick={() => setToolsOpen((current) => !current)}
-                  aria-haspopup="menu"
-                  aria-expanded={toolsOpen}
-                  icon={<SquareDashedMousePointer aria-hidden="true" className="h-4 w-4" />}
-                >
-                  Outils de carte
-                </Button>
-                <ActionMenu
-                  open={toolsOpen}
-                  onClose={() => setToolsOpen(false)}
-                  label="Outils de carte"
-                  containerRef={toolsRef}
-                  align="start"
-                  items={[
-                    // Tracer au doigt est peu fiable : sur téléphone, les clients visibles et le mode sélection suffisent.
-                    ...(isPhone ? [] : [{ label: "Sélectionner une zone", icon: <SquareDashedMousePointer aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => { setAreaTool(true); setSelectedId(null); } }]),
-                    { label: "Sélectionner les clients visibles", icon: <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: selectVisibleClients },
-                    { label: selectMode ? "Quitter le mode sélection" : "Choisir des clients un par un", icon: <MousePointerClick aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => { setSelectMode((current) => !current); setSelectedId(null); } },
-                  ]}
-                  footer={!isPhone ? <p className="px-3 pb-1.5 pt-1 text-xs text-animeo-muted">Astuce : Ctrl + clic (⌘ + clic sur Mac) ajoute un client à la sélection.</p> : undefined}
-                />
-              </div>
-            ) : null}
-
-            {/* Parcourir les clients localisés, dans l'ordre de la liste : deux
-                flèches autour du compteur. */}
-            <div role="group" aria-label="Parcourir les clients sur la carte" className={`ml-auto items-center gap-1.5 ${mapMode === "activity" ? "hidden" : "flex"}`}>
-              <IconButton label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} tooltipAlign="end">
-                <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-              </IconButton>
-              <span className="min-w-[4.5rem] text-center text-xs font-extrabold tabular-nums text-animeo-muted" data-testid="map-navigation-counter">
-                {navIndex >= 0 ? `${navIndex + 1} / ${orderedLocated.length}` : `${orderedLocated.length} localisé${orderedLocated.length > 1 ? "s" : ""}`}
-              </span>
-              <IconButton label="Client suivant" onClick={() => goTo(1)} disabled={orderedLocated.length === 0 || navIndex === orderedLocated.length - 1} tooltipAlign="end">
-                <ChevronRight aria-hidden="true" className="h-5 w-5" />
-              </IconButton>
-            </div>
-          </div>
-          {areaTool ? (
-            <p role="status" className="mb-3 flex items-center gap-2 rounded-xl bg-animeo-dark px-3 py-2 text-xs font-bold text-white">
-              <SquareDashedMousePointer aria-hidden="true" className="h-4 w-4 shrink-0" />
-              Tracez un rectangle sur la carte pour sélectionner les clients qu’il contient.
-              <Button type="button" variant="secondary" onClick={() => setAreaTool(false)} className="ml-auto shrink-0">Annuler</Button>
-            </p>
-          ) : selectMode ? (
-            <p role="status" className="mb-3 flex items-center gap-2 rounded-xl bg-animeo-dark px-3 py-2 text-xs font-bold text-white">
-              <MousePointerClick aria-hidden="true" className="h-4 w-4 shrink-0" />
-              Touchez des clients (carte ou liste) pour les ajouter à la sélection.
-              <Button type="button" variant="secondary" onClick={() => setSelectMode(false)} className="ml-auto shrink-0">Terminer</Button>
-            </p>
-          ) : null}
-          {marked.length > 0 && mapMode !== "activity" ? (
-            <div role="region" aria-label="Sélection" data-testid="map-selection-bar" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-animeo-border bg-animeo-soft px-3 py-2.5">
-              <p className="mr-auto text-sm font-extrabold text-animeo-dark">{marked.length} client{marked.length > 1 ? "s" : ""} sélectionné{marked.length > 1 ? "s" : ""}</p>
-              <Button type="button" onClick={() => setPreparingTourIds(marked)} disabled={markedLocatedCount === 0} icon={<Route aria-hidden="true" className="h-4 w-4" />}>Préparer une tournée</Button>
-              {markedDue.length > 0 ? <SendRemindersButton clients={markedDue} scope="de la sélection" onDone={() => router.refresh()} /> : null}
-              <Button type="button" variant="secondary" onClick={clearMarked}>Tout désélectionner</Button>
-            </div>
-          ) : null}
-          {preparingTourIds ? (
-            <PrepareTourModal
-              clientIds={preparingTourIds}
-              locatedCount={clients.filter((client) => preparingTourIds.includes(client.id) && client.coordinates).length}
-              defaultDateId={addDaysToDateId(todayId, 1)}
-              onClose={() => setPreparingTourIds(null)}
-            />
-          ) : null}
-          <RealMap
-            controls={
-              <>
-                <IconButton label="Recentrer" onClick={recenter} tooltipSide="bottom" tooltipAlign="end" className="shadow-sm">
-                  <Crosshair aria-hidden="true" className="h-5 w-5" />
-                </IconButton>
-                <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} active={fullscreen} onClick={toggleFullscreen} tooltipSide="bottom" tooltipAlign="end" className="shadow-sm">
-                  {fullscreen ? <Minimize2 aria-hidden="true" className="h-5 w-5" /> : <Maximize2 aria-hidden="true" className="h-5 w-5" />}
-                </IconButton>
-              </>
-            }
-            points={points}
-            selectedId={mapMode === "activity" ? (selectedAppointment?.coordinates ? selectedAppointment.id : undefined) : selectedLocation?.key}
-            onSelect={mapMode === "activity" ? toggleAppointment : (id, options) => handleClientPick(id, options?.additive ?? false)}
-            areaSelect={areaTool}
-            onAreaSelect={selectArea}
-            autoFit={!hasPerimeter}
-            clusterKind={mapMode === "activity" ? "appointments" : mapMode === "reminders" ? "reminders" : "clients"}
-            basemap={basemap}
-            onBasemapChange={setBasemap}
-            onBackgroundClick={() => { setSelectedId(null); setSelectedAppointmentId(null); setPracticeOpen(false); }}
-            // ← → passent d'un client à l'autre (voir handleNavigationKeys) ;
-            // la carte se déplace à la souris, au doigt, ou par les boutons.
-            keyboard={false}
-            // Fiche en bas à droite (large) : le point choisi s'affiche
-            // au-dessus et à gauche, jamais dessous. Sur téléphone, la fiche
-            // passe sous la carte : centrage exact.
-            selectedOffset={isPhone ? { x: 0, y: 170 } : showCircleHandle ? { x: 160, y: 90 } : undefined}
-            // Hauteur suivant l'écran, jamais plus que la fenêtre : la page
-            // reste lisible autour de la carte.
-            heightClassName={isPhone ? "h-[calc(100dvh-26rem)] min-h-[360px]" : fullscreen ? "h-[calc(100dvh-11rem)] min-h-[340px]" : "h-[min(610px,70dvh)] min-h-[340px]"}
+            )}
             bottomSheet={isPhone ? (
               <MapBottomSheet snap={effectiveSnap} onSnapChange={changeSheetSnap} summary={sheetSummary} label={mapMode === "activity" ? "Rendez-vous" : "Clients"}>
                 {sheetCard ? <div className="px-3 pb-3">{sheetCard}</div> : listPanel}
@@ -1739,11 +1759,14 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             defaultCenter={cabinetCoordinates ? [cabinetCoordinates.lat, cabinetCoordinates.lng] : null}
             liveLocation={perimeterCenter?.me ? myPosition : null}
           />
-        </Card>
         </div>
 
-        {isPhone ? null : <Card className="overflow-hidden xl:sticky xl:top-[calc(var(--content-top)+0.5rem)]">{listPanel}</Card>}
-      </div>
+        {isPhone || !listOpen ? null : (
+          <aside aria-label={mapMode === "activity" ? "Rendez-vous" : "Liste des clients"} className="flex min-h-0 flex-col border-t border-animeo-border lg:w-[340px] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:pb-24">
+            {listPanel}
+          </aside>
+        )}
+      </section>
 
     </div>
   );
@@ -1790,6 +1813,17 @@ function PracticeCard({ label, tiers, docked, onClose, onCenter, onPerimeter }: 
 }
 
 /** État vide : ce qui se passe, et le geste utile — jamais une impasse. */
+/** Replier la liste de droite (grand écran) : la carte prend toute la largeur. */
+function ListFoldButton({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="absolute right-2 top-3 max-lg:hidden">
+      <IconButton variant="quiet" label="Replier la liste" onClick={onClick} tooltipSide="left">
+        <PanelRightClose aria-hidden="true" className="h-5 w-5" />
+      </IconButton>
+    </div>
+  );
+}
+
 function MapEmptyState({ title, detail, actions }: { title: string; detail?: string; actions?: ReactNode }) {
   return (
     <div className="px-6 py-8 text-center" role="status">

@@ -85,6 +85,10 @@ type RealMapProps = {
   overlay?: ReactNode;
   /** Commandes posées sur la carte, en haut à droite (recentrer, plein écran). */
   controls?: ReactNode;
+  /** Bas à gauche, au-dessus de la carte : légende, parcours des clients. */
+  bottomOverlay?: ReactNode;
+  /** Cadre de la carte ; vide quand elle remplit déjà une carte (page Carte des clients). */
+  frameClassName?: string;
   circle?: RealMapCircle | null;
   focus?: RealMapFocus | null;
   // Poignée de redimensionnement sur le bord du cercle (carte clients, phase
@@ -609,7 +613,22 @@ function FlyToFocus({ focus }: { focus?: RealMapFocus | null }) {
   return null;
 }
 
-export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange }: RealMapProps) {
+/**
+ * La carte suit la taille de son cadre : liste repliée, plein écran, fenêtre
+ * redimensionnée. Sans cela, Leaflet garde sa taille d'origine et laisse une
+ * bande grise là où le cadre s'est agrandi.
+ */
+function FollowContainerSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange }: RealMapProps) {
   const center = useMemo<[number, number]>(() => {
     if (points.length > 0) return [points[0].lat, points[0].lng];
     if (defaultCenter) return defaultCenter;
@@ -624,8 +643,9 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
     // isolate : les plans de la carte (zoom, fond de carte, fiches : z-index
     // de 400 à 1000) restent dans la carte. Sans cela, ils passaient au-dessus
     // des panneaux ouverts juste au-dessus d'elle (« Localisation : % fiable »).
-    <div className={`relative isolate overflow-hidden rounded-2xl border border-animeo-border ${bottomSheet ? "map-with-sheet" : ""} ${heightClassName}`}>
+    <div className={`relative isolate overflow-hidden ${frameClassName} ${bottomSheet ? "map-with-sheet" : ""} ${heightClassName}`}>
       <MapContainer center={center} zoom={zoom} scrollWheelZoom={wheelZoom === "always"} keyboard={keyboard} className="h-full w-full" ref={mapRef}>
+        <FollowContainerSize />
         {wheelZoom === "afterClick" ? <WheelActivation onHint={setWheelHint} /> : null}
         {onViewChange ? <ViewTracker onChange={onViewChange} /> : null}
         {areaSelect && onAreaSelect ? <AreaSelector onSelect={onAreaSelect} /> : null}
@@ -690,6 +710,8 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
 
       {overlay ? <div className="pointer-events-none absolute bottom-4 right-4 z-[500] w-[min(300px,calc(100%-2rem))]"><div className="pointer-events-auto">{overlay}</div></div> : null}
       {controls ? <div className="absolute right-2.5 top-2.5 z-[500] flex gap-2">{controls}</div> : null}
+      {/* La fiche flottante occupe le bas à droite : la légende s'arrête avant. */}
+      {bottomOverlay ? <div className={`absolute bottom-3 left-3 z-[500] ${overlay ? "max-w-[calc(100%-340px)]" : "max-w-[calc(100%-1.5rem)]"}`}>{bottomOverlay}</div> : null}
       {onBasemapChange ? (
         // left-16 : à droite des boutons de zoom, portés à 44 px (globals.css).
         <div role="group" aria-label="Fond de carte" className="absolute left-16 top-2.5 z-[500] flex rounded-lg border border-animeo-border bg-white p-0.5 shadow-sm">
