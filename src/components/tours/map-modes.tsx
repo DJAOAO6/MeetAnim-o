@@ -40,7 +40,7 @@ export function appointmentTitle(appointment: MapAppointment, todayId: string): 
  * elle répond. Elles occupaient auparavant une rangée d'onglets au-dessus
  * de la carte.
  */
-export function MapViewMenu({ mode, onChange }: { mode: MapMode; onChange: (mode: MapMode) => void }) {
+export function MapViewMenu({ mode, onChange, compact = false }: { mode: MapMode; onChange: (mode: MapMode) => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -55,9 +55,10 @@ export function MapViewMenu({ mode, onChange }: { mode: MapMode; onChange: (mode
         aria-label={`Vue de la carte : ${current.label}`}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={(event) => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); setOpen(true); } }}
-        className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-sm font-semibold text-animeo-dark transition ${open ? "border-animeo bg-animeo-soft" : "border-animeo-border-strong bg-animeo-surface hover:bg-animeo-soft"}`}
+        className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border ${compact ? "px-2.5" : "px-3.5"} text-sm font-semibold text-animeo-dark transition ${open ? "border-animeo bg-animeo-soft" : "border-animeo-border-strong bg-animeo-surface hover:bg-animeo-soft"}`}
       >
-        <span className="font-medium text-animeo-muted">Vue :</span>
+        {/* Téléphone : « Clients ▾ » suffit, la recherche garde la place. */}
+        {compact ? null : <span className="font-medium text-animeo-muted">Vue :</span>}
         {current.label}
         <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0" />
       </button>

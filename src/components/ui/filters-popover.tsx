@@ -20,7 +20,7 @@ import { usePresence } from "@/components/ui/use-presence";
  * - Sur ordinateur, un panneau sous le bouton, fermé par Échap ou un clic
  *   ailleurs ; sur téléphone, une feuille en bas de l'écran, comme les menus.
  */
-export function FiltersButton({ activeCount, canReset, onReset, resultLabel, children, align = "end", className = "" }: {
+export function FiltersButton({ compact = false, activeCount, canReset, onReset, resultLabel, children, align = "end", className = "" }: {
   /** Filtres qui retirent des lignes (pas le tri). */
   activeCount: number;
   /** Quelque chose à remettre à zéro, tri compris (par défaut : un filtre actif). */
@@ -33,6 +33,8 @@ export function FiltersButton({ activeCount, canReset, onReset, resultLabel, chi
   children: ReactNode | ((close: () => void) => ReactNode);
   align?: "start" | "end";
   className?: string;
+  /** Icône seule (le nom reste pour les lecteurs d'écran) : barre de la carte sur téléphone. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const phone = useIsPhone();
@@ -92,12 +94,12 @@ export function FiltersButton({ activeCount, canReset, onReset, resultLabel, chi
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border ${compact ? "min-w-11 justify-center px-3" : "px-3.5"} text-sm font-semibold transition ${
           open || activeCount > 0 ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border-strong bg-animeo-surface text-animeo-dark hover:bg-animeo-soft"
         }`}
       >
         <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-        Filtres
+        <span className={compact ? "sr-only" : undefined}>Filtres</span>
         {activeCount > 0 ? (
           <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-animeo px-1 text-xs font-semibold text-white">
             {activeCount}<span className="sr-only"> actif{activeCount > 1 ? "s" : ""}</span>

@@ -141,7 +141,7 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     await expect(clientsList.getByText(catAnimalName)).toBeVisible();
   });
 
-  test("à 380px : le champ occupe la ligne, Vue et Filtres dessous, cibles tactiles ≥ 44px", async ({ page }) => {
+  test("à 380px : recherche, Vue et Filtres sur une ligne, cibles tactiles ≥ 44px", async ({ page }) => {
     await page.setViewportSize({ width: 380, height: 900 });
     await openMap(page);
 
@@ -156,8 +156,10 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     expect(searchBox).not.toBeNull();
     expect(viewBox).not.toBeNull();
     expect(filtersBox).not.toBeNull();
-    expect(searchBox!.y).toBeLessThan(viewBox!.y);
-    expect(searchBox!.width).toBeGreaterThan(250);
+    // Une seule ligne au-dessus de la carte : la carte garde la hauteur.
+    expect(Math.abs(searchBox!.y - viewBox!.y)).toBeLessThan(4);
+    expect(Math.abs(searchBox!.y - filtersBox!.y)).toBeLessThan(4);
+    expect(searchBox!.width).toBeGreaterThan(150);
     expect(viewBox!.height).toBeGreaterThanOrEqual(44);
     expect(filtersBox!.height).toBeGreaterThanOrEqual(44);
 

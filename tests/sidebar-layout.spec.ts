@@ -77,7 +77,14 @@ test("le contenu récupère l'espace quand la barre se replie", async ({ page })
       if (collapsed.mainLeft < collapsed.asideRight - 1) failures.push(`${label} à ${width}px : le contenu passe sous la barre réduite`);
       if (collapsed.scrolled > 1) failures.push(`${label} à ${width}px : défilement latéral, barre réduite`);
 
-      await page.getByRole("button", { name: "Déployer le menu" }).click();
+      // Comme à la main : survolée, la barre réduite se déplie (le bouton se
+      // déplace avec elle), puis on clique le bouton à sa place. Cliquer
+      // aussitôt visait l'ancienne place quand la page était lente à
+      // redessiner (la carte, qui se redimensionne avec le menu).
+      const expand = page.getByRole("button", { name: "Déployer le menu" });
+      await expand.hover();
+      await page.waitForTimeout(300);
+      await expand.click();
       await page.waitForTimeout(400);
     }
   }

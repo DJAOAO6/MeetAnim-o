@@ -1257,6 +1257,49 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     );
   }
   const noClientLocated = clients.every((client) => !client.coordinates);
+  // Couleur des points et légende : en bas de la carte sur grand écran,
+  // au pied du menu Outils de carte sur téléphone.
+  const colorAndLegend = (
+    <>
+            {mapMode === "clients" ? (
+              <label className="inline-flex items-center gap-1.5">
+                Couleur
+                <select value={colorMode} onChange={(event) => setColorMode(event.target.value as ColorMode)} className="min-h-8 rounded-md border border-animeo-border bg-animeo-surface px-1.5 text-xs font-semibold text-animeo-dark">
+                  {(Object.keys(colorModeLabels) as ColorMode[]).map((mode) => <option key={mode} value={mode}>{colorModeLabels[mode]}</option>)}
+                </select>
+              </label>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Légende">
+          {mapMode === "activity" ? APPOINTMENT_LEGEND.map((item) => (
+            <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
+          )) : mapMode === "tours" ? ZONE_LEGEND.map((item) => (
+            <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
+          )) : effectiveColor === "species" ? (
+            <>
+              {speciesLegend.slice(0, 4).map(([item, count]) => (
+                <span key={item} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: resolveSpeciesColor(theme.speciesColors, item) }} />{item} <span className="tabular-nums text-animeo-dark">{count}</span></span>
+              ))}
+              {speciesLegend.length > 4 ? (
+                <span title={speciesLegend.slice(4).map(([item, count]) => `${item} ${count}`).join(", ")}>+{speciesLegend.length - 4}</span>
+              ) : null}
+            </>
+          ) : effectiveColor === "quality" ? (
+            <>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: qualityColors.precise }} />Précise</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-dashed border-animeo-dark" style={{ backgroundColor: qualityColors.approximate }} />Approximative (contour en pointillés)</span>
+            </>
+          ) : effectiveColor === "visit" ? VISIT_LEGEND.map((item) => (
+            <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
+          )) : (
+            <>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-animeo" />À relancer</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-animeo-subtle" />À jour</span>
+            </>
+          )}
+          {mapMode !== "activity" && mapMode !== "tours" && effectiveColor !== "due" && effectiveColor !== "quality" ? <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-animeo-accent shadow-sm" />À relancer</span> : null}
+            </div>
+    </>
+  );
   const toolItems: ActionMenuItem[] = [
     ...(mapMode !== "activity" ? [
       // Tracer au doigt est peu fiable : sur téléphone, les clients visibles et le mode sélection suffisent.
@@ -1285,9 +1328,9 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         toolbarFrom="xl"
         toolbar={(
           <>
-            <div className="min-w-44 flex-1 basis-56 xl:max-w-md"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
-            <MapViewMenu mode={mapMode} onChange={changeMode} />
-            <FiltersButton activeCount={filterCount} canReset={filterCount > 0 || sortMode !== "name"} onReset={resetFilters} resultLabel={resultLabel}>
+            <div className="min-w-0 flex-1 sm:min-w-44 sm:basis-56 xl:max-w-md"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
+            <MapViewMenu mode={mapMode} onChange={changeMode} compact={isPhone} />
+            <FiltersButton compact={isPhone} activeCount={filterCount} canReset={filterCount > 0 || sortMode !== "name"} onReset={resetFilters} resultLabel={resultLabel}>
               {(closeFilters) => (<>
               <FilterSection title="Mes vues">
                 <div className="grid gap-0.5">
@@ -1567,7 +1610,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                 <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} active={fullscreen} onClick={toggleFullscreen} tooltipSide="left" className="shadow-sm">
                   {fullscreen ? <Minimize2 aria-hidden="true" className="h-5 w-5" /> : <Maximize2 aria-hidden="true" className="h-5 w-5" />}
                 </IconButton>
-                {toolItems.length > 0 ? (
+                {toolItems.length > 0 || isPhone ? (
                   <div ref={toolsRef} className="relative">
                     <IconButton
                       label="Outils de carte"
@@ -1586,7 +1629,9 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                       label="Outils de carte"
                       containerRef={toolsRef}
                       items={toolItems}
-                      footer={!isPhone && mapMode !== "activity" ? <p className="px-3 pb-1.5 pt-1 text-xs text-animeo-muted">Astuce : Ctrl + clic (⌘ + clic sur Mac) ajoute un client à la sélection.</p> : undefined}
+                      footer={isPhone
+                        ? <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-animeo-border-soft px-3 pt-3 text-xs font-semibold text-animeo-muted">{colorAndLegend}</div>
+                        : mapMode !== "activity" ? <p className="px-3 pb-1.5 pt-1 text-xs text-animeo-muted">Astuce : Ctrl + clic (⌘ + clic sur Mac) ajoute un client à la sélection.</p> : undefined}
                     />
                   </div>
                 ) : null}
@@ -1618,7 +1663,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             // reste lisible autour de la carte.
             // Hauteur : tout l'espace de la carte sur grand écran, une part de
             // l'écran en dessous (la liste passe sous la carte).
-            heightClassName={isPhone ? "h-[calc(100dvh-26rem)] min-h-[360px]" : "h-[min(610px,70dvh)] min-h-[340px] lg:h-full lg:min-h-0"}
+            heightClassName={isPhone ? "h-[calc(100dvh-16.5rem)] min-h-[360px]" : "h-[min(610px,70dvh)] min-h-[340px] lg:h-full lg:min-h-0"}
             bottomOverlay={isPhone ? undefined : (
               <div className="flex max-w-full flex-col items-start gap-2">
                 {mapMode !== "activity" ? (
@@ -1678,43 +1723,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                   </div>
                 ) : null}
                 <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-animeo-border bg-animeo-surface/95 px-3 py-1.5 text-xs font-semibold text-animeo-muted shadow-sm">
-                  {mapMode === "clients" ? (
-                    <label className="inline-flex items-center gap-1.5">
-                      Couleur
-                      <select value={colorMode} onChange={(event) => setColorMode(event.target.value as ColorMode)} className="min-h-8 rounded-md border border-animeo-border bg-animeo-surface px-1.5 text-xs font-semibold text-animeo-dark">
-                        {(Object.keys(colorModeLabels) as ColorMode[]).map((mode) => <option key={mode} value={mode}>{colorModeLabels[mode]}</option>)}
-                      </select>
-                    </label>
-                  ) : null}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Légende">
-                {mapMode === "activity" ? APPOINTMENT_LEGEND.map((item) => (
-                  <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
-                )) : mapMode === "tours" ? ZONE_LEGEND.map((item) => (
-                  <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
-                )) : effectiveColor === "species" ? (
-                  <>
-                    {speciesLegend.slice(0, 4).map(([item, count]) => (
-                      <span key={item} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: resolveSpeciesColor(theme.speciesColors, item) }} />{item} <span className="tabular-nums text-animeo-dark">{count}</span></span>
-                    ))}
-                    {speciesLegend.length > 4 ? (
-                      <span title={speciesLegend.slice(4).map(([item, count]) => `${item} ${count}`).join(", ")}>+{speciesLegend.length - 4}</span>
-                    ) : null}
-                  </>
-                ) : effectiveColor === "quality" ? (
-                  <>
-                    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: qualityColors.precise }} />Précise</span>
-                    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-dashed border-animeo-dark" style={{ backgroundColor: qualityColors.approximate }} />Approximative (contour en pointillés)</span>
-                  </>
-                ) : effectiveColor === "visit" ? VISIT_LEGEND.map((item) => (
-                  <span key={item.label} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
-                )) : (
-                  <>
-                    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-animeo" />À relancer</span>
-                    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-animeo-subtle" />À jour</span>
-                  </>
-                )}
-                {mapMode !== "activity" && mapMode !== "tours" && effectiveColor !== "due" && effectiveColor !== "quality" ? <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-animeo-accent shadow-sm" />À relancer</span> : null}
-                  </div>
+                  {colorAndLegend}
                 </div>
               </div>
             )}
