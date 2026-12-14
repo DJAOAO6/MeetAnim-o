@@ -4,13 +4,14 @@ import { candidateWords, queryWords, scoreMatch } from "@/lib/fuzzy-match";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, FolderArchive, ListFilter, Plus, Search, Trash2, Upload, UserPlus, Users, X } from "lucide-react";
+import { ChevronRight, FolderArchive, Plus, Trash2, Upload, UserPlus, Users, X } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NewClientModal } from "@/components/clients/new-client-modal";
 import { ClientImportModal } from "@/components/clients/client-import-modal";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button, buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { FilterChoices, FiltersButton, FilterSection, SearchField } from "@/components/ui/filters-popover";
 import { SplitButton } from "@/components/ui/split-button";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -72,9 +73,6 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesFilter>("Tous");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Tous les statuts");
   const [sortBy, setSortBy] = useState<SortOption>("name");
-  // Téléphone : espèce, statut et tri sont repliés derrière « Filtres » — ils
-  // occupaient la moitié de l'écran avant le premier client.
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilterCount = (speciesFilter !== "Tous" ? 1 : 0) + (statusFilter !== "Tous les statuts" ? 1 : 0);
   const [creatingClient, setCreatingClient] = useState(initialCreating);
   const [importingClients, setImportingClients] = useState(false);
@@ -90,6 +88,13 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
   const [deletingSelected, startDeleteSelected] = useTransition();
   const [archiving, startArchiving] = useTransition();
   const archivedCount = localClients.filter((client) => client.archivedAt !== null).length;
+
+  // Changer de statut vide la sélection : une fiche cochée qui sort de la
+  // liste ne doit pas rester sélectionnée sans qu'on la voie.
+  function changeStatusFilter(next: StatusFilter) {
+    setStatusFilter(next);
+    setSelectedIds(new Set());
+  }
 
   function exitSelectionMode() {
     setSelectionMode(false);
@@ -247,96 +252,92 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
 
   const activeCount = localClients.length - archivedCount;
   const filtering = query.trim() !== "" || speciesFilter !== "Tous" || statusFilter !== "Tous les statuts";
-  const selectClassName = "h-11 w-full rounded-lg border border-animeo-border bg-white px-3 text-sm text-animeo-dark outline-none transition focus:border-animeo lg:w-auto";
 
   return (
     <>
+      {/* Une seule ligne sur ordinateur : titre | recherche | Filtres |
+          Nouveau client. Espèce, statut et tri sont rangés dans « Filtres »
+          (refonte de décembre 2026) : trois listes toujours affichées pour
+          un usage occasionnel. */}
       <PageHeader
         title="Clients"
         description="Vos propriétaires et leurs animaux."
-        action={
-          /* Une seule action pleine. L'import, plus rare, est rangé dans le
-             menu accolé — quand le module est ouvert ; sinon, un simple
-             bouton, un menu vide n'ayant pas de sens. */
-          hasModule(currentUser?.modules, "CLIENT_IMPORT") ? (
-            <SplitButton
-              icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}
-              onClick={() => setCreatingClient(true)}
-              menuLabel="Autres façons d’ajouter des clients"
-              items={[
-                { label: "Nouveau client", icon: <UserPlus aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setCreatingClient(true) },
-                { label: "Importer des clients", icon: <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setImportingClients(true) },
-              ]}
-            >
-              Nouveau client
-            </SplitButton>
-          ) : (
-            <Button type="button" onClick={() => setCreatingClient(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}>Nouveau client</Button>
-          )
-        }
-      />
-
-      {/* Recherche et filtres, sans cadre : une barre au-dessus de la liste. */}
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="flex gap-2 lg:min-w-0 lg:flex-1">
-          <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Rechercher un client</span>
-            <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-animeo-muted" />
-            <input
-              type="search"
+        toolbar={(
+          <>
+            <SearchField
+              label="Rechercher un client"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={setQuery}
               placeholder="Nom, animal, ville ou téléphone…"
-              className="h-11 w-full rounded-lg border border-animeo-border bg-white pl-10 pr-3 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
+              className="flex-1 basis-48 lg:max-w-md"
             />
-          </label>
-          {/* Téléphone : les trois listes sont repliées derrière « Filtres ». */}
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((current) => !current)}
-            aria-expanded={filtersOpen}
-            aria-controls="clients-filters"
-            className={`relative flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition sm:hidden ${filtersOpen ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-white text-animeo-dark"}`}
-          >
-            <ListFilter aria-hidden="true" className="h-4.5 w-4.5" />
-            Filtres
-            {activeFilterCount > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-animeo px-1 text-xs font-semibold text-white">{activeFilterCount}<span className="sr-only"> actifs</span></span> : null}
-          </button>
-        </div>
-
-        <div id="clients-filters" className={`grid gap-2 sm:grid-cols-3 lg:flex lg:shrink-0 ${filtersOpen ? "" : "max-sm:hidden"}`}>
-          <label>
-            <span className="sr-only">Espèce</span>
-            <select value={speciesFilter} onChange={(event) => setSpeciesFilter(event.target.value as SpeciesFilter)} className={selectClassName}>
-              <option value="Tous">Toutes les espèces</option>
-              {animalSpeciesList.map((species) => <option key={species} value={species}>{species}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">Statut</span>
-            <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setSelectedIds(new Set()); }} className={selectClassName}>
-              <option value="Tous les statuts">Tous les statuts</option>
-              <option value="Actif">Actifs</option>
-              <option value="Inactif">Inactifs</option>
-              <option value="Archivés">Archivés ({archivedCount})</option>
-              {inactiveCount > 0 ? <option value="Sans rendez-vous depuis 3 ans">Sans rendez-vous depuis 3 ans ({inactiveCount})</option> : null}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">Trier par</span>
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} className={selectClassName}>
-              {Object.entries(sortLabels).map(([value, label]) => <option key={value} value={value}>Trier : {label}</option>)}
-            </select>
-          </label>
-        </div>
-      </div>
+            <FiltersButton
+              activeCount={activeFilterCount}
+              canReset={activeFilterCount > 0 || sortBy !== "name"}
+              onReset={() => { setSpeciesFilter("Tous"); changeStatusFilter("Tous les statuts"); setSortBy("name"); }}
+              resultLabel={`${filteredClients.length} client${filteredClients.length > 1 ? "s" : ""}`}
+            >
+              <FilterSection title="Espèce">
+                <FilterChoices
+                  name="clients-espece"
+                  value={speciesFilter}
+                  onChange={setSpeciesFilter}
+                  options={[{ value: "Tous", label: "Toutes" }, ...animalSpeciesList.map((species) => ({ value: species, label: species }))]}
+                />
+              </FilterSection>
+              <FilterSection title="Statut">
+                <FilterChoices
+                  name="clients-statut"
+                  value={statusFilter}
+                  onChange={changeStatusFilter}
+                  options={[
+                    { value: "Tous les statuts", label: "Tous" },
+                    { value: "Actif", label: "Actifs" },
+                    { value: "Inactif", label: "Inactifs" },
+                    { value: "Archivés", label: "Archivés", count: archivedCount },
+                    ...(inactiveCount > 0 ? [{ value: "Sans rendez-vous depuis 3 ans" as const, label: "Sans rendez-vous depuis 3 ans", count: inactiveCount }] : []),
+                  ]}
+                />
+              </FilterSection>
+              <FilterSection title="Trier par">
+                <FilterChoices
+                  name="clients-tri"
+                  value={sortBy}
+                  onChange={setSortBy}
+                  options={Object.entries(sortLabels).map(([value, label]) => ({ value: value as SortOption, label }))}
+                />
+              </FilterSection>
+            </FiltersButton>
+            {/* Une seule action pleine. L'import, plus rare, est rangé dans le
+                menu accolé — quand le module est ouvert ; sinon, un simple
+                bouton, un menu vide n'ayant pas de sens. */}
+            <div className="max-sm:w-full [&>*]:max-sm:w-full">
+              {hasModule(currentUser?.modules, "CLIENT_IMPORT") ? (
+                <SplitButton
+                  icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}
+                  onClick={() => setCreatingClient(true)}
+                  menuLabel="Autres façons d’ajouter des clients"
+                  items={[
+                    { label: "Nouveau client", icon: <UserPlus aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setCreatingClient(true) },
+                    { label: "Importer des clients", icon: <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setImportingClients(true) },
+                  ]}
+                >
+                  Nouveau client
+                </SplitButton>
+              ) : (
+                <Button type="button" onClick={() => setCreatingClient(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />} className="whitespace-nowrap">Nouveau client</Button>
+              )}
+            </div>
+          </>
+        )}
+      />
 
       {/* Conservation des données (RGPD-06) : on ne garde pas un client
           indéfiniment. Signalé, jamais supprimé d'office. */}
       {inactiveCount > 0 && statusFilter !== "Sans rendez-vous depuis 3 ans" ? (
         <div role="status" className="mb-4 flex flex-col gap-2 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark sm:flex-row sm:items-center sm:justify-between">
           <span>{inactiveCount > 1 ? `${inactiveCount} clients n’ont eu aucun rendez-vous depuis plus de 3 ans.` : "Un client n’a eu aucun rendez-vous depuis plus de 3 ans."} S’ils ne reviendront pas, archivez-les ou supprimez-les.</span>
-          <Button type="button" variant="secondary" size="sm" onClick={() => { setStatusFilter("Sans rendez-vous depuis 3 ans"); setSelectedIds(new Set()); }} className="shrink-0">
+          <Button type="button" variant="secondary" size="sm" onClick={() => changeStatusFilter("Sans rendez-vous depuis 3 ans")} className="shrink-0">
             Les afficher
           </Button>
         </div>

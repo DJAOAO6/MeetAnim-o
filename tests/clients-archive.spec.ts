@@ -66,8 +66,11 @@ test("archiver depuis la fiche : absent de la liste et de la recherche, présent
   await page.getByRole("combobox", { name: "Rechercher un client, un animal" }).fill("archibald");
   await expect(page.getByRole("option", { name: /Archibald/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  // Mais sous « Archivés ».
-  await page.getByLabel("Statut").selectOption("Archivés");
+  // Mais sous « Archivés » (rangé dans « Filtres » depuis décembre 2026).
+  await page.getByRole("button", { name: "Filtres" }).click();
+  await page.getByRole("dialog", { name: "Filtres et tri" }).locator("label").filter({ hasText: /^Archivés/ }).click();
+  await expect(page.getByRole("radio", { name: /^Archivés/ })).toBeChecked();
+  await page.keyboard.press("Escape");
   await expect(page.getByText("Archibald Archivable").first()).toBeVisible();
   await expect(page.getByText("Client archivé").first()).toBeVisible();
 
