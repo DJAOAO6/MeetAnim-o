@@ -6,6 +6,7 @@ import { CalendarCheck, CalendarPlus, Lock, Plus } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { useSidebar } from "@/components/layout/sidebar-provider";
+import { tooltipBubbleClassName } from "@/components/ui/tooltip";
 
 // Routes où ce cluster entre en concurrence directe avec les actions déjà
 // présentes à l'écran (unification des tournées, phase 2 : "+ Nouvelle
@@ -175,7 +176,7 @@ function FloatingAction({ label, onClick, className, wrapperClassName = "", badg
     <div className={`group absolute bottom-0 right-0 flex items-center transition-transform duration-200 ease-out motion-reduce:transition-none ${wrapperClassName}`}>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-[calc(100%+0.75rem)] whitespace-nowrap rounded-xl bg-animeo-dark px-3 py-2 text-xs font-extrabold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-data-[open=true]/fab:opacity-100"
+        className={`pointer-events-none absolute right-[calc(100%+0.75rem)] whitespace-nowrap ${tooltipBubbleClassName} opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-data-[open=true]/fab:opacity-100`}
       >
         {label}
       </span>

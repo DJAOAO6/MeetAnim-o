@@ -4,6 +4,15 @@ type TooltipAlign = "center" | "start" | "end";
 /** À poser sur l'élément qui porte l'infobulle : il la situe et la déclenche. */
 export const tooltipHostClassName = "group/tooltip relative";
 
+/**
+ * Apparence de toutes les infobulles de l'application (chantier L2,
+ * décembre 2026) : claire, comme les menus qui s'ouvrent — surface du thème,
+ * fine bordure, --shadow-menu. En thème clair, ce sont la bordure et l'ombre
+ * qui la détachent du fond. Seule l'apparence est ici : chaque bulle garde sa
+ * position et ses règles d'apparition.
+ */
+export const tooltipBubbleClassName = "rounded-lg border border-animeo-border bg-animeo-surface px-2.5 py-1.5 text-xs font-semibold normal-case tracking-normal text-animeo-dark no-underline shadow-menu outline-none";
+
 const sideClassName: Record<TooltipSide, string> = {
   top: "bottom-[calc(100%+0.375rem)]",
   bottom: "top-[calc(100%+0.375rem)]",
@@ -39,7 +48,7 @@ export function TooltipBubble({ label, side = "top", align = "center" }: { label
     <span
       aria-hidden="true"
       data-tooltip=""
-      className={`pointer-events-none absolute z-50 hidden whitespace-nowrap rounded-lg bg-animeo-dark px-2.5 py-1.5 text-xs font-extrabold normal-case tracking-normal text-animeo-surface shadow-lg group-hover/tooltip:block group-focus-visible/tooltip:block [@media(hover:none)]:hidden! ${sideClassName[side]} ${horizontal ? "" : alignClassName[align]}`}
+      className={`pointer-events-none absolute z-50 hidden whitespace-nowrap ${tooltipBubbleClassName} group-hover/tooltip:block group-focus-visible/tooltip:block [@media(hover:none)]:hidden! ${sideClassName[side]} ${horizontal ? "" : alignClassName[align]}`}
     >
       {label}
     </span>

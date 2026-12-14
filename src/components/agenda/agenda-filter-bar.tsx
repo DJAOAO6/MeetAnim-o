@@ -3,6 +3,7 @@
 import { CircleHelp } from "lucide-react";
 import { useId, useState } from "react";
 import { filterOptions, kindDotColor, type MonthFilter } from "@/components/agenda/month-calendar-view";
+import { tooltipBubbleClassName } from "@/components/ui/tooltip";
 
 type AgendaFilterBarProps = {
   value: MonthFilter;
@@ -70,7 +71,7 @@ export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarP
           <span
             id={tooltipId}
             role="tooltip"
-            className={`pointer-events-none invisible absolute right-0 top-[calc(100%+0.375rem)] z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-animeo-dark px-3 py-2.5 text-xs font-semibold leading-5 text-white opacity-0 shadow-lg transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 ${helpDismissed ? "!invisible !opacity-0" : ""}`}
+            className={`pointer-events-none invisible absolute right-0 top-[calc(100%+0.375rem)] z-50 w-72 max-w-[calc(100vw-2rem)] ${tooltipBubbleClassName} leading-5 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 ${helpDismissed ? "!invisible !opacity-0" : ""}`}
           >
             {help.map((line) => <span key={line} className="block">{line}</span>)}
           </span>
