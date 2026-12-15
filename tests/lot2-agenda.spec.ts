@@ -113,11 +113,11 @@ test.describe("accueil : Disponibilités du jour", () => {
         const closed = card.locator(`li[data-mode='${cabinet ? "home" : "cabinet"}']`);
         await expect(closed).toHaveAttribute("data-tone", "red");
         await expect(closed).toContainText("Réservations en ligne désactivées");
-        // Ouverte, à 10 h : « En consultation jusqu'à … » (ou « Commence à », « Pause »)
+        // Ouverte, à 10 h : « Disponible jusqu'à … » (ou « Commence à », « Pause »)
         // avec les horaires, ou « Pas de consultation aujourd'hui » un jour chômé.
         // Plus de « Ouvert / Fermé » (refonte de l'accueil).
         const open = card.locator(`li[data-mode='${cabinet ? "cabinet" : "home"}']`);
-        await expect(open).toContainText(/(En consultation jusqu’à|Commence à|Pause, reprise à).*Horaires .* · réservation en ligne ouverte|Pas de consultation aujourd’hui/);
+        await expect(open).toContainText(/(Disponible jusqu’à|Commence à|Pause, reprise à).*Horaires .* · réservation en ligne ouverte|Pas de consultation aujourd’hui/);
         await expect(open).not.toContainText(/Ouvert|Fermé/);
         // « Gérer » sur téléphone, le même bouton « Gérer les disponibilités ».
         await expect(card.getByRole("button", { name: "Gérer les disponibilités", exact: true })).toBeVisible();

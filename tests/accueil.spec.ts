@@ -28,7 +28,7 @@ test.describe("phase 3 — disponibilités selon l'heure", () => {
 
   for (const [hourOfDay, expected, label] of [
     [6, /Commence à \d{1,2}h\d{2}|Pas de consultation aujourd’hui/, "matin"],
-    [10, /En consultation jusqu’à \d{1,2}h\d{2}|Commence à|Pause, reprise à|Pas de consultation aujourd’hui/, "journee"],
+    [10, /Disponible jusqu’à \d{1,2}h\d{2}|Commence à|Pause, reprise à|Pas de consultation aujourd’hui/, "journee"],
     [23, /Journée terminée|Pas de consultation aujourd’hui/, "soir"],
   ] as const) {
     test(`à ${hourOfDay} h : ${label}`, async ({ page }) => {

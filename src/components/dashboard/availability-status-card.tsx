@@ -58,8 +58,8 @@ const toneClasses: Record<Tone, { tile: string; badge: string; dot: string }> = 
  * « Disponibilités du jour » sur l'accueil : une tuile par mode exercé. Plus
  * de « Ouvert / Fermé » (refonte de l'accueil, 2026-12-08) : la réservation
  * en ligne reste ouverte en dehors des horaires, seul un réglage la ferme.
- * La tuile dit donc où en est la journée — « Commence à 9h00 », « En
- * consultation jusqu'à 18h00 », « Journée terminée » — et rappelle les
+ * La tuile dit donc où en est la journée — « Commence à 9h00 », « Disponible
+ * jusqu'à 18h00 », « Journée terminée » — et rappelle les
  * horaires. Les modes que le praticien n'exerce pas n'ont pas de tuile.
  */
 export function AvailabilityStatusCard() {
@@ -86,7 +86,10 @@ export function AvailabilityStatusCard() {
     const now = currentTime();
     if (now < slots[0].start) return { tone: "amber", badge: `Commence à ${hour(slots[0].start)}`, detail };
     const current = slots.find((slot) => slot.start <= now && now < slot.end);
-    if (current) return { tone: "green", badge: `En consultation jusqu’à ${hour(current.end)}`, detail };
+    // « Disponible », pas « En consultation » (recette du 2026-12-15, QA-06) : la
+    // tuile suit les horaires, pas les rendez-vous ; à 11 h sans rendez-vous
+    // avant 14 h, « En consultation » se lisait comme « occupé ».
+    if (current) return { tone: "green", badge: `Disponible jusqu’à ${hour(current.end)}`, detail };
     const next = slots.find((slot) => slot.start > now);
     if (next) return { tone: "amber", badge: `Pause, reprise à ${hour(next.start)}`, detail };
     return { tone: "grey", badge: "Journée terminée", detail };
