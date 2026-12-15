@@ -6,14 +6,18 @@ import Link from "next/link";
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ChevronDown, ExternalLink, Eye, EyeOff, GripVertical, Lock } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ExternalLink, Eye, EyeOff, GripVertical, Lock } from "lucide-react";
 import { PublicPagePreview, type PreviewDevice } from "@/components/settings/public-page-preview";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
 import {
   DEFAULT_PUBLIC_THEME,
+  THEME_PRESETS,
+  contrastRatio,
+  presetColors,
   sectionDefinition,
+  themePreset,
   type ButtonShape,
   type PublicPageConfig,
   type PublicPageFont,
@@ -85,6 +89,40 @@ function ColorControl({ label, value, onChange }: { label: string; value: string
         <input type="color" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} className="h-9 w-11 cursor-pointer rounded-md border border-animeo-border bg-transparent" />
       </span>
     </label>
+  );
+}
+
+/**
+ * Les neuf thèmes prêts à l'emploi : trois pastilles (principale, teinte,
+ * soleil) et le nom. Le choix d'un thème remplace les couleurs réglables.
+ */
+function ThemePicker({ value, onChange }: { value: PublicPageConfig["theme"]["preset"]; onChange: (id: (typeof THEME_PRESETS)[number]["id"]) => void }) {
+  return (
+    <div className="pb-3">
+      <p className="mb-2 text-sm font-semibold text-animeo-dark" id="editor-theme-title">Thème</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-labelledby="editor-theme-title">
+        {THEME_PRESETS.map((preset) => {
+          const selected = value === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(preset.id)}
+              className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${selected ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border text-animeo-dark hover:border-animeo"}`}
+            >
+              <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+                {[preset.primary, preset.tint, preset.accent].map((color, index) => (
+                  <span key={index} className="h-4 w-4 rounded-full border border-white shadow-[0_0_0_1px_rgb(0_0_0/0.08)]" style={{ background: color }} />
+                ))}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+              {selected ? <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -232,6 +270,19 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
   function updateTheme(change: Partial<PublicPageConfig["theme"]>) {
     edit((current) => ({ ...current, theme: { ...current.theme, ...change } }));
   }
+
+  /** Une couleur retouchée à la main : le thème devient personnalisé. */
+  function updateColors(change: Partial<PublicPageConfig["theme"]>) {
+    updateTheme({ ...change, preset: "custom" });
+  }
+
+  function chooseTheme(id: (typeof THEME_PRESETS)[number]["id"]) {
+    const preset = themePreset(id);
+    if (preset) updateTheme(presetColors(preset));
+  }
+
+  // Sous 4,5:1, le texte blanc des boutons devient difficile à lire. On prévient sans bloquer.
+  const lowContrast = contrastRatio(config.theme.primaryColor, "#ffffff") < 4.5;
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -404,11 +455,33 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
             <h2 id="editor-style-title" className="text-sm font-semibold text-animeo-dark">Couleurs et style</h2>
             <div className="mt-2 divide-y divide-animeo-border">
               <div className="pb-2">
-                <ColorControl label="Couleur principale" value={config.theme.primaryColor} onChange={(primaryColor) => updateTheme({ primaryColor })} />
-                <ColorControl label="Couleur d’accent" value={config.theme.accentColor} onChange={(accentColor) => updateTheme({ accentColor })} />
-                <ColorControl label="Arrière-plan" value={config.theme.backgroundColor} onChange={(backgroundColor) => updateTheme({ backgroundColor })} />
-                <ColorControl label="Cartes" value={config.theme.surfaceColor} onChange={(surfaceColor) => updateTheme({ surfaceColor })} />
-                <ColorControl label="Texte" value={config.theme.textColor} onChange={(textColor) => updateTheme({ textColor })} />
+                <ThemePicker value={config.theme.preset} onChange={chooseTheme} />
+                {/* Couleurs à la main : repliées tant qu'un thème du catalogue est choisi.
+                    La clé rouvre le panneau quand on passe en personnalisé. */}
+                <details key={config.theme.preset === "custom" ? "custom" : "preset"} open={config.theme.preset === "custom"} className="group rounded-lg border border-animeo-border">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-animeo-dark [&::-webkit-details-marker]:hidden">
+                    Personnaliser les couleurs
+                    <ChevronDown aria-hidden="true" className="h-4 w-4 text-animeo-muted transition group-open:rotate-180" />
+                  </summary>
+                  <div className="border-t border-animeo-border px-3 pb-2 pt-1">
+                    <ColorControl label="Couleur principale" value={config.theme.primaryColor} onChange={(primaryColor) => updateColors({ primaryColor })} />
+                    <ColorControl label="Couleur d’accent" value={config.theme.accentColor} onChange={(accentColor) => updateColors({ accentColor })} />
+                    <ColorControl label="Arrière-plan" value={config.theme.backgroundColor} onChange={(backgroundColor) => updateColors({ backgroundColor })} />
+                    <ColorControl label="Cartes" value={config.theme.surfaceColor} onChange={(surfaceColor) => updateColors({ surfaceColor })} />
+                    <ColorControl label="Texte" value={config.theme.textColor} onChange={(textColor) => updateColors({ textColor })} />
+                    {lowContrast ? (
+                      <p className="mt-1 flex gap-2 rounded-md bg-animeo-warning-soft px-2.5 py-2 text-xs leading-5 text-animeo-dark" role="status">
+                        <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        Couleur principale trop claire : le texte blanc des boutons sera difficile à lire. Choisissez une couleur plus foncée.
+                      </p>
+                    ) : null}
+                    {config.theme.preset !== DEFAULT_PUBLIC_THEME.preset ? (
+                      <button type="button" onClick={() => chooseTheme("1002-pattes")} className="mt-1 min-h-11 text-xs font-semibold text-animeo-dark underline underline-offset-2">
+                        Revenir aux couleurs 1002 Pattes
+                      </button>
+                    ) : null}
+                  </div>
+                </details>
               </div>
               <div className="py-2">
                 <Segmented label="Police" options={fonts} value={config.theme.font} onChange={(font) => updateTheme({ font })} />

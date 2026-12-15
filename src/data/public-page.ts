@@ -43,7 +43,41 @@ export type PublicPageDensity = "compact" | "normal" | "spacious";
 export type PublicPageFont = "inter" | "system" | "serif";
 export type ButtonShape = "rounded" | "pill" | "square";
 
+/**
+ * Thèmes prêts à l'emploi de la page de réservation (décision de Loïc du
+ * 15 décembre 2026). Chacun fixe les trois couleurs réglables (principale,
+ * soleil, fond) et les couleurs dérivées : teinte des blocs, filets, titres,
+ * et le décor de la bannière (ciel, deux collines, animaux). La colline de
+ * devant prend toujours la couleur principale. Cartes et texte restent les
+ * mêmes partout : le parcours de réservation garde son aspect.
+ */
+export const THEME_PRESETS = [
+  { id: "1002-pattes", name: "1002 Pattes", primary: "#a9531c", accent: "#e7a64a", background: "#faf5ed", tint: "#f5ebe0", line: "#f1e3d5", ink: "#3a261a", sky: "#f6e6d2", hill1: "#e9c8a8", hill2: "#d39d6d", animals: "#3d2313" },
+  { id: "prairie", name: "Prairie", primary: "#2f6b4f", accent: "#f0c05a", background: "#f3f6f0", tint: "#e3ebe3", line: "#dde7de", ink: "#212b25", sky: "#dbe7d7", hill1: "#b6cdad", hill2: "#7ba47c", animals: "#22281f" },
+  { id: "bord-de-mer", name: "Bord de mer", primary: "#2b5f86", accent: "#f4c26b", background: "#f1f6f9", tint: "#e1eaef", line: "#dbe5ec", ink: "#212930", sky: "#d5e4ed", hill1: "#abc6d6", hill2: "#709cb6", animals: "#21252b" },
+  { id: "bruyere", name: "Bruyère", primary: "#7a4568", accent: "#f0a77c", background: "#f8f3f7", tint: "#eee5eb", line: "#eae0e7", ink: "#30232a", sky: "#ebdbe4", hill1: "#d2b4c6", hill2: "#ae809c", animals: "#322024" },
+  { id: "ardoise", name: "Ardoise", primary: "#3d4852", accent: "#e3b768", background: "#f3f4f3", tint: "#e4e6e6", line: "#dfe0e1", ink: "#242425", sky: "#dddfdf", hill1: "#bbc0c3", hill2: "#878f95", animals: "#25201f" },
+  { id: "sauge", name: "Sauge", primary: "#2c4542", accent: "#ffd8eb", background: "#faf7ee", tint: "#d1e0cb", line: "#dfe0d8", ink: "#212322", sky: "#f0e9c8", hill1: "#d1e0cb", hill2: "#567575", animals: "#24302d" },
+  { id: "rose-poudre", name: "Rose poudré", primary: "#833a57", accent: "#faf7ee", background: "#fcf2f5", tint: "#ffd8eb", line: "#ecdae0", ink: "#322126", sky: "#ffd8eb", hill1: "#fce1cf", hill2: "#ee89bc", animals: "#5e2a40" },
+  { id: "ciel", name: "Ciel", primary: "#3d6a97", accent: "#f0e9c8", background: "#edf4fa", tint: "#edf4fa", line: "#d6e2ed", ink: "#242b33", sky: "#d3e3f2", hill1: "#cbe8df", hill2: "#d1e0cb", animals: "#24302d" },
+  { id: "lilas", name: "Lilas", primary: "#2c4542", accent: "#ffd8eb", background: "#f8f4fb", tint: "#e7ddf0", line: "#dddde3", ink: "#212322", sky: "#e7ddf0", hill1: "#d3e3f2", hill2: "#cbe8df", animals: "#24302d" },
+] as const;
+
+export type ThemePreset = (typeof THEME_PRESETS)[number];
+export type ThemePresetId = ThemePreset["id"];
+export const DEFAULT_THEME_PRESET: ThemePresetId = "1002-pattes";
+
+export function themePreset(id: string): ThemePreset | undefined {
+  return THEME_PRESETS.find((preset) => preset.id === id);
+}
+
+/** Les mêmes partout : le parcours garde son aspect. */
+const PRESET_SURFACE = "#ffffff";
+const PRESET_TEXT = "#1f2933";
+
 export type PublicPageTheme = {
+  /** Thème choisi dans le catalogue, ou « custom » dès qu'une couleur est retouchée à la main. */
+  preset: ThemePresetId | "custom";
   primaryColor: string;
   accentColor: string;
   backgroundColor: string;
@@ -90,11 +124,13 @@ export const PUBLIC_SECTIONS: PublicSectionDefinition[] = [
 ];
 
 export const DEFAULT_PUBLIC_THEME: PublicPageTheme = {
+  preset: DEFAULT_THEME_PRESET,
   primaryColor: "#a9531c",
   accentColor: "#e7a64a",
-  backgroundColor: "#f2f3f4",
-  surfaceColor: "#ffffff",
-  textColor: "#1f2933",
+  // Fond crème par défaut (décision du 2026-12-15), au lieu du gris #f2f3f4.
+  backgroundColor: "#faf5ed",
+  surfaceColor: PRESET_SURFACE,
+  textColor: PRESET_TEXT,
   // Style sobre (décision du 2026-12-07) : Inter, comme l'espace professionnel.
   font: "inter",
   density: "normal",
@@ -133,6 +169,9 @@ const LEGACY_DEFAULTS: Record<string, string> = {
   "#f6f1eb": DEFAULT_PUBLIC_THEME.backgroundColor,
   "#fffdfb": DEFAULT_PUBLIC_THEME.surfaceColor,
   "#4a2412": DEFAULT_PUBLIC_THEME.textColor,
+  // Le gris de décembre 2026, avant le crème : l'éditeur l'enregistrait tel
+  // quel dans chaque page publiée.
+  "#f2f3f4": DEFAULT_PUBLIC_THEME.backgroundColor,
 };
 
 function currentDefault(color: string): string {
@@ -147,6 +186,35 @@ function safeOption<T extends string>(value: unknown, options: readonly T[], fal
   return typeof value === "string" && (options as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
+const COLOR_KEYS = ["primaryColor", "accentColor", "backgroundColor", "surfaceColor", "textColor"] as const;
+
+/** Les couleurs d'un thème du catalogue, telles que l'éditeur les règle. */
+export function presetColors(preset: ThemePreset): Pick<PublicPageTheme, "preset" | (typeof COLOR_KEYS)[number]> {
+  return { preset: preset.id, primaryColor: preset.primary, accentColor: preset.accent, backgroundColor: preset.background, surfaceColor: PRESET_SURFACE, textColor: PRESET_TEXT };
+}
+
+/**
+ * Thème et couleurs d'une configuration enregistrée. Un thème connu du
+ * catalogue fait foi : ses couleurs viennent du catalogue, pas du JSON. Sans
+ * thème (configurations antérieures) ou avec un identifiant inconnu : celui
+ * de 1002 Pattes si les couleurs, une fois les anciens défauts repris, sont
+ * celles par défaut ; sinon « custom », couleurs intactes.
+ */
+function themeColorsOf(rawTheme: Partial<PublicPageTheme>): Pick<PublicPageTheme, "preset" | (typeof COLOR_KEYS)[number]> {
+  const known = typeof rawTheme.preset === "string" ? themePreset(rawTheme.preset) : undefined;
+  if (known) return presetColors(known);
+  const colors = {
+    primaryColor: safeColor(rawTheme.primaryColor, DEFAULT_PUBLIC_THEME.primaryColor),
+    accentColor: safeColor(rawTheme.accentColor, DEFAULT_PUBLIC_THEME.accentColor),
+    backgroundColor: currentDefault(safeColor(rawTheme.backgroundColor, DEFAULT_PUBLIC_THEME.backgroundColor)),
+    surfaceColor: currentDefault(safeColor(rawTheme.surfaceColor, DEFAULT_PUBLIC_THEME.surfaceColor)),
+    textColor: currentDefault(safeColor(rawTheme.textColor, DEFAULT_PUBLIC_THEME.textColor)),
+  };
+  if (rawTheme.preset === "custom") return { preset: "custom", ...colors };
+  const isDefault = COLOR_KEYS.every((key) => colors[key] === DEFAULT_PUBLIC_THEME[key]);
+  return { preset: isDefault ? DEFAULT_THEME_PRESET : "custom", ...colors };
+}
+
 /**
  * Relit une configuration sans lui faire confiance : elle vient du
  * navigateur (enregistrement) ou d'une version antérieure du catalogue
@@ -158,11 +226,7 @@ export function normalizePublicPage(raw: unknown): PublicPageConfig {
   const rawTheme = (typeof source.theme === "object" && source.theme !== null ? source.theme : {}) as Partial<PublicPageTheme>;
 
   const theme: PublicPageTheme = {
-    primaryColor: safeColor(rawTheme.primaryColor, DEFAULT_PUBLIC_THEME.primaryColor),
-    accentColor: safeColor(rawTheme.accentColor, DEFAULT_PUBLIC_THEME.accentColor),
-    backgroundColor: currentDefault(safeColor(rawTheme.backgroundColor, DEFAULT_PUBLIC_THEME.backgroundColor)),
-    surfaceColor: currentDefault(safeColor(rawTheme.surfaceColor, DEFAULT_PUBLIC_THEME.surfaceColor)),
-    textColor: currentDefault(safeColor(rawTheme.textColor, DEFAULT_PUBLIC_THEME.textColor)),
+    ...themeColorsOf(rawTheme),
     // « nunito », l'ancien choix par défaut, devient Inter.
     font: safeOption(rawTheme.font, ["inter", "system", "serif"], DEFAULT_PUBLIC_THEME.font),
     density: safeOption(rawTheme.density, ["compact", "normal", "spacious"], DEFAULT_PUBLIC_THEME.density),
@@ -222,12 +286,68 @@ export const fontStacks: Record<PublicPageFont, string> = {
 };
 
 /**
+ * Mélange de deux couleurs #rrggbb : `share` de `color`, le reste de `base`.
+ * Une vraie valeur, pas un color-mix() : l'aperçu, les e-mails et les tests
+ * lisent la même couleur que la page.
+ */
+export function mixHex(color: string, base: string, share: number): string {
+  const channel = (hex: string, index: number) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
+  return `#${[0, 1, 2]
+    .map((index) => Math.round(channel(color, index) * share + channel(base, index) * (1 - share)).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** Contraste WCAG entre deux couleurs #rrggbb (de 1 à 21). */
+export function contrastRatio(first: string, second: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [0, 1, 2].map((index) => {
+      const value = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+export type ThemeDerivedColors = { tint: string; line: string; ink: string; sky: string; hill1: string; hill2: string; animals: string };
+
+/**
+ * Couleurs dérivées d'un thème : celles du catalogue pour un thème prêt à
+ * l'emploi, calculées à partir de la couleur principale et du fond pour un
+ * thème personnalisé. Seule source : la page, son aperçu et les e-mails.
+ */
+export function themeDerivedColors(theme: Pick<PublicPageTheme, "preset" | "primaryColor" | "backgroundColor">): ThemeDerivedColors {
+  const preset = theme.preset === "custom" ? undefined : themePreset(theme.preset);
+  if (preset) return { tint: preset.tint, line: preset.line, ink: preset.ink, sky: preset.sky, hill1: preset.hill1, hill2: preset.hill2, animals: preset.animals };
+  const primary = theme.primaryColor;
+  const background = theme.backgroundColor;
+  return {
+    tint: mixHex(primary, background, 0.08),
+    line: mixHex(primary, background, 0.13),
+    ink: mixHex(primary, "#1e1b1a", 0.2),
+    sky: mixHex(primary, background, 0.12),
+    hill1: mixHex(primary, background, 0.24),
+    hill2: mixHex(primary, background, 0.45),
+    animals: mixHex(primary, "#1e1511", 0.22),
+  };
+}
+
+/**
  * Le thème de la page publique, traduit en variables CSS que les composants
  * de réservation lisent déjà. Une seule source pour la vraie page et pour
  * l'aperçu de l'éditeur : ce qu'on voit dans l'éditeur est ce qui sera publié.
  */
 export function publicThemeStyle(theme: PublicPageTheme): Record<string, string> {
+  const derived = themeDerivedColors(theme);
   return {
+    "--booking-tint": derived.tint,
+    "--booking-line": derived.line,
+    "--booking-ink": derived.ink,
+    "--cover-sky": derived.sky,
+    "--cover-hill-1": derived.hill1,
+    "--cover-hill-2": derived.hill2,
+    "--cover-animals": derived.animals,
     "--theme-primary": theme.primaryColor,
     "--theme-primary-hover": theme.primaryColor,
     "--theme-brand": theme.primaryColor,

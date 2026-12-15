@@ -480,7 +480,7 @@ html {
    clair, comme la vraie page publique, quel que soit le mode du tableau de
    bord, mais dans la palette choisie. */
 [data-dashboard-theme] .public-booking-preview {
-  --theme-background: #f2f3f4;
+  --theme-background: #faf5ed;
   --theme-surface: #ffffff;
   --theme-text: #1f2933;
   --theme-heading: #1f2933;

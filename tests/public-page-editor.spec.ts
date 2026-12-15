@@ -6,7 +6,7 @@ config({ path: ".env.local" });
 
 const EMAIL = "praticien-test@pf-osteo-animale.fr";
 
-type StoredPage = { theme: { primaryColor: string }; sections: Array<{ id: string; visible: boolean; title?: string }> };
+type StoredPage = { theme: { primaryColor: string; preset?: string }; sections: Array<{ id: string; visible: boolean; title?: string }> };
 
 async function storedPages(): Promise<{ draft: StoredPage | null; published: StoredPage | null }> {
   const sql = neon(process.env.DATABASE_URL!);
@@ -55,6 +55,12 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   await page.getByTestId("section-hours").getByRole("button", { name: /^Masquer/ }).click();
   await page.getByTestId("section-about").getByRole("button", { name: "À propos", exact: true }).click();
   await page.getByTestId("section-about").getByRole("textbox").fill("Qui suis-je");
+  // Phase 2 de la couverture : neuf thèmes, couleurs à la main repliées sous
+  // « Personnaliser les couleurs ».
+  const sauge = page.getByRole("button", { name: "Sauge" });
+  await sauge.click();
+  await expect(sauge).toHaveAttribute("aria-pressed", "true");
+  await page.getByText("Personnaliser les couleurs").click();
   await page.getByLabel("Couleur principale").fill("#2f7a6e");
 
   // Aperçu : ordinateur et téléphone, et le contenu suit.
@@ -69,6 +75,7 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   expect(afterDraft.draft, "le brouillon doit être enregistré").not.toBeNull();
   expect(afterDraft.published, "rien ne doit être publié à ce stade").toBeNull();
   expect(afterDraft.draft!.theme.primaryColor).toBe("#2f7a6e");
+  expect(afterDraft.draft!.theme.preset, "une couleur retouchée rend le thème personnalisé").toBe("custom");
   expect(afterDraft.draft!.sections.find((section) => section.id === "hours")!.visible).toBe(false);
 
   // La page publique n'a pas bougé : les horaires y sont toujours.
