@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { notify, UNDO_DURATION_MS } from "@/lib/notify";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { notify } from "@/lib/notify";
 import { cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
 import { useConfirm } from "@/components/ui/confirm-provider";
@@ -237,19 +237,15 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     return { ok: true, appointment: result.appointment };
   }
 
-  const pendingAccepts = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Demandes en cours d'acceptation : un second clic pendant l'envoi ne
+  // repart pas.
+  const pendingAccepts = useRef(new Set<string>());
 
-  async function commitAccept(appointment: Appointment) {
-    pendingAccepts.current.delete(appointment.id);
-    const result = await updateAppointmentStatusAction(appointment.id, "confirmed");
-    if (!result.ok) {
-      setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "pending" } : item));
-      notify.error(result.error ?? "La demande n’a pas pu être acceptée.");
-      return;
-    }
-    setAppointments((current) => current.map((item) => item.id === appointment.id ? result.appointment : item));
-  }
-
+  // Recette du 2026-12-15 (QA-02) : l'acceptation s'enregistre tout de suite.
+  // Elle attendait auparavant la fin d'un délai « Annuler » dans le
+  // navigateur, et un rechargement pendant ce délai la perdait alors que
+  // « Demande acceptée » était affiché. La fenêtre de confirmation suffit
+  // contre le clic égaré (décision de Loïc).
   async function acceptRequest(appointment: Appointment): Promise<boolean> {
     if (pendingAccepts.current.has(appointment.id)) return false;
     // Une confirmation avant d'accepter, comme pour refuser (lot 2, demande
@@ -263,37 +259,23 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
       cancelLabel: "Revenir",
     });
     if (!confirmed || pendingAccepts.current.has(appointment.id)) return false;
-    setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "confirmed" } : item));
-    pendingAccepts.current.set(appointment.id, setTimeout(() => { void commitAccept(appointment); }, UNDO_DURATION_MS));
-    notify.success(`Demande de ${appointment.animalName || appointment.clientName} acceptée`, {
-      action: {
-        label: "Annuler",
-        onClick: () => {
-          const timer = pendingAccepts.current.get(appointment.id);
-          if (!timer) return;
-          clearTimeout(timer);
-          pendingAccepts.current.delete(appointment.id);
-          setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status: "pending" } : item));
-        },
-      },
-    });
-    return true;
-  }
-
-  // En quittant l'espace avant la fin du délai, l'acceptation part tout de
-  // suite plutôt que d'être perdue.
-  useEffect(() => {
-    const accepts = pendingAccepts.current;
-    function flush() {
-      for (const [id, timer] of accepts) {
-        clearTimeout(timer);
-        accepts.delete(id);
-        void updateAppointmentStatusAction(id, "confirmed");
+    pendingAccepts.current.add(appointment.id);
+    try {
+      const result = await updateAppointmentStatusAction(appointment.id, "confirmed");
+      if (!result.ok) {
+        notify.error(result.error ?? "La demande n’a pas pu être acceptée.");
+        return false;
       }
+      setAppointments((current) => current.map((item) => item.id === appointment.id ? result.appointment : item));
+      notify.success(`Demande de ${appointment.animalName || appointment.clientName} acceptée`);
+      return true;
+    } catch {
+      notify.error("La demande n’a pas pu être acceptée. Vérifiez la connexion et réessayez.");
+      return false;
+    } finally {
+      pendingAccepts.current.delete(appointment.id);
     }
-    window.addEventListener("pagehide", flush);
-    return () => { window.removeEventListener("pagehide", flush); flush(); };
-  }, []);
+  }
 
   async function updateAppointmentStatus(appointmentId: string, status: AppointmentStatus): Promise<ActionOutcome> {
     const result = await updateAppointmentStatusAction(appointmentId, status);
