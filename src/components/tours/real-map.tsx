@@ -165,6 +165,16 @@ type RealMapProps = {
   // Fond de carte, et bascule Plan / Aérien (affichée si onBasemapChange).
   basemap?: RealMapBasemap;
   onBasemapChange?: (basemap: RealMapBasemap) => void;
+  // Repère du lieu d'exercice : « house » (défaut, carré foncé centré sur le
+  // lieu) ou « pin » (page de réservation : carré à la couleur du thème avec
+  // un immeuble, posé sur sa pointe).
+  practiceVariant?: "house" | "pin";
+  // Zoom de départ ; absent = 12 avec un point ou un centre, 5 sinon.
+  initialZoom?: number;
+  // Sur un écran tactile, un doigt fait défiler la page au lieu de déplacer
+  // la carte (le pincement zoome toujours). Pour une carte posée dans une
+  // page qu'on parcourt.
+  touchScroll?: boolean;
 };
 
 // Repli neutre (aucun point, aucun cabinet géocodé) : vue centrée sur la
@@ -254,6 +264,15 @@ const practiceIcon = L.divIcon({
   html: '<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--theme-heading);border:2px solid white;box-shadow:0 6px 15px rgb(var(--theme-shadow-rgb)/0.3);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>',
   iconSize: [34, 34],
   iconAnchor: [17, 17],
+});
+
+// Variante « pin » : 46 px, couleur principale du thème, bord blanc de 3 px,
+// immeuble (Lucide Building2) et pointe blanche ; ancré sur la pointe.
+const practicePinIcon = L.divIcon({
+  className: "",
+  html: '<span style="position:relative;display:block;width:46px;height:54px;"><span style="position:absolute;left:17px;bottom:0;width:12px;height:12px;background:white;transform:rotate(45deg);border-radius:2px;"></span><span style="position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;width:46px;height:46px;box-sizing:border-box;border-radius:13px;background:var(--theme-primary,var(--theme-heading));border:3px solid white;box-shadow:0 6px 15px rgb(0 0 0/0.22);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span></span>',
+  iconSize: [46, 54],
+  iconAnchor: [23, 53],
 });
 
 function buildMarkerIcon(point: RealMapPoint, selected: boolean) {
@@ -628,13 +647,15 @@ function FollowContainerSize() {
   return null;
 }
 
-export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange }: RealMapProps) {
+export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange, practiceVariant = "house", initialZoom, touchScroll = false }: RealMapProps) {
   const center = useMemo<[number, number]>(() => {
     if (points.length > 0) return [points[0].lat, points[0].lng];
     if (defaultCenter) return defaultCenter;
     return NEUTRAL_DEFAULT_CENTER;
   }, [points, defaultCenter]);
-  const zoom = points.length > 0 || defaultCenter ? 12 : 5;
+  const zoom = initialZoom ?? (points.length > 0 || defaultCenter ? 12 : 5);
+  // Lu une fois au montage : un écran tactile ne le devient pas en route.
+  const [panWithFinger] = useState(() => !(touchScroll && L.Browser.mobile));
   const selectedPoint = points.find((point) => point.id === selectedId);
   const mapRef = useRef<L.Map | null>(null);
   const [wheelHint, setWheelHint] = useState(false);
@@ -644,7 +665,7 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
     // de 400 à 1000) restent dans la carte. Sans cela, ils passaient au-dessus
     // des panneaux ouverts juste au-dessus d'elle (« Localisation : % fiable »).
     <div className={`relative isolate overflow-hidden ${frameClassName} ${bottomSheet ? "map-with-sheet" : ""} ${heightClassName}`}>
-      <MapContainer center={center} zoom={zoom} scrollWheelZoom={wheelZoom === "always"} keyboard={keyboard} className="h-full w-full" ref={mapRef}>
+      <MapContainer center={center} zoom={zoom} scrollWheelZoom={wheelZoom === "always"} dragging={panWithFinger} keyboard={keyboard} className="h-full w-full" ref={mapRef}>
         <FollowContainerSize />
         {wheelZoom === "afterClick" ? <WheelActivation onHint={setWheelHint} /> : null}
         {onViewChange ? <ViewTracker onChange={onViewChange} /> : null}
@@ -678,7 +699,7 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
         {practice ? (
           <Marker
             position={[practice.lat, practice.lng]}
-            icon={practiceIcon}
+            icon={practiceVariant === "pin" ? practicePinIcon : practiceIcon}
             title={practice.label}
             zIndexOffset={700}
             keyboard={Boolean(onPracticeClick)}

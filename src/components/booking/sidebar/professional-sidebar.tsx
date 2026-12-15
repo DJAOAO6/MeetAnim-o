@@ -4,193 +4,287 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { TooltipBubble, tooltipHostClassName } from "@/components/ui/tooltip";
 import { buildSingleStopMapsUrl } from "@/lib/tour-maps";
-import { notify } from "@/lib/notify";
 import type { PublicProfessional } from "@/data/public-booking";
 import { DEFAULT_PUBLIC_SECTIONS, sectionDefinition, type PublicSection, type PublicSectionId } from "@/data/public-page";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 import { serviceAreaText } from "@/lib/service-area";
-import { Button, buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { groupOpeningHours } from "@/lib/public-hours";
+import { Button } from "@/components/ui/button";
+import { Check, Clock, Copy, Globe, MapPin, Navigation, ShieldCheck, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
   ssr: false,
-  loading: () => <div className="flex h-40 items-center justify-center rounded-lg border border-animeo-border bg-animeo-positive-soft text-xs font-bold text-animeo-muted">Chargement de la carte…</div>,
+  loading: () => <div className="flex h-[180px] items-center justify-center bg-[var(--booking-tint)] text-xs font-bold text-animeo-muted md:h-[200px]">Chargement de la carte…</div>,
 });
 
 const ABOUT_TRUNCATE_LENGTH = 220;
 
+/** Les trois parties de la carte d'informations, dans l'ordre de l'éditeur. */
+const INFO_PARTS = ["address", "hours", "practical"] as const satisfies readonly PublicSectionId[];
+type InfoPartId = (typeof INFO_PARTS)[number];
+
+function isInfoPart(id: PublicSectionId): id is InfoPartId {
+  return (INFO_PARTS as readonly string[]).includes(id);
+}
+
+const DEFAULT_TITLES: Record<InfoPartId, string> = {
+  address: "Adresse du cabinet",
+  hours: "Horaires",
+  practical: "Infos pratiques",
+};
+
+/** Fond d'une partie, choisi dans l'éditeur : seule la teinte douce en a un. */
+function partToneClassName(tone: PublicSection["tone"]) {
+  return tone === "soft" ? "bg-[var(--booking-tint)]" : "";
+}
+
 /**
- * `tone` vient de l'éditeur de page : la carte habituelle, une teinte douce,
- * ou pas de fond du tout pour une section qui doit se fondre dans la page.
+ * Titre d'une partie : celui de l'éditeur s'il a été personnalisé, affiché ;
+ * sinon le titre par défaut, pour les lecteurs d'écran seulement (le contenu
+ * parle de lui-même).
  */
-function SidebarCard({ title, icon, tone = "surface", children }: { title: string; icon: Parameters<typeof Icon>[0]["name"]; tone?: PublicSection["tone"]; children: React.ReactNode }) {
-  const toneClassName = tone === "soft" ? "bg-animeo-soft" : tone === "transparent" ? "border-transparent bg-transparent shadow-none" : "";
-  return (
-    <Card className={`p-5 ${toneClassName}`}>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
-        <Icon name={icon} className="h-4 w-4 text-animeo" aria-hidden="true" />
-        {title}
-      </h2>
-      {children}
-    </Card>
-  );
+function PartTitle({ section, fallback }: { section: PublicSection; fallback: string }) {
+  const custom = section.title?.trim();
+  if (custom) return <h2 className="mb-3 text-base font-[700] text-[var(--booking-ink)]">{custom}</h2>;
+  return <h2 className="sr-only">{fallback}</h2>;
+}
+
+/** La bio est déjà la phrase de l'en-tête : pas de carte « À propos » en double. */
+function bioShownInHeader(professional: PublicProfessional) {
+  const bio = professional.bio.trim();
+  return !professional.tagline?.trim() && bio.length > 0 && bio.length <= 140;
 }
 
 function AboutCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
   const [expanded, setExpanded] = useState(false);
   const bio = professional.bio.trim();
-  if (!bio) return null;
+  if (!bio || bioShownInHeader(professional)) return null;
   const isLong = bio.length > ABOUT_TRUNCATE_LENGTH;
   const shown = expanded || !isLong ? bio : `${bio.slice(0, ABOUT_TRUNCATE_LENGTH).trimEnd()}…`;
+  const toneClassName = section.tone === "soft" ? "bg-animeo-soft" : section.tone === "transparent" ? "border-transparent bg-transparent shadow-none" : "";
 
   return (
-    <SidebarCard title={section.title ?? "À propos"} icon="clients" tone={section.tone}>
+    <Card className={`p-5 ${toneClassName}`}>
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
+        <Icon name="clients" className="h-4 w-4 text-animeo" aria-hidden="true" />
+        {section.title ?? "À propos"}
+      </h2>
       <p className="text-sm leading-6 text-animeo-muted">{shown}</p>
       {isLong ? (
         <Button type="button" variant="secondary" onClick={() => setExpanded((current) => !current)} className="mt-2">
           {expanded ? "Afficher moins" : "Afficher plus"}
         </Button>
       ) : null}
-    </SidebarCard>
+    </Card>
   );
 }
 
-function PracticalInfoCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
-  const rows: { icon: Parameters<typeof Icon>[0]["name"]; text: string }[] = [];
-  if (professional.showPhonePublicly && professional.phone.trim()) rows.push({ icon: "phone", text: professional.phone.trim() });
-  if (professional.showPaymentsPublicly && professional.acceptedPayments?.trim()) rows.push({ icon: "euro", text: professional.acceptedPayments.trim() });
-  // Ce qui est proposé aujourd'hui : la façon d'exercer (permanente),
-  // moins ce qui est temporairement fermé.
-  const offersCabinet = hasCabinet(professional.practiceMode) && professional.cabinetAvailable;
-  const offersHome = visitsHomes(professional.practiceMode) && professional.homeAvailable;
-  if (offersCabinet && offersHome) rows.push({ icon: "home", text: "Cabinet & à domicile" });
-  else if (offersCabinet) rows.push({ icon: "home", text: "Cabinet uniquement" });
-  else if (offersHome) rows.push({ icon: "car", text: "À domicile uniquement" });
-  // Jusqu'où il se déplace : sorti de l'en-tête à la refonte de décembre
-  // 2026, l'information manquait au client qui hésite à demander une visite.
-  if (offersHome && professional.serviceArea) rows.push({ icon: "map", text: serviceAreaText(professional.serviceArea) });
-  if (professional.showSocialsPublicly && (professional.website?.trim() || professional.facebook?.trim() || professional.instagram?.trim())) {
-    const links = [professional.website, professional.facebook, professional.instagram].filter((link): link is string => Boolean(link?.trim()));
-    for (const link of links) rows.push({ icon: "externalLink", text: link.trim().replace(/^https?:\/\//, "") });
-  }
-  // Le numéro RNA, sorti de l'en-tête au lot 4 (A29) : une garantie qu'on
-  // cherche avec les autres infos pratiques.
-  if (professional.registrationNumber?.trim()) rows.push({ icon: "shield", text: `N° RNA ${professional.registrationNumber.trim()}` });
-
-  if (rows.length === 0) return null;
-
-  return (
-    <SidebarCard title={section.title ?? "Infos pratiques"} icon="shield" tone={section.tone}>
-      <ul className="space-y-2.5">
-        {rows.map((row, index) => (
-          <li key={index} className="flex items-start gap-2.5 text-sm font-semibold text-animeo-dark">
-            <Icon name={row.icon} className="mt-0.5 h-4 w-4 shrink-0 text-animeo-muted" aria-hidden="true" />
-            <span className="break-words">{row.text}</span>
-          </li>
-        ))}
-      </ul>
-    </SidebarCard>
-  );
-}
-
-function CabinetAddressCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
-  const [copied, setCopied] = useState(false);
+function cabinetShown(professional: PublicProfessional) {
   // Sans cabinet, il n'y a pas d'adresse à montrer : celle qui sert aux
   // tournées est privée (voir src/lib/practice-mode.ts).
-  if (!hasCabinet(professional.practiceMode)) return null;
-  if (!professional.cabinetAvailable || !professional.showAddressPublicly || !professional.cabinetAddress.trim()) return null;
+  return hasCabinet(professional.practiceMode) && professional.cabinetAvailable && professional.showAddressPublicly && Boolean(professional.cabinetAddress.trim());
+}
 
+function AddressPart({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = copyState === "copied";
   const coordinates = professional.cabinetLatitude != null && professional.cabinetLongitude != null
     ? { lat: professional.cabinetLatitude, lng: professional.cabinetLongitude }
     : null;
-  const fullAddress = [professional.cabinetAddress, [professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const cityLine = [professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ");
+  const fullAddress = [professional.cabinetAddress, cityLine].filter(Boolean).join(", ");
+  const customTitle = Boolean(section.title?.trim());
 
   async function copyAddress() {
     try {
       await navigator.clipboard.writeText(fullAddress);
-      setCopied(true);
-      notify.success("Adresse copiée");
-      setTimeout(() => setCopied(false), 2500);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2500);
     } catch {
-      notify.error("Impossible de copier l’adresse.");
+      setCopyState("failed");
     }
   }
 
   return (
-    <SidebarCard title={section.title ?? "Adresse du cabinet"} icon="map" tone={section.tone}>
-      {professional.cabinetName?.trim() ? <p className="text-sm font-semibold text-animeo-dark">{professional.cabinetName}</p> : null}
-      <p className="text-sm font-semibold text-animeo-dark">{professional.cabinetAddress}</p>
-      <p className="text-sm text-animeo-muted">{[professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ")}</p>
-
-      {professional.cabinetInstructions?.trim() ? <p className="mt-2 text-xs leading-5 text-animeo-muted">{professional.cabinetInstructions}</p> : null}
-      {professional.parkingInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted"><span className="font-bold text-animeo-dark">Stationnement : </span>{professional.parkingInformation}</p> : null}
-      {professional.accessibilityInformation?.trim() ? <p className="mt-1 text-xs leading-5 text-animeo-muted"><span className="font-bold text-animeo-dark">Accessibilité : </span>{professional.accessibilityInformation}</p> : null}
-
+    <div className={partToneClassName(section.tone)}>
+      {/* Le titre personnalisé passe au-dessus de la carte ; sinon la carte
+          ouvre la partie, bord à bord. */}
+      {customTitle ? <div className="px-5 pt-5"><PartTitle section={section} fallback={DEFAULT_TITLES.address} /></div> : <PartTitle section={section} fallback={DEFAULT_TITLES.address} />}
       {coordinates ? (
-        <div className="mt-3 overflow-hidden rounded-lg">
-          <RealMap
-            points={[{ id: "cabinet", lat: coordinates.lat, lng: coordinates.lng, label: professional.cabinetCity, title: professional.cabinetName || professional.company, color: professional.color }]}
-            heightClassName="h-40"
-          />
-        </div>
+        <RealMap
+          points={[]}
+          defaultCenter={[coordinates.lat, coordinates.lng]}
+          practice={{ lat: coordinates.lat, lng: coordinates.lng, label: professional.cabinetName?.trim() || professional.company }}
+          practiceVariant="pin"
+          initialZoom={16}
+          wheelZoom="afterClick"
+          touchScroll
+          frameClassName="map-soft-tiles"
+          heightClassName="h-[180px] md:h-[200px]"
+        />
       ) : null}
+      <div className="p-5">
+        {professional.cabinetName?.trim() ? <p className="text-[15px] font-[700] text-[var(--booking-ink)]">{professional.cabinetName}</p> : null}
+        <p className="text-sm text-animeo-dark">{professional.cabinetAddress}</p>
+        {cityLine ? <p className="text-sm text-animeo-dark">{cityLine}</p> : null}
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {coordinates ? (
-          <a
-            href={buildSingleStopMapsUrl(coordinates)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md} flex-1`}
+        {professional.cabinetInstructions?.trim() ? <p className="mt-2 text-sm leading-5 text-animeo-muted">{professional.cabinetInstructions}</p> : null}
+        {professional.parkingInformation?.trim() ? <p className="mt-1 text-sm leading-5 text-animeo-muted"><span className="font-semibold text-animeo-dark">Stationnement : </span>{professional.parkingInformation}</p> : null}
+        {professional.accessibilityInformation?.trim() ? <p className="mt-1 text-sm leading-5 text-animeo-muted"><span className="font-semibold text-animeo-dark">Accessibilité : </span>{professional.accessibilityInformation}</p> : null}
+
+        <div className="mt-4 flex gap-2">
+          {coordinates ? (
+            <a
+              href={buildSingleStopMapsUrl(coordinates)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Voir l’itinéraire"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--booking-tint)] px-4 text-sm font-[700] text-[var(--theme-primary)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]"
+            >
+              <Navigation className="h-4 w-4" aria-hidden="true" />
+              Itinéraire
+            </a>
+          ) : null}
+          <button
+            type="button"
+            onClick={copyAddress}
+            aria-label={copied ? "Adresse copiée" : "Copier l’adresse"}
+            className={`${tooltipHostClassName} inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--booking-line)] bg-white text-[var(--booking-ink)] transition hover:bg-[var(--booking-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]`}
           >
-            <Icon name="navigation" className="h-4 w-4" aria-hidden="true" />
-            Voir l’itinéraire
-          </a>
-        ) : null}
-        <Button type="button" variant="secondary" onClick={copyAddress} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Icon name="copy" className="h-4 w-4" aria-hidden="true" />} className="flex-1">
-          {copied ? "Adresse copiée" : "Copier l’adresse"}
-        </Button>
+            {copied ? <Check className="h-5 w-5" aria-hidden="true" /> : <Copy className="h-5 w-5" aria-hidden="true" />}
+            <TooltipBubble label="Copier l’adresse" align="end" />
+          </button>
+        </div>
+        {/* Le retour se lit sous les boutons : la page publique n'affiche pas
+            de notifications, et le bouton n'a qu'une icône. */}
+        <p role="status" className={copyState === "idle" ? "sr-only" : `mt-2 text-sm font-semibold ${copied ? "text-[var(--theme-primary)]" : "text-animeo-danger"}`}>
+          {copied ? "Adresse copiée" : copyState === "failed" ? "Impossible de copier l’adresse." : ""}
+        </p>
       </div>
-    </SidebarCard>
+    </div>
   );
 }
 
-function OpeningHoursCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
-  if (!professional.showHoursPublicly || professional.openingHours.length === 0) return null;
+const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
+function HoursPart({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
+  const groups = groupOpeningHours(professional.openingHours);
   return (
-    <SidebarCard title={section.title ?? "Horaires"} icon="calendar" tone={section.tone}>
-      <ul className="space-y-1.5">
-        {professional.openingHours.map((row) => (
-          <li key={row.label} className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="font-bold text-animeo-dark">{row.label}</span>
-            <span className={row.hours ? "text-animeo-muted" : "font-semibold text-animeo-muted"}>{row.hours ?? "Fermé"}</span>
+    <div className={`p-5 ${partToneClassName(section.tone)}`}>
+      <PartTitle section={section} fallback={DEFAULT_TITLES.hours} />
+      {/* À l'œil : lignes regroupées et pastilles des jours. Au lecteur
+          d'écran : la semaine complète, jour par jour. */}
+      <div aria-hidden="true">
+        {groups.length > 0 ? (
+          <ul className="space-y-1.5">
+            {groups.map((group) => (
+              <li key={group.days} className="flex items-start gap-2.5 text-sm">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--theme-primary)]" />
+                <span><span className="font-semibold text-animeo-dark">{group.days}</span> <span className="text-animeo-muted">· {group.hours}</span></span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-animeo-muted">Aucun horaire d’ouverture cette semaine.</p>
+        )}
+        {professional.openingHours.length === 7 ? (
+          <div className="mt-3 flex gap-1.5">
+            {professional.openingHours.map((row, index) => (
+              <span
+                key={row.label}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-[700] ${row.hours ? "bg-[var(--booking-tint)] text-[var(--booking-ink)]" : "bg-animeo-border/50 text-animeo-muted line-through"}`}
+              >
+                {DAY_LETTERS[index]}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <ul className="sr-only">
+        {professional.openingHours.map((row) => <li key={row.label}>{row.label} : {row.hours ?? "fermé"}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+type PracticalRow = { icon: LucideIcon; content: React.ReactNode; key: string };
+
+function practicalRows(professional: PublicProfessional): PracticalRow[] {
+  const rows: PracticalRow[] = [];
+  if (professional.showPaymentsPublicly && professional.acceptedPayments?.trim()) rows.push({ key: "payments", icon: Wallet, content: professional.acceptedPayments.trim() });
+  // Jusqu'où il se déplace, pour qui hésite à demander une visite.
+  const offersHome = visitsHomes(professional.practiceMode) && professional.homeAvailable;
+  if (offersHome && professional.serviceArea) rows.push({ key: "area", icon: MapPin, content: serviceAreaText(professional.serviceArea) });
+  // Déjà vérifié côté serveur (safeHttpUrl) ; null si les liens sont masqués.
+  const website = professional.website?.trim();
+  if (website) {
+    rows.push({
+      key: "website",
+      icon: Globe,
+      content: (
+        <a href={website} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-[var(--theme-primary)] underline underline-offset-2">
+          {website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+          <span className="sr-only"> (nouvel onglet)</span>
+        </a>
+      ),
+    });
+  }
+  if (professional.registrationNumber?.trim()) rows.push({ key: "rna", icon: ShieldCheck, content: `N° RNA ${professional.registrationNumber.trim()}` });
+  return rows;
+}
+
+function PracticalPart({ section, rows }: { section: PublicSection; rows: PracticalRow[] }) {
+  return (
+    <div className={`p-5 ${partToneClassName(section.tone)}`}>
+      <PartTitle section={section} fallback={DEFAULT_TITLES.practical} />
+      <ul className="space-y-2.5">
+        {rows.map((row) => (
+          <li key={row.key} className="flex items-start gap-2.5 text-sm text-animeo-dark">
+            <row.icon className="mt-0.5 h-4 w-4 shrink-0 text-animeo-muted" aria-hidden="true" />
+            <span className="min-w-0 break-words">{row.content}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-animeo-muted">Horaires susceptibles d’évoluer selon les disponibilités.</p>
-    </SidebarCard>
+    </div>
   );
 }
 
-const cards: Partial<Record<PublicSectionId, (props: { professional: PublicProfessional; section: PublicSection }) => React.ReactNode>> = {
-  about: AboutCard,
-  practical: PracticalInfoCard,
-  address: CabinetAddressCard,
-  hours: OpeningHoursCard,
-};
+/**
+ * Adresse, horaires et infos pratiques : une seule carte, découpée en parties
+ * séparées par un filet, dans l'ordre et avec la visibilité de l'éditeur. Une
+ * partie sans rien à montrer disparaît ; sans aucune partie, pas de carte.
+ */
+function InfoCard({ professional, sections }: { professional: PublicProfessional; sections: PublicSection[] }) {
+  const practical = practicalRows(professional);
+  const parts = sections.flatMap((section) => {
+    if (!isInfoPart(section.id)) return [];
+    if (section.id === "address" && cabinetShown(professional)) return [<AddressPart key="address" professional={professional} section={section} />];
+    if (section.id === "hours" && professional.showHoursPublicly && professional.openingHours.length > 0) return [<HoursPart key="hours" professional={professional} section={section} />];
+    if (section.id === "practical" && practical.length > 0) return [<PracticalPart key="practical" section={section} rows={practical} />];
+    return [];
+  });
+  if (parts.length === 0) return null;
+  return (
+    <div className="divide-y divide-[var(--booking-line)] overflow-hidden rounded-[18px] border border-[var(--booking-line)] bg-white">
+      {parts}
+    </div>
+  );
+}
 
 /**
- * L'ordre et la visibilité des cartes viennent de la page publiée composée
- * dans l'éditeur (`sections`). Sans configuration — profil qui n'a jamais
- * ouvert l'éditeur — on retombe sur l'ordre d'origine : rien ne change pour
- * qui n'a rien personnalisé.
+ * L'ordre et la visibilité viennent de la page publiée composée dans
+ * l'éditeur (`sections`). Sans configuration — profil qui n'a jamais ouvert
+ * l'éditeur — on retombe sur l'ordre d'origine.
  *
  * Les sections « en-tête » et « prestations » ne passent pas par ici : elles
  * sont rendues par la page elle-même, pas par cette colonne.
  */
 export function ProfessionalSidebar({ professional, className = "", sections = DEFAULT_PUBLIC_SECTIONS }: { professional: PublicProfessional; className?: string; sections?: PublicSection[] }) {
+  const usable = sections.filter((section) => section.visible && sectionDefinition(section.id));
+  const firstInfoIndex = usable.findIndex((section) => isInfoPart(section.id));
   return (
     <aside id="infos-pratiques" className={`scroll-mt-4 space-y-4 ${className}`}>
       {/* Avant tout le reste : ce qu'on envoie est une demande, que le
@@ -199,10 +293,10 @@ export function ProfessionalSidebar({ professional, className = "", sections = D
         <p className="text-sm font-semibold text-animeo-dark">Une demande, pas encore un rendez-vous</p>
         <p className="mt-1 text-sm leading-5 text-animeo-muted">{professional.firstName} confirme chaque demande par e-mail, ou vous propose un autre horaire.</p>
       </div>
-      {sections.map((section) => {
-        const Card = cards[section.id];
-        if (!Card || !section.visible || !sectionDefinition(section.id)) return null;
-        return <Card key={section.id} professional={professional} section={section} />;
+      {usable.map((section, index) => {
+        if (section.id === "about") return <AboutCard key="about" professional={professional} section={section} />;
+        if (index === firstInfoIndex) return <InfoCard key="infos" professional={professional} sections={usable} />;
+        return null;
       })}
     </aside>
   );
