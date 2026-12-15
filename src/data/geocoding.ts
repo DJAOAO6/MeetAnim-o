@@ -17,3 +17,25 @@ export type GeocodedAddress = z.infer<typeof geocodedAddressSchema>;
 export type AddressSearchResponse =
   | { results: GeocodedAddress[] }
   | { results: GeocodedAddress[]; error: "network" | "upstream" };
+
+/**
+ * Ligne « voie » d'une adresse choisie dans les suggestions : « 1 Rue du
+ * Port », sans le code postal ni la ville, qui ont leurs propres champs.
+ * Recette du 2026-12-15 (QA-05) : le libellé complet allait dans le champ
+ * adresse, et le code postal et la ville se lisaient deux fois.
+ */
+export function streetLineOf(result: Pick<GeocodedAddress, "label" | "houseNumber" | "street" | "postcode" | "city">): string {
+  if (result.street) return [result.houseNumber, result.street].filter(Boolean).join(" ");
+  const stripped = stripLocality(result.label, result.postcode, result.city);
+  return stripped || result.label;
+}
+
+/** Retire « 76600 Le Havre » en fin de ligne, s'il y est. */
+export function stripLocality(line: string, postalCode: string | undefined, city: string | undefined): string {
+  const locality = [postalCode, city].filter(Boolean).join(" ").trim();
+  const trimmed = line.trim();
+  if (!locality) return trimmed;
+  return trimmed.toLowerCase().endsWith(locality.toLowerCase())
+    ? trimmed.slice(0, trimmed.length - locality.length).replace(/[\s,]+$/, "")
+    : trimmed;
+}

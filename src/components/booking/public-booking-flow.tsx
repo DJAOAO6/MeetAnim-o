@@ -1,4 +1,5 @@
 "use client";
+import { stripLocality } from "@/data/geocoding";
 
 import type { SlotChoice } from "@/lib/slot-requests";
 import { useEffect, useRef, useState } from "react";
@@ -354,7 +355,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
     setSubmitting(true);
     setSubmitError(null);
 
-    const homeLocation = [address.address, address.addressExtra].filter(Boolean).join(" ")
+    const homeLocation = [stripLocality(address.address, address.postalCode, address.city), address.addressExtra].filter(Boolean).join(" ")
       + (address.postalCode || address.city ? `, ${[address.postalCode, address.city].filter(Boolean).join(" ")}` : "");
 
     const proposedSlots = multiSlot && slotChoices.length > 1 ? slotChoices : null;

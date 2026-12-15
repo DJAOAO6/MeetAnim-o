@@ -8,7 +8,7 @@ import { BreedCombobox } from "@/components/ui/breed-combobox";
 import { BookingActions, BookingField, StepHeading, bookingErrorInputClassName, bookingFieldDescribedBy, bookingInputClassName, bookingTextareaClassName } from "@/components/booking/booking-ui";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { breedFieldLabel } from "@/data/breeds";
-import type { GeocodedAddress } from "@/data/geocoding";
+import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import { computeAgeLabel } from "@/lib/animal-age";
 import { getOccupiedSlotsAction } from "@/lib/appointments-actions";
 import { formatBookingDateLabels, isSlotFree, isWithinZoneSector, minutesToTime, timeToMinutes, isPlausiblePhone } from "@/lib/booking-validation";
@@ -218,7 +218,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
   function applySelectedAddress(result: GeocodedAddress) {
     const nextAddress: BookingAddress = {
       ...address,
-      address: result.label,
+      address: streetLineOf(result),
       postalCode: result.postcode,
       city: result.city,
       houseNumber: result.houseNumber,

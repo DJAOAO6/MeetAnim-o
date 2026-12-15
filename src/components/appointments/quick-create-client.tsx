@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { createClientAction } from "@/lib/clients-actions";
 import type { ClientPickerOption } from "@/data/clients";
-import type { GeocodedAddress } from "@/data/geocoding";
+import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 
 /**
  * Création d'un client sans quitter le rendez-vous.
@@ -38,7 +38,7 @@ export function QuickCreateClient({ initialQuery, onCreated, onClose }: {
   const [pending, setPending] = useState(false);
 
   function applyAddress(result: GeocodedAddress) {
-    setAddress(result.label);
+    setAddress(streetLineOf(result));
     setPostalCode(result.postcode);
     setCity(result.city);
   }

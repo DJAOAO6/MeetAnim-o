@@ -14,7 +14,7 @@ import { appointmentStatusLabels, type AppointmentStatus } from "@/data/appointm
 import { initialsFor } from "@/lib/format";
 import { listTourRunsForDateAction, type TourRunOption } from "@/lib/appointment-tour-actions";
 import type { ClientPickerOption } from "@/data/clients";
-import type { GeocodedAddress } from "@/data/geocoding";
+import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import type { ServiceSettings } from "@/data/settings";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
@@ -377,7 +377,7 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
   }, [draft.place, draft.date]);
 
   function applyAddress(result: GeocodedAddress) {
-    onUpdate({ addressLine: result.label, postalCode: result.postcode, city: result.city, latitude: result.latitude, longitude: result.longitude });
+    onUpdate({ addressLine: streetLineOf(result), postalCode: result.postcode, city: result.city, latitude: result.latitude, longitude: result.longitude });
   }
 
   function updateAddressQuery(next: string) {

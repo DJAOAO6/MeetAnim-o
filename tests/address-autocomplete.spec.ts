@@ -128,7 +128,7 @@ test.describe("Autocomplétion d'adresse (étape domicile)", () => {
     await input.fill("12 rue jea");
     await page.getByRole("listbox").getByRole("option").first().click();
 
-    await expect(input).toHaveValue("12 Rue Jeanne d’Arc 76000 Rouen");
+    await expect(input).toHaveValue("12 Rue Jeanne d’Arc"); // QA-05 : la voie seule, code postal et ville dans leurs champs
     await expect(page.getByRole("listbox")).toHaveCount(0);
     await expect(page.getByLabel("Code postal")).toHaveValue("76000");
     await expect(page.getByLabel("Ville")).toHaveValue("Rouen");
@@ -177,7 +177,7 @@ test.describe("Autocomplétion d'adresse (étape domicile)", () => {
     await input.press("ArrowUp");
     await expect(page.getByRole("listbox").getByRole("option").nth(0)).toHaveAttribute("aria-selected", "true");
     await input.press("Enter");
-    await expect(input).toHaveValue("12 Rue Jeanne d’Arc 76000 Rouen");
+    await expect(input).toHaveValue("12 Rue Jeanne d’Arc"); // QA-05 : la voie seule, code postal et ville dans leurs champs
   });
 
   test("reste utilisable sur mobile", async ({ page }) => {
@@ -193,7 +193,7 @@ test.describe("Autocomplétion d'adresse (étape domicile)", () => {
     const box = await option.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(30);
     await option.click();
-    await expect(input).toHaveValue("12 Rue Jeanne d’Arc 76000 Rouen");
+    await expect(input).toHaveValue("12 Rue Jeanne d’Arc"); // QA-05 : la voie seule, code postal et ville dans leurs champs
   });
 
   test("dégrade proprement en cas d'erreur de l'API", async ({ page }) => {

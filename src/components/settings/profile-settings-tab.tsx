@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { Field, ImagePicker, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
-import type { GeocodedAddress } from "@/data/geocoding";
+import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import type { ProfileSettings } from "@/data/settings";
 import { hasCabinet, PRACTICE_MODES, visitsHomes } from "@/lib/practice-mode";
 import { ServiceAreaFields, serviceAreaFields, serviceAreaUnconfirmed, type ServiceAreaDraft } from "@/components/settings/service-area-fields";
@@ -98,7 +98,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
   }
 
   function applySelectedAddress(result: GeocodedAddress) {
-    setDraft((current) => ({ ...current, address: result.label, postalCode: result.postcode, city: result.city }));
+    setDraft((current) => ({ ...current, address: streetLineOf(result), postalCode: result.postcode, city: result.city }));
   }
 
   function cancel() {

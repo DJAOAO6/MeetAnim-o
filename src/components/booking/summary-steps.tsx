@@ -1,4 +1,5 @@
 "use client";
+import { stripLocality } from "@/data/geocoding";
 
 import { choiceRankLabel, type SlotChoice } from "@/lib/slot-requests";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -61,7 +62,7 @@ export function BookingSummary({ professional, mode, service, address, dateId, t
   const multiple = choices && choices.length > 1 ? choices : null;
   const total = consultationPrice + travelFee;
   const place = mode === "HOME"
-    ? [address.address, address.addressExtra, [address.postalCode, address.city].filter(Boolean).join(" ")].filter(Boolean)
+    ? [stripLocality(address.address, address.postalCode, address.city), address.addressExtra, [address.postalCode, address.city].filter(Boolean).join(" ")].filter(Boolean)
     : [professional.cabinetAddress, [professional.cabinetPostalCode, professional.cabinetCity].filter(Boolean).join(" ")].filter(Boolean);
 
   return (
