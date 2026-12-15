@@ -98,7 +98,7 @@ async function login(page: Page) {
   await page.waitForURL("**/dashboard**", { timeout: 10000 });
 }
 
-const search = (page: Page) => page.getByPlaceholder("Rechercher un client, un animal ou un lieu");
+const search = (page: Page) => page.getByPlaceholder(/^(Rechercher un client, un animal ou un lieu|Client, animal, lieu…)$/) /* texte court sur téléphone (QA-10) */;
 const list = (page: Page) => page.getByTestId("map-client-list");
 
 /** Le cercle du périmètre est-il entièrement dans la carte ? Et sa taille à l'écran. */

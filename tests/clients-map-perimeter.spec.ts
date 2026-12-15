@@ -106,7 +106,7 @@ async function openMap(page: Page) {
 }
 
 async function selectRouenPerimeter(page: Page) {
-  const search = page.getByPlaceholder("Rechercher un client, un animal ou un lieu");
+  const search = page.getByPlaceholder(/^(Rechercher un client, un animal ou un lieu|Client, animal, lieu…)$/) /* texte court sur téléphone (QA-10) */;
   await search.fill("Rouen");
   const placesGroup = page.getByRole("group", { name: "Lieux · définir un périmètre" });
   const placeOption = placesGroup.getByRole("option", { name: /Rouen/ });

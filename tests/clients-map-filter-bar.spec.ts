@@ -145,7 +145,7 @@ test.describe("Carte clients — barre de filtres compacte (Phase 2)", () => {
     await page.setViewportSize({ width: 380, height: 900 });
     await openMap(page);
 
-    const search = page.getByPlaceholder("Rechercher un client, un animal ou un lieu");
+    const search = page.getByPlaceholder(/^(Rechercher un client, un animal ou un lieu|Client, animal, lieu…)$/) /* texte court sur téléphone (QA-10) */;
     const viewButton = page.getByRole("button", { name: /^Vue de la carte/ });
     const filtersButton = page.getByRole("button", { name: /^Filtres/ });
     await expect(search).toBeVisible();
