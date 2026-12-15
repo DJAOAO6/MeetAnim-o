@@ -88,8 +88,14 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
 
     const rows = reminders.filter((reminder) => {
       const dueDate = new Date(`${reminder.dueDate}T12:00:00`);
-      const matchesCurrentMonth = dueDate.getFullYear() === today.getFullYear() && dueDate.getMonth() === today.getMonth();
-      const matchesNextMonth = dueDate.getFullYear() === nextMonthDate.getFullYear() && dueDate.getMonth() === nextMonthDate.getMonth();
+      // Une relance traitée (envoyée, reprise, ignorée) compte aussi dans le
+      // mois où elle l'a été (recette du 2026-12-15, QA-09) : envoyée
+      // aujourd'hui, elle restait introuvable dans « Envoyés · Ce mois-ci »
+      // quand elle était prévue en septembre.
+      const handled = reminder.handledDate && reminder.status !== "À relancer" && reminder.status !== "À venir" ? new Date(`${reminder.handledDate}T12:00:00`) : null;
+      const inMonth = (date: Date | null, month: Date) => date !== null && date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+      const matchesCurrentMonth = inMonth(dueDate, today) || inMonth(handled, today);
+      const matchesNextMonth = inMonth(dueDate, nextMonthDate);
       // « Ce mois-ci » garde les relances en retard des mois précédents
       // (décision de Loïc, 2026-12-14) : elles restent à faire. Le compte en
       // est affiché sous les onglets, pour que ce ne soit pas une surprise.

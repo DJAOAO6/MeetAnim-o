@@ -13,6 +13,12 @@ export type Reminder = {
   delay: "3 mois" | "6 mois" | "12 mois" | "Date personnalisée";
   dueDate: string;
   status: ReminderStatus;
+  /**
+   * Jour du dernier traitement (envoi, rendez-vous repris, ignoré), tiré de
+   * la dernière modification : une relance envoyée aujourd'hui compte dans
+   * « Ce mois-ci » même si elle était prévue il y a des mois (QA-09).
+   */
+  handledDate?: string;
   note?: string;
 };
 

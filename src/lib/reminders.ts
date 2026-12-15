@@ -52,6 +52,7 @@ export const getReminders = cache(async (): Promise<Reminder[]> => {
     delay: delayLabel[reminder.delay],
     dueDate: toIsoDate(reminder.dueDate),
     status: statusLabel[effectiveReminderStatus(reminder.status, reminder.dueDate)],
+    handledDate: reminder.status === "SENT" || reminder.status === "BOOKED" || reminder.status === "IGNORED" ? toIsoDate(reminder.updatedAt) : undefined,
     note: reminder.note ?? undefined,
   }));
 });
