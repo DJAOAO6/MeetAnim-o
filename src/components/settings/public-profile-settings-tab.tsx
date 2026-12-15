@@ -20,7 +20,7 @@ type PublicProfileSettingsTabProps = {
  * rétablir ce que l'autre vient d'enregistrer.
  */
 export const PUBLIC_PROFILE_FIELDS = [
-  "slug", "coverPicture", "tagline", "cabinetName", "acceptedPayments", "website", "facebook", "instagram",
+  "slug", "coverPicture", "tagline", "cabinetName", "acceptedPayments", "website", "facebook", "instagram", "linkedin",
   "cabinetInstructions", "parkingInformation", "accessibilityInformation",
   "showPhonePublicly", "showAddressPublicly", "showHoursPublicly", "showSocialsPublicly", "showPaymentsPublicly",
 ] as const satisfies readonly (keyof ProfileSettings)[];
@@ -77,9 +77,10 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
         <Card className="p-5 sm:p-6">
           <SectionTitle title="Réseaux et liens" />
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Site internet"><input type="url" value={draft.website ?? ""} onChange={(event) => updateText("website", event.target.value)} className={inputClassName} placeholder="https://…" /></Field>
-            <Field label="Facebook"><input type="url" value={draft.facebook ?? ""} onChange={(event) => updateText("facebook", event.target.value)} className={inputClassName} placeholder="https://facebook.com/…" /></Field>
-            <Field label="Instagram"><input type="url" value={draft.instagram ?? ""} onChange={(event) => updateText("instagram", event.target.value)} className={inputClassName} placeholder="https://instagram.com/…" /></Field>
+            <Field label="Site internet"><input type="text" inputMode="url" autoComplete="url" value={draft.website ?? ""} onChange={(event) => updateText("website", event.target.value)} className={inputClassName} placeholder="https://…" /></Field>
+            <Field label="Facebook"><input type="text" inputMode="url" autoComplete="url" value={draft.facebook ?? ""} onChange={(event) => updateText("facebook", event.target.value)} className={inputClassName} placeholder="https://facebook.com/…" /></Field>
+            <Field label="Instagram"><input type="text" inputMode="url" autoComplete="url" value={draft.instagram ?? ""} onChange={(event) => updateText("instagram", event.target.value)} className={inputClassName} placeholder="https://instagram.com/…" /></Field>
+            <Field label="LinkedIn"><input type="text" inputMode="url" autoComplete="url" value={draft.linkedin ?? ""} onChange={(event) => updateText("linkedin", event.target.value)} className={inputClassName} placeholder="https://linkedin.com/in/…" /></Field>
           </div>
         </Card>
 

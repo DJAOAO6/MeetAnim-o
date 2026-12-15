@@ -92,6 +92,9 @@ export type PublicProfessional = {
   website: string | null;
   facebook: string | null;
   instagram: string | null;
+  linkedin: string | null;
+  /** Toujours public s'il est renseigné (décision du 2026-12-15) : le lien « E-mail » de l'en-tête. */
+  email: string;
   registrationNumber: string | null;
   acceptedPayments: string | null;
   cabinetName: string | null;

@@ -31,6 +31,7 @@ export type ProfileSettings = {
   website: string | null;
   facebook: string | null;
   instagram: string | null;
+  linkedin: string | null;
   registrationNumber: string | null;
   acceptedPayments: string | null;
   cabinetName: string | null;
@@ -243,6 +244,7 @@ export const initialSettings: SettingsState = {
     website: null,
     facebook: null,
     instagram: null,
+    linkedin: null,
     registrationNumber: null,
     acceptedPayments: null,
     cabinetName: null,

@@ -18,6 +18,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { blankProfile } from "@/lib/blank-profile";
 import { slugProblem } from "@/lib/slug";
 import { imageProblem } from "@/lib/images/validate-image";
+import { PUBLIC_LINK_LABELS, safeHttpUrl, type PublicLinkField } from "@/lib/public-links";
 
 export type BusinessProfileData = ProfileSettings & {
   publicColor: string;
@@ -66,7 +67,7 @@ const GEOCODING_FAILED_WARNING = "L’adresse du cabinet n’a pas pu être loca
 /** Ce que le formulaire de profil a le droit d'écrire. */
 const PROFILE_FIELDS = [
   "firstName", "lastName", "profession", "company", "phone", "email", "address", "postalCode", "city", "location", "bio",
-  "photo", "logo", "publicColor", "tagline", "coverPicture", "website", "facebook", "instagram", "registrationNumber",
+  "photo", "logo", "publicColor", "tagline", "coverPicture", "website", "facebook", "instagram", "linkedin", "registrationNumber",
   "acceptedPayments", "cabinetName", "cabinetInstructions", "parkingInformation", "accessibilityInformation",
   "showPhonePublicly", "showAddressPublicly", "showHoursPublicly", "showSocialsPublicly", "showPaymentsPublicly",
   "practiceMode", "departureLabel", "departureAddress",
@@ -117,6 +118,16 @@ export async function updateBusinessProfileAction(input: BusinessProfileData): P
   const { cabinetAvailable, homeAvailable } = input;
   const profileFields = Object.fromEntries(PROFILE_FIELDS.map((key) => [key, input[key]])) as Pick<BusinessProfileData, (typeof PROFILE_FIELDS)[number]>;
   const data: Prisma.BusinessProfileUpdateInput = { ...profileFields, slug, registrationNumber };
+
+  // Site et réseaux deviennent des liens sur la page de réservation : seules
+  // les adresses web passent, complétées de https:// au besoin.
+  for (const field of Object.keys(PUBLIC_LINK_LABELS) as PublicLinkField[]) {
+    const raw = input[field]?.trim();
+    if (!raw) { data[field] = null; continue; }
+    const url = safeHttpUrl(raw);
+    if (!url) return { ok: false, error: `${PUBLIC_LINK_LABELS[field]} : « ${raw.slice(0, 60)} » n’est pas une adresse web. Collez le lien complet, par exemple https://${field === "website" ? "monsite.fr" : `${field}.com/votre-page`}.` };
+    data[field] = url;
+  }
 
   // Secteur d'intervention : contrôlé ici, et le texte public en est généré.
   // Sans secteur choisi, le texte libre existant reste tel quel.

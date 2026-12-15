@@ -1034,6 +1034,7 @@ model BusinessProfile {
   website                  String?
   facebook                 String?
   instagram                String?
+  linkedin                 String?
   // Numéro RNA ou d'agrément. Unique entre espaces, en majuscules et sans
   // espaces : index sur expression, écrit dans la migration
   // 20261005120000_organization_verification (Prisma ne sait pas le décrire).

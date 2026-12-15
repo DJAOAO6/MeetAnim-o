@@ -7,6 +7,7 @@ import { getPublicServices } from "@/lib/services-actions";
 import { getPublicZones } from "@/lib/tours";
 import { formatPublicOpeningHours } from "@/lib/public-hours";
 import { dbForSlug } from "@/lib/organization";
+import { safeHttpUrl } from "@/lib/public-links";
 
 /**
  * Données publiques du professionnel, partagées par la page de réservation et
@@ -32,6 +33,9 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
   // reste la ville, assez pour choisir « au cabinet » ; la rue arrive au
   // client par l'e-mail de confirmation.
   const showAddress = profile.showAddressPublicly;
+  // Réseaux masqués : rien ne part. Affichés : seulement des liens http(s),
+  // relus ici aussi car des valeurs antérieures à cette règle sont en base.
+  const socialLink = (value: string | null) => (profile.showSocialsPublicly ? safeHttpUrl(value) : null);
   return {
     slug: profile.slug,
     firstName: profile.firstName,
@@ -57,9 +61,12 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
     zones,
     tagline: profile.tagline,
     coverPicture: profile.coverPicture,
-    website: profile.website,
-    facebook: profile.facebook,
-    instagram: profile.instagram,
+    website: socialLink(profile.website),
+    facebook: socialLink(profile.facebook),
+    instagram: socialLink(profile.instagram),
+    linkedin: socialLink(profile.linkedin),
+    // Toujours public s'il est renseigné (décision du 2026-12-15).
+    email: profile.email.trim(),
     registrationNumber: profile.registrationNumber,
     acceptedPayments: profile.acceptedPayments,
     cabinetName: profile.cabinetName,

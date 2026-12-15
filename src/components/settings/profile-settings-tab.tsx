@@ -156,7 +156,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
       <CabinetSection id="cabinet-contact" title={hasCabinet(draft.practiceMode) ? "Contact et cabinet" : "Contact"} description={hasCabinet(draft.practiceMode) ? "Comment vos clients vous joignent et où vous trouver." : "Comment vos clients vous joignent."}>
         <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
           <Field label="Téléphone"><input type="tel" value={draft.phone} onChange={(event) => update("phone", event.target.value)} className={inputClassName} autoComplete="tel" /></Field>
-          <Field label="E-mail"><input type="email" value={draft.email} onChange={(event) => update("email", event.target.value)} className={inputClassName} autoComplete="email" /></Field>
+          <Field label="E-mail" hint="Affiché sur votre page de réservation."><input type="email" value={draft.email} onChange={(event) => update("email", event.target.value)} className={inputClassName} autoComplete="email" /></Field>
         </div>
         {hasCabinet(draft.practiceMode) ? (
           <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_7rem_12rem]">
