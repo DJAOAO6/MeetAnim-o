@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AgendaEventPopover } from "@/components/agenda/agenda-event-popover";
 import { useAppointments } from "@/components/appointments/appointments-context";
+import { statusTone } from "@/components/appointments/appointment-status";
 import { DashboardCard, DashboardEmptyState, dashboardHeaderButtonClassName } from "@/components/dashboard/dashboard-card";
 import { Icon } from "@/components/ui/icon";
 import { dateId, referenceDate } from "@/components/dashboard/dashboard-date";
@@ -180,6 +181,7 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
   onSelect: (appointment: Appointment, anchorRect: DOMRect) => void;
 }) {
   const isHomeVisit = appointment.mode === "home";
+  const pending = appointment.status === "pending";
   const place = placeStyles[isHomeVisit ? "home" : "cabinet"];
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -203,7 +205,7 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
         tabIndex={0}
         onClick={handleSelect}
         onKeyDown={handleKeyDown}
-        aria-label={`Voir le rendez-vous de ${appointment.animalName}${appointment.animalSpecies ? ` (${appointment.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}${badge ? `, ${badge.toLocaleLowerCase("fr-FR")}` : ""}${past ? ", passé" : ""}`}
+        aria-label={`Voir le rendez-vous de ${appointment.animalName}${appointment.animalSpecies ? ` (${appointment.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}${badge ? `, ${badge.toLocaleLowerCase("fr-FR")}` : ""}${pending ? ", demande en attente" : ""}${past ? ", passé" : ""}`}
         data-highlighted={highlighted || undefined}
         data-past={past || undefined}
         className={`flex min-h-14 cursor-pointer items-center gap-3 px-[var(--dashboard-card-padding)] py-2.5 outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark sm:gap-4 ${highlighted ? "bg-animeo-soft/60 hover:bg-animeo-soft" : "hover:bg-animeo-bg"}`}
@@ -224,6 +226,9 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
             {appointment.animalSpecies ? <span className="font-normal"> ({appointment.animalSpecies.toLocaleLowerCase("fr-FR")})</span> : null}
             <span className="font-normal text-animeo-muted"> · {appointment.clientName}</span>
             {badge ? <span className="ml-2 inline-block rounded-full bg-animeo px-2 py-0.5 align-[1px] text-xs font-semibold leading-tight text-white">{badge}</span> : null}
+            {/* Une demande pas encore acceptée se distingue d'un rendez-vous
+                confirmé sans ouvrir la fiche (recette du 2026-12-15, QA-07). */}
+            {pending ? <span className={`ml-2 inline-block rounded-full px-2 py-0.5 align-[1px] text-xs font-semibold leading-tight ${statusTone("pending").chip}`}>En attente</span> : null}
           </span>
           <span className="block text-xs text-animeo-muted sm:truncate">
             {/* Sur téléphone, le lieu passe sous le nom : la colonne de droite n'a pas la place. */}
