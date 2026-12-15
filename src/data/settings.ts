@@ -92,6 +92,22 @@ export type DayAvailability = {
 export type ClosureScope = "Cabinet uniquement" | "Domicile uniquement" | "Tout fermer";
 
 /**
+ * Libellés affichés d'une fermeture. La valeur « Tout fermer » reste en base,
+ * mais se lisait « toute la journée » (recette du 2026-12-15, QA-01) : elle
+ * veut dire « cabinet et domicile », sur les heures indiquées.
+ */
+export const closureScopeLabels: Record<ClosureScope, string> = {
+  "Cabinet uniquement": "Cabinet uniquement",
+  "Domicile uniquement": "Domicile uniquement",
+  "Tout fermer": "Cabinet et domicile",
+};
+
+/** « toute la journée » ou « de 14:00 à 18:30 ». */
+export function closureHoursLabel(closure: { start: string; end: string }): string {
+  return closure.start === "00:00" && closure.end === "23:59" ? "toute la journée" : `de ${closure.start} à ${closure.end}`;
+}
+
+/**
  * Fermeture exceptionnelle : une période pendant laquelle les clients ne
  * peuvent pas réserver, le cabinet, le domicile ou les deux.
  *

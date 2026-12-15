@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { Field, SectionTitle, Toggle, inputClassName } from "@/components/settings/settings-fields";
 import type { AvailabilitySettings, ExceptionalClosure, TimeSlot, Vacation } from "@/data/settings";
+import { closureScopeLabels } from "@/data/settings";
 import { durationOptions } from "@/data/durations";
 import { openingModesLabel, upcomingOpenings } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
@@ -170,7 +171,7 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
             <Field label="Date"><input type="date" value={closure.date} onChange={(event) => setClosure((current) => ({ ...current, date: event.target.value }))} className={inputClassName} required /></Field>
             <Field label="Début"><input type="time" value={closure.start} onChange={(event) => setClosure((current) => ({ ...current, start: event.target.value }))} className={inputClassName} required /></Field>
             <Field label="Fin"><input type="time" value={closure.end} onChange={(event) => setClosure((current) => ({ ...current, end: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Portée"><select value={closure.scope} onChange={(event) => setClosure((current) => ({ ...current, scope: event.target.value as ExceptionalClosure["scope"] }))} className={inputClassName}><option>Cabinet uniquement</option><option>Domicile uniquement</option><option>Tout fermer</option></select></Field>
+            <Field label="Portée"><select value={closure.scope} onChange={(event) => setClosure((current) => ({ ...current, scope: event.target.value as ExceptionalClosure["scope"] }))} className={inputClassName}><option value="Cabinet uniquement">Cabinet uniquement</option><option value="Domicile uniquement">Domicile uniquement</option><option value="Tout fermer">Cabinet et domicile</option></select></Field>
             <Field label="Motif facultatif"><input value={closure.reason} onChange={(event) => setClosure((current) => ({ ...current, reason: event.target.value }))} className={inputClassName} /></Field>
             <div className="flex gap-2 md:col-span-2 xl:col-span-5"><Button type="submit">Ajouter</Button><Button type="button" variant="secondary" onClick={() => setShowClosureForm(false)}>Annuler</Button></div>
           </form>
@@ -185,7 +186,7 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
         ) : null}
 
         <div className="space-y-2">
-          {draft.closures.map((item) => <ClosureRow key={item.id} title={`${item.date} · ${item.start} – ${item.end}`} subtitle={`${item.scope}${item.reason ? ` · ${item.reason}` : ""}`} onRemove={() => setDraft((current) => ({ ...current, closures: current.closures.filter((closureItem) => closureItem.id !== item.id) }))} />)}
+          {draft.closures.map((item) => <ClosureRow key={item.id} title={`${item.date} · ${item.start} – ${item.end}`} subtitle={`${closureScopeLabels[item.scope]}${item.reason ? ` · ${item.reason}` : ""}`} onRemove={() => setDraft((current) => ({ ...current, closures: current.closures.filter((closureItem) => closureItem.id !== item.id) }))} />)}
           {draft.vacations.map((item) => <ClosureRow key={item.id} title={`Vacances · ${item.startDate} au ${item.endDate}`} subtitle="Cabinet et Domicile fermés" onRemove={() => setDraft((current) => ({ ...current, vacations: current.vacations.filter((vacationItem) => vacationItem.id !== item.id) }))} />)}
           {draft.closures.length === 0 && draft.vacations.length === 0 ? <p className="rounded-2xl bg-animeo-bg p-4 text-sm text-animeo-muted">Aucune fermeture programmée.</p> : null}
         </div>

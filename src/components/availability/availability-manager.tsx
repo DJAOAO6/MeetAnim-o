@@ -27,6 +27,7 @@ import {
   type AvailabilityMode,
 } from "@/lib/availability-status";
 import type { AvailabilitySettings, ClosureScope, DayAvailability, ExceptionalClosure } from "@/data/settings";
+import { closureHoursLabel, closureScopeLabels } from "@/data/settings";
 import { addSlotForMode, copyModeSlots, isDayOpenFor, openDayForMode, openingModesLabel, removeSlotForMode, setDayModeClosed, upcomingOpenings, updateSlotForMode } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { Check, Copy, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
@@ -309,7 +310,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
                           {formatDateId(closure.date)}
                           {closureLastDay(closure) !== closure.date ? <> <span aria-hidden="true">→</span> {closureLastDay(closure) === "2999-12-31" ? "sans date de fin" : formatDateId(closureLastDay(closure))}</> : null}
                         </p>
-                        <p className="truncate text-sm text-animeo-muted">{closure.reason || "Fermeture"} · {closure.scope}</p>
+                        <p className="truncate text-sm text-animeo-muted">{closure.reason || "Fermeture"} · {closureScopeLabels[closure.scope]}, {closureHoursLabel(closure)}</p>
                       </div>
                       <div className="flex shrink-0 gap-1">
                         <IconButton variant="quiet" label={`Modifier la fermeture du ${formatDateId(closure.date)}`} tooltip="Modifier" onClick={() => setClosureForm(closure)}>

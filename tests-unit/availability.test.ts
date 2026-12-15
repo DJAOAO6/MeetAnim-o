@@ -126,3 +126,30 @@ test("fitsWithinOpenHours : faux pour une journée fermée ou une durée nulle",
   assert.equal(fitsWithinOpenHours({ cabinet: [[540, 600]], home: [] }, "cabinet", m("09:00"), 0), false);
   assert.deepEqual(generateCandidateStarts(null, "cabinet", 30), []);
 });
+
+// Recette du 2026-12-15 (QA-01) : « Tout fermer » vaut pour le cabinet et le
+// domicile, sur les heures indiquées — pas forcément toute la journée.
+test("« Tout fermer » 14:00–18:30 : la matinée reste réservable, l'après-midi non", () => {
+  const { intervals } = getDayAvailability(MONDAY, settings([slot("09:00", "18:30")], { closures: [closure("14:00", "18:30")] }));
+  assert.deepEqual(intervals.cabinet, [[m("09:00"), m("14:00")]]);
+  assert.deepEqual(intervals.home, [[m("09:00"), m("14:00")]]);
+  assert.equal(fitsWithinOpenHours(intervals, "cabinet", m("09:00"), 45), true);
+  assert.equal(fitsWithinOpenHours(intervals, "cabinet", m("14:00"), 45), false);
+});
+
+test("« Tout fermer » sur la journée entière : aucun créneau, dans aucun mode", () => {
+  const { intervals } = getDayAvailability(MONDAY, settings([slot("09:00", "18:30")], { closures: [closure("00:00", "23:59")] }));
+  assert.deepEqual(intervals, { cabinet: [], home: [] });
+  assert.deepEqual(generateCandidateStarts(intervals, "cabinet", 45, 30, 0), []);
+  assert.deepEqual(generateCandidateStarts(intervals, "home", 45, 30, 0), []);
+});
+
+test("ouverture exceptionnelle le jour d'une fermeture : elle l'emporte sur ses heures", () => {
+  const availability = settings([slot("09:00", "18:00")], {
+    closures: [closure("00:00", "23:59")],
+    openings: [{ id: "o", date: MONDAY_ID, start: "10:00", end: "12:00", cabinet: true, home: false, reason: "" }],
+  });
+  const { intervals } = getDayAvailability(MONDAY, availability);
+  assert.deepEqual(intervals.cabinet, [[m("10:00"), m("12:00")]]);
+  assert.deepEqual(intervals.home, []);
+});
