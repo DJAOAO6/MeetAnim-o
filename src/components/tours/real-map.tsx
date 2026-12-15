@@ -709,12 +709,12 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
       </MapContainer>
 
       {overlay ? <div className="pointer-events-none absolute bottom-4 right-4 z-[500] w-[min(300px,calc(100%-2rem))]"><div className="pointer-events-auto">{overlay}</div></div> : null}
-      {controls ? <div className="absolute right-2.5 top-2.5 z-[500] flex gap-2">{controls}</div> : null}
+      {controls ? <div className="map-overlay-top absolute right-2.5 top-2.5 z-[500] flex gap-2">{controls}</div> : null}
       {/* La fiche flottante occupe le bas à droite : la légende s'arrête avant. */}
       {bottomOverlay ? <div className={`absolute bottom-3 left-3 z-[500] ${overlay ? "max-w-[calc(100%-340px)]" : "max-w-[calc(100%-1.5rem)]"}`}>{bottomOverlay}</div> : null}
       {onBasemapChange ? (
         // left-16 : à droite des boutons de zoom, portés à 44 px (globals.css).
-        <div role="group" aria-label="Fond de carte" className="absolute left-16 top-2.5 z-[500] flex rounded-lg border border-animeo-border bg-white p-0.5 shadow-sm">
+        <div role="group" aria-label="Fond de carte" className="map-overlay-top absolute left-16 top-2.5 z-[500] flex rounded-lg border border-animeo-border bg-white p-0.5 shadow-sm">
           {(["plan", "aerial"] as const).map((option) => (
             <button
               key={option}

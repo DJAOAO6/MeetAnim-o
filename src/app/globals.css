@@ -751,6 +751,15 @@ a:focus-visible {
   top: 0;
   bottom: auto;
 }
+/* Recette du 2026-12-15 (QA-10) : la mention occupe seule la bande du haut ;
+   zoom, fond de carte et boutons de droite passent dessous au lieu de la
+   recouvrir. */
+.map-with-sheet .leaflet-top {
+  top: 1.25rem;
+}
+.map-with-sheet .map-overlay-top {
+  top: 1.75rem;
+}
 /* Mouvement réduit : pas de transition sur les points ni les groupes. */
 @media (prefers-reduced-motion: reduce) {
   .leaflet-marker-icon > span {

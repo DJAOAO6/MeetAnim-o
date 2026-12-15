@@ -1328,7 +1328,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
         toolbarFrom="xl"
         toolbar={(
           <>
-            <div className="min-w-0 flex-1 sm:min-w-44 sm:basis-56 xl:max-w-md"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} /></div>
+            <div className="min-w-0 flex-1 sm:min-w-44 sm:basis-56 xl:max-w-md"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} placeholder={isPhone ? "Client, animal, lieu…" : undefined} /></div>
             <MapViewMenu mode={mapMode} onChange={changeMode} compact={isPhone} />
             <FiltersButton compact={isPhone} activeCount={filterCount} canReset={filterCount > 0 || sortMode !== "name"} onReset={resetFilters} resultLabel={resultLabel}>
               {(closeFilters) => (<>
