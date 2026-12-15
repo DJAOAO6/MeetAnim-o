@@ -56,8 +56,19 @@ for (const viewport of VIEWPORTS) {
     await page.evaluate(() => window.scrollBy(0, 300));
     await page.waitForTimeout(150);
     const top = (await header.boundingBox())!.y;
+    // Collé sous la barre du haut : 64 px sur téléphone, bas de la barre
+    // flottante (--topbar-bottom, 84 px) à partir de 768 px (layout L1).
+    const barBottom = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.height = "var(--topbar-bottom)";
+      document.body.appendChild(probe);
+      const height = probe.getBoundingClientRect().height;
+      probe.remove();
+      return height;
+    });
+    const expectedTop = viewport.width >= 768 ? barBottom : 64;
     expect(top, "en-tête collé").toBeGreaterThanOrEqual(-1);
-    expect(top, "en-tête collé").toBeLessThanOrEqual(80);
+    expect(top, "en-tête collé sous la barre du haut").toBeLessThanOrEqual(expectedTop + 1);
 
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(results.violations.map((violation) => `${violation.id} (${violation.nodes.length})`)).toEqual([]);

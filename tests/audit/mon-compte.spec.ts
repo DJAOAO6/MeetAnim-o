@@ -46,6 +46,10 @@ test.afterAll(async () => {
 });
 
 test("FONC-03 — changer son mot de passe : l'ancien ne vaut plus, les autres appareils sont déconnectés", async ({ browser }) => {
+  // Trois sessions et une dizaine de pages : sur un serveur de test qui
+  // compile chaque page à sa première visite, 30 s ne suffisaient pas
+  // toujours (« waitForURL: Test ended »).
+  test.slow();
   // Un « autre appareil » : une seconde session ouverte avant le changement.
   const other = await browser.newContext();
   const otherPage = await other.newPage();

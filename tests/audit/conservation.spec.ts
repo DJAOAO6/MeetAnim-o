@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
@@ -85,11 +84,15 @@ test("les purges suivent les durées fixées, et ne touchent qu'à ce qu'elles v
   expect(await sql`SELECT 1 FROM "Session" WHERE id = ${id("session-valable")}`, "session valable : gardée").toHaveLength(1);
 });
 
-test("un client sans rendez-vous depuis trois ans est signalé, pas supprimé", async () => {
+test("un client sans rendez-vous depuis trois ans est signalé, pas supprimé", async ({ browser }) => {
   await insertClient("inactif", 4 * 365);
-  const state = JSON.parse(readFileSync("tests/.auth/practitioner.json", "utf8")) as { cookies: { name: string; value: string }[] };
-  const cookie = state.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
-  const html = await (await fetch(`${BASE}/dashboard/clients`, { headers: { Cookie: cookie } })).text();
-  expect(html, "le filtre « Sans rendez-vous depuis 3 ans » est proposé").toContain("Sans rendez-vous depuis 3 ans");
+  // Le filtre est dans le panneau « Filtres » (refonte de la liste des
+  // clients) : il ne figure plus dans le HTML initial, on ouvre le panneau.
+  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/dashboard/clients`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /^Filtres/ }).first().click();
+  await expect(page.getByText("Sans rendez-vous depuis 3 ans").first(), "le filtre « Sans rendez-vous depuis 3 ans » est proposé").toBeVisible();
+  await context.close();
   expect(await sql`SELECT 1 FROM "Client" WHERE id = ${id("inactif")}`, "la fiche reste").toHaveLength(1);
 });
