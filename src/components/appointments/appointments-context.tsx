@@ -4,6 +4,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { notify } from "@/lib/notify";
 import { cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
+import type { ServiceSettings } from "@/data/settings";
 import { useConfirm } from "@/components/ui/confirm-provider";
 
 const acceptDayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -52,6 +53,8 @@ type AppointmentsContextValue = {
   openManager: (appointmentId?: string, options?: { pendingOnly?: boolean; reschedule?: boolean }) => void;
   /** Demande ouverte directement en « Décaler » (voir openManager). */
   managerRescheduleId: string | null;
+  /** Prestations réglées : leur tarif cabinet ou domicile suit le lieu dans chaque formulaire. */
+  services: ServiceSettings[];
   openNewAppointment: (defaultDate?: string, prefill?: AppointmentPrefill) => void;
   closeManager: () => void;
   saveAppointment: (input: SaveAppointmentInput) => Promise<ActionOutcome>;
@@ -93,7 +96,7 @@ export type AppointmentPrefill = {
 
 const AppointmentsContext = createContext<AppointmentsContextValue | null>(null);
 
-export function AppointmentsProvider({ children, initialAppointments, initialRange }: { children: ReactNode; initialAppointments: Appointment[]; initialRange: AppointmentRange }) {
+export function AppointmentsProvider({ children, initialAppointments, initialRange, services }: { children: ReactNode; initialAppointments: Appointment[]; initialRange: AppointmentRange; services: ServiceSettings[] }) {
   const confirm = useConfirm();
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
   const [loadedRange, setLoadedRange] = useState<AppointmentRange>(initialRange);
@@ -293,6 +296,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     selectedAppointmentId,
     managerPendingOnly,
     managerRescheduleId,
+    services,
     creatingAppointment,
     newAppointmentDefaultDate,
     newAppointmentPrefill,

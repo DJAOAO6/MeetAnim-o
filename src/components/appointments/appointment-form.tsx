@@ -8,7 +8,8 @@ import { useConfirm } from "@/components/ui/confirm-provider";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
 import { appointmentStatusLabels, type Appointment, type AppointmentStatus } from "@/data/appointments";
 import type { ClientPickerOption } from "@/data/clients";
-import type { GeocodedAddress } from "@/data/geocoding";
+import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
+import { useAppointments } from "@/components/appointments/appointments-context";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { checkGeographicWarningAction, type GeoWarning, type SaveAppointmentInput } from "@/lib/appointments-actions";
 import { toLocalDateId } from "@/lib/booking-validation";
@@ -37,6 +38,7 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const confirm = useConfirm();
+  const { services } = useAppointments();
   const [draft, setDraft] = useState<Omit<Appointment, "id">>(() => appointment ?? {
     date: defaultDate ?? toLocalDateId(new Date()),
     start: "09:00",
@@ -129,13 +131,18 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
 
   function handleModeChange(nextMode: Appointment["mode"]) {
     update("mode", nextMode);
+    // Le tarif suit le lieu, comme dans le formulaire complet (recette du
+    // 2026-12-15, QA-03, décision de Loïc) : passé à domicile, un rendez-vous
+    // prend le tarif domicile de sa prestation. Modifiable ensuite.
+    const service = services.find((item) => item.name === draft.serviceName);
+    if (service) update("price", nextMode === "home" ? service.homePrice : service.cabinetPrice);
     if (nextMode === "home" && selectedClient) {
       setAddressLine((current) => current || selectedClient.address);
     }
   }
 
   function applySelectedAddress(result: GeocodedAddress) {
-    setAddressLine(result.label);
+    setAddressLine(streetLineOf(result));
     setPostalCode(result.postcode);
     setCity(result.city);
     setCoordinates({ latitude: result.latitude, longitude: result.longitude });

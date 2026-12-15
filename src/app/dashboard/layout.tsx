@@ -96,7 +96,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         <DashboardThemeProvider>
         {/* Confirmation des actions importantes : voir useConfirm. */}
         <ConfirmProvider>
-        <AppointmentsProvider initialAppointments={appointments} initialRange={appointmentRange}>
+        <AppointmentsProvider initialAppointments={appointments} initialRange={appointmentRange} services={services}>
           <RemindersProvider initialReminders={reminders}>
             {/* overflow-x-clip : la page elle-même ne défile jamais
                 latéralement. Les conteneurs qui en ont besoin (tableaux
