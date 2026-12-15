@@ -455,7 +455,7 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
         />
       ) : null}
 
-      <BookingHeader professional={professional} showRegistration={!page.sections.some((section) => section.id === "practical" && section.visible)} />
+      <BookingHeader professional={professional} font={page.theme.font} showRegistration={!page.sections.some((section) => section.id === "practical" && section.visible)} />
 
       {/* Message du praticien, affiché avant le parcours : c'est souvent une
           information qui change la décision du visiteur (fermeture, absence).

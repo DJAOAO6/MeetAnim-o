@@ -1,7 +1,9 @@
 import Image from "next/image";
-import { Info, Phone } from "lucide-react";
-import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button";
+import { ArrowDown, Building2, House, Mail, Phone } from "lucide-react";
+import { BookingCover } from "@/components/booking/booking-cover";
+import { FacebookIcon, InstagramIcon, LinkedInIcon } from "@/components/ui/social-icons";
 import type { PublicProfessional } from "@/data/public-booking";
+import type { PublicPageFont } from "@/data/public-page";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 
 function isImageValue(value: string): boolean {
@@ -9,100 +11,172 @@ function isImageValue(value: string): boolean {
 }
 
 /**
- * Où et comment le professionnel reçoit, en une ligne : « Rouen et Normandie ·
- * cabinet à Rouen et à domicile ». Rien n'est dit d'un mode qu'il ne
- * pratique pas, ni d'un mode fermé en ce moment.
+ * Où le professionnel reçoit : « Cabinet à Rouen », « À domicile autour de
+ * Rouen ». Rien n'est dit d'un mode qu'il ne pratique pas, ni d'un mode fermé
+ * en ce moment. Le mot « cabinet » reste dans l'en-tête quand il y en a un.
  */
-function placeLine(professional: PublicProfessional): string {
-  const cabinet = hasCabinet(professional.practiceMode) && professional.cabinetAvailable;
-  const home = visitsHomes(professional.practiceMode) && professional.homeAvailable;
-  const city = professional.cabinetCity.trim();
-  // Le secteur tel que le professionnel l'écrit, sans « Basée en » devant :
-  // « Basée en Rouen et Normandie » ne se lisait pas, et accordait au
-  // féminin pour tout le monde (audit du 2026-12-07, A4).
-  const based = professional.serviceArea?.label.trim() || professional.location.trim() || null;
-  const cabinetPart = cabinet ? `cabinet${city ? ` à ${city}` : ""}` : null;
-  const modes = cabinetPart && home ? `${cabinetPart} et à domicile` : cabinetPart ?? (home ? "à domicile" : null);
-  const parts = [based, modes].filter((part): part is string => Boolean(part));
-  const line = parts.join(" · ");
-  return line ? line.charAt(0).toLocaleUpperCase("fr-FR") + line.slice(1) : "";
+export function placeItems(professional: PublicProfessional): Array<{ kind: "cabinet" | "home"; label: string }> {
+  const items: Array<{ kind: "cabinet" | "home"; label: string }> = [];
+  if (hasCabinet(professional.practiceMode) && professional.cabinetAvailable) {
+    const city = professional.cabinetCity.trim();
+    items.push({ kind: "cabinet", label: city ? `Cabinet à ${city}` : "Cabinet" });
+  }
+  if (visitsHomes(professional.practiceMode) && professional.homeAvailable) {
+    // Le secteur tel que le professionnel l'a choisi, sinon tel qu'il l'écrit.
+    const area = professional.serviceArea;
+    const sector = area
+      ? area.radiusKm ? `, jusqu’à ${area.radiusKm} km de ${area.label}` : ` autour de ${area.label}`
+      : professional.location.trim() ? ` · ${professional.location.trim()}` : "";
+    items.push({ kind: "home", label: `À domicile${sector}` });
+  }
+  return items;
+}
+
+function initialsOf(professional: PublicProfessional): string {
+  // Sans image, ces champs portent les initiales choisies par le professionnel.
+  const typed = [professional.photo, professional.logo].find((value) => value.trim() && !isImageValue(value));
+  if (typed) return typed.trim().slice(0, 3);
+  return `${professional.firstName.charAt(0)}${professional.lastName.charAt(0)}`.toLocaleUpperCase("fr-FR");
+}
+
+const outlineBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--booking-line)] bg-white text-sm font-semibold text-animeo-dark transition hover:border-[var(--theme-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-primary)]";
+const outline = `${outlineBase} px-4`;
+
+function SocialLinks({ professional, className = "" }: { professional: PublicProfessional; className?: string }) {
+  const links = [
+    { name: "Instagram", href: professional.instagram, Icon: InstagramIcon },
+    { name: "Facebook", href: professional.facebook, Icon: FacebookIcon },
+    { name: "LinkedIn", href: professional.linkedin, Icon: LinkedInIcon },
+  ].filter((link): link is typeof link & { href: string } => Boolean(link.href));
+  if (links.length === 0) return null;
+  return (
+    <ul className={`flex gap-2 ${className}`}>
+      {links.map(({ name, href, Icon }) => (
+        <li key={name}>
+          <a href={href} target="_blank" rel="noopener noreferrer" title={name} aria-label={`${name} (nouvel onglet)`} className={`${outlineBase} h-11 w-11`}>
+            <Icon className="h-5 w-5" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
- * En-tête de la page de réservation : qui reçoit, et où.
+ * En-tête de la page de réservation, composition « couverture » (décision de
+ * Loïc du 15 décembre 2026) : la bannière, puis la photo ronde qui la
+ * chevauche, le nom, le métier, une phrase, les lieux et le contact.
  *
- * Lot 4 (A29) : la photo, le logo, ou les deux, selon ce que le professionnel
- * a mis (à défaut, les initiales) ; métier et lieu sur une ligne, puis la
- * phrase courte. Sur téléphone, « Infos pratiques » descend à la colonne
- * d'informations et « Appeler » compose le numéro, s'il est public. Le numéro
- * RNA passe dans « Infos pratiques » ; il reste ici quand cette carte est
- * masquée (`showRegistration`) : c'est une garantie, pas un décor.
- *
- * La photo de couverture n'est montrée que sur grand écran : sur téléphone
- * elle repoussait le choix de la consultation sous la ligne de flottaison.
+ * La bannière est visible aussi sur téléphone (remplace la règle du lot 4) ;
+ * à 390 × 844, la première consultation reste visible sans défiler. Tout
+ * champ vide disparaît sans laisser de trou. Le numéro RNA reste ici quand
+ * « Infos pratiques » est masquée (`showRegistration`) : c'est une garantie.
  */
-export function BookingHeader({ professional, showRegistration = false }: { professional: PublicProfessional; showRegistration?: boolean }) {
-  const hasCover = Boolean(professional.coverPicture?.trim());
+export function BookingHeader({ professional, showRegistration = false, font = "inter" }: { professional: PublicProfessional; showRegistration?: boolean; font?: PublicPageFont }) {
   const photo = isImageValue(professional.photo) ? professional.photo : null;
   const logo = isImageValue(professional.logo) ? professional.logo : null;
-  const initials = photo ? professional.logo : professional.photo || professional.logo;
   const fullName = `${professional.firstName} ${professional.lastName}`.trim();
   const company = professional.company.trim();
-  const place = placeLine(professional);
+  const subtitle = [professional.profession.trim(), company && company !== fullName ? company : ""].filter(Boolean).join(" · ");
+  const bio = professional.bio.trim();
+  const sentence = professional.tagline?.trim() || (bio && bio.length <= 140 ? bio : "");
+  const places = placeItems(professional);
   const phone = professional.showPhonePublicly ? professional.phone.trim() : "";
-  const imageBox = "flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg sm:h-[72px] sm:w-[72px]";
+  const telHref = phone ? `tel:${phone.replace(/\s+/g, "")}` : "";
+  const email = professional.email.trim();
+  const hasSocials = Boolean(professional.instagram || professional.facebook || professional.linkedin);
+  // Bricolage Grotesque pour le nom, seulement avec la police par défaut du thème.
+  const nameFont = font === "inter" ? { fontFamily: "var(--font-bricolage), var(--font-inter), system-ui, sans-serif" } : undefined;
+
+  const avatar = (
+    <div className="relative shrink-0" data-testid="booking-header-images">
+      <span className="flex h-[88px] w-[88px] items-center justify-center overflow-hidden rounded-full border-[5px] border-white bg-[var(--booking-tint)] md:h-[132px] md:w-[132px] md:border-[6px]">
+        {photo ? (
+          <Image src={photo} alt="" width={132} height={132} unoptimized className="h-full w-full object-cover" />
+        ) : logo ? (
+          <Image src={logo} alt="" width={132} height={132} unoptimized className="h-full w-full bg-white object-contain p-3" />
+        ) : (
+          <span aria-hidden="true" className="text-2xl font-semibold text-[var(--theme-primary)] md:text-3xl">{initialsOf(professional)}</span>
+        )}
+      </span>
+      {photo && logo ? (
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-white md:h-11 md:w-11">
+          <Image src={logo} alt="" width={44} height={44} unoptimized className="h-full w-full object-contain" />
+        </span>
+      ) : null}
+    </div>
+  );
 
   return (
-    <header className="border-b border-animeo-border bg-animeo-surface">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
-        <div className="flex items-center gap-4 sm:gap-5">
-          <div className="flex shrink-0 gap-2" data-testid="booking-header-images">
-            {photo ? <span className={`${imageBox} bg-animeo-soft`}><Image src={photo} alt="" width={72} height={72} unoptimized className="h-full w-full object-cover" /></span> : null}
-            {logo ? <span className={`${imageBox} border border-animeo-border bg-white`}><Image src={logo} alt="" width={72} height={72} unoptimized className="h-full w-full object-contain p-1" /></span> : null}
-            {!photo && !logo ? <span className={`${imageBox} bg-animeo-dark text-base font-semibold text-white sm:text-lg`}><span aria-hidden="true">{initials}</span></span> : null}
+    <header className="border-b border-[var(--booking-line)] bg-white">
+      <BookingCover professional={professional} />
+      <div className="mx-auto max-w-6xl px-4 pb-5 sm:px-6 md:pb-6">
+        {/* Une seule grille : sur téléphone, la photo et les réseaux en haut,
+            le texte dessous ; sur ordinateur, photo, texte, puis le contact. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_268px]">
+          <div className="col-start-1 row-start-1 -mt-10 md:-mt-[52px]">{avatar}</div>
+          <SocialLinks professional={professional} className="col-start-2 row-start-1 mt-3 justify-self-end md:hidden" />
+
+          <div className="col-span-2 row-start-2 mt-3 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1 md:mt-0 md:pt-5">
+            <HeaderText professional={professional} fullName={fullName} subtitle={subtitle} sentence={sentence} places={places} nameFont={nameFont} showRegistration={showRegistration} />
+            <a href="#infos-pratiques" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--theme-primary)] lg:hidden">
+              Voir les infos pratiques<ArrowDown aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+            </a>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-semibold leading-tight text-animeo-dark sm:text-2xl">{fullName}</h1>
-            <p className="mt-0.5 text-sm text-animeo-dark sm:text-[15px]">
-              <span className="font-semibold">{professional.profession}</span>
-              {company && company !== fullName ? <span className="hidden text-animeo-muted sm:inline"> · {company}</span> : null}
-              {place ? <span className="hidden text-animeo-muted sm:inline"> · {place}</span> : null}
-            </p>
-            {place ? <p className="mt-0.5 text-sm text-animeo-muted sm:hidden">{place}</p> : null}
-            {professional.tagline?.trim() ? <p className="mt-1.5 line-clamp-2 hidden max-w-2xl text-sm leading-5 text-animeo-muted sm:block">{professional.tagline}</p> : null}
-            {showRegistration && professional.registrationNumber?.trim() ? <p className="mt-1 text-xs text-animeo-muted">N° RNA {professional.registrationNumber.trim()}</p> : null}
-          </div>
-
-          {phone ? (
-            <span className="hidden shrink-0 lg:block">
-              <a href={`tel:${phone.replace(/\s+/g, "")}`} className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md}`}>
-                <Phone aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />{phone}
-              </a>
-            </span>
-          ) : null}
-
-          {hasCover ? (
-            <div className="relative hidden h-28 w-44 shrink-0 overflow-hidden rounded-lg lg:block">
-              <Image src={professional.coverPicture!} alt={fullName} fill unoptimized className="object-cover" />
+          {phone || email || hasSocials ? (
+            <div className="col-start-3 row-start-1 hidden flex-col gap-2 pt-5 lg:flex">
+              {phone ? <a href={telHref} className={`${outline} w-full`}><Phone aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />{phone}</a> : null}
+              {email || hasSocials ? (
+                <div className="flex gap-2">
+                  {email ? <a href={`mailto:${email}`} className={`${outline} flex-1`}><Mail aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />E-mail</a> : null}
+                  <SocialLinks professional={professional} />
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
 
-        {professional.tagline?.trim() ? <p className="mt-3 line-clamp-2 text-sm leading-5 text-animeo-muted sm:hidden">{professional.tagline}</p> : null}
-
-        {/* Téléphone : ce qu'on cherche avant de réserver, dès l'arrivée. */}
-        <div className={`mt-3 grid gap-2 lg:hidden ${phone ? "grid-cols-2" : "grid-cols-1"}`}>
-          <a href="#infos-pratiques" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md}`}>
-            <Info aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />Infos pratiques
-          </a>
-          {phone ? (
-            <a href={`tel:${phone.replace(/\s+/g, "")}`} className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md}`}>
-              <Phone aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />Appeler
-            </a>
-          ) : null}
-        </div>
+        {/* Téléphone et tablette : appeler et écrire, côte à côte. */}
+        {phone || email ? (
+          <div className={`mt-2 grid gap-2 lg:hidden ${phone && email ? "grid-cols-2" : "grid-cols-1"} md:max-w-md`}>
+            {phone ? <a href={telHref} className={outline}><Phone aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />Appeler</a> : null}
+            {email ? <a href={`mailto:${email}`} className={outline}><Mail aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />E-mail</a> : null}
+          </div>
+        ) : null}
+        {hasSocials ? <SocialLinks professional={professional} className="mt-2 hidden md:flex lg:hidden" /> : null}
       </div>
     </header>
+  );
+}
+
+function HeaderText({ professional, fullName, subtitle, sentence, places, nameFont, showRegistration }: {
+  professional: PublicProfessional;
+  fullName: string;
+  subtitle: string;
+  sentence: string;
+  places: Array<{ kind: "cabinet" | "home"; label: string }>;
+  nameFont?: React.CSSProperties;
+  showRegistration: boolean;
+}) {
+  return (
+    <>
+      <div className="md:flex md:flex-wrap md:items-baseline md:gap-x-4">
+        <h1 className="text-[26px] font-[700] leading-tight text-[var(--booking-ink)] md:text-[32px]" style={nameFont}>{fullName}</h1>
+        {subtitle ? <p className="mt-0.5 text-sm text-animeo-muted md:mt-0 md:text-[15px]">{subtitle}</p> : null}
+      </div>
+      {sentence ? <p className="mt-2 max-w-2xl text-[15px] leading-6 text-animeo-dark">{sentence}</p> : null}
+      {places.length > 0 ? (
+        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-animeo-dark">
+          {places.map((place) => (
+            <li key={place.kind} className="flex items-center gap-1.5">
+              {place.kind === "cabinet" ? <Building2 aria-hidden="true" className="h-4 w-4 text-[var(--theme-primary)]" strokeWidth={1.8} /> : <House aria-hidden="true" className="h-4 w-4 text-[var(--theme-primary)]" strokeWidth={1.8} />}
+              {place.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {showRegistration && professional.registrationNumber?.trim() ? <p className="mt-1.5 text-xs text-animeo-muted">N° RNA {professional.registrationNumber.trim()}</p> : null}
+    </>
   );
 }

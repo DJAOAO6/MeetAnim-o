@@ -29,7 +29,7 @@ function PreviewPage({ config, professional }: { config: PublicPageConfig; profe
   const practicalVisible = config.sections.some((section) => section.id === "practical" && section.visible);
   return (
     <div style={publicThemeStyle(config.theme) as CSSProperties} className="min-h-full bg-animeo-surface-alt text-animeo-dark">
-      <BookingHeader professional={professional} showRegistration={!practicalVisible} />
+      <BookingHeader professional={professional} font={config.theme.font} showRegistration={!practicalVisible} />
       {professional.availabilityMessage ? (
         <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
           <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-animeo-dark">

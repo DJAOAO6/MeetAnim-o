@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Inter, Manrope, Nunito_Sans } from "next/font/google";
+import { Bricolage_Grotesque, DM_Sans, Inter, Manrope, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 
 const nunitoSans = Nunito_Sans({
@@ -26,6 +26,14 @@ const manrope = Manrope({
   display: "swap",
 });
 
+// Nom du professionnel sur sa page de réservation, et lui seul (décision du
+// 2026-12-15). Servie par nous, comme les autres : aucun appel à Google.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  display: "swap",
+});
+
 
 export const metadata: Metadata = {
   title: {
@@ -47,7 +55,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${nunitoSans.variable} ${inter.variable} ${dmSans.variable} ${manrope.variable} h-full antialiased`}>
+    <html lang="fr" className={`${nunitoSans.variable} ${inter.variable} ${dmSans.variable} ${manrope.variable} ${bricolage.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );
