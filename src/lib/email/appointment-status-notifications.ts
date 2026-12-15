@@ -8,6 +8,7 @@ import {
   appointmentCancelledClientTemplate,
   appointmentConfirmedClientTemplate,
   appointmentDeclinedClientTemplate,
+  appointmentPlaceChangedClientTemplate,
   appointmentRescheduledClientTemplate,
   appointmentReminderClientTemplate,
   type AppointmentEmailParams,
@@ -118,6 +119,10 @@ export async function notifyAppointmentDeclined(db: ScopedPrismaClient, clientId
 
 export async function notifyAppointmentCancelled(db: ScopedPrismaClient, clientId: string | null, appointment: AppointmentEmailSnapshot): Promise<void> {
   await sendAppointmentEmail(db, clientId, appointment, appointmentCancelledClientTemplate, false);
+}
+
+export async function notifyAppointmentPlaceChanged(db: ScopedPrismaClient, clientId: string | null, appointment: AppointmentEmailSnapshot): Promise<void> {
+  await sendAppointmentEmail(db, clientId, appointment, appointmentPlaceChangedClientTemplate, true);
 }
 
 export async function notifyAppointmentRescheduled(db: ScopedPrismaClient, clientId: string | null, appointment: AppointmentEmailSnapshot): Promise<void> {

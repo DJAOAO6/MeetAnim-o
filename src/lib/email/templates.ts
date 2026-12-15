@@ -639,6 +639,49 @@ export function appointmentRescheduledClientTemplate(params: AppointmentEmailPar
   };
 }
 
+/**
+ * Lieu modifié, même jour et même heure (recette du 2026-12-15, QA-03,
+ * décision de Loïc) : cabinet ↔ domicile, ou autre adresse. Si la date
+ * change aussi, c'est l'e-mail « Rendez-vous déplacé » qui part, et il dit
+ * déjà le lieu.
+ */
+export function appointmentPlaceChangedClientTemplate(params: AppointmentEmailParams): EmailContent {
+  const { clientFirstName, animalName, serviceName, dateLabel, time, modeLabel, locationLabel, professionalFirstName, professionalCompany, professionalPhone } = params;
+  const contact = contactLine(professionalFirstName, professionalPhone);
+  const place = modeValue(modeLabel, locationLabel);
+  return {
+    subject: `Votre rendez-vous du ${dateLabel} change de lieu`,
+    text: [
+      `Bonjour ${clientFirstName},`,
+      "",
+      `Le rendez-vous pour ${animalName} avec ${professionalFirstName} (${professionalCompany}) a lieu à un autre endroit. La date et l’heure ne changent pas.`,
+      "",
+      `Date : ${dateLabel} à ${time}`,
+      `Prestation : ${serviceName}`,
+      `Nouveau lieu : ${place}`,
+      "",
+      "Vous trouverez l’événement mis à jour en pièce jointe.",
+      contact.text,
+    ].join("\n"),
+    html: layout({
+      preheader: `Nouveau lieu pour ${animalName} : ${place}.`,
+      title: "Lieu du rendez-vous modifié",
+      body: [
+        paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
+        paragraph(`Le rendez-vous pour <strong>${escapeHtml(animalName)}</strong> avec ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a lieu <strong>à un autre endroit</strong>. La date et l’heure ne changent pas.`),
+        detailsTable([
+          ["Date", `${dateLabel} à ${time}`],
+          ["Prestation", serviceName],
+          ["Nouveau lieu", place],
+        ]),
+        paragraph("L’événement mis à jour est en pièce jointe : ouvrez-le pour mettre à jour votre calendrier."),
+        paragraph(contact.html),
+      ].join(""),
+      footer: professionalFooter(professionalCompany, professionalPhone),
+    }),
+  };
+}
+
 /** Numéro RNA validé par la plateforme (chantier C4) : l'espace et la page de rendez-vous s'ouvrent. */
 export function verificationApprovedTemplate(params: { organizationName: string; slug: string }): EmailContent {
   const dashboardUrl = `${appUrl()}/dashboard`;

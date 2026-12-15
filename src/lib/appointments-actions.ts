@@ -35,6 +35,7 @@ import {
   notifyAppointmentCancelled,
   notifyAppointmentConfirmed,
   notifyAppointmentDeclined,
+  notifyAppointmentPlaceChanged,
   notifyAppointmentRescheduled,
   type AppointmentEmailSnapshot,
 } from "@/lib/email/appointment-status-notifications";
@@ -87,7 +88,7 @@ function toDate(dateId: string): Date {
  * dédié pour ce cas, et "Consultation réalisée" n'est pas un événement dont
  * le client a besoin d'être notifié par email.
  */
-async function notifyAppointmentChange(db: ScopedPrismaClient, clientId: string | null, previousStatus: AppointmentStatus, nextStatus: AppointmentStatus, dateOrTimeChanged: boolean, snapshot: AppointmentEmailSnapshot): Promise<void> {
+async function notifyAppointmentChange(db: ScopedPrismaClient, clientId: string | null, previousStatus: AppointmentStatus, nextStatus: AppointmentStatus, dateOrTimeChanged: boolean, snapshot: AppointmentEmailSnapshot, placeChanged = false): Promise<void> {
   if (previousStatus === "pending" && nextStatus === "confirmed") {
     await notifyAppointmentConfirmed(db, clientId, snapshot);
   } else if (previousStatus === "pending" && nextStatus === "cancelled") {
@@ -96,6 +97,8 @@ async function notifyAppointmentChange(db: ScopedPrismaClient, clientId: string 
     await notifyAppointmentCancelled(db, clientId, snapshot);
   } else if (previousStatus === nextStatus && nextStatus !== "cancelled" && dateOrTimeChanged) {
     await notifyAppointmentRescheduled(db, clientId, snapshot);
+  } else if (previousStatus === nextStatus && nextStatus === "confirmed" && placeChanged) {
+    await notifyAppointmentPlaceChanged(db, clientId, snapshot);
   }
 }
 
@@ -512,13 +515,16 @@ export async function saveAppointmentAction(input: SaveAppointmentInput): Promis
 
   // Email de suivi au client, best-effort — uniquement sur une édition d'un
   // rendez-vous existant (jamais à la création), et seulement si le statut
-  // change réellement ou si la date/l'heure a été déplacée.
+  // change réellement, si la date/l'heure a été déplacée ou si le lieu change.
   // AUDIT-PRODUIT-2026-08-30.md, finding P0 §3.
   if (existing) {
     const previousStatus = statusLabel[existing.status];
     const dateOrTimeChanged = existing.date.toISOString().slice(0, 10) !== input.date || existing.start !== input.start;
+    // Cabinet ↔ domicile, ou autre adresse à domicile : le client est prévenu
+    // (recette du 2026-12-15, QA-03).
+    const placeChanged = existing.mode !== row.mode || (row.mode === "DOMICILE" && existing.location.trim() !== row.location.trim());
     const snapshot: AppointmentEmailSnapshot = { id: row.id, date: toAppointment(row).date, start: row.start, duration: row.duration, mode: modeLabel[row.mode], location: row.location, animalName: row.animalName, serviceName: row.serviceName };
-    await notifyAppointmentChange(db, existing.clientId, previousStatus, input.status, dateOrTimeChanged, snapshot);
+    await notifyAppointmentChange(db, existing.clientId, previousStatus, input.status, dateOrTimeChanged, snapshot, placeChanged);
   }
 
   // Diffusion vers les calendriers externes connectés, après coup (jamais
