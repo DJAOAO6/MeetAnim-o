@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { AnimeoLogo } from "@/components/brand/animeo-logo";
-import { BookingHeader } from "@/components/booking/booking-header";
 import { BookingProgress } from "@/components/booking/booking-progress";
 import { ConsultationStep } from "@/components/booking/location-service-steps";
-import { ProfessionalSidebar } from "@/components/booking/sidebar/professional-sidebar";
+import { BookingLayout } from "@/components/booking/booking-layout";
 import { publicThemeStyle, type PublicPageConfig } from "@/data/public-page";
 import type { PublicProfessional } from "@/data/public-booking";
 
@@ -21,46 +19,35 @@ const deviceHeight: Record<PreviewDevice, number> = { desktop: 900, mobile: 844 
 const ignore = () => {};
 
 /**
- * La page publique telle que la verront les clients, au premier écran : les
- * mêmes composants que /reserver/[slug] (en-tête, étape « Consultation »,
- * colonne d'informations), avec le brouillon en cours. Rien n'est imité.
+ * La page publique telle que la verront les clients, au premier écran : la
+ * même mise en page que /reserver/[slug] (BookingLayout), avec l'étape
+ * « Consultation » et le brouillon en cours. Rien n'est imité. Ses points de
+ * rupture sont des requêtes de conteneur : ils suivent la largeur simulée,
+ * pas celle de la fenêtre de l'éditeur.
  */
 function PreviewPage({ config, professional }: { config: PublicPageConfig; professional: PublicProfessional }) {
-  const practicalVisible = config.sections.some((section) => section.id === "practical" && section.visible);
   return (
     <div style={publicThemeStyle(config.theme) as CSSProperties} className="min-h-full bg-animeo-surface-alt text-animeo-dark">
-      <BookingHeader professional={professional} font={config.theme.font} showRegistration={!practicalVisible} />
-      {professional.availabilityMessage ? (
-        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-          <p className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-animeo-dark">
-            {professional.availabilityMessage}
-          </p>
-        </div>
-      ) : null}
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
-          <div className="min-w-0">
-            <BookingProgress current={1} />
-            <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
-              <ConsultationStep
-                professional={professional}
-                serviceId={null}
-                mode={null}
-                onServiceChange={ignore}
-                onModeChange={ignore}
-                postalCode=""
-                onPostalCodeChange={ignore}
-                tourZone={null}
-                onNext={ignore}
-              />
-            </section>
-          </div>
-          <ProfessionalSidebar professional={professional} sections={config.sections} className="mt-6 lg:mt-0" />
-        </div>
-        <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 py-6 text-center text-xs font-bold text-animeo-muted">
-          <span>Propulsé par</span><AnimeoLogo size="footer" />
-        </footer>
-      </div>
+      <BookingLayout
+        professional={professional}
+        page={config}
+        flow={<>
+          <BookingProgress current={1} />
+          <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
+            <ConsultationStep
+              professional={professional}
+              serviceId={null}
+              mode={null}
+              onServiceChange={ignore}
+              onModeChange={ignore}
+              postalCode=""
+              onPostalCodeChange={ignore}
+              tourZone={null}
+              onNext={ignore}
+            />
+          </section>
+        </>}
+      />
     </div>
   );
 }

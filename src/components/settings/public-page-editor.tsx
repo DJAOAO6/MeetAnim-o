@@ -431,9 +431,9 @@ export function PublicPageEditor({ initialState, professional }: { initialState:
                   Modifier ces informations
                 </Link>
               </FixedRow>
-              <FixedRow label="Consultations et demande" hint="Toujours visible, juste sous l’en-tête : c’est le parcours de réservation." />
+              <FixedRow label="Consultations et demande" hint="Toujours visible sous l’en-tête : le parcours de réservation, suivi de « Comment ça se passe » en trois étapes." />
             </ul>
-            <p className="mb-2 mt-4 text-xs font-semibold text-animeo-muted">Informations, à côté du parcours (en dessous sur téléphone)</p>
+            <p className="mb-2 mt-4 text-xs font-semibold text-animeo-muted">Informations : adresse, horaires et infos pratiques dans une carte à côté du parcours (en dessous sur téléphone) ; « À propos » en pleine largeur, plus bas</p>
             <DndContext id="public-page-sections" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={infoSections.map((section) => section.id)} strategy={verticalListSortingStrategy}>
                 <ul className="space-y-2">

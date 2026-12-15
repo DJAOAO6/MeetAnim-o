@@ -90,17 +90,17 @@ export function BookingHeader({ professional, showRegistration = false, font = "
 
   const avatar = (
     <div className="relative shrink-0" data-testid="booking-header-images">
-      <span className="flex h-[88px] w-[88px] items-center justify-center overflow-hidden rounded-full border-[5px] border-white bg-[var(--booking-tint)] md:h-[132px] md:w-[132px] md:border-[6px]">
+      <span className="flex h-[88px] w-[88px] items-center justify-center overflow-hidden rounded-full border-[5px] border-white bg-[var(--booking-tint)] @min-[48rem]:h-[132px] @min-[48rem]:w-[132px] @min-[48rem]:border-[6px]">
         {photo ? (
           <Image src={photo} alt="" width={132} height={132} unoptimized className="h-full w-full object-cover" />
         ) : logo ? (
           <Image src={logo} alt="" width={132} height={132} unoptimized className="h-full w-full bg-white object-contain p-3" />
         ) : (
-          <span aria-hidden="true" className="text-2xl font-semibold text-[var(--theme-primary)] md:text-3xl">{initialsOf(professional)}</span>
+          <span aria-hidden="true" className="text-2xl font-semibold text-[var(--theme-primary)] @min-[48rem]:text-3xl">{initialsOf(professional)}</span>
         )}
       </span>
       {photo && logo ? (
-        <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-white md:h-11 md:w-11">
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-white @min-[48rem]:h-11 @min-[48rem]:w-11">
           <Image src={logo} alt="" width={44} height={44} unoptimized className="h-full w-full object-contain" />
         </span>
       ) : null}
@@ -110,22 +110,22 @@ export function BookingHeader({ professional, showRegistration = false, font = "
   return (
     <header className="border-b border-[var(--booking-line)] bg-white">
       <BookingCover professional={professional} />
-      <div className="mx-auto max-w-6xl px-4 pb-5 sm:px-6 md:pb-6">
+      <div className="mx-auto max-w-6xl px-4 pb-5 @min-[40rem]:px-6 @min-[48rem]:pb-6">
         {/* Une seule grille : sur téléphone, la photo et les réseaux en haut,
             le texte dessous ; sur ordinateur, photo, texte, puis le contact. */}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_268px]">
-          <div className="col-start-1 row-start-1 -mt-10 md:-mt-[52px]">{avatar}</div>
-          <SocialLinks professional={professional} className="col-start-2 row-start-1 mt-3 justify-self-end md:hidden" />
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 @min-[64rem]:grid-cols-[auto_minmax(0,1fr)_268px]">
+          <div className="col-start-1 row-start-1 -mt-10 @min-[48rem]:-mt-[52px]">{avatar}</div>
+          <SocialLinks professional={professional} className="col-start-2 row-start-1 mt-3 justify-self-end @min-[48rem]:hidden" />
 
-          <div className="col-span-2 row-start-2 mt-3 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1 md:mt-0 md:pt-5">
+          <div className="col-span-2 row-start-2 mt-3 min-w-0 @min-[48rem]:col-span-1 @min-[48rem]:col-start-2 @min-[48rem]:row-start-1 @min-[48rem]:mt-0 @min-[48rem]:pt-5">
             <HeaderText professional={professional} fullName={fullName} subtitle={subtitle} sentence={sentence} places={places} nameFont={nameFont} showRegistration={showRegistration} />
-            <a href="#infos-pratiques" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--theme-primary)] lg:hidden">
+            <a href="#infos-pratiques" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--theme-primary)] @min-[64rem]:hidden">
               Voir les infos pratiques<ArrowDown aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
             </a>
           </div>
 
           {phone || email || hasSocials ? (
-            <div className="col-start-3 row-start-1 hidden flex-col gap-2 pt-5 lg:flex">
+            <div className="col-start-3 row-start-1 hidden flex-col gap-2 pt-5 @min-[64rem]:flex">
               {phone ? <a href={telHref} className={`${outline} w-full`}><Phone aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />{phone}</a> : null}
               {email || hasSocials ? (
                 <div className="flex gap-2">
@@ -139,12 +139,12 @@ export function BookingHeader({ professional, showRegistration = false, font = "
 
         {/* Téléphone et tablette : appeler et écrire, côte à côte. */}
         {phone || email ? (
-          <div className={`mt-2 grid gap-2 lg:hidden ${phone && email ? "grid-cols-2" : "grid-cols-1"} md:max-w-md`}>
+          <div className={`mt-2 grid gap-2 @min-[64rem]:hidden ${phone && email ? "grid-cols-2" : "grid-cols-1"} @min-[48rem]:max-w-md`}>
             {phone ? <a href={telHref} className={outline}><Phone aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />Appeler</a> : null}
             {email ? <a href={`mailto:${email}`} className={outline}><Mail aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />E-mail</a> : null}
           </div>
         ) : null}
-        {hasSocials ? <SocialLinks professional={professional} className="mt-2 hidden md:flex lg:hidden" /> : null}
+        {hasSocials ? <SocialLinks professional={professional} className="mt-2 hidden @min-[48rem]:flex @min-[64rem]:hidden" /> : null}
       </div>
     </header>
   );
@@ -161,9 +161,9 @@ function HeaderText({ professional, fullName, subtitle, sentence, places, nameFo
 }) {
   return (
     <>
-      <div className="md:flex md:flex-wrap md:items-baseline md:gap-x-4">
-        <h1 className="text-[26px] font-[700] leading-tight text-[var(--booking-ink)] md:text-[32px]" style={nameFont}>{fullName}</h1>
-        {subtitle ? <p className="mt-0.5 text-sm text-animeo-muted md:mt-0 md:text-[15px]">{subtitle}</p> : null}
+      <div className="@min-[48rem]:flex @min-[48rem]:flex-wrap @min-[48rem]:items-baseline @min-[48rem]:gap-x-4">
+        <h1 className="text-[26px] font-[700] leading-tight text-[var(--booking-ink)] @min-[48rem]:text-[32px]" style={nameFont}>{fullName}</h1>
+        {subtitle ? <p className="mt-0.5 text-sm text-animeo-muted @min-[48rem]:mt-0 @min-[48rem]:text-[15px]">{subtitle}</p> : null}
       </div>
       {sentence ? <p className="mt-2 max-w-2xl text-[15px] leading-6 text-animeo-dark">{sentence}</p> : null}
       {places.length > 0 ? (

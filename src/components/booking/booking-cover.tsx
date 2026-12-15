@@ -10,12 +10,12 @@ import { layoutAnimals } from "@/lib/cover-scene";
  * et seulement les animaux qu'il soigne (espèces de ses prestations
  * publiques). Aucune prestation : le décor sans animal.
  *
- * Deux cadrages, montrés par CSS sans lire la largeur de la fenêtre : sur
- * téléphone, le groupe d'animaux au centre ; à partir de 768 px, tout le
- * paysage, calé à droite.
+ * Deux cadrages, montrés par CSS (requêtes de conteneur, voir
+ * BookingLayout) : sur téléphone, le groupe d'animaux au centre ; à partir de
+ * 768 px de page, tout le paysage, calé à droite.
  */
 const MOBILE_HEIGHT = "aspect-[564/162]";
-const DESKTOP_HEIGHT = "md:aspect-auto md:h-[clamp(176px,12.25vw,260px)]";
+const DESKTOP_HEIGHT = "@min-[48rem]:aspect-auto @min-[48rem]:h-[clamp(176px,12.25cqw,260px)]";
 
 export function coverSpecies(professional: Pick<PublicProfessional, "services">): AnimalSpecies[] {
   return [...new Set(professional.services.flatMap((service) => service.animalTypes))];
@@ -49,8 +49,8 @@ export function BookingCover({ professional }: { professional: Pick<PublicProfes
   const species = coverSpecies(professional);
   return (
     <div className="w-full overflow-hidden" data-testid="booking-cover">
-      <Scene viewBox="703 14 564 162" preserveAspectRatio="xMidYMid meet" className={`block w-full md:hidden ${MOBILE_HEIGHT}`} species={species} />
-      <Scene viewBox="0 24 1440 176" preserveAspectRatio="xMaxYMax slice" className={`hidden w-full md:block ${DESKTOP_HEIGHT}`} species={species} />
+      <Scene viewBox="703 14 564 162" preserveAspectRatio="xMidYMid meet" className={`block w-full @min-[48rem]:hidden ${MOBILE_HEIGHT}`} species={species} />
+      <Scene viewBox="0 24 1440 176" preserveAspectRatio="xMaxYMax slice" className={`hidden w-full @min-[48rem]:block ${DESKTOP_HEIGHT}`} species={species} />
     </div>
   );
 }

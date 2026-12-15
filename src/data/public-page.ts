@@ -117,9 +117,9 @@ export type PublicSectionDefinition = {
 export const PUBLIC_SECTIONS: PublicSectionDefinition[] = [
   { id: "header", label: "En-tête", description: "Couverture, logo, nom et phrase d'accroche.", alwaysVisible: true },
   { id: "services", label: "Prestations et réservation", description: "Le parcours de prise de rendez-vous.", alwaysVisible: true },
-  { id: "about", label: "À propos", description: "Votre présentation détaillée." },
-  { id: "practical", label: "Infos pratiques", description: "Numéro d'ordre, modes acceptés, téléphone." },
-  { id: "address", label: "Adresse du cabinet", description: "Adresse, accès, stationnement, accessibilité." },
+  { id: "about", label: "À propos", description: "Votre présentation détaillée, en pleine largeur sous le parcours." },
+  { id: "practical", label: "Infos pratiques", description: "Paiements acceptés, secteur, site web, numéro RNA." },
+  { id: "address", label: "Adresse du cabinet", description: "Carte du quartier, adresse, accès, stationnement, accessibilité." },
   { id: "hours", label: "Horaires", description: "Vos horaires d'ouverture." },
 ];
 

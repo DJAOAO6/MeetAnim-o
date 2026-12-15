@@ -3,12 +3,10 @@ import { stripLocality } from "@/data/geocoding";
 
 import type { SlotChoice } from "@/lib/slot-requests";
 import { useEffect, useRef, useState } from "react";
-import { AnimeoLogo } from "@/components/brand/animeo-logo";
-import { BookingHeader } from "@/components/booking/booking-header";
 import { BookingProgress } from "@/components/booking/booking-progress";
 import { PawCursor } from "@/components/ui/paw-cursor";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { ProfessionalSidebar } from "@/components/booking/sidebar/professional-sidebar";
+import { BookingLayout } from "@/components/booking/booking-layout";
 import { DEFAULT_PUBLIC_PAGE, publicThemeStyle, type PublicPageConfig } from "@/data/public-page";
 import { ConsultationStep } from "@/components/booking/location-service-steps";
 import { DetailsStep } from "@/components/booking/details-step";
@@ -455,22 +453,11 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
         />
       ) : null}
 
-      <BookingHeader professional={professional} font={page.theme.font} showRegistration={!page.sections.some((section) => section.id === "practical" && section.visible)} />
-
-      {/* Message du praticien, affiché avant le parcours : c'est souvent une
-          information qui change la décision du visiteur (fermeture, absence).
-          Rien ne s'affiche quand le message est vide. */}
-      {professional.availabilityMessage ? (
-        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-          <p role="status" className="rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-animeo-dark">
-            {professional.availabilityMessage}
-          </p>
-        </div>
-      ) : null}
-
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
-          <div className="min-w-0">
+      <BookingLayout
+        professional={professional}
+        page={page}
+        showSteps={screen !== "success"}
+        flow={<>
         {screen !== "success" ? <BookingProgress current={progressFor(screen)} done={doneSummaries} onEdit={(step) => setScreen(step === 1 ? "consultation" : step === 2 ? "schedule" : "details")} /> : null}
         <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
           {screen === "consultation" ? (
@@ -549,15 +536,8 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
           {screen === "summary" && mode && service && dateId && time ? <BookingSummary professional={professional} mode={mode} service={service} address={address} dateId={dateId} time={time} choices={multiSlot && slotChoices.length > 1 ? slotChoices : undefined} owner={owner} animal={animal} consultationPrice={consultationPrice} travelFee={travelFee} submitting={submitting} submitError={submitError} onBack={goToPreviousScreen} onSubmit={submitRequest} onEdit={(step) => setScreen(step === 1 ? "consultation" : step === 2 ? "schedule" : "details")} /> : null}
           {screen === "success" && request && service ? <BookingSuccess professional={professional} request={request} service={service} onReset={resetBooking} /> : null}
         </section>
-          </div>
-
-          <ProfessionalSidebar professional={professional} sections={page.sections} className="mt-6 lg:sticky lg:top-6 lg:mt-0" />
-        </div>
-
-        <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 py-6 text-center text-xs font-bold text-animeo-muted">
-          <span>Propulsé par</span><AnimeoLogo size="footer" />
-        </footer>
-      </div>
+        </>}
+      />
     </main>
   );
 }

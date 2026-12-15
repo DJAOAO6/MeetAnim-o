@@ -2,8 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
 import { TooltipBubble, tooltipHostClassName } from "@/components/ui/tooltip";
 import { buildSingleStopMapsUrl } from "@/lib/tour-maps";
 import type { PublicProfessional } from "@/data/public-booking";
@@ -17,7 +15,7 @@ import type { LucideIcon } from "lucide-react";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
   ssr: false,
-  loading: () => <div className="flex h-[180px] items-center justify-center bg-[var(--booking-tint)] text-xs font-bold text-animeo-muted md:h-[200px]">Chargement de la carte…</div>,
+  loading: () => <div className="flex h-[180px] items-center justify-center bg-[var(--booking-tint)] text-xs font-bold text-animeo-muted @min-[48rem]:h-[200px]">Chargement de la carte…</div>,
 });
 
 const ABOUT_TRUNCATE_LENGTH = 220;
@@ -58,27 +56,28 @@ function bioShownInHeader(professional: PublicProfessional) {
   return !professional.tagline?.trim() && bio.length > 0 && bio.length <= 140;
 }
 
-function AboutCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
+/**
+ * « À propos » : en pleine largeur sous le parcours et les étapes (refonte
+ * « couverture »). Absente si la bio est déjà la phrase de l'en-tête.
+ */
+export function AboutCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
   const [expanded, setExpanded] = useState(false);
   const bio = professional.bio.trim();
   if (!bio || bioShownInHeader(professional)) return null;
   const isLong = bio.length > ABOUT_TRUNCATE_LENGTH;
   const shown = expanded || !isLong ? bio : `${bio.slice(0, ABOUT_TRUNCATE_LENGTH).trimEnd()}…`;
-  const toneClassName = section.tone === "soft" ? "bg-animeo-soft" : section.tone === "transparent" ? "border-transparent bg-transparent shadow-none" : "";
+  const toneClassName = section.tone === "soft" ? "border border-[var(--booking-line)] bg-[var(--booking-tint)]" : section.tone === "transparent" ? "" : "border border-[var(--booking-line)] bg-white";
 
   return (
-    <Card className={`p-5 ${toneClassName}`}>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
-        <Icon name="clients" className="h-4 w-4 text-animeo" aria-hidden="true" />
-        {section.title ?? "À propos"}
-      </h2>
-      <p className="text-sm leading-6 text-animeo-muted">{shown}</p>
+    <section aria-labelledby="a-propos-titre" className={`rounded-[18px] p-5 @min-[48rem]:p-7 ${toneClassName}`}>
+      <h2 id="a-propos-titre" className="text-base font-[700] text-[var(--booking-ink)]">{section.title?.trim() || "À propos"}</h2>
+      <p className="mt-2 max-w-3xl whitespace-pre-line text-sm leading-6 text-animeo-muted @min-[48rem]:text-[15px] @min-[48rem]:leading-7">{shown}</p>
       {isLong ? (
-        <Button type="button" variant="secondary" onClick={() => setExpanded((current) => !current)} className="mt-2">
+        <Button type="button" variant="secondary" onClick={() => setExpanded((current) => !current)} className="mt-3">
           {expanded ? "Afficher moins" : "Afficher plus"}
         </Button>
       ) : null}
-    </Card>
+    </section>
   );
 }
 
@@ -123,7 +122,7 @@ function AddressPart({ professional, section }: { professional: PublicProfession
           wheelZoom="afterClick"
           touchScroll
           frameClassName="map-soft-tiles"
-          heightClassName="h-[180px] md:h-[200px]"
+          heightClassName="h-[180px] @min-[48rem]:h-[200px]"
         />
       ) : null}
       <div className="p-5">
@@ -275,29 +274,16 @@ function InfoCard({ professional, sections }: { professional: PublicProfessional
 }
 
 /**
- * L'ordre et la visibilité viennent de la page publiée composée dans
- * l'éditeur (`sections`). Sans configuration — profil qui n'a jamais ouvert
- * l'éditeur — on retombe sur l'ordre d'origine.
- *
- * Les sections « en-tête » et « prestations » ne passent pas par ici : elles
- * sont rendues par la page elle-même, pas par cette colonne.
+ * Colonne d'informations à côté du parcours (340 px sur ordinateur) : la
+ * carte adresse, horaires, infos pratiques. L'ordre et la visibilité
+ * viennent de la page publiée composée dans l'éditeur (`sections`) ; sans
+ * configuration, l'ordre d'origine.
  */
-export function ProfessionalSidebar({ professional, className = "", sections = DEFAULT_PUBLIC_SECTIONS }: { professional: PublicProfessional; className?: string; sections?: PublicSection[] }) {
+export function InfoColumn({ professional, className = "", sections = DEFAULT_PUBLIC_SECTIONS }: { professional: PublicProfessional; className?: string; sections?: PublicSection[] }) {
   const usable = sections.filter((section) => section.visible && sectionDefinition(section.id));
-  const firstInfoIndex = usable.findIndex((section) => isInfoPart(section.id));
   return (
-    <aside id="infos-pratiques" className={`scroll-mt-4 space-y-4 ${className}`}>
-      {/* Avant tout le reste : ce qu'on envoie est une demande, que le
-          professionnel confirme (lot 4, A28). */}
-      <div className="rounded-[var(--theme-card-radius,18px)] border border-animeo/30 bg-animeo-soft p-4">
-        <p className="text-sm font-semibold text-animeo-dark">Une demande, pas encore un rendez-vous</p>
-        <p className="mt-1 text-sm leading-5 text-animeo-muted">{professional.firstName} confirme chaque demande par e-mail, ou vous propose un autre horaire.</p>
-      </div>
-      {usable.map((section, index) => {
-        if (section.id === "about") return <AboutCard key="about" professional={professional} section={section} />;
-        if (index === firstInfoIndex) return <InfoCard key="infos" professional={professional} sections={usable} />;
-        return null;
-      })}
+    <aside id="infos-pratiques" aria-label="Informations pratiques" className={`scroll-mt-4 empty:hidden ${className}`}>
+      <InfoCard professional={professional} sections={usable} />
     </aside>
   );
 }
