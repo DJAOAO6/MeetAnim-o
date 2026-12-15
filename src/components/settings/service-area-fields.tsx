@@ -2,7 +2,7 @@
 
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { inputClassName } from "@/components/settings/settings-fields";
-import { SERVICE_AREA_RADII, serviceAreaText } from "@/lib/service-area";
+import { serviceAreaRadiusOptions, serviceAreaText } from "@/lib/service-area";
 
 /**
  * Secteur d'intervention (C4) : la commune d'où l'on part, et jusqu'où l'on se
@@ -68,7 +68,7 @@ export function ServiceAreaFields({ idPrefix, draft, onChange, currentText }: {
         <div>
           <label htmlFor={`${idPrefix}-radius`} className={labelClassName}>Jusqu’où vous déplacez-vous ?</label>
           <select id={`${idPrefix}-radius`} value={draft.radiusKm ?? ""} onChange={(event) => onChange({ ...draft, radiusKm: event.target.value ? Number(event.target.value) : null })} className={inputClassName}>
-            {SERVICE_AREA_RADII.map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
+            {serviceAreaRadiusOptions(draft.radiusKm).map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
             <option value="">Pas de limite</option>
           </select>
         </div>

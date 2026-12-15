@@ -7,6 +7,14 @@ import { haversineDistanceKm } from "@/lib/geo";
  */
 
 export const SERVICE_AREA_RADII = [10, 20, 30, 50, 80] as const;
+export const MAX_SERVICE_AREA_RADIUS_KM = 300;
+
+/** Les rayons à proposer : ceux de la liste, plus le rayon enregistré s'il n'y est pas. */
+export function serviceAreaRadiusOptions(current: number | null): number[] {
+  const options: number[] = [...SERVICE_AREA_RADII];
+  if (current !== null && !options.includes(current)) options.push(current);
+  return options.sort((a, b) => a - b);
+}
 
 export type ServiceArea = {
   label: string;
@@ -30,7 +38,11 @@ export function cleanServiceArea(input: { serviceAreaLabel?: string | null; serv
   if (!label || typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
   const radius = input.serviceAreaRadiusKm;
-  const radiusKm = radius && (SERVICE_AREA_RADII as readonly number[]).includes(radius) ? radius : null;
+  // Recette du 2026-12-15 (QA-04) : un rayon hors de la liste (ancienne
+  // valeur, autre parcours) est gardé tel quel s'il est plausible. Le
+  // remplacer par « pas de limite » changeait le secteur à l'insu du
+  // praticien, à l'enregistrement d'un autre champ.
+  const radiusKm = typeof radius === "number" && Number.isInteger(radius) && radius >= 1 && radius <= MAX_SERVICE_AREA_RADIUS_KM ? radius : null;
   return { label, latitude, longitude, radiusKm };
 }
 
