@@ -164,7 +164,7 @@ function WeekColumns({ days, max }: { days: WeekDay[]; max: number }) {
             </span>
             <div aria-hidden="true" className="flex h-[170px] flex-col items-center justify-end border-b-[1.5px] border-animeo-border max-sm:h-[120px]">
               {day.closed ? (
-                <span className="pb-1 text-xs text-animeo-subtle">Fermé</span>
+                <span className="pb-1 text-xs text-animeo-muted">Fermé</span>
               ) : (
                 <>
                   <span data-testid="week-count" className="mb-1 text-[13px] font-semibold tabular-nums text-animeo-dark">{day.count}</span>
@@ -178,7 +178,7 @@ function WeekColumns({ days, max }: { days: WeekDay[]; max: number }) {
                 </>
               )}
             </div>
-            <span aria-hidden="true" className={`mt-1.5 block text-center text-xs ${day.closed ? "text-animeo-subtle" : "text-animeo-text"}`}>
+            <span aria-hidden="true" className={`mt-1.5 block text-center text-xs ${day.closed ? "text-animeo-muted" : "text-animeo-text"}`}>
               {day.label}
               {day.when === "today" ? <span className="font-semibold text-animeo max-sm:hidden"> · auj.</span> : null}
             </span>
