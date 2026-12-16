@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { inputClassName } from "@/components/settings/settings-fields";
 import type { ExceptionalClosure, ExceptionalOpening } from "@/data/settings";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 type OpeningMode = "cabinet" | "home" | "both";
 
@@ -106,11 +107,11 @@ export function ExceptionalOpeningModal({ date, dateLabel, start, end, practiceM
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-animeo-muted">De</span>
-            <input type="time" value={draft.start} onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))} className={inputClassName} />
+            <TimeInput value={draft.start} onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))} className={inputClassName} />
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-animeo-muted">À</span>
-            <input type="time" value={draft.end} onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))} className={inputClassName} />
+            <TimeInput value={draft.end} onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))} className={inputClassName} />
           </label>
         </div>
         {choices.length > 1 ? (

@@ -20,6 +20,7 @@ import { hasCabinet, PRACTICE_MODES, visitsHomes, type PracticeMode } from "@/li
 import { slugProblem } from "@/lib/slug";
 import { withPracticeModeFlags } from "@/lib/availability-editing";
 import { durationOptions } from "@/data/durations";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 /**
  * Onboarding d'un cabinet qui vient d'ouvrir (multi-comptes, phase 4).
@@ -476,9 +477,9 @@ function HoursStep({ availability, mode, onSubmit, onBack, onDone }: {
             </label>
             {day.enabled ? (
               <span className="flex flex-wrap items-center gap-2 text-sm text-animeo-muted">
-                <input type="time" aria-label={`${day.label}, début`} value={day.start} onChange={(event) => update(day.id, { start: event.target.value })} className={`${inputClassName} w-32`} />
+                <TimeInput aria-label={`${day.label}, début`} value={day.start} onChange={(event) => update(day.id, { start: event.target.value })} className={`${inputClassName} w-32`} />
                 à
-                <input type="time" aria-label={`${day.label}, fin`} value={day.end} onChange={(event) => update(day.id, { end: event.target.value })} className={`${inputClassName} w-32`} />
+                <TimeInput aria-label={`${day.label}, fin`} value={day.end} onChange={(event) => update(day.id, { end: event.target.value })} className={`${inputClassName} w-32`} />
                 {choosesModes ? (
                   <>
                     {([["cabinet", "Cabinet"], ["home", "Domicile"]] as const).map(([key, label]) => (

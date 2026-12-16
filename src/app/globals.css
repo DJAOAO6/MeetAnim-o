@@ -978,3 +978,10 @@ a:focus-visible {
     scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 }
+
+/* Champs date et heure (chantier 9) : le menu du navigateur est remplacé par
+   celui du logiciel (src/components/ui/date-time-input.tsx), son bouton est
+   masqué. La saisie au clavier reste celle du navigateur. */
+.native-picker-hidden::-webkit-calendar-picker-indicator {
+  display: none;
+}

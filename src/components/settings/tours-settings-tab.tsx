@@ -20,6 +20,7 @@ import type { SavedPlaceView, TourPreferencesView } from "@/lib/tour-runs";
 import type { GeocodedAddress } from "@/data/geocoding";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-provider";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 type ToursSettingsTabProps = {
   initialTours: Tour[];
@@ -357,16 +358,16 @@ function TourPreferencesSection({ initialPreferences, savedPlaces, departureKnow
               {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "Aucun" : `${minutes} min`}</option>)}
             </select>
           </Field>
-          <Field label="Horaires de travail — début"><input type="time" value={prefs.workHoursStart} disabled={saving} onChange={(event) => save({ ...prefs, workHoursStart: event.target.value })} className={inputClassName} /></Field>
-          <Field label="Horaires de travail — fin"><input type="time" value={prefs.workHoursEnd} disabled={saving} onChange={(event) => save({ ...prefs, workHoursEnd: event.target.value })} className={inputClassName} /></Field>
+          <Field label="Horaires de travail — début"><TimeInput value={prefs.workHoursStart} disabled={saving} onChange={(event) => save({ ...prefs, workHoursStart: event.target.value })} className={inputClassName} /></Field>
+          <Field label="Horaires de travail — fin"><TimeInput value={prefs.workHoursEnd} disabled={saving} onChange={(event) => save({ ...prefs, workHoursEnd: event.target.value })} className={inputClassName} /></Field>
         </div>
 
         <div>
           <Toggle checked={prefs.lunchBreakEnabled} onChange={(checked) => save({ ...prefs, lunchBreakEnabled: checked })} label="Pause déjeuner" disabled={saving} />
           {prefs.lunchBreakEnabled ? (
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <Field label="Début"><input type="time" value={prefs.lunchBreakStart} disabled={saving} onChange={(event) => save({ ...prefs, lunchBreakStart: event.target.value })} className={inputClassName} /></Field>
-              <Field label="Fin"><input type="time" value={prefs.lunchBreakEnd} disabled={saving} onChange={(event) => save({ ...prefs, lunchBreakEnd: event.target.value })} className={inputClassName} /></Field>
+              <Field label="Début"><TimeInput value={prefs.lunchBreakStart} disabled={saving} onChange={(event) => save({ ...prefs, lunchBreakStart: event.target.value })} className={inputClassName} /></Field>
+              <Field label="Fin"><TimeInput value={prefs.lunchBreakEnd} disabled={saving} onChange={(event) => save({ ...prefs, lunchBreakEnd: event.target.value })} className={inputClassName} /></Field>
             </div>
           ) : null}
         </div>

@@ -10,6 +10,7 @@ import {
   type StatsPeriod,
   type StatsSpecies,
 } from "@/data/stats";
+import { DateInput } from "@/components/ui/date-time-input";
 
 const selectClassName = "h-11 w-full rounded-md border border-[var(--theme-border)] bg-animeo-bg px-3 text-sm font-bold text-animeo-dark outline-none transition focus:border-animeo sm:min-w-48";
 
@@ -82,8 +83,8 @@ export function StatsFilters({ period, serviceId, species, startDate, endDate, s
       </div>
       {period === "custom" ? (
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--theme-border)] pt-4 md:max-w-xl md:gap-4">
-          <FilterField label="Du"><input type="date" value={startDate} onChange={(event) => onStartDateChange(event.target.value)} className={selectClassName} /></FilterField>
-          <FilterField label="Au"><input type="date" value={endDate} onChange={(event) => onEndDateChange(event.target.value)} className={selectClassName} /></FilterField>
+          <FilterField label="Du"><DateInput value={startDate} onChange={(event) => onStartDateChange(event.target.value)} className={selectClassName} /></FilterField>
+          <FilterField label="Au"><DateInput value={endDate} onChange={(event) => onEndDateChange(event.target.value)} className={selectClassName} /></FilterField>
         </div>
       ) : null}
     </Card>

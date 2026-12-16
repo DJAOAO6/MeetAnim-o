@@ -31,6 +31,7 @@ import { closureHoursLabel, closureScopeLabels } from "@/data/settings";
 import { addSlotForMode, copyModeSlots, isDayOpenFor, openDayForMode, openingModesLabel, removeSlotForMode, setDayModeClosed, upcomingOpenings, updateSlotForMode } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { Check, Copy, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 const MESSAGE_MAX = 300;
 
@@ -480,16 +481,14 @@ function WeeklyHours({ mode, days, onChange, onCopy }: { mode: AvailabilityMode;
                   // saisie doit garder le focus.
                   modeSlots.map((slot, index) => (
                     <span key={index} className="flex items-center gap-1.5">
-                      <input
-                        type="time"
+                      <TimeInput
                         value={slot.start}
                         aria-label={`Début de la plage ${index + 1} du ${dayName}`}
                         onChange={(event) => onChange(day.label, (current) => updateSlotForMode(current, slot.id, mode, { start: event.target.value }))}
                         className="h-10 w-[6.25rem] rounded-md border border-animeo-border-strong bg-animeo-surface px-2 text-sm tabular-nums text-animeo-dark"
                       />
                       <span aria-hidden="true" className="text-animeo-muted">–</span>
-                      <input
-                        type="time"
+                      <TimeInput
                         value={slot.end}
                         aria-label={`Fin de la plage ${index + 1} du ${dayName}`}
                         onChange={(event) => onChange(day.label, (current) => updateSlotForMode(current, slot.id, mode, { end: event.target.value }))}
@@ -592,8 +591,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Du</span>
-          <input
-            type="date"
+          <DateInput
             value={draft.date}
             onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
             className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
@@ -608,8 +606,7 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
         {autoReopen ? (
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Au (dernier jour fermé)</span>
-            <input
-              type="date"
+            <DateInput
               value={draft.endDate ?? draft.date}
               onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))}
               className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"

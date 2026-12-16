@@ -55,6 +55,7 @@ import type { MapClient } from "@/data/tours";
 import type { ServiceSettings } from "@/data/settings";
 import { ArrowLeft, ChevronLeft, ChevronRight, LocateFixed, Minus, Plus, Sparkles, Users } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-provider";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 // MapLibre s'appuie sur canvas/WebGL — jamais rendu côté serveur (même
 // convention que RealMap/Leaflet pour la carte clients).
@@ -683,9 +684,8 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
 
         <div className="mt-5">
           <label htmlFor="tour-run-departure-time-edit" className="mb-1.5 block text-xs font-medium text-animeo-muted">Heure de départ</label>
-          <input
+          <TimeInput
             id="tour-run-departure-time-edit"
-            type="time"
             value={departureTimeDraft}
             onChange={(event) => setDepartureTimeDraft(event.target.value)}
             onBlur={() => {

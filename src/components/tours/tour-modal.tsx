@@ -13,6 +13,7 @@ import { saveZoneAction } from "@/lib/tours-actions";
 import type { GeocodedAddress } from "@/data/geocoding";
 import type { Tour, Zone } from "@/data/tours";
 import { Check, Plus, Trash2 } from "lucide-react";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 export type TourFormValue = {
   id?: string;
@@ -250,16 +251,16 @@ export function TourModal({ tour, zones, departureLabel, onClose, onSave, onZone
 
             {needsAnchorDate ? (
               <Field label={isRecurring ? "Date de la première occurrence" : "Date"}>
-                <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClassName} required />
+                <DateInput value={date} onChange={(event) => setDate(event.target.value)} className={inputClassName} required />
               </Field>
             ) : null}
 
             <div className="grid grid-cols-2 gap-3 sm:col-span-2">
               <Field label="Heure de début">
-                <input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClassName} required />
+                <TimeInput value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClassName} required />
               </Field>
               <Field label="Heure de fin">
-                <input type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className={inputClassName} required />
+                <TimeInput value={endTime} onChange={(event) => setEndTime(event.target.value)} className={inputClassName} required />
               </Field>
             </div>
           </div>

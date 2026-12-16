@@ -17,6 +17,7 @@ import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import { durationOptions } from "@/data/durations";
 import { ArrowLeft } from "lucide-react";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -330,8 +331,8 @@ Au ${formatDay(draft.date)} à ${draft.start}`,
           </div>
 
           <div className="sm:col-span-2"><Field label="Prestation"><input value={draft.serviceName} onChange={(event) => update("serviceName", event.target.value)} className={inputClassName} required /></Field></div>
-          <Field label="Date"><input type="date" data-move-target value={draft.date} onChange={(event) => update("date", event.target.value)} className={inputClassName} required /></Field>
-          <Field label="Heure"><input type="time" value={draft.start} onChange={(event) => update("start", event.target.value)} className={inputClassName} required /></Field>
+          <Field label="Date"><DateInput data-move-target value={draft.date} onChange={(event) => update("date", event.target.value)} className={inputClassName} required /></Field>
+          <Field label="Heure"><TimeInput value={draft.start} onChange={(event) => update("start", event.target.value)} className={inputClassName} required /></Field>
           <Field label="Durée"><select value={draft.duration} onChange={(event) => update("duration", Number(event.target.value))} className={inputClassName}>{durationOptions(draft.duration).map((duration) => <option key={duration} value={duration}>{duration} minutes</option>)}</select></Field>
           <Field label="Statut"><select value={draft.status} onChange={(event) => update("status", event.target.value as AppointmentStatus)} className={inputClassName}>{Object.entries(appointmentStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
           <Field label="Mode"><select value={draft.mode} onChange={(event) => handleModeChange(event.target.value as Appointment["mode"])} className={inputClassName}><option value="cabinet">Cabinet</option><option value="home">Domicile</option></select></Field>

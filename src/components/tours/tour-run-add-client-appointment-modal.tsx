@@ -8,6 +8,7 @@ import type { ServiceSettings } from "@/data/settings";
 import { Modal, ModalMoreOptions } from "@/components/ui/modal";
 import { Field, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Check } from "lucide-react";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 
 export type ClientAppointmentInput = {
@@ -98,7 +99,7 @@ export function TourRunAddClientAppointmentModal({ client, services, suggestedSt
           </Field>
           <div className="grid grid-cols-3 gap-3">
             <Field label="Heure">
-              <input type="time" value={start} onChange={(event) => setStart(event.target.value)} className={`${inputClassName} tabular-nums`} />
+              <TimeInput value={start} onChange={(event) => setStart(event.target.value)} className={`${inputClassName} tabular-nums`} />
             </Field>
             <Field label="Durée (min)">
               <input type="number" min={5} step={5} value={duration} onChange={(event) => setDuration(Number(event.target.value))} className={inputClassName} />

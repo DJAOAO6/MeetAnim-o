@@ -10,6 +10,7 @@ import { isKnownBreed } from "@/data/breeds";
 import type { PublicAnimalType } from "@/data/public-booking";
 import { computeAgeLabel } from "@/lib/animal-age";
 import { sexOf, splitSex, validateAnimal, type AnimalFieldErrors, type SexBase } from "@/lib/animal-validation";
+import { DateInput } from "@/components/ui/date-time-input";
 
 /**
  * Les champs d'une fiche animal, identiques partout : fiche client (ajout et
@@ -185,7 +186,7 @@ export function AnimalFields({ idPrefix, draft, onChange, errors = {}, previousS
           {errors.sex ? <p id={id("sex-error")} className="mt-1.5 text-xs font-bold text-animeo-danger">{errors.sex}</p> : null}
         </div>
         <FieldBlock id={id("birthDate")} label="Date de naissance" error={errors.birthDate}>
-          <input id={id("birthDate")} type="date" value={draft.birthDate} max={today} onChange={(event) => onChange({ birthDate: event.target.value, birthDateApproximate: false })} className={inputClassName} aria-invalid={Boolean(errors.birthDate) || undefined} aria-describedby={describedBy(id("birthDate"), errors.birthDate)} />
+          <DateInput id={id("birthDate")} value={draft.birthDate} max={today} onChange={(event) => onChange({ birthDate: event.target.value, birthDateApproximate: false })} className={inputClassName} aria-invalid={Boolean(errors.birthDate) || undefined} aria-describedby={describedBy(id("birthDate"), errors.birthDate)} />
         </FieldBlock>
         <FieldBlock id={id("age")} label="Âge" hint={computedAge ? "Calculé depuis la date de naissance." : undefined}>
           <input id={id("age")} value={computedAge ?? draft.age} disabled={Boolean(computedAge)} onChange={(event) => onChange({ age: event.target.value })} className={`${inputClassName} disabled:opacity-70`} placeholder="Ex. environ 5 ans" aria-describedby={describedBy(id("age"), undefined, computedAge ? "calculé" : undefined)} />

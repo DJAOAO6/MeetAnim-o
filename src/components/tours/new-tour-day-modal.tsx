@@ -10,6 +10,7 @@ import { findTourPatternForDateAction, type TourPatternMatch } from "@/lib/tours
 import { formatFrenchDate } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import type { SavedPlaceView } from "@/lib/tour-runs";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 type NewTourDayModalProps = {
   defaultDateId: string;
@@ -109,7 +110,7 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
       <div className="space-y-4">
           <div>
             <label htmlFor="new-tour-day-date" className="mb-2 block text-sm font-bold text-animeo-dark">Date</label>
-            <input id="new-tour-day-date" type="date" value={dateId} onChange={(event) => setDateId(event.target.value)} className={inputClassName} />
+            <DateInput id="new-tour-day-date" value={dateId} onChange={(event) => setDateId(event.target.value)} className={inputClassName} />
           </div>
 
           {matchedPattern && !patternApplied ? (
@@ -126,7 +127,7 @@ export function NewTourDayModal({ defaultDateId, savedPlaces, departureKnown, de
           </div>
           <div>
             <label htmlFor="new-tour-day-departure" className="mb-2 block text-sm font-bold text-animeo-dark">Heure de départ</label>
-            <input id="new-tour-day-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className={inputClassName} />
+            <TimeInput id="new-tour-day-departure" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className={inputClassName} />
           </div>
           </div>
           <TourRunEndpointPicker label="Départ" value={start} onChange={setStart} savedPlaces={savedPlaces} departureKnown={departureKnown} departureLabel={departureLabel} />

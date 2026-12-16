@@ -12,6 +12,7 @@ import { durationOptions } from "@/data/durations";
 import { openingModesLabel, upcomingOpenings } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { toDateId } from "@/lib/availability-status";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 type AvailabilitySettingsTabProps = {
   value: AvailabilitySettings;
@@ -94,9 +95,9 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
                 <div className="mt-4 space-y-2 border-t border-animeo-border-soft pt-4">
                   {day.slots.map((slot) => (
                     <div key={slot.id} className="grid gap-3 rounded-2xl bg-animeo-bg p-3 lg:grid-cols-[130px_20px_130px_minmax(260px,1fr)_44px] lg:items-center">
-                      <input type="time" aria-label={`Début ${day.label}`} value={slot.start} onChange={(event) => updateSlot(day.id, slot.id, "start", event.target.value)} className={inputClassName} />
+                      <TimeInput aria-label={`Début ${day.label}`} value={slot.start} onChange={(event) => updateSlot(day.id, slot.id, "start", event.target.value)} className={inputClassName} />
                       <span className="hidden text-center font-black text-animeo-muted lg:block">–</span>
-                      <input type="time" aria-label={`Fin ${day.label}`} value={slot.end} onChange={(event) => updateSlot(day.id, slot.id, "end", event.target.value)} className={inputClassName} />
+                      <TimeInput aria-label={`Fin ${day.label}`} value={slot.end} onChange={(event) => updateSlot(day.id, slot.id, "end", event.target.value)} className={inputClassName} />
                       <div className="flex flex-wrap gap-2">
                         {practiced.cabinet ? <Toggle checked={slot.cabinet} onChange={(checked) => updateSlot(day.id, slot.id, "cabinet", checked)} label={`Cabinet : ${slot.cabinet ? "oui" : "non"}`} compact /> : null}
                         {practiced.home ? <Toggle checked={slot.home} onChange={(checked) => updateSlot(day.id, slot.id, "home", checked)} label={`Domicile : ${slot.home ? "oui" : "non"}`} compact /> : null}
@@ -168,9 +169,9 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
 
         {showClosureForm ? (
           <form onSubmit={addClosure} className="mb-4 grid gap-3 rounded-2xl bg-animeo-bg p-4 md:grid-cols-2 xl:grid-cols-5">
-            <Field label="Date"><input type="date" value={closure.date} onChange={(event) => setClosure((current) => ({ ...current, date: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Début"><input type="time" value={closure.start} onChange={(event) => setClosure((current) => ({ ...current, start: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Fin"><input type="time" value={closure.end} onChange={(event) => setClosure((current) => ({ ...current, end: event.target.value }))} className={inputClassName} required /></Field>
+            <Field label="Date"><DateInput value={closure.date} onChange={(event) => setClosure((current) => ({ ...current, date: event.target.value }))} className={inputClassName} required /></Field>
+            <Field label="Début"><TimeInput value={closure.start} onChange={(event) => setClosure((current) => ({ ...current, start: event.target.value }))} className={inputClassName} required /></Field>
+            <Field label="Fin"><TimeInput value={closure.end} onChange={(event) => setClosure((current) => ({ ...current, end: event.target.value }))} className={inputClassName} required /></Field>
             <Field label="Portée"><select value={closure.scope} onChange={(event) => setClosure((current) => ({ ...current, scope: event.target.value as ExceptionalClosure["scope"] }))} className={inputClassName}><option value="Cabinet uniquement">Cabinet uniquement</option><option value="Domicile uniquement">Domicile uniquement</option><option value="Tout fermer">Cabinet et domicile</option></select></Field>
             <Field label="Motif facultatif"><input value={closure.reason} onChange={(event) => setClosure((current) => ({ ...current, reason: event.target.value }))} className={inputClassName} /></Field>
             <div className="flex gap-2 md:col-span-2 xl:col-span-5"><Button type="submit">Ajouter</Button><Button type="button" variant="secondary" onClick={() => setShowClosureForm(false)}>Annuler</Button></div>
@@ -179,8 +180,8 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
 
         {showVacationForm ? (
           <form onSubmit={addVacation} className="mb-4 grid gap-3 rounded-2xl bg-animeo-bg p-4 md:grid-cols-2">
-            <Field label="Date de début"><input type="date" value={vacation.startDate} onChange={(event) => setVacation((current) => ({ ...current, startDate: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Date de fin"><input type="date" min={vacation.startDate} value={vacation.endDate} onChange={(event) => setVacation((current) => ({ ...current, endDate: event.target.value }))} className={inputClassName} required /></Field>
+            <Field label="Date de début"><DateInput value={vacation.startDate} onChange={(event) => setVacation((current) => ({ ...current, startDate: event.target.value }))} className={inputClassName} required /></Field>
+            <Field label="Date de fin"><DateInput min={vacation.startDate} value={vacation.endDate} onChange={(event) => setVacation((current) => ({ ...current, endDate: event.target.value }))} className={inputClassName} required /></Field>
             <div className="flex gap-2 md:col-span-2"><Button type="submit">Ajouter les vacances</Button><Button type="button" variant="secondary" onClick={() => setShowVacationForm(false)}>Annuler</Button></div>
           </form>
         ) : null}

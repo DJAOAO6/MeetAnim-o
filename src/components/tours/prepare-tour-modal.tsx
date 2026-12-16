@@ -8,6 +8,7 @@ import { inputClassName } from "@/components/settings/settings-fields";
 import { createTourFromClientsAction } from "@/lib/tour-runs-actions";
 import { formatFrenchDate } from "@/lib/format";
 import { notify } from "@/lib/notify";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 // Même limite que le serveur (createTourFromClientsAction).
 export const MAX_TOUR_FROM_CLIENTS = 25;
@@ -77,7 +78,7 @@ export function PrepareTourModal({ clientIds, locatedCount, defaultDateId, onClo
         <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="prepare-tour-date" className="mb-2 block text-sm font-bold text-animeo-dark">Date</label>
-          <input id="prepare-tour-date" type="date" value={dateId} onChange={(event) => changeDate(event.target.value)} className={inputClassName} />
+          <DateInput id="prepare-tour-date" value={dateId} onChange={(event) => changeDate(event.target.value)} className={inputClassName} />
         </div>
         <div className="sm:col-span-2 sm:row-start-1">
           <label htmlFor="prepare-tour-name" className="mb-2 block text-sm font-bold text-animeo-dark">Nom</label>
@@ -85,7 +86,7 @@ export function PrepareTourModal({ clientIds, locatedCount, defaultDateId, onClo
         </div>
         <div>
           <label htmlFor="prepare-tour-departure" className="mb-2 block text-sm font-bold text-animeo-dark">Départ du cabinet</label>
-          <input id="prepare-tour-departure" type="time" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className={inputClassName} />
+          <TimeInput id="prepare-tour-departure" value={departureTime} onChange={(event) => setDepartureTime(event.target.value)} className={inputClassName} />
         </div>
         </div>
         {unlocated > 0 ? (

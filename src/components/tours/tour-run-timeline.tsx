@@ -14,6 +14,7 @@ import { toTelHref } from "@/lib/phone";
 import { buildNavUrl, navProviderLabels, type NavProvider } from "@/lib/tour-maps";
 import type { TourStopView } from "@/lib/tour-runs";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 
 // Le même habillage que les boutons secondaires, pour les liens de la ligne
@@ -282,7 +283,7 @@ function StopDetailPanel({ stop, onEditSchedule, onEditTimeWindow }: {
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label htmlFor={`stop-start-${stop.id}`} className="mb-1 block text-xs font-medium text-animeo-muted">Heure</label>
-          <input id={`stop-start-${stop.id}`} type="time" value={start} onChange={(event) => setStart(event.target.value)} onBlur={commitStart} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
+          <TimeInput id={`stop-start-${stop.id}`} value={start} onChange={(event) => setStart(event.target.value)} onBlur={commitStart} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
         </div>
         <div>
           <label htmlFor={`stop-duration-${stop.id}`} className="mb-1 block text-xs font-medium text-animeo-muted">Durée (min)</label>
@@ -292,8 +293,8 @@ function StopDetailPanel({ stop, onEditSchedule, onEditTimeWindow }: {
       <div>
         <p className="mb-1 text-xs font-medium text-animeo-muted">Créneau imposé (optionnel — utilisé par « Optimiser »)</p>
         <div className="grid grid-cols-2 gap-2">
-          <input aria-label={`Créneau imposé, début, ${stop.label}`} type="time" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} onBlur={commitWindow} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
-          <input aria-label={`Créneau imposé, fin, ${stop.label}`} type="time" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} onBlur={commitWindow} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
+          <TimeInput aria-label={`Créneau imposé, début, ${stop.label}`} value={windowStart} onChange={(event) => setWindowStart(event.target.value)} onBlur={commitWindow} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
+          <TimeInput aria-label={`Créneau imposé, fin, ${stop.label}`} value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} onBlur={commitWindow} className="min-h-9 w-full rounded-lg border border-animeo-border bg-white px-2 text-xs font-bold text-animeo-dark" />
         </div>
       </div>
     </div>

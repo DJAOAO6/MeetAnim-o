@@ -5,6 +5,7 @@ import type { Reminder, ReminderClientOption } from "@/data/reminders";
 import { Modal } from "@/components/ui/modal";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-time-input";
 
 export type ReminderFormValue = {
   id?: string;
@@ -104,7 +105,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
 
         <div>
           <Field label="Date du rappel">
-            <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={inputClassName} required />
+            <DateInput value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={inputClassName} required />
           </Field>
           <p className="mt-1.5 text-xs text-animeo-muted">Après le {todayLabel()}, il est classé « À venir », pas « À relancer ».</p>
         </div>

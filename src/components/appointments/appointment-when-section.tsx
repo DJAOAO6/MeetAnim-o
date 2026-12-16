@@ -16,6 +16,7 @@ import {
   type OccupiedInterval,
 } from "@/lib/booking-validation";
 import type { AvailabilitySettings } from "@/data/settings";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 /** Heures libres montrées d'emblée ; les suivantes derrière « Autres heures ». */
 const VISIBLE_STARTS = 8;
@@ -156,8 +157,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
         })}
         <label className="relative col-span-2 flex min-h-14 flex-col items-center justify-center rounded-lg border border-animeo-border bg-animeo-surface px-2 focus-within:border-animeo sm:col-span-1">
           <span className="text-xs text-animeo-muted">Autre date</span>
-          <input
-            type="date"
+          <DateInput
             aria-label="Date"
             value={date}
             onChange={(event) => { if (event.target.value) { setShowAll(false); onUpdate({ date: event.target.value }); } }}
@@ -194,8 +194,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
         ) : null}
         <label className={`flex min-h-11 items-center gap-2 rounded-md border px-3 focus-within:border-animeo ${customStart ? "border-animeo bg-animeo-soft" : "border-dashed border-animeo-border-strong bg-animeo-surface"}`}>
           <span className="text-sm text-animeo-muted">Autre heure</span>
-          <input
-            type="time"
+          <TimeInput
             aria-label="Heure"
             value={start}
             onChange={(event) => { setPicked(true); onUpdate({ start: event.target.value }); }}

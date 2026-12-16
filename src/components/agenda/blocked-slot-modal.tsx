@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
 import type { CreateBlockedSlotInput } from "@/lib/blocked-slots-actions";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 type BlockedSlotModalProps = {
   initialDate: string;
@@ -65,12 +66,12 @@ export function BlockedSlotModal({ initialDate, onClose, onSave }: BlockedSlotMo
     >
       <div className="flex flex-col gap-4">
           <Field label="Date">
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClassName} required />
+            <DateInput value={date} onChange={(event) => setDate(event.target.value)} className={inputClassName} required />
           </Field>
 
           <div className="grid grid-cols-2 gap-4">
             <Field label="Heure de début">
-              <input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClassName} required />
+              <TimeInput value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClassName} required />
             </Field>
             <Field label="Durée">
               <select value={duration} onChange={(event) => setDuration(Number(event.target.value))} className={inputClassName}>
