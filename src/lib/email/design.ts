@@ -105,7 +105,8 @@ export function layout({ preheader, title, body, footer, status, identity }: Lay
                 <div style="font-size:17px;line-height:1.3;font-weight:700;color:${theme.ink};">${escapeHtml(identity.name)}</div>
                 <div style="font-size:14px;line-height:1.4;color:${MUTED};">${escapeHtml(identity.subtitle)}</div>
               </td></tr></table></td></tr>`
-    : `<tr><td style="padding:28px 28px 0;"><img src="${appUrl()}/1002-pattes-logo.png" width="102" height="60" alt="1002 Pattes" style="display:block;border:0;width:102px;height:60px;"></td></tr>`;
+    // Logo bloqué : « 1002 Pattes » s'écrit à sa place, en gras, dans sa couleur.
+    : `<tr><td style="padding:28px 28px 0;"><img src="${appUrl()}/1002-pattes-logo.png" width="102" height="60" alt="1002 Pattes" style="display:block;border:0;width:102px;height:60px;color:${PLATFORM_THEME.primary};font-family:${FONT};font-size:15px;line-height:1.3;font-weight:700;"></td></tr>`;
 
   return `<!doctype html>
 <html lang="fr">
