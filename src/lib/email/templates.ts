@@ -1,119 +1,24 @@
 import type { EmailMessage } from "@/lib/email/provider";
-
-/**
- * Les gabarits interpolent des valeurs saisies via le formulaire public non
- * authentifié (nom, animal, motif...) ou rédigées par le praticien (rappels)
- * dans le corps HTML de l'email — toujours échappées pour ne jamais laisser
- * une saisie casser le balisage ou injecter du HTML.
- */
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
+import {
+  PLATFORM_THEME,
+  appUrl,
+  button,
+  choicesList,
+  codeBlock,
+  dateCard,
+  detailsTable,
+  directionsUrl,
+  escapeHtml,
+  fallbackLink,
+  layout,
+  mutedParagraph,
+  paragraph,
+  progressSteps,
+  timeLabel,
+  type EmailIdentity,
+} from "@/lib/email/design";
 
 type EmailContent = Pick<EmailMessage, "subject" | "html" | "text">;
-
-// Palette du thème 1002 Pattes (src/data/dashboard-theme.ts) : primaire #A9531C
-// en texte blanc sur bouton (contraste 5,3:1), fond crème chaleureux.
-const brand = {
-  primary: "#A9531C",
-  secondary: "#7A4A2A",
-  accentSoft: "#FBEBD3",
-  background: "#F7F1EA",
-  card: "#FFFFFF",
-  border: "#EADBCB",
-  text: "#2E2520",
-  muted: "#7C6D63",
-};
-
-const fontStack = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-
-function appUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
-
-type LayoutOptions = {
-  // Texte d'aperçu affiché par les messageries sous l'objet, jamais visible dans le corps.
-  preheader: string;
-  title: string;
-  body: string;
-  // Signature du bas : le cabinet pour un email client, la plateforme sinon.
-  footer: string;
-};
-
-/**
- * Mise en page commune à tous les emails : tableaux et styles en ligne, seule
- * construction rendue de façon fiable par Outlook, Gmail et les webmails
- * (pas de flex/grid ni de feuille de style externe).
- */
-function layout({ preheader, title, body, footer }: LayoutOptions): string {
-  return `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>${escapeHtml(title)}</title>
-</head>
-<body style="margin:0;padding:0;background:${brand.background};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${brand.background};">
-  <tr>
-    <td align="center" style="padding:32px 16px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-        <tr>
-          <td align="center" style="padding:0 0 20px;">
-            <img src="${appUrl()}/1002-pattes-logo.png" width="140" height="82" alt="1002 Pattes" style="display:block;border:0;width:140px;height:auto;">
-          </td>
-        </tr>
-        <tr>
-          <td style="background:${brand.card};border:1px solid ${brand.border};border-radius:16px;padding:32px 28px;font-family:${fontStack};color:${brand.text};font-size:15px;line-height:1.6;">
-            <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:${brand.secondary};font-weight:700;">${escapeHtml(title)}</h1>
-            ${body}
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:20px 12px 0;font-family:${fontStack};color:${brand.muted};font-size:12px;line-height:1.5;">
-            ${footer}
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>
-</body>
-</html>`;
-}
-
-function paragraph(html: string): string {
-  return `<p style="margin:0 0 14px;">${html}</p>`;
-}
-
-function mutedParagraph(html: string): string {
-  return `<p style="margin:14px 0 0;color:${brand.muted};font-size:13px;">${html}</p>`;
-}
-
-/** Récapitulatif libellé → valeur ; les valeurs sont échappées ici, jamais par l'appelant. */
-function detailsTable(rows: Array<[label: string, value: string]>): string {
-  const cells = rows
-    .filter(([, value]) => value)
-    .map(([label, value]) => `
-      <tr>
-        <td style="padding:6px 12px 6px 0;color:${brand.muted};font-size:13px;white-space:nowrap;vertical-align:top;">${escapeHtml(label)}</td>
-        <td style="padding:6px 0;font-weight:600;vertical-align:top;">${escapeHtml(value)}</td>
-      </tr>`)
-    .join("");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;background:${brand.accentSoft};border-radius:12px;">
-    <tr><td style="padding:12px 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:${fontStack};color:${brand.text};font-size:14px;">${cells}</table></td></tr>
-  </table>`;
-}
-
-function button(href: string, label: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;">
-    <tr><td style="border-radius:10px;background:${brand.primary};">
-      <a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 22px;font-family:${fontStack};font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px;">${escapeHtml(label)}</a>
-    </td></tr>
-  </table>`;
-}
 
 // replyReachesSupport : faux quand la réponse est dirigée ailleurs (ex. vers le
 // client pour une notification de réservation), l'aide passe alors par l'adresse.
@@ -144,6 +49,22 @@ function contactLine(professionalFirstName: string, professionalPhone: string): 
   };
 }
 
+/** « Appeler Pauline », quand le professionnel a un téléphone. */
+function callButton(theme: EmailIdentity["theme"], professionalFirstName: string, professionalPhone: string): string {
+  const phone = professionalPhone.trim();
+  return phone ? button(theme, `tel:${phone.replace(/\s+/g, "")}`, `Appeler ${professionalFirstName}`, "secondary") : "";
+}
+
+/** Au cabinet, avec l'adresse : l'itinéraire est ce dont le client a besoin. */
+function placeButton(theme: EmailIdentity["theme"], modeLabel: string, locationLabel: string): string {
+  return modeLabel === "Au cabinet" && locationLabel ? button(theme, directionsUrl(locationLabel), "Voir l’itinéraire") : "";
+}
+
+/** « Au cabinet, 24 rue des Carmes, 76000 Rouen » */
+function placeLine(modeLabel: string, locationLabel: string): string {
+  return locationLabel ? `${modeLabel}, ${locationLabel}` : modeLabel;
+}
+
 function modeValue(modeLabel: string, locationLabel: string): string {
   return locationLabel ? `${modeLabel} — ${locationLabel}` : modeLabel;
 }
@@ -158,10 +79,10 @@ export function passwordResetTemplate(resetUrl: string): EmailContent {
       body: [
         paragraph("Bonjour,"),
         paragraph("Vous avez demandé la réinitialisation de votre mot de passe 1002 Pattes. Cliquez sur le bouton ci-dessous pour en choisir un nouveau."),
-        button(resetUrl, "Choisir un nouveau mot de passe"),
+        button(PLATFORM_THEME, resetUrl, "Choisir un nouveau mot de passe"),
         paragraph(`Ce lien est valable <strong>30 minutes</strong>.`),
         mutedParagraph("Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe actuel reste inchangé."),
-        mutedParagraph(`Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br><a href="${escapeHtml(resetUrl)}" style="color:${brand.primary};word-break:break-all;">${escapeHtml(resetUrl)}</a>`),
+        fallbackLink(PLATFORM_THEME, resetUrl),
       ].join(""),
       footer: platformFooter(),
     }),
@@ -191,10 +112,10 @@ Si vous n'attendiez pas cette invitation, ignorez cet email : aucun compte ne se
       body: [
         paragraph("Bonjour,"),
         paragraph(`Vous êtes invité(e) à ouvrir l’espace professionnel <strong>${escapeHtml(organizationName)}</strong> sur 1002 Pattes : agenda, clients, tournées et page de réservation en ligne.`),
-        button(url, "Créer mon compte"),
+        button(PLATFORM_THEME, url, "Créer mon compte"),
         paragraph(`Ce lien est valable <strong>${validityDays} jours</strong> et ne sert qu’une fois.`),
         mutedParagraph("Si vous n'attendiez pas cette invitation, ignorez cet email : aucun compte ne sera créé."),
-        mutedParagraph(`Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br><a href="${escapeHtml(url)}" style="color:${brand.primary};word-break:break-all;">${escapeHtml(url)}</a>`),
+        fallbackLink(PLATFORM_THEME, url),
       ].join(""),
       footer: platformFooter(),
     }),
@@ -221,6 +142,7 @@ Passé ce délai, l'effacement est définitif.`,
     html: layout({
       preheader: `Suppression prévue le ${dateLabel} — contactez-nous avant pour l'annuler ou récupérer vos données.`,
       title: "Suppression de votre espace",
+      status: { tone: "stopped", label: "Action possible avant cette date" },
       body: [
         paragraph("Bonjour,"),
         paragraph(`L’espace professionnel <strong>${escapeHtml(organizationName)}</strong> sur 1002 Pattes sera définitivement supprimé le <strong>${escapeHtml(dateLabel)}</strong>, avec toutes ses données : clients, animaux, rendez-vous, documents et comptes.`),
@@ -251,10 +173,11 @@ Chaque action faite pendant l'assistance est inscrite au journal de votre espace
     html: layout({
       preheader: `Assistance ouverte dans votre espace jusqu’à ${untilLabel}.`,
       title: "Assistance dans votre espace",
+      status: { tone: "info", label: "Pour votre information" },
       body: [
         paragraph("Bonjour,"),
         paragraph(`L’équipe de 1002 Pattes vient d’ouvrir une assistance dans votre espace <strong>${escapeHtml(organizationName)}</strong>, au nom de ${escapeHtml(assistedName)}, jusqu’à <strong>${escapeHtml(untilLabel)}</strong> au plus tard.`),
-        detailsTable([["Motif", reason]]),
+        detailsTable(PLATFORM_THEME, [["Motif", reason]]),
         paragraph("Chaque action faite pendant l’assistance est inscrite au journal de votre espace (Administration › Journal)."),
         mutedParagraph("Si vous n’êtes pas à l’origine de cette demande, répondez à cet email."),
       ].join(""),
@@ -274,7 +197,7 @@ export function twoFactorCodeTemplate(code: string): EmailContent {
       title: "Votre code de connexion",
       body: [
         paragraph("Saisissez ce code pour terminer votre connexion à 1002 Pattes :"),
-        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;"><tr><td align="center" style="background:${brand.accentSoft};border-radius:12px;padding:18px 12px;font-family:${fontStack};font-size:32px;font-weight:800;letter-spacing:8px;color:${brand.secondary};">${escapeHtml(code)}</td></tr></table>`,
+        codeBlock(PLATFORM_THEME, code),
         paragraph(`Il est valable <strong>10 minutes</strong> et à usage unique.`),
         mutedParagraph("Si vous n'êtes pas à l'origine de cette tentative de connexion, ignorez cet email et pensez à changer votre mot de passe."),
       ].join(""),
@@ -284,6 +207,7 @@ export function twoFactorCodeTemplate(code: string): EmailContent {
 }
 
 export type BookingRequestClientParams = {
+  identity?: EmailIdentity;
   clientFirstName: string;
   animalName: string;
   serviceName: string;
@@ -312,6 +236,7 @@ export function bookingRequestClientTemplate(params: BookingRequestClientParams)
   const slots = params.slotLabels && params.slotLabels.length > 1 ? params.slotLabels : null;
   const slotsText = slots ? slots.map((label, index) => `${index + 1}. ${label}`).join("\n") : "";
   const slotsNotice = slots ? `Votre demande porte sur ${slots.length} horaires. Vous recevrez un email dès que ${professionalFirstName} en aura retenu un.` : "";
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Demande de rendez-vous envoyée à ${professionalCompany}`,
     text: [
@@ -331,16 +256,23 @@ export function bookingRequestClientTemplate(params: BookingRequestClientParams)
     html: layout({
       preheader: `Demande pour ${animalName} le ${dateLabel} à ${time} — en attente de validation.`,
       title: "Demande de rendez-vous envoyée",
+      status: { tone: "pending", label: "En attente de réponse" },
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
         paragraph(`Votre demande de rendez-vous pour <strong>${escapeHtml(animalName)}</strong> a bien été envoyée à ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}). Elle est <strong>en attente de validation</strong> : vous recevrez un email dès qu'elle sera confirmée.`),
         slots ? paragraph(escapeHtml(slotsNotice)) : "",
-        detailsTable([
-          ["Prestation", serviceName],
-          ...(slots ? slots.map((label, index): [string, string] => [`${index + 1}${index === 0 ? "er" : "e"} choix`, label]) : [["Date", `${dateLabel} à ${time}`] as [string, string]]),
-          ["Mode", modeValue(modeLabel, locationLabel)],
+        slots ? choicesList(theme, slots) : dateCard(theme, { dateLabel, time, lines: [serviceName] }),
+        detailsTable(theme, [
+          ["Prestation", slots ? serviceName : ""],
+          ["Lieu", modeValue(modeLabel, locationLabel)],
           ["Tarif estimé", `${totalPrice} €`],
           ["Référence", reference],
+        ]),
+        progressSteps(theme, [
+          { label: "Vous avez envoyé votre demande", state: "done" },
+          { label: `${professionalFirstName} vous répond par e-mail`, state: "current" },
+          { label: "Votre rendez-vous est confirmé", state: "next" },
         ]),
         paragraph(contact.html),
       ].join(""),
@@ -396,21 +328,22 @@ export function bookingRequestProfessionalTemplate(params: BookingRequestProfess
     html: layout({
       preheader: `${clientName} demande un rendez-vous le ${dateLabel} à ${time} pour ${animalName}.`,
       title: "Nouvelle demande de rendez-vous",
+      status: { tone: "pending", label: "À confirmer ou refuser" },
       body: [
         paragraph(`Bonjour ${escapeHtml(professionalFirstName)},`),
         paragraph("Une nouvelle demande de rendez-vous vient d'être envoyée depuis votre page de réservation."),
-        detailsTable([
+        slots ? choicesList(PLATFORM_THEME, slots) : dateCard(PLATFORM_THEME, { dateLabel, time, lines: [serviceName] }),
+        detailsTable(PLATFORM_THEME, [
           ["Client·e", clientName],
           ["Téléphone", clientPhone],
           ["Email", clientEmail],
           ["Animal", animalValue],
-          ["Prestation", serviceName],
-          ...slotRows,
-          ["Mode", modeValue(modeLabel, locationLabel)],
+          ["Prestation", slots ? serviceName : ""],
+          ["Lieu", modeValue(modeLabel, locationLabel)],
           ["Motif", notes],
         ]),
         slots ? paragraph(`Le client propose ${slots.length} horaires, par ordre de préférence : retenez celui qui vous convient. Ils restent réservés jusque-là.`) : "",
-        button(dashboardUrl, "Voir la demande"),
+        button(PLATFORM_THEME, dashboardUrl, "Voir la demande"),
         clientEmail ? mutedParagraph("Répondre à cet email écrit directement au client.") : "",
       ].join(""),
       footer: platformFooter(!clientEmail),
@@ -424,10 +357,11 @@ export function bookingRequestProfessionalTemplate(params: BookingRequestProfess
  * envoi) : ce gabarit ne fait qu'y appliquer la mise en page commune, pas de
  * contenu généré ici. Les liens du message restent cliquables.
  */
-export function reminderEmailTemplate(params: { professionalCompany: string; message: string }): EmailContent {
+export function reminderEmailTemplate(params: { identity?: EmailIdentity; professionalCompany: string; message: string }): EmailContent {
   const { professionalCompany, message } = params;
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   const messageHtml = escapeHtml(message)
-    .replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" style="color:${brand.primary};word-break:break-all;">${url}</a>`)
+    .replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" style="color:${theme.primary};word-break:break-all;">${url}</a>`)
     .replace(/\n/g, "<br>");
   return {
     subject: `Un petit rappel de ${professionalCompany}`,
@@ -435,6 +369,7 @@ export function reminderEmailTemplate(params: { professionalCompany: string; mes
     html: layout({
       preheader: message.replace(/\s+/g, " ").slice(0, 120),
       title: `Un petit rappel de ${professionalCompany}`,
+      identity: params.identity,
       body: paragraph(messageHtml),
       footer: professionalFooter(professionalCompany, "", true),
     }),
@@ -451,6 +386,8 @@ export function reminderEmailTemplate(params: { professionalCompany: string; mes
  * email que le client a déjà reçu.
  */
 export type AppointmentEmailParams = {
+  /** Photo et couleurs du professionnel ; absent : présentation 1002 Pattes. */
+  identity?: EmailIdentity;
   clientFirstName: string;
   animalName: string;
   /** Plusieurs animaux vus à la suite (visite, chantier C6) : « ont rendez-vous ». */
@@ -469,6 +406,7 @@ export type AppointmentEmailParams = {
 export function appointmentConfirmedClientTemplate(params: AppointmentEmailParams): EmailContent {
   const { clientFirstName, animalName, serviceName, dateLabel, time, modeLabel, locationLabel, professionalFirstName, professionalCompany, professionalPhone } = params;
   const contact = contactLine(professionalFirstName, professionalPhone);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Rendez-vous confirmé — ${dateLabel} à ${time}`,
     text: [
@@ -485,17 +423,17 @@ export function appointmentConfirmedClientTemplate(params: AppointmentEmailParam
     ].join("\n"),
     html: layout({
       preheader: `C'est confirmé : ${animalName}, le ${dateLabel} à ${time}.`,
-      title: "Rendez-vous confirmé ✓",
+      title: "Votre rendez-vous est confirmé",
+      status: { tone: "success", label: "Confirmé" },
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
         paragraph(`Bonne nouvelle : votre rendez-vous pour <strong>${escapeHtml(animalName)}</strong> avec ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) est <strong>confirmé</strong>.`),
-        detailsTable([
-          ["Prestation", serviceName],
-          ["Date", `${dateLabel} à ${time}`],
-          ["Mode", modeValue(modeLabel, locationLabel)],
-        ]),
+        dateCard(theme, { dateLabel, time, lines: [serviceName, placeLine(modeLabel, locationLabel)] }),
+        placeButton(theme, modeLabel, locationLabel),
         paragraph("L’événement est en pièce jointe : ouvrez-le pour l’ajouter à votre calendrier."),
         paragraph(contact.html),
+        callButton(theme, professionalFirstName, professionalPhone),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone),
     }),
@@ -513,6 +451,7 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
   const contact = contactLine(professionalFirstName, professionalPhone);
   // « le lundi 21 septembre » : pas de majuscule au milieu d'une phrase.
   const dateInSentence = dateLabel.charAt(0).toLocaleLowerCase("fr-FR") + dateLabel.slice(1);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Rappel : rendez-vous le ${dateInSentence} à ${time}`,
     text: [
@@ -531,17 +470,17 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
     ].join("\n"),
     html: layout({
       preheader: `Rappel : ${animalName}, le ${dateInSentence} à ${time}.`,
-      title: "Rappel de rendez-vous",
+      title: "Votre rendez-vous approche",
+      status: { tone: "info", label: "Rappel" },
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
         paragraph(`Petit rappel : <strong>${escapeHtml(animalName)}</strong> ${verb} rendez-vous avec ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}).`),
-        detailsTable([
-          [verb === "ont" ? "Prestations" : "Prestation", serviceName],
-          ["Date", `${dateLabel} à ${time}`],
-          ["Mode", modeValue(modeLabel, locationLabel)],
-        ]),
+        dateCard(theme, { dateLabel, time, lines: [serviceName, placeLine(modeLabel, locationLabel)] }),
+        placeButton(theme, modeLabel, locationLabel),
         paragraph("En cas d’empêchement, merci de prévenir au plus tôt pour libérer le créneau."),
         paragraph(contact.html),
+        callButton(theme, professionalFirstName, professionalPhone),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone, true),
     }),
@@ -551,6 +490,7 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
 export function appointmentDeclinedClientTemplate(params: AppointmentEmailParams): EmailContent {
   const { clientFirstName, animalName, dateLabel, time, professionalFirstName, professionalCompany, professionalPhone, bookingUrl } = params;
   const contact = contactLine(professionalFirstName, professionalPhone);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Votre demande de rendez-vous du ${dateLabel} n’a pas pu être acceptée`,
     text: [
@@ -564,11 +504,13 @@ export function appointmentDeclinedClientTemplate(params: AppointmentEmailParams
     html: layout({
       preheader: `Le créneau du ${dateLabel} à ${time} n'est pas disponible — choisissez un autre horaire.`,
       title: "Demande non acceptée",
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
-        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) ne peut malheureusement pas donner suite à votre demande de rendez-vous du <strong>${escapeHtml(dateLabel)} à ${escapeHtml(time)}</strong> pour <strong>${escapeHtml(animalName)}</strong>.`),
+        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) ne peut malheureusement pas donner suite à votre demande de rendez-vous du <strong>${escapeHtml(dateLabel)} à ${escapeHtml(timeLabel(time))}</strong> pour <strong>${escapeHtml(animalName)}</strong>.`),
+        dateCard(theme, { dateLabel, time, lines: [params.serviceName], crossed: true }),
         paragraph("D'autres créneaux sont peut-être disponibles :"),
-        button(bookingUrl, "Choisir un autre horaire"),
+        button(theme, bookingUrl, "Choisir un autre horaire"),
         paragraph(contact.html),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone),
@@ -579,6 +521,7 @@ export function appointmentDeclinedClientTemplate(params: AppointmentEmailParams
 export function appointmentCancelledClientTemplate(params: AppointmentEmailParams): EmailContent {
   const { clientFirstName, animalName, dateLabel, time, professionalFirstName, professionalCompany, professionalPhone, bookingUrl } = params;
   const contact = contactLine(professionalFirstName, professionalPhone);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Votre rendez-vous du ${dateLabel} a été annulé`,
     text: [
@@ -592,10 +535,12 @@ export function appointmentCancelledClientTemplate(params: AppointmentEmailParam
     html: layout({
       preheader: `Le rendez-vous du ${dateLabel} à ${time} pour ${animalName} est annulé.`,
       title: "Rendez-vous annulé",
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
-        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a dû annuler le rendez-vous du <strong>${escapeHtml(dateLabel)} à ${escapeHtml(time)}</strong> pour <strong>${escapeHtml(animalName)}</strong>. Toutes nos excuses pour la gêne occasionnée.`),
-        button(bookingUrl, "Reprendre un rendez-vous"),
+        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a dû annuler le rendez-vous du <strong>${escapeHtml(dateLabel)} à ${escapeHtml(timeLabel(time))}</strong> pour <strong>${escapeHtml(animalName)}</strong>. Toutes nos excuses pour la gêne occasionnée.`),
+        dateCard(theme, { dateLabel, time, lines: [params.serviceName], crossed: true }),
+        button(theme, bookingUrl, "Reprendre un rendez-vous"),
         paragraph(contact.html),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone),
@@ -606,6 +551,7 @@ export function appointmentCancelledClientTemplate(params: AppointmentEmailParam
 export function appointmentRescheduledClientTemplate(params: AppointmentEmailParams): EmailContent {
   const { clientFirstName, animalName, serviceName, dateLabel, time, modeLabel, locationLabel, professionalFirstName, professionalCompany, professionalPhone } = params;
   const contact = contactLine(professionalFirstName, professionalPhone);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Votre rendez-vous a été déplacé — nouvelle date le ${dateLabel}`,
     text: [
@@ -623,16 +569,16 @@ export function appointmentRescheduledClientTemplate(params: AppointmentEmailPar
     html: layout({
       preheader: `Nouvelle date pour ${animalName} : ${dateLabel} à ${time}.`,
       title: "Rendez-vous déplacé",
+      status: { tone: "info", label: "Nouvelle date" },
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
         paragraph(`Le rendez-vous pour <strong>${escapeHtml(animalName)}</strong> avec ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a été <strong>déplacé</strong>.`),
-        detailsTable([
-          ["Nouvelle date", `${dateLabel} à ${time}`],
-          ["Prestation", serviceName],
-          ["Mode", modeValue(modeLabel, locationLabel)],
-        ]),
+        dateCard(theme, { dateLabel, time, lines: [serviceName, placeLine(modeLabel, locationLabel)] }),
+        placeButton(theme, modeLabel, locationLabel),
         paragraph("L’événement mis à jour est en pièce jointe : ouvrez-le pour mettre à jour votre calendrier."),
         paragraph(contact.html),
+        callButton(theme, professionalFirstName, professionalPhone),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone),
     }),
@@ -649,6 +595,7 @@ export function appointmentPlaceChangedClientTemplate(params: AppointmentEmailPa
   const { clientFirstName, animalName, serviceName, dateLabel, time, modeLabel, locationLabel, professionalFirstName, professionalCompany, professionalPhone } = params;
   const contact = contactLine(professionalFirstName, professionalPhone);
   const place = modeValue(modeLabel, locationLabel);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Votre rendez-vous du ${dateLabel} change de lieu`,
     text: [
@@ -666,16 +613,16 @@ export function appointmentPlaceChangedClientTemplate(params: AppointmentEmailPa
     html: layout({
       preheader: `Nouveau lieu pour ${animalName} : ${place}.`,
       title: "Lieu du rendez-vous modifié",
+      status: { tone: "info", label: "Nouveau lieu" },
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
         paragraph(`Le rendez-vous pour <strong>${escapeHtml(animalName)}</strong> avec ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a lieu <strong>à un autre endroit</strong>. La date et l’heure ne changent pas.`),
-        detailsTable([
-          ["Date", `${dateLabel} à ${time}`],
-          ["Prestation", serviceName],
-          ["Nouveau lieu", place],
-        ]),
+        dateCard(theme, { dateLabel, time, lines: [serviceName, `Nouveau lieu : ${placeLine(modeLabel, locationLabel)}`] }),
+        placeButton(theme, modeLabel, locationLabel),
         paragraph("L’événement mis à jour est en pièce jointe : ouvrez-le pour mettre à jour votre calendrier."),
         paragraph(contact.html),
+        callButton(theme, professionalFirstName, professionalPhone),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone),
     }),
@@ -696,11 +643,12 @@ Votre tableau de bord : ${dashboardUrl}`,
     html: layout({
       preheader: "Votre numéro RNA est vérifié : votre espace et votre page de rendez-vous sont ouverts.",
       title: "Votre espace est ouvert",
+      status: { tone: "success", label: "Numéro vérifié" },
       body: [
         paragraph("Bonjour,"),
         paragraph(`Votre numéro RNA a été vérifié. L’espace <strong>${escapeHtml(params.organizationName)}</strong> est ouvert, et votre page de rendez-vous est en ligne :`),
-        paragraph(`<a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a>`),
-        button(dashboardUrl, "Découvrir mon tableau de bord"),
+        paragraph(`<a href="${escapeHtml(pageUrl)}" style="color:${PLATFORM_THEME.primary};word-break:break-all;">${escapeHtml(pageUrl)}</a>`),
+        button(PLATFORM_THEME, dashboardUrl, "Découvrir mon tableau de bord"),
       ].join(""),
       footer: platformFooter(),
     }),
@@ -722,12 +670,13 @@ Vous pouvez corriger votre numéro et demander une nouvelle vérification : ${ve
     html: layout({
       preheader: "Votre numéro RNA n’a pas pu être validé : corrigez-le et demandez une nouvelle vérification.",
       title: "Numéro RNA non validé",
+      status: { tone: "stopped", label: "À corriger" },
       body: [
         paragraph("Bonjour,"),
         paragraph(`Le numéro RNA de l’espace <strong>${escapeHtml(params.organizationName)}</strong> n’a pas pu être validé.`),
-        detailsTable([["Motif", params.reason]]),
+        detailsTable(PLATFORM_THEME, [["Motif", params.reason]]),
         paragraph("Vous pouvez corriger votre numéro et demander une nouvelle vérification."),
-        button(verificationUrl, "Corriger mon numéro"),
+        button(PLATFORM_THEME, verificationUrl, "Corriger mon numéro"),
       ].join(""),
       footer: platformFooter(),
     }),
@@ -751,8 +700,8 @@ Numéro RNA : ${params.registrationNumber}
       title: "Numéro RNA à vérifier",
       body: [
         paragraph("Un espace attend la vérification de son numéro RNA."),
-        detailsTable([["Espace", params.organizationName], ["Métier", params.profession], ["Numéro RNA", params.registrationNumber]]),
-        button(platformUrl, "Ouvrir la plateforme"),
+        detailsTable(PLATFORM_THEME, [["Espace", params.organizationName], ["Métier", params.profession], ["Numéro RNA", params.registrationNumber]]),
+        button(PLATFORM_THEME, platformUrl, "Ouvrir la plateforme"),
       ].join(""),
       footer: platformFooter(),
     }),
@@ -760,9 +709,10 @@ Numéro RNA : ${params.registrationNumber}
 }
 
 /** Demande à plusieurs horaires expirée sans réponse (chantier C8) : le client peut en refaire une. */
-export function requestExpiredClientTemplate(params: { clientFirstName: string; animalName: string; professionalFirstName: string; professionalCompany: string; professionalPhone: string; bookingUrl: string }): EmailContent {
+export function requestExpiredClientTemplate(params: { identity?: EmailIdentity; clientFirstName: string; animalName: string; professionalFirstName: string; professionalCompany: string; professionalPhone: string; bookingUrl: string }): EmailContent {
   const { clientFirstName, animalName, professionalFirstName, professionalCompany, professionalPhone, bookingUrl } = params;
   const contact = contactLine(professionalFirstName, professionalPhone);
+  const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
     subject: `Votre demande de rendez-vous auprès de ${professionalCompany} a expiré`,
     text: [
@@ -777,10 +727,11 @@ export function requestExpiredClientTemplate(params: { clientFirstName: string; 
     html: layout({
       preheader: "Aucun des horaires proposés n'a pu être confirmé à temps : vous pouvez faire une nouvelle demande.",
       title: "Demande expirée",
+      identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
         paragraph(`Aucun des horaires proposés pour <strong>${escapeHtml(animalName)}</strong> n’a pu être confirmé à temps par ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}). Ils ne sont plus réservés pour vous.`),
-        button(bookingUrl, "Faire une nouvelle demande"),
+        button(theme, bookingUrl, "Faire une nouvelle demande"),
         paragraph(contact.html),
       ].join(""),
       footer: professionalFooter(professionalCompany, professionalPhone),
@@ -810,9 +761,9 @@ export function requestExpiredProfessionalTemplate(params: { professionalFirstNa
       body: [
         paragraph(`Bonjour ${escapeHtml(professionalFirstName)},`),
         paragraph(`La demande de <strong>${escapeHtml(clientName)}</strong> pour ${escapeHtml(animalName)} proposait ${slotLabels.length} horaires et n’a pas reçu de réponse à temps. Elle est annulée, et ces créneaux sont de nouveau libres.`),
-        detailsTable(slotLabels.map((label, index): [string, string] => [`${index + 1}${index === 0 ? "er" : "e"} choix`, label])),
+        choicesList(PLATFORM_THEME, slotLabels),
         mutedParagraph("Le client en a été prévenu et peut refaire une demande."),
-        button(dashboardUrl, "Voir mon agenda"),
+        button(PLATFORM_THEME, dashboardUrl, "Voir mon agenda"),
       ].join(""),
       footer: platformFooter(),
     }),
