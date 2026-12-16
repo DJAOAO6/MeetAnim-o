@@ -170,7 +170,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
 
   function showOnAgenda(appointment: Appointment) {
     onClose();
-    router.push(`/dashboard/agenda?date=${appointment.date}`);
+    router.push(`/dashboard/agenda?rdv=${appointment.id}`);
   }
 
   async function handleAction(action: DetailsAction, appointment: Appointment) {

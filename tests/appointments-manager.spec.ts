@@ -190,3 +190,67 @@ test("textes : jamais « 14h00 », jamais de majuscule par CSS", async ({ page }
   expect(h00).toBe(false);
   expect(capitalized).toBe(0);
 });
+
+// Phase 4 : « Voir sur l'agenda » (maquettes 5 et 9).
+const focusBar = (page: Page) => page.getByRole("region", { name: /^Rendez-vous affiché/ });
+const currentCard = (page: Page) => page.locator('[data-testid="agenda-event"][aria-current="true"]');
+
+test("Voir sur l’agenda : bonne semaine, rendez-vous entouré, barre ; Retour à la liste ; changer de semaine retire la barre", async ({ page }) => {
+  const dialog = await open(page, 1440);
+  await row(dialog, "confirmed").getByRole("button", { name: /^Voir sur l’agenda/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.waitForURL(`**/dashboard/agenda?rdv=${P}confirmed`);
+
+  await expect(focusBar(page)).toContainText(`Andoche · Primerose ${TAG}`);
+  await expect(focusBar(page)).toContainText("11:00 – 12:00");
+  await expect(focusBar(page)).toContainText("Confirmé");
+  await expect(currentCard(page)).toHaveCount(1);
+  await expect(currentCard(page)).toContainText("Andoche");
+  await expect(currentCard(page)).toBeInViewport();
+  await expect(currentCard(page)).toBeFocused();
+
+  await focusBar(page).getByRole("button", { name: "Retour à la liste" }).click();
+  const back = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+  await expect(back.locator("aside")).toContainText("Andoche");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(back).toHaveCount(0);
+  // La barre et l'anneau restent tant que l'adresse porte le rendez-vous.
+  await expect(focusBar(page)).toBeVisible();
+  await expect(currentCard(page)).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Afficher la semaine suivante" }).click();
+  await expect(focusBar(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/rdv=/);
+  await expect(currentCard(page)).toHaveCount(0);
+});
+
+test("demande à trois horaires : seul le premier horaire est entouré", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/dashboard/agenda?rdv=${P}multi`, { waitUntil: "networkidle" });
+  await expect(focusBar(page)).toContainText("choix 1 sur 3");
+  await expect(currentCard(page)).toHaveCount(1);
+  await expect(currentCard(page)).toHaveAttribute("data-option", "1/3");
+});
+
+test("390 px : vue Jour sur le rendez-vous, barre au-dessus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/dashboard/agenda?rdv=${P}far`, { waitUntil: "networkidle" });
+  await expect(focusBar(page)).toContainText(`Lointaine · Marie ${TAG}`);
+  await expect(page.getByRole("button", { name: "Jour", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(currentCard(page)).toBeInViewport();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("rendez-vous introuvable : message, l’adresse se nettoie, aucune erreur", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/dashboard/agenda?rdv=${P}inconnu`, { waitUntil: "networkidle" });
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Ce rendez-vous n’existe plus." })).toBeVisible();
+  await expect(page).not.toHaveURL(/rdv=/);
+  await expect(focusBar(page)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -9,6 +9,7 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-reac
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
+import { AgendaFocusBar } from "@/components/agenda/agenda-focus-bar";
 import { AgendaViewSwitcher, type AgendaViewMode } from "@/components/agenda/agenda-view-switcher";
 import { AgendaFilterBar } from "@/components/agenda/agenda-filter-bar";
 import { BlockedSlotModal } from "@/components/agenda/blocked-slot-modal";
@@ -68,6 +69,18 @@ function getWeekDates(offset: number) {
   return Array.from({ length: 7 }, (_, dayIndex) =>
     new Date(monday.getTime() + (offset * 7 + dayIndex) * DAY_IN_MS),
   );
+}
+
+/**
+ * Horaire à entourer pour un lien `?rdv=` : celui du rendez-vous, ou le
+ * premier proposé d'une demande à plusieurs horaires (sa carte seule).
+ */
+function focusSlotOf(appointment: Appointment): { date: string; start: string; rank?: number; count?: number; eventId: string } {
+  if (appointment.status === "pending" && appointment.slotOptions && appointment.slotOptions.length > 1) {
+    const first = [...appointment.slotOptions].sort((a, b) => a.rank - b.rank)[0];
+    return { date: first.date, start: first.start, rank: first.rank, count: appointment.slotOptions.length, eventId: `${appointment.id}:option-${first.rank}` };
+  }
+  return { date: appointment.date, start: appointment.start, eventId: appointment.id };
 }
 
 /** Décalage en semaines entre la semaine en cours et celle qui contient `date`. */
@@ -221,6 +234,50 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       if (view !== "day") setView("week");
     }
   }
+
+  // ?rdv= : « Voir sur l'agenda » depuis Gestion des rendez-vous (chantier 8,
+  // phase 4). L'agenda se place sur la semaine (le jour sur téléphone) du
+  // rendez-vous, entouré tant que la barre du haut est là ; elle part dès
+  // qu'on change de période ou de vue, ou qu'on choisit un autre rendez-vous.
+  const rdvParam = searchParams.get("rdv");
+  const rdvAppointment = rdvParam ? appointments.find((item) => item.id === rdvParam) : undefined;
+  const rdvSlot = rdvAppointment ? focusSlotOf(rdvAppointment) : null;
+  const [placedRdv, setPlacedRdv] = useState<string | null>(null);
+  if (rdvParam !== placedRdv && (rdvSlot || !rdvParam)) {
+    setPlacedRdv(rdvParam);
+    if (rdvSlot) {
+      const slotDate = new Date(`${rdvSlot.date}T12:00:00`);
+      setWeekOffset(weekOffsetOf(slotDate));
+      setDayOffset(dayOffsetOf(slotDate));
+      if (view !== "day") setView("week");
+    }
+  }
+  // Pas encore chargé (date lointaine) : tout l'historique est demandé une
+  // fois ; toujours absent ensuite, le rendez-vous n'existe plus.
+  const rdvFound = Boolean(rdvAppointment);
+  const [rdvLookedUp, setRdvLookedUp] = useState<string | null>(null);
+  useEffect(() => {
+    if (!rdvParam || rdvFound) return;
+    let live = true;
+    void ensureRange("2000-01-01", "2100-12-31").then(() => { if (live) setRdvLookedUp(rdvParam); });
+    return () => { live = false; };
+  }, [ensureRange, rdvParam, rdvFound]);
+  const rdvMissing = Boolean(rdvParam) && !rdvFound && rdvLookedUp === rdvParam;
+  function leaveRdv() {
+    if (!rdvParam) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("rdv");
+    const query = params.toString();
+    router.replace(query ? `/dashboard/agenda?${query}` : "/dashboard/agenda", { scroll: false });
+  }
+  const reportMissingRdv = useEffectEvent(() => {
+    notify.info("Ce rendez-vous n’existe plus.");
+    leaveRdv();
+  });
+  useEffect(() => {
+    if (rdvMissing) reportMissingRdv();
+  }, [rdvMissing]);
+
   const [monthOffset, setMonthOffset] = useState(0);
   const [yearOffset, setYearOffset] = useState(0);
   const [filter, setFilter] = useState<MonthFilter>("all");
@@ -534,6 +591,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   }
 
   function goToPrevious() {
+    leaveRdv();
     if (view === "day") setDayOffset((current) => current - 1);
     else if (view === "week") setWeekOffset((current) => current - 1);
     else if (view === "month") { setMonthOffset((current) => current - 1); setSelectedDay(null); }
@@ -541,6 +599,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   }
 
   function goToNext() {
+    leaveRdv();
     if (view === "day") setDayOffset((current) => current + 1);
     else if (view === "week") setWeekOffset((current) => current + 1);
     else if (view === "month") { setMonthOffset((current) => current + 1); setSelectedDay(null); }
@@ -548,6 +607,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   }
 
   function goToToday() {
+    leaveRdv();
     if (view === "day") setDayOffset(0);
     else if (view === "week") setWeekOffset(0);
     else if (view === "month") { setMonthOffset(0); setSelectedDay(null); }
@@ -555,6 +615,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   }
 
   function handleViewChange(nextView: AgendaViewMode) {
+    leaveRdv();
     setView(nextView);
     setSelectedDay(null);
   }
@@ -570,6 +631,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   }, [highlightedAppointmentId]);
 
   function showOnAgenda(request: PendingRequest) {
+    leaveRdv();
     const date = new Date(`${request.date}T12:00:00`);
     if (view === "day") setDayOffset(dayOffsetOf(date));
     else { setWeekOffset(weekOffsetOf(date)); if (view !== "week") setView("week"); }
@@ -577,6 +639,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   }
 
   function jumpToDay(date: Date) {
+    leaveRdv();
     setDayOffset(dayOffsetOf(date));
     setView("day");
   }
@@ -721,6 +784,15 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
       {isGridView ? (
         <>
+          {rdvAppointment && rdvSlot ? (
+            <AgendaFocusBar
+              appointment={rdvAppointment}
+              slot={rdvSlot}
+              onBackToList={() => openManager(rdvAppointment.id)}
+              onOpenRecord={() => router.push(`/dashboard/clients/${rdvAppointment.clientId}?animal=${rdvAppointment.animalId}`)}
+            />
+          ) : null}
+
           <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
 
           {toolbarCard}
@@ -734,7 +806,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               sous la grille. */}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
             <WeekPlanner
-              highlightedAppointmentId={highlightedAppointmentId}
+              highlightedAppointmentId={rdvSlot?.eventId ?? highlightedAppointmentId}
+              focusHighlighted={Boolean(rdvSlot)}
+              onSelectAppointment={(appointmentId) => { if (appointmentId !== rdvParam) leaveRdv(); }}
               display={display}
               dates={activeDates}
               availability={availability}
@@ -747,7 +821,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               onSelectSlot={handleSelectSlot}
               onClearSlot={() => setSlotSelection(null)}
               activeSlot={slotSelection?.selection ?? null}
-              onShiftDay={view === "day" ? (delta) => setDayOffset((current) => current + delta) : undefined}
+              onShiftDay={view === "day" ? (delta) => { leaveRdv(); setDayOffset((current) => current + delta); } : undefined}
             />
             <AgendaSidePanel weekDates={weekDates} tours={tours} tourAppointments={tourAppointments} onSelectDate={jumpToDay} />
           </div>

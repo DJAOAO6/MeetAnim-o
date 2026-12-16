@@ -69,8 +69,16 @@ type WeekPlannerProps = {
   display?: AgendaDisplay;
   /** Vue Jour : passer au jour d'avant ou d'après depuis l'en-tête (téléphone). */
   onShiftDay?: (delta: number) => void;
-  /** Rendez-vous à entourer (« Voir sur l'agenda » depuis les demandes, lot 2). */
+  /**
+   * Rendez-vous à entourer (« Voir sur l'agenda » depuis les demandes, lot 2,
+   * ou depuis Gestion des rendez-vous, chantier 8). Un identifiant de carte
+   * (`<id>:option-<rang>`) n'entoure que cet horaire d'une demande à plusieurs.
+   */
   highlightedAppointmentId?: string | null;
+  /** La carte entourée prend le focus et `aria-current` (lien `?rdv=`). */
+  focusHighlighted?: boolean;
+  /** Un rendez-vous a été choisi dans la grille. */
+  onSelectAppointment?: (appointmentId: string) => void;
 };
 
 const TIME_COLUMN_WIDTH = 56;
@@ -217,7 +225,7 @@ type DragState =
   | { kind: "move"; event: CalendarEvent; originDay: number; originStartMinutes: number; grabOffsetMinutes: number; currentDay: number; currentStartMinutes: number }
   | { kind: "resize"; event: CalendarEvent; originDuration: number; currentDuration: number };
 
-export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay, highlightedAppointmentId = null }: WeekPlannerProps) {
+export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay, highlightedAppointmentId = null, focusHighlighted = false, onSelectAppointment }: WeekPlannerProps) {
   const { appointments, saveAppointment, moveVisit } = useAppointments();
   const confirm = useConfirm();
   // Déplacement d'un rendez-vous d'une visite (chantier C6) : en attente du choix « toute la visite » ou « seulement lui ».
@@ -408,7 +416,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       justDraggedRef.current = false;
       if (elapsedSince(dragEndedAtRef.current) < 500) return;
     }
-    if (event.appointmentId) { setSelection({ event, anchorRect }); return; }
+    if (event.appointmentId) { onSelectAppointment?.(event.appointmentId); setSelection({ event, anchorRect }); return; }
     if (event.tourId) { onSelectTour(event.tourId, anchorRect); return; }
     if (event.blockedSlotId) { onSelectBlockedSlot(event.blockedSlotId, anchorRect); return; }
   }
@@ -802,6 +810,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                   onBeginResize={beginResize}
                   selectedEventId={selection?.event.id ?? null}
                   highlightedAppointmentId={highlightedAppointmentId}
+                  focusHighlighted={focusHighlighted}
                   slotInterval={display.slotMinutes}
                   dayIndex={dayIndex}
                   activeSlot={activeSlot && activeSlot.day === dayIndex ? activeSlot : null}
@@ -1010,7 +1019,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   );
 }
 
-function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
+function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
   date: Date;
   now: Date | null;
   availability: AvailabilitySettings;
@@ -1032,6 +1041,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
   onBeginResize: (event: CalendarEvent, pointerEvent: React.PointerEvent) => void;
   selectedEventId: string | null;
   highlightedAppointmentId: string | null;
+  focusHighlighted: boolean;
   dayIndex: number;
   /** Intervalle de la grille choisi dans « Affichage » : une case = une ligne. */
   slotInterval: number;
@@ -1145,7 +1155,8 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           onBeginMove={onBeginMove}
           onBeginResize={onBeginResize}
           isSelected={event.id === selectedEventId}
-          isHighlighted={Boolean(highlightedAppointmentId) && event.appointmentId === highlightedAppointmentId}
+          isHighlighted={Boolean(highlightedAppointmentId) && (event.id === highlightedAppointmentId || event.appointmentId === highlightedAppointmentId)}
+          focusHighlighted={focusHighlighted}
         />
       ))}
     </div>
@@ -1184,7 +1195,7 @@ function OutsideRangeMarker({ position, items, hour, onSelectEvent }: {
   );
 }
 
-function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false }: {
+function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false, focusHighlighted = false }: {
   event: CalendarEvent;
   startHour: number;
   plannerHeight: number;
@@ -1199,11 +1210,17 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   isSelected: boolean;
   /** Entouré pour être repéré : « Voir sur l'agenda » depuis les demandes. */
   isHighlighted?: boolean;
+  /** Entouré depuis un lien `?rdv=` : la carte prend aussi le focus. */
+  focusHighlighted?: boolean;
 }) {
   const articleRef = useRef<HTMLElement>(null);
+  const isCurrent = isHighlighted && focusHighlighted;
   useEffect(() => {
-    if (isHighlighted) articleRef.current?.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
-  }, [isHighlighted]);
+    if (!isHighlighted) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (focusHighlighted) articleRef.current?.focus({ preventScroll: true });
+    articleRef.current?.scrollIntoView({ block: "center", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }, [isHighlighted, focusHighlighted]);
   const isUnavailable = event.kind === "unavailable";
   const isTournee = event.kind === "tournee";
   const isPending = event.kind === "pending";
@@ -1298,7 +1315,8 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       // l'annoncent pas. La carte devient alors un simple groupe nommé, et
       // « Proposer un autre horaire » ouvre la fiche au clavier. Le clic sur la carte reste.
       role={isSelectable ? (showPendingActions ? "group" : "button") : undefined}
-      tabIndex={isSelectable && !showPendingActions ? 0 : undefined}
+      tabIndex={isSelectable && !showPendingActions ? 0 : isCurrent ? -1 : undefined}
+      aria-current={isCurrent ? "true" : undefined}
       onClick={isSelectable ? handleSelect : undefined}
       onKeyDown={isSelectable && !showPendingActions ? handleKeyDown : undefined}
       onPointerDown={isDraggable ? handlePointerDown : undefined}
@@ -1310,7 +1328,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       data-size={size}
       className={`@container group absolute overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[event.kind]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
-      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? "ring-[3px] ring-animeo-accent ring-offset-2 motion-safe:animate-pulse" : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
+      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}
       data-testid="agenda-event"
       style={{
