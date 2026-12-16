@@ -8,7 +8,7 @@ import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
 import { CloseButton } from "@/components/ui/close-button";
 
-type ModalSize = "sm" | "md" | "lg" | "xl" | "2xl";
+type ModalSize = "sm" | "md" | "lg" | "xl" | "2xl" | "manager";
 
 type ModalProps = {
   title: string;
@@ -46,6 +46,14 @@ type ModalProps = {
    */
   fill?: boolean;
   /**
+   * Le contenu gère lui-même ses marges et son défilement (fenêtre de
+   * gestion des rendez-vous : barre de filtres fixe, liste et fiche qui
+   * défilent chacune de leur côté, à toutes les largeurs).
+   */
+  bare?: boolean;
+  /** Sur téléphone, le bouton d'en-tête passe sous le titre (défaut) ou disparaît (repris ailleurs). */
+  headerActionOnPhone?: "below" | "hidden";
+  /**
    * Fenêtre-formulaire : le <form> est rendu par la fenêtre elle-même, autour
    * du contenu et de la barre d'actions. Un <form> posé autour de <Modal>
    * resterait dans la page quand la fenêtre, elle, passe par un portail —
@@ -67,6 +75,9 @@ const sizeClassName: Record<ModalSize, string> = {
   lg: "sm:max-w-[720px]",
   xl: "sm:max-w-[960px]",
   "2xl": "sm:max-w-[960px]",
+  // Exception validée (gestion des rendez-vous, 2026-12-16) : une liste à
+  // colonnes et sa fiche côte à côte, presque tout l'écran.
+  manager: "sm:max-w-[min(1344px,calc(100vw-32px))]",
 };
 
 /**
@@ -84,7 +95,7 @@ const sizeClassName: Record<ModalSize, string> = {
  * fermeture par Échap, blocage du défilement de la page derrière, liaison
  * aria du titre et de la description.
  */
-export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, onSubmit, children }: ModalProps) {
+export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, bare = false, headerActionOnPhone = "below", onSubmit, children }: ModalProps) {
   // Croix, Échap et clic sur le fond : la fenêtre s'efface avant de partir.
   const { closing, close } = useClosingTransition(onClose);
   const dialogRef = useModalFocusTrap<HTMLElement>(close);
@@ -115,11 +126,15 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
-          className={`${isSheet ? "anim-sheet" : "anim-dialog"} flex w-full flex-col overflow-hidden bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${
+          className={`${isSheet ? "anim-sheet" : "anim-dialog"} flex w-full flex-col ${bare ? "overflow-clip" : "overflow-hidden"} bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${
             isSheet
               ? "max-h-[92dvh] rounded-t-[26px] sm:max-h-[90dvh] sm:rounded-xl"
-              : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
-          } ${fill ? "lg:h-[90dvh]" : ""}`}
+              : size === "manager"
+                // Hauteur fixe dès 640 px (gestion des rendez-vous) : sans
+                // « h-auto », qui l'emportait et laissait la liste agrandir la fenêtre.
+                ? "h-[100dvh] rounded-none sm:h-[min(836px,calc(100dvh-32px))] sm:rounded-xl"
+                : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
+          } ${fill && size !== "manager" ? "lg:h-[90dvh]" : ""}`}
         >
           {/* Poignée : signale qu'on est sur une feuille et où la saisir. Purement
               visuelle, la fermeture passe par le bouton et par Échap. */}
@@ -127,18 +142,22 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
 
           {/* En-tête : le titre et la croix, rien d'autre. La description reste
               lue par les lecteurs d'écran (aria-describedby), sans encombrer. */}
-          <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-animeo-border-soft py-2 pl-5 pr-3 sm:min-h-16 sm:pl-6 sm:pr-4">
+          <header className={`flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 pl-5 pr-3 sm:min-h-16 sm:pl-6 sm:pr-4 ${bare ? "" : "border-b border-animeo-border-soft"}`}>
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="truncate text-lg font-semibold text-animeo-dark">{title}</h2>
               {meta ? <p className="truncate text-sm text-animeo-muted">{meta}</p> : null}
             </div>
-            {headerAction ? <div className="max-sm:order-last max-sm:basis-full max-sm:pb-1 max-sm:pr-2">{headerAction}</div> : null}
+            {headerAction ? <div className={headerActionOnPhone === "hidden" ? "max-sm:hidden" : "max-sm:order-last max-sm:basis-full max-sm:pb-1 max-sm:pr-2"}>{headerAction}</div> : null}
             {description ? <p id={descriptionId} className="sr-only">{description}</p> : null}
             <CloseButton onClick={close} />
           </header>
 
           <ModalBody onSubmit={onSubmit}>
-            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 ${fill ? "lg:overflow-hidden" : ""}`}>{children}</div>
+            {bare
+              // overflow-clip : un focus rendu après une confirmation ne peut pas
+              // faire défiler la fenêtre elle-même (overflow-hidden le permet).
+              ? <div className="min-h-0 flex-1 overflow-clip">{children}</div>
+              : <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 ${fill ? "lg:overflow-hidden" : ""}`}>{children}</div>}
 
             {footer ? (
               // pb calculé : sur les téléphones à barre gestuelle, la dernière

@@ -206,10 +206,8 @@ test("créer un client puis son animal sans quitter le rendez-vous, et enregistr
 });
 
 test("le centre de gestion filtre, sélectionne et propose les actions du statut", async ({ page }) => {
-  // Un rendez-vous aujourd'hui : « Réinitialiser les filtres » revient à
-  // « Cette semaine », qui doit alors avoir quelque chose à montrer. Sans lui,
-  // le test dépendait des rendez-vous posés à J+3 par un test voisin — donc
-  // du jour de la semaine : il échouait du vendredi au dimanche.
+  // Un rendez-vous aujourd'hui (« à venir » toute la journée) : la liste a
+  // toujours quelque chose à montrer, quel que soit le jour.
   const sql = neon(process.env.DATABASE_URL!);
   const today = new Date().toISOString().slice(0, 10);
   await sql`INSERT INTO "Appointment" ("id", "date", "start", "duration", "clientName", "animalName", "serviceName", "mode", "location", "price", "status", "notes", "createdAt", "updatedAt")
@@ -220,45 +218,47 @@ test("le centre de gestion filtre, sélectionne et propose les actions du statut
   await openAppointmentsManager(page);
   await expect(page.getByRole("heading", { name: "Gestion des rendez-vous" })).toBeVisible();
 
-  // Toutes les dates : la liste ne dépend plus de la semaine en cours.
-  await page.getByLabel("Filtrer par date").selectOption("all");
-  const rows = page.getByRole("dialog").locator("li");
+  // Chantier 8, phase 2 : plus de filtre de date ni de « Réinitialiser » ;
+  // À venir montre tout ce qui vient, la fiche n'existe qu'après un clic.
+  const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+  const rows = dialog.locator("li");
   await expect(rows.first()).toBeVisible({ timeout: 15000 });
+  await expect(dialog.locator("aside"), "pas de fiche sans sélection").toHaveCount(0);
 
-  // Sélection : la fiche s'ouvre à droite, sans quitter la liste.
-  await expect(page.getByText("Aucun rendez-vous sélectionné")).toBeVisible();
-  // Un rendez-vous confirmé : une demande en attente n'a pas de bouton
-  // « Modifier ». Le premier de la liste ne suffit pas : la liste se
-  // réordonne quand le filtre « Toutes les dates » s'applique, et le clic
-  // pouvait tomber sur une demande.
-  await rows.filter({ hasText: "Confirmé" }).first().getByRole("button").first().click();
-  await expect(page.getByText("Aucun rendez-vous sélectionné")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Modifier", exact: true })).toBeVisible();
+  // Un rendez-vous confirmé : une demande en attente n'a pas de bouton « Modifier ».
+  await rows.filter({ hasText: "Confirmé" }).first().locator("[data-row-button]").click();
+  await expect(dialog.locator("aside")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Modifier", exact: true })).toBeVisible();
 
-  // Recherche sans résultat : message dédié et remise à zéro proposée.
-  await page.getByRole("dialog").getByRole("searchbox", { name: /rechercher un client/i }).fill("zzzzz-introuvable");
-  await expect(page.getByText("Aucun rendez-vous ne correspond à votre recherche")).toBeVisible();
-  await page.getByRole("button", { name: "Réinitialiser les filtres" }).last().click();
+  // Recherche sans résultat : message dédié ; l'effacer rend la liste.
+  const search = dialog.getByRole("searchbox", { name: /rechercher un client/i });
+  await search.fill("zzzzz-introuvable");
+  await expect(dialog.getByText("Aucun rendez-vous ne correspond à cette recherche.")).toBeVisible();
+  await search.fill("");
   await expect(rows.first()).toBeVisible();
 });
 
-test("le menu d’actions n’offre que ce que le statut autorise", async ({ page }) => {
+test("la fiche n’offre que ce que le statut autorise", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   await openAppointmentsManager(page);
-  await page.getByLabel("Filtrer par date").selectOption("all");
-  await page.getByLabel("Filtrer par statut").selectOption("confirmed");
 
-  const row = page.getByRole("dialog").locator("li").first();
+  // Chantier 8, phase 2 : les gestes sont dans la fiche (pied et menu « ⋯ »).
+  const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+  const row = dialog.locator("li").filter({ hasText: "Confirmé" }).first();
   await expect(row).toBeVisible({ timeout: 15000 });
-  await row.getByRole("button", { name: /Actions pour le rendez-vous/ }).click();
+  await row.locator("[data-row-button]").click();
+  const sheet = dialog.locator("aside");
+  await expect(sheet.getByRole("button", { name: "Modifier", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Déplacer", exact: true })).toBeVisible();
+  // Déjà confirmé : proposer « Accepter la demande » serait un clic sans effet.
+  await expect(sheet.getByRole("button", { name: "Accepter la demande" })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Marquer comme terminé" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Annuler le rendez-vous" })).toBeVisible();
 
+  await sheet.getByRole("button", { name: /^Plus d’actions/ }).click();
   const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitem", { name: "Modifier" })).toBeVisible();
-  // Déjà confirmé : proposer « Marquer comme confirmé » serait un clic sans effet.
-  await expect(menu.getByRole("menuitem", { name: "Marquer comme confirmé" })).toHaveCount(0);
-  await expect(menu.getByRole("menuitem", { name: "Marquer comme terminé" })).toBeVisible();
-  await expect(menu.getByRole("menuitem", { name: "Annuler le rendez-vous" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Dupliquer" })).toBeVisible();
 
   // Échap referme le menu sans refermer la fenêtre qui le contient.
   await page.keyboard.press("Escape");
@@ -276,17 +276,17 @@ test("annuler un rendez-vous passe par une confirmation et libère le créneau",
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   await openAppointmentsManager(page);
-  await page.getByLabel("Filtrer par date").selectOption("all");
   await page.getByRole("dialog").getByRole("searchbox", { name: /rechercher un client/i }).fill("E2E-Modal Annule");
 
   const row = page.getByRole("dialog").locator("li").first();
   await expect(row).toBeVisible({ timeout: 15000 });
-  await row.getByRole("button", { name: /Actions pour le rendez-vous/ }).click();
-  await page.getByRole("menuitem", { name: "Annuler le rendez-vous" }).click();
+  // Chantier 8, phase 2 : « Annuler le rendez-vous » est au pied de la fiche.
+  await row.locator("[data-row-button]").click();
+  await page.getByRole("dialog").locator("aside").getByRole("button", { name: "Annuler le rendez-vous" }).click();
 
   // Action destructive : jamais sans confirmation.
   await expect(page.getByText("Annuler ce rendez-vous ?")).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Annuler le rendez-vous" }).click();
+  await page.getByRole("dialog", { name: "Annuler ce rendez-vous ?" }).getByRole("button", { name: "Annuler le rendez-vous" }).click();
   await expect(page.getByText(/le créneau est de nouveau libre/i)).toBeVisible({ timeout: 20000 });
 
   const rows = await sql`SELECT status FROM "Appointment" WHERE id = ${id}`;

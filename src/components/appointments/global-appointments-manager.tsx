@@ -7,6 +7,7 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { notify } from "@/lib/notify";
 import type { Appointment, AppointmentStatus } from "@/data/appointments";
 import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
+import type { ManagerView } from "@/components/appointments/manager-view";
 
 /**
  * Point d'entrée des deux fenêtres de rendez-vous, monté une seule fois pour
@@ -47,6 +48,14 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
   // Modèle d'un rendez-vous dupliqué : le formulaire s'ouvre pré-rempli mais
   // sans identifiant, donc en création.
   const [duplicating, setDuplicating] = useState<Appointment | null>(null);
+  // Onglet, lieu et recherche de la fenêtre : retrouvés au retour de
+  // « Modifier » ou « Dupliquer », oubliés quand elle se ferme.
+  const [managerView, setManagerView] = useState<ManagerView | null>(null);
+
+  function closeAll() {
+    setManagerView(null);
+    closeManager();
+  }
 
   async function handleStatusChange(appointment: Appointment, status: AppointmentStatus) {
     if (status === "confirmed" && appointment.status === "pending") {
@@ -86,18 +95,19 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
         onSave={saveAppointment}
         onSaveVisit={saveVisit}
         onClose={() => {
-          if (rescheduling) { closeManager(); return; }
+          if (rescheduling) { closeAll(); return; }
           if (editing || duplicating) {
             // Retour à la liste plutôt que fermeture complète : on y était
-            // juste avant, et on y retourne souvent après.
+            // juste avant, et on y retourne souvent après (même onglet,
+            // même recherche, même rendez-vous sélectionné).
             setEditing(null);
             setDuplicating(null);
-            openManager(editing?.id);
+            openManager((editing ?? duplicating)?.id);
             return;
           }
-          closeManager();
+          closeAll();
         }}
-        onCreated={() => { setEditing(null); setDuplicating(null); if (rescheduling) closeManager(); }}
+        onCreated={() => { setEditing(null); setDuplicating(null); if (rescheduling) closeAll(); }}
       />
     );
   }
@@ -106,8 +116,10 @@ export function GlobalAppointmentsManager({ context }: { context: AppointmentMod
     <AppointmentsManagerModal
       appointments={appointments}
       initialSelectedId={selectedAppointmentId}
+      initialView={managerView}
       pendingOnly={managerPendingOnly}
-      onClose={closeManager}
+      onViewChange={setManagerView}
+      onClose={closeAll}
       onCreate={() => openNewAppointment()}
       onEdit={(appointment) => setEditing(appointment)}
       onDuplicate={(appointment) => setDuplicating(appointment)}

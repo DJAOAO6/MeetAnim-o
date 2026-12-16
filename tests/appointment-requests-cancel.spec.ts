@@ -108,11 +108,14 @@ test("gestion des rendez-vous : une demande se refuse d'un clic, et un rendez-vo
   await expect(page.getByText("Demande refusée — le créneau est de nouveau libre.")).toBeVisible();
   await remember("PENDING");
 
-  // Ligne annulée : aucune transparence, ni sur la ligne ni sur son menu.
+  // Ligne annulée (Historique, chantier 8) : aucune transparence, ni sur la
+  // ligne ni sur le menu « ⋯ » de sa fiche.
+  await dialog.getByRole("button", { name: "Historique" }).click();
   const cancelledRow = dialog.locator("li").filter({ hasText: "Annulé" }).first();
   await expect(cancelledRow).toBeVisible();
-  await cancelledRow.getByRole("button", { name: /^Actions pour/ }).click();
-  const menu = cancelledRow.getByRole("menu");
+  await cancelledRow.locator("[data-row-button]").click();
+  await dialog.locator("aside").getByRole("button", { name: /^Plus d’actions/ }).click();
+  const menu = dialog.locator("aside").getByRole("menu");
   await expect(menu).toBeVisible();
   // Une fois l'animation d'ouverture jouée (fondu, globals.css .anim-pop).
   await menu.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));

@@ -64,6 +64,7 @@ Deux boutons gardés sur ordinateur et tablette (décisions des 3 et 7 décembre
 2. **Pile repliée** : un seul bouton visible ; au survol ou au clavier elle se déplie ; au doigt, un premier appui la déplie, un appui ailleurs la replie.
 3. **Absents** sur Paramètres (barre d'enregistrement), Tournées et la configuration du premier démarrage. **Présents** sur l'agenda, tablette comprise.
 4. **Effacés** dès qu'un menu, une liste de suggestions ou une fenêtre est ouvert (`globals.css`, règle `[data-floating-actions]`).
+5. **Téléphone et petite tablette** (sous 768 px, décision du 16 décembre) : « Gestion des rendez-vous » seul, rond de 56 px au-dessus de la barre du bas, avec le nombre de demandes ; sur l'agenda du téléphone, au-dessus du « + ».
 
 ## 8. États obligatoires
 
@@ -71,7 +72,7 @@ Chaque écran refait montre : chargement, vide (avec l'action pour en sortir), e
 
 ## 9. Textes
 
-Français simple, phrases courtes, verbes d'action sur les boutons (« Enregistrer », « Répondre »). Une demande n'est pas un rendez-vous confirmé : toujours « demande » tant que le professionnel n'a pas accepté.
+Français simple, phrases courtes, verbes d'action sur les boutons (« Enregistrer », « Accepter la demande »). Une demande n'est pas un rendez-vous confirmé : toujours « demande » tant que le professionnel n'a pas accepté.
 
 ## 10. Preuve avant/après
 
@@ -101,3 +102,15 @@ Mise en page décidée le 15 décembre 2026, validée par Loïc le 16 décembre.
 6. **Objets et textes.** Les objets décrivent l'événement sans tiret long, l'heure s'écrit « 14 h », le jour en minuscule au milieu d'une phrase. La relance : « Rappel : prévoir un rendez-vous de suivi, 6 mois depuis la dernière séance de Filou ». Le reste des textes n'a pas changé avec la refonte.
 
 Aperçu sans envoi : `npm run emails:apercu` (ajouter `-- --captures` pour les captures à 640 et 360 px, avec et sans images), résultat dans `.claude/captures/emails/`. Tests : `tests-unit/email-design.test.ts`, `email-identity.test.ts`, `email-relance.test.ts`. Liste de vérification dans les messageries : `emails-recette-messageries.md`.
+
+## 13. Gestion des rendez-vous
+
+Fenêtre refaite au chantier 8 (maquettes `gestion-rdv/maquettes/1, 3, 4, 6, 8`). Code : `appointments-manager-modal.tsx`, `manager-rows.tsx`, `manager-view.ts` (règles, testées seules), `appointment-details-panel.tsx`.
+
+1. **Taille** : `min(1344px, 100vw - 32px)` × `min(836px, 100dvh - 32px)`, plein écran sous 640 px (`Modal size="manager"`, seule exception aux trois largeurs).
+2. **Barre** : À venir / Historique, recherche « Client ou animal », Tous / Cabinet / Domicile ; boutons à bascule (`aria-pressed`), pas de liste déroulante. Deux lignes sous 820 px ; le lieu disparaît sur téléphone.
+3. **À traiter** : bloc orange clair (`warning-soft`), toutes les demandes en attente quelle que soit leur date, celles qui expirent d'abord. Trois visibles, le reste derrière « Voir les N autres demandes ». Formes courtes (« Accepter », « Refuser », « Agenda ») permises dans le bloc seulement, avec `aria-label` complet. Aucune demande : bandeau vert « Toutes les demandes sont traitées. ».
+4. **Liste** : groupée par jour (« Aujourd’hui, mardi 15 décembre »), colonnes fixes heure / animal et client / prestation / lieu / statut / Agenda, lignes de 56 px. Les colonnes suivent la largeur de la liste (requêtes de conteneur), pas celle de l'écran. Annulé : heure barrée, pastille rouge.
+5. **Fiche** : seulement après un clic. 400 px à droite ; sous 1100 px, à la place de la liste, avec « Retour à la liste ». Échap ferme la fiche, puis la fenêtre ; le focus revient sur la ligne.
+6. **Mots et couleurs** : `appointment-labels.ts` et `statusTone`, nulle part ailleurs (en attente orange, confirmé vert, terminé gris, annulé rouge, expirée gris).
+

@@ -26,6 +26,16 @@ export const appointmentLabels = {
   animalRecord: "Fiche animal",
   call: "Appeler",
   showOnAgenda: "Voir sur l’agenda",
+  /** Rendez-vous passé (terminé ou annulé) : un nouveau, sur le même modèle. */
+  resume: "Reprendre un rendez-vous",
+  /**
+   * Formes courtes, seulement dans le bloc « À traiter » et les lignes de la
+   * liste, où le nom de l'animal est juste à côté ; leur aria-label reste
+   * complet (« Accepter la demande d’Élodie »).
+   */
+  acceptShort: "Accepter",
+  declineShort: "Refuser",
+  agendaShort: "Agenda",
 } as const;
 
 /**

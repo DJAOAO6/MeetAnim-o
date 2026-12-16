@@ -55,6 +55,27 @@ export function DashboardFloatingActions() {
   return (
     <>
       {pathname === "/dashboard/agenda" ? <AgendaMobileAdd /> : null}
+      {/* Téléphone et petite tablette (décision de Loïc, 2026-12-16) : la
+          gestion des rendez-vous a aussi son bouton flottant, au-dessus de la
+          barre du bas — et au-dessus du « + » sur l'agenda. */}
+      <div
+        data-floating-mobile
+        className={`fixed right-4 z-40 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:hidden ${pathname === "/dashboard/agenda" ? "max-sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : ""}`}
+      >
+        <button
+          type="button"
+          onClick={() => openManager()}
+          aria-label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}
+          className="relative flex h-14 w-14 items-center justify-center rounded-full bg-animeo-dark text-white shadow-[0_10px_24px_rgba(14,42,59,0.35)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark"
+        >
+          <CalendarCheck aria-hidden="true" className="h-6 w-6" />
+          {pendingCount > 0 ? (
+            <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-animeo-accent px-1.5 text-xs font-black text-animeo-on-accent">
+              {pendingCount}
+            </span>
+          ) : null}
+        </button>
+      </div>
       {/* Masqué sous md : la barre de navigation du bas (MobileBottomNav) et
           le bouton principal de chaque page couvrent ces deux actions sur
           mobile, où ce cluster flottant recouvrait du contenu réel — ici les

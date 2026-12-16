@@ -64,7 +64,8 @@ test("les anciens libellés ne s’affichent plus dans src/components", () => {
   // Hors commentaires : on ne cherche que des chaînes et du texte JSX.
   const forbidden = [/["'`>]\s*Décaler/, /["'`>]\s*Répondre\s*["'`<]/, /["'`>]\s*Consultation réalisée/, /["'`>]\s*Accepter\s*["'`<]/, /["'`>]\s*Oui, réalisée/];
   const hits: string[] = [];
-  for (const file of sourceFiles(join(process.cwd(), "src", "components"))) {
+  // appointment-labels.ts est la source : ses formes courtes (bloc « À traiter ») y sont voulues.
+  for (const file of sourceFiles(join(process.cwd(), "src", "components")).filter((path) => !path.endsWith("appointment-labels.ts"))) {
     const code = readFileSync(file, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "")

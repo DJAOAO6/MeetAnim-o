@@ -104,9 +104,11 @@ test("dans ses dernières 24 h, la demande dit quand elle expire", async ({ page
   // … et la liste du centre de gestion, dans la pastille de statut.
   await openAppointmentsManager(page);
   const manager = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
-  await manager.getByLabel("Filtrer par date").selectOption("all");
-  await manager.getByLabel("Filtrer par statut").selectOption("pending");
-  await expect(manager.getByRole("listitem").filter({ hasText: REQUESTER })).toContainText("expire dans 5 h");
+  // Chantier 8, phase 2 : toutes les demandes sont dans le bloc « À traiter », sans filtre.
+  const block = manager.getByTestId("manager-requests");
+  const more = block.getByRole("button", { name: /^Voir (les \d+ autres demandes|l’autre demande)$/ });
+  if (await more.count()) await more.click();
+  await expect(block.getByRole("listitem").filter({ hasText: REQUESTER })).toContainText("expire dans 5 h");
 });
 
 test("sans réponse au bout de 72 h : annulée, horaires libérés, une seule fois", async () => {

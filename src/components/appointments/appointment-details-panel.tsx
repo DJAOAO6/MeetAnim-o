@@ -1,189 +1,186 @@
-﻿"use client";
+"use client";
 
 import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import Link from "next/link";
-import { Building2, CalendarClock, Check, House, CheckCircle, Clock, FileText, MapPin, HandHeart, Navigation, PawPrint, Pencil, Phone, User, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Building2, CalendarClock, CalendarDays, Check, CheckCircle, ChevronLeft, Clock, Copy, HandHeart, House, Navigation, PawPrint, Pencil, Phone, RotateCcw, User, X, XCircle } from "lucide-react";
 import type { AppointmentAction } from "@/components/appointments/appointment-actions-menu";
 import type { Appointment } from "@/data/appointments";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
 import { statusBadgeOf } from "@/components/appointments/appointment-status";
-import { capitalizeFirst } from "@/lib/format";
+import { durationLabel } from "@/components/appointments/manager-view";
+import { capitalizeFirst, formatEuros } from "@/lib/format";
 import { useAppointmentActions } from "@/components/appointments/use-appointment-actions";
 import { Button } from "@/components/ui/button";
-import { formatEuros } from "@/lib/format";
+import { ActionMenuButton } from "@/components/ui/action-menu";
+import { CloseButton } from "@/components/ui/close-button";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { toTelHref } from "@/lib/phone";
 import { minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 
+export type DetailsAction = AppointmentAction | "agenda";
+
+const linkClassName = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm font-semibold text-animeo-dark transition hover:bg-animeo-soft";
+
 /**
- * Fiche du rendez-vous sélectionné, à droite de la liste.
+ * Fiche du rendez-vous sélectionné (maquettes 3 et 8) : à droite de la liste
+ * sur grand écran, à sa place en dessous de 1100 px.
  *
- * Elle existe pour éviter l'aller-retour : consulter cinq rendez-vous ne doit
- * pas demander d'ouvrir et refermer cinq fenêtres. Rien n'y est modifiable —
- * la modification passe par « Modifier », qui ouvre le formulaire complet,
- * pour qu'un champ ne puisse pas être changé par mégarde en lisant.
+ * Rien n'y est modifiable : « Modifier » ouvre le formulaire complet, pour
+ * qu'un champ ne puisse pas changer par mégarde pendant qu'on lit. Les
+ * actions restent en bas, toujours en vue.
  */
-export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions }: {
+export function AppointmentDetailsPanel({ appointment, onClose, onAction, actions }: {
   appointment: Appointment;
-  onEdit: () => void;
-  /** Réponse à une demande en attente (accepter, décaler, refuser). */
-  onAction?: (action: AppointmentAction) => void;
+  /** Croix (grand écran) ou « Retour à la liste » (en dessous de 1100 px). */
+  onClose: () => void;
+  onAction: (action: DetailsAction) => void;
   /**
-   * Gestes de fin de consultation, fournis par la fenêtre plutôt que créés
-   * ici : le menu d'une ligne de liste déclenche exactement les mêmes, et une
-   * seconde instance afficherait une seconde proposition de rappel.
+   * Gestes de fin de consultation, fournis par la fenêtre : une seconde
+   * instance afficherait une seconde proposition de rappel.
    */
   actions: ReturnType<typeof useAppointmentActions>;
 }) {
   const tone = statusBadgeOf(appointment);
   const end = minutesToTime(timeToMinutes(appointment.start) + appointment.duration);
   const PlaceIcon = appointment.mode === "cabinet" ? Building2 : House;
+  const multi = hasSlotOptions(appointment);
+  const telHref = appointment.clientPhone ? toTelHref(appointment.clientPhone) : null;
   const { complete, completing } = actions;
+  const articleRef = useRef<HTMLElement>(null);
+
+  // La fiche reçoit le focus à son ouverture : sous 1100 px, la ligne cliquée
+  // disparaît derrière elle, et Échap doit fermer la fiche, pas la fenêtre.
+  useEffect(() => { articleRef.current?.focus({ preventScroll: true }); }, []);
+
+  const menuItems = [
+    { label: appointmentLabels.duplicate, icon: <Copy aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => onAction("duplicate") },
+    ...(appointment.status === "completed"
+      ? [{ label: appointmentLabels.noShow, icon: <XCircle aria-hidden="true" className="h-4 w-4 shrink-0" />, destructive: true, onSelect: () => onAction("absent") }]
+      : []),
+  ];
 
   return (
-    // Écran large : la fiche tient dans sa colonne. Les informations défilent
-    // si besoin, les actions restent en bas, toujours en vue.
-    <article className="flex h-full min-h-0 flex-col rounded-2xl border border-animeo-border bg-animeo-bg">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
-      <header>
-        <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-extrabold ${tone.chip}`}>
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone.dot}`} />
-          {tone.label}
+    <article ref={articleRef} tabIndex={-1} aria-label={`Fiche du rendez-vous : ${appointment.animalName}`} className="flex h-full min-h-0 flex-col outline-none">
+      <header className="flex shrink-0 items-center gap-2 border-b border-animeo-border-soft px-4 py-3 min-[1100px]:border-b-0 min-[1100px]:px-6 min-[1100px]:pb-0 min-[1100px]:pt-5">
+        <button type="button" onClick={onClose} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-animeo-dark outline-none hover:underline focus-visible:ring-2 focus-visible:ring-animeo min-[1100px]:hidden">
+          <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+          Retour à la liste
+        </button>
+        <span className="ml-auto flex flex-wrap items-center gap-2 min-[1100px]:ml-0 min-[1100px]:mr-auto">
+          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-extrabold ${tone.chip}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+            {tone.label}
+          </span>
         </span>
-        <h3 className="mt-2 text-xl font-black text-animeo-dark">{appointment.animalName}</h3>
-        <p className="text-sm font-bold text-animeo-muted">{appointment.clientName}</p>
+        <ActionMenuButton label={`Plus d’actions : ${appointment.animalName}`} sheetTitle={`${appointment.animalName} · ${appointment.start}`} items={menuItems} />
+        <CloseButton onClick={onClose} className="max-[1099px]:hidden" />
       </header>
 
-      <dl className="mt-4 grid gap-3.5 border-t border-animeo-border-soft pt-4 text-sm">
-        <DetailRow icon={<Clock aria-hidden="true" className="h-4 w-4" />} label="Horaire">
-          <span className="block font-extrabold text-animeo-dark">{capitalizeFirst(formatLongDate(appointment.date))}</span>
-          <span className="block text-xs text-animeo-muted">{appointment.start} – {end} · {appointment.duration} min</span>
-        </DetailRow>
-
-        <DetailRow icon={<HandHeart aria-hidden="true" className="h-4 w-4" />} label="Prestation">
-          <span className="block font-extrabold text-animeo-dark">{appointment.serviceName}</span>
-          <span className="block text-xs text-animeo-muted">{formatEuros(appointment.price)}</span>
-        </DetailRow>
-
-        <DetailRow icon={<PlaceIcon aria-hidden="true" className="h-4 w-4" />} label="Lieu">
-          <span className="block font-extrabold text-animeo-dark">{appointment.mode === "cabinet" ? "Cabinet" : "Domicile"}</span>
-          <span className="block text-xs text-animeo-muted">{appointment.location}</span>
-        </DetailRow>
-
-        {appointment.clientPhone ? (
-          <DetailRow icon={<Phone aria-hidden="true" className="h-4 w-4" />} label="Téléphone">
-            {/* Lien tel: : sur téléphone, rappeler un client depuis sa fiche
-                de rendez-vous est le geste le plus fréquent. */}
-            <a href={`tel:${appointment.clientPhone.replace(/\s/g, "")}`} className="font-extrabold text-animeo underline-offset-2 hover:underline">
-              {appointment.clientPhone}
-            </a>
-          </DetailRow>
-        ) : null}
-      </dl>
-
-      {appointment.notes.trim() ? (
-        <div className="mt-4 rounded-xl border border-animeo-border bg-white p-3">
-          <p className="text-xs font-medium text-animeo-muted">Notes</p>
-          <p className="mt-1 whitespace-pre-line text-xs text-animeo-dark">{appointment.notes}</p>
-        </div>
-      ) : null}
-
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        {appointment.clientId ? (
-          <Link
-            href={`/dashboard/clients/${appointment.clientId}`}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
-          >
-            <User aria-hidden="true" className="h-4 w-4" />
-            {appointmentLabels.clientRecord}
-          </Link>
-        ) : null}
-        {appointment.clientId && appointment.animalId ? (
-          <Link
-            href={`/dashboard/clients/${appointment.clientId}?animal=${appointment.animalId}`}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
-          >
-            <PawPrint aria-hidden="true" className="h-4 w-4" />
-            {appointmentLabels.animalRecord}
-          </Link>
-        ) : null}
-
-        {/* Itinéraire : ce dont on a besoin juste avant de partir, et qui
-            n'a de sens que pour une visite à domicile. */}
-        {appointment.mode === "home" ? (
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.location)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
-          >
-            <Navigation aria-hidden="true" className="h-4 w-4" />
-            Itinéraire
-          </a>
-        ) : null}
-
-        {appointment.clientPhone ? (
-          <a
-            href={toTelHref(appointment.clientPhone) ?? undefined}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
-          >
-            <Phone aria-hidden="true" className="h-4 w-4" />
-            {appointmentLabels.call}
-          </a>
-        ) : null}
-      </div>
-      </div>
-
-      <div className="grid shrink-0 gap-2 border-t border-animeo-border-soft p-4">
-        {hasSlotOptions(appointment) ? <RequestSlotChoices appointment={appointment} /> : null}
-        {appointment.status === "pending" && onAction ? (
-          <div className="grid gap-2">
-            {/* Pas d'« Accepter » quand plusieurs horaires sont proposés : il ne dirait pas lequel. */}
-            {hasSlotOptions(appointment) ? null : (
-              <Button type="button" onClick={() => onAction("confirm")}>
-                <Check aria-hidden="true" className="h-4 w-4" />
-                {appointmentLabels.acceptRequest}
-              </Button>
-            )}
-            <Button type="button" variant="secondary" onClick={() => onAction("reschedule")}>
-              <CalendarClock aria-hidden="true" className="h-4 w-4" />
-              {appointmentLabels.proposeOtherTime}
-            </Button>
-            <Button type="button" variant="danger" onClick={() => onAction("decline")}>
-              <X aria-hidden="true" className="h-4 w-4" />
-              {appointmentLabels.declineRequest}
-            </Button>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 min-[1100px]:px-6">
+        <div className="flex items-center gap-4">
+          <SpeciesAvatar species={appointment.animalSpecies} size={56} />
+          <div className="min-w-0">
+            <h3 className="text-xl font-extrabold text-animeo-dark [overflow-wrap:anywhere]">{appointment.animalName}</h3>
+            <p className="text-sm text-animeo-muted [overflow-wrap:anywhere]">{[appointment.animalSpecies, appointment.clientName].filter(Boolean).join(" · ")}</p>
           </div>
-        ) : null}
-        {/* « Marquer comme terminé » n'est pas un simple changement de statut :
-            l'action crée aussi la consultation au dossier de l'animal et
-            propose un rappel à la bonne échéance. */}
-        {appointment.status === "confirmed" ? (
-          <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing}>
-              <CheckCircle aria-hidden="true" className="h-4 w-4" />
-              {completing ? "Enregistrement…" : appointmentLabels.complete}
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => { onEdit(); focusMoveTarget(); }}>
-              <CalendarClock aria-hidden="true" className="h-4 w-4" />
-              {appointmentLabels.move}
-            </Button>
+        </div>
+
+        {multi ? <div className="mt-4"><RequestSlotChoices appointment={appointment} /></div> : null}
+
+        <dl className="mt-5 grid gap-4 text-sm">
+          {multi ? null : (
+            <DetailRow icon={<Clock aria-hidden="true" className="h-5 w-5" />} label="Date et heure">
+              <span className="block font-bold text-animeo-dark">{capitalizeFirst(formatLongDate(appointment.date))}</span>
+              <span className="block tabular-nums text-animeo-muted">{appointment.start} – {end}</span>
+            </DetailRow>
+          )}
+          <DetailRow icon={<HandHeart aria-hidden="true" className="h-5 w-5" />} label="Prestation">
+            <span className="block font-bold text-animeo-dark">{appointment.serviceName}</span>
+            <span className="block text-animeo-muted">{durationLabel(appointment.duration)} · {formatEuros(appointment.price)}</span>
+          </DetailRow>
+          <DetailRow icon={<PlaceIcon aria-hidden="true" className="h-5 w-5" />} label="Lieu">
+            <span className="block font-bold text-animeo-dark">{appointment.mode === "cabinet" ? "Au cabinet" : "À domicile"}</span>
+            {appointment.location ? <span className="block text-animeo-muted [overflow-wrap:anywhere]">{appointment.location}</span> : null}
+          </DetailRow>
+        </dl>
+
+        {appointment.notes.trim() ? (
+          <div className="mt-5 rounded-xl bg-animeo-bg p-4">
+            <p className="text-xs font-semibold text-animeo-muted">Message du client</p>
+            <p className="mt-1 whitespace-pre-line text-sm text-animeo-dark">{appointment.notes}</p>
           </div>
         ) : null}
 
         {appointment.status === "completed" && appointment.completedAutomatically ? (
-          <p className="rounded-xl bg-animeo-bg px-3 py-2 text-xs font-bold text-animeo-muted">Réalisé automatiquement une fois l’heure passée.</p>
+          <p className="mt-4 rounded-xl bg-animeo-bg px-3 py-2 text-xs font-bold text-animeo-muted">Réalisé automatiquement une fois l’heure passée.</p>
         ) : null}
 
-        {appointment.status !== "pending" ? (
-          <Button type="button" onClick={onEdit}>
-            <Pencil aria-hidden="true" className="h-4 w-4" />
-            {appointmentLabels.edit}
-          </Button>
-        ) : null}
-
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" className={linkClassName} onClick={() => onAction("agenda")}>
+            <CalendarDays aria-hidden="true" className="h-4 w-4" />
+            {appointmentLabels.showOnAgenda}
+          </button>
+          {telHref ? (
+            <a href={telHref} className={linkClassName} aria-label={`${appointmentLabels.call} ${appointment.clientName} (${appointment.clientPhone})`}>
+              <Phone aria-hidden="true" className="h-4 w-4" />
+              {appointmentLabels.call}
+            </a>
+          ) : null}
+          {appointment.clientId ? (
+            <Link href={`/dashboard/clients/${appointment.clientId}`} className={linkClassName} onClick={(event) => { event.preventDefault(); onAction("openClient"); }}>
+              <User aria-hidden="true" className="h-4 w-4" />
+              {appointmentLabels.clientRecord}
+            </Link>
+          ) : null}
+          {appointment.clientId && appointment.animalId ? (
+            <Link href={`/dashboard/clients/${appointment.clientId}?animal=${appointment.animalId}`} className={linkClassName} onClick={(event) => { event.preventDefault(); onAction("openAnimal"); }}>
+              <PawPrint aria-hidden="true" className="h-4 w-4" />
+              {appointmentLabels.animalRecord}
+            </Link>
+          ) : null}
+          {/* Itinéraire : gardé (décision du 2026-12-16), à domicile seulement. */}
+          {appointment.mode === "home" && appointment.location ? (
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.location)}`} target="_blank" rel="noopener noreferrer" className={linkClassName}>
+              <Navigation aria-hidden="true" className="h-4 w-4" />
+              Itinéraire
+            </a>
+          ) : null}
+        </div>
       </div>
 
+      <footer className="grid shrink-0 gap-2 border-t border-animeo-border-soft px-4 py-3 min-[1100px]:px-6" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        {appointment.status === "pending" ? (
+          <>
+            {/* Plusieurs horaires : on en retient un plus haut, pas d'« Accepter » qui ne dirait pas lequel. */}
+            {multi ? null : (
+              <Button type="button" onClick={() => onAction("confirm")} icon={<Check aria-hidden="true" className="h-4 w-4" />}>{appointmentLabels.acceptRequest}</Button>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" onClick={() => onAction("reschedule")} icon={<CalendarClock aria-hidden="true" className="h-4 w-4" />} className="px-2">{appointmentLabels.proposeOtherTime}</Button>
+              <Button type="button" variant="secondary" onClick={() => onAction("decline")} icon={<X aria-hidden="true" className="h-4 w-4" />} className="border-animeo-danger-border px-2 text-animeo-danger hover:bg-animeo-danger-soft">{appointmentLabels.declineRequest}</Button>
+            </div>
+          </>
+        ) : null}
+
+        {appointment.status === "confirmed" ? (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" onClick={() => { onAction("edit"); focusMoveTarget(); }} icon={<CalendarClock aria-hidden="true" className="h-4 w-4" />}>{appointmentLabels.move}</Button>
+              <Button type="button" variant="secondary" onClick={() => onAction("edit")} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>{appointmentLabels.edit}</Button>
+            </div>
+            <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing} icon={<CheckCircle aria-hidden="true" className="h-4 w-4" />}>
+              {completing ? "Enregistrement…" : appointmentLabels.complete}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => onAction("cancel")} icon={<X aria-hidden="true" className="h-4 w-4" />} className="border-animeo-danger-border text-animeo-danger hover:bg-animeo-danger-soft">{appointmentLabels.cancel}</Button>
+          </>
+        ) : null}
+
+        {appointment.status === "completed" || appointment.status === "cancelled" ? (
+          <Button type="button" variant="secondary" onClick={() => onAction("duplicate")} icon={<RotateCcw aria-hidden="true" className="h-4 w-4" />}>{appointmentLabels.resume}</Button>
+        ) : null}
+      </footer>
     </article>
   );
 }
@@ -191,24 +188,11 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
 function DetailRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-animeo-muted">{icon}</span>
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-animeo-muted">{icon}</span>
       <div className="min-w-0 flex-1">
         <dt className="sr-only">{label}</dt>
         <dd className="min-w-0">{children}</dd>
       </div>
-    </div>
-  );
-}
-
-/** Repère visuel quand aucun rendez-vous n'est sélectionné. */
-export function AppointmentDetailsPlaceholder() {
-  return (
-    <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-animeo-border-strong bg-animeo-bg p-8 text-center">
-      <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-animeo-muted">
-        <MapPin className="h-5 w-5" />
-      </span>
-      <p className="mt-3 text-sm font-extrabold text-animeo-dark">Aucun rendez-vous sélectionné</p>
-      <p className="mt-1 max-w-xs text-xs text-animeo-muted">Choisissez un rendez-vous dans la liste pour voir sa fiche sans quitter cet écran.</p>
     </div>
   );
 }
