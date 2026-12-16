@@ -87,10 +87,16 @@ export function layout({ preheader, title, body, footer, status, identity }: Lay
     ? status.tone === "info" ? { color: theme.primary, background: theme.tint } : STATUS[status.tone]
     : null;
 
+  // Le rond des initiales, toujours là : la photo se pose dessus. Si elle ne
+  // s'affiche pas (images bloquées, WebP dans l'ancien Outlook), son texte de
+  // remplacement, ce sont les initiales, mises en forme comme le rond : le
+  // client reconnaît quand même le professionnel (décision de Loïc, 16
+  // décembre 2026).
+  const initialsStyle = `color:${theme.primary};font-family:${FONT};font-size:18px;line-height:56px;font-weight:700;text-align:center;`;
   const photo = identity
-    ? identity.photoUrl
-      ? `<img src="${escapeHtml(identity.photoUrl)}" width="56" height="56" alt="" style="display:block;border:0;width:56px;height:56px;border-radius:28px;">`
-      : `<table ${TABLE} style="${RESET}"><tr><td width="56" height="56" align="center" valign="middle" style="width:56px;height:56px;border-radius:28px;background:${theme.tint};color:${theme.primary};font-family:${FONT};font-size:18px;font-weight:700;">${escapeHtml(identity.initials)}</td></tr></table>`
+    ? `<table ${TABLE} style="${RESET}"><tr><td width="56" height="56" align="center" valign="middle" style="width:56px;height:56px;border-radius:28px;background:${theme.tint};${initialsStyle}">${identity.photoUrl
+      ? `<img src="${escapeHtml(identity.photoUrl)}" width="56" height="56" alt="${escapeHtml(identity.initials)}" style="display:block;border:0;width:56px;height:56px;border-radius:28px;background:${theme.tint};${initialsStyle}">`
+      : escapeHtml(identity.initials)}</td></tr></table>`
     : "";
   const header = identity
     ? `<tr><td style="padding:28px 28px 0;"><table ${TABLE} style="${RESET}"><tr>

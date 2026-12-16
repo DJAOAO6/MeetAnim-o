@@ -63,3 +63,13 @@ test("dateCard : date illisible sans feuille de calendrier ; « 1er » donne 1",
   assert.ok(!/>1er</.test(first));
   assert.ok(first.includes("Jeudi 1er janvier 2027 à 9 h 30"));
 });
+
+test("photo absente ou bloquée : les initiales dans le rond", () => {
+  const params = { clientFirstName: "Camille", animalName: "Nova", serviceName: "Ostéopathie", dateLabel: "Lundi 22 décembre", time: "10:30", modeLabel: "À domicile", locationLabel: "", professionalFirstName: "Pauline", professionalCompany: "PF", professionalPhone: "", bookingUrl: "https://exemple.fr" };
+  const base = { name: "Pauline Faucillon", subtitle: "Ostéopathe", initials: "PF", theme: PLATFORM_THEME };
+  const withPhoto = templates.appointmentConfirmedClientTemplate({ ...params, identity: { ...base, photoUrl: "https://exemple.fr/photo.jpg" } }).html;
+  assert.match(withPhoto, /<img src="https:\/\/exemple\.fr\/photo\.jpg"[^>]*alt="PF"/, "texte de remplacement : les initiales");
+  const withoutPhoto = templates.appointmentConfirmedClientTemplate({ ...params, identity: { ...base, photoUrl: "" } }).html;
+  assert.ok(!withoutPhoto.includes("<img"), "pas d'image");
+  assert.match(withoutPhoto, />PF<\/td>/);
+});
