@@ -100,7 +100,10 @@ export function DashboardRemindersCard({ reminders }: { reminders: Reminder[] })
                     <span data-testid="reminder-delay" data-tone={delayTone(days)} className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums ${toneClassName[delayTone(days)]}`}>
                       {days === 0 ? "aujourd’hui" : `${days} j de retard`}
                     </span>
-                  ) : null}
+                  ) : (
+                    // Avant l'hydratation : la place du retard est déjà prise, la ligne ne bouge pas.
+                    <span aria-hidden="true" className="invisible shrink-0 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums">00 j de retard</span>
+                  )}
                 </span>
                 <Button type="button" size="sm" className="max-sm:min-h-11" variant="secondary" disabled={busy} onClick={() => void send([reminder.id])} aria-label={`Envoyer la relance — ${reminder.animalName}, ${reminder.clientName}`} icon={<Icon name="send" className="h-4 w-4" />}>
                   {sending.has(reminder.id) ? "Envoi…" : "Envoyer"}

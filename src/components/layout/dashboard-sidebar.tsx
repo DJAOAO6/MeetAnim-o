@@ -192,7 +192,7 @@ export function DashboardSidebar({ showAdmin = false, showStatistics = true, sho
         className={`dashboard-sidebar fixed inset-y-0 left-0 z-[60] flex w-[260px] flex-col px-3 py-6 max-md:border-r max-md:border-[var(--theme-sidebar-border)] max-md:shadow-[16px_0_45px_rgb(var(--theme-shadow-rgb)/0.2)] max-md:short:py-3 md:inset-y-[var(--layout-gap)] md:left-[var(--layout-gap)] md:rounded-floating md:border md:border-floating-border md:py-3 md:shadow-raised text-[var(--theme-sidebar-text)] transition-[transform,width] duration-200 ease-out ${tabletOpen ? "md:z-[60]" : "md:z-50"} ${tablet && !hoverExpanded ? "md:px-1.5" : ""} ${
           // Carte flottante (layout L1) : même ombre surélevée réduite,
           // dépliée au survol ou ouverte par-dessus sur tablette.
-          hoverExpanded ? "md:w-[260px]" : "md:w-[var(--sidebar-width)]"
+          hoverExpanded ? "md:w-[260px]" : "md:w-[var(--sidebar-width,260px)]"
         }`}
         style={{ backgroundColor: "var(--theme-sidebar)" }}
       >

@@ -33,7 +33,17 @@ export function LiveClock() {
     };
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    // Même gabarit avant le montage : la recherche voisine ne se décale pas
+    // quand l'heure apparaît (chantier 1, stabilité visuelle).
+    return (
+      <p aria-hidden="true" className="invisible hidden shrink-0 items-center gap-2 text-sm lg:flex">
+        <Clock className="h-4 w-4" />
+        <span>Mer. 16 déc.</span>
+        <span className="font-semibold tabular-nums">00:00</span>
+      </p>
+    );
+  }
   const date = dateFormatter.format(now);
 
   return (
