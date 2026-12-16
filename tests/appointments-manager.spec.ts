@@ -156,6 +156,27 @@ test("390 px : pas de bloc vide avant la liste, la fiche à l'écran, retour à 
   await expect(row(dialog, "confirmed")).toBeVisible();
 });
 
+for (const width of [1440, 390]) {
+  test(`depuis la cloche (${width} px) : la demande dans 40 jours est ouverte, à l'écran, entourée`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /^Notifications/ }).first().click();
+    await page.getByRole("button", { name: "Masquer la notification de Lointaine" }).locator("xpath=ancestor::li[1]").getByRole("button", { name: "Détails" }).click();
+    const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+    const sheet = dialog.locator("aside");
+    await expect(sheet.getByRole("heading", { name: "Lointaine" })).toBeInViewport();
+    if (width >= 1100) {
+      // La ligne, derrière « Voir les N autres » s'il le faut, vient au centre.
+      await expect(row(dialog, "far").locator("[data-row-button]")).toHaveAttribute("aria-current", "true");
+      await expect(row(dialog, "far")).toBeInViewport();
+    } else {
+      // Téléphone : la fiche couvre la liste ; en revenant, la ligne est là.
+      await sheet.getByRole("button", { name: "Retour à la liste" }).click();
+      await expect(row(dialog, "far")).toBeInViewport();
+    }
+  });
+}
+
 test("textes : jamais « 14h00 », jamais de majuscule par CSS", async ({ page }) => {
   const dialog = await open(page, 1440);
   await row(dialog, "confirmed").locator("[data-row-button]").click();

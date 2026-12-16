@@ -50,7 +50,18 @@ type AppointmentsContextValue = {
   newAppointmentDefaultDate: string | undefined;
   /** Créneau choisi dans la grille de l'agenda — voir AppointmentPrefill. */
   newAppointmentPrefill: AppointmentPrefill | undefined;
-  /** `reschedule` : ouvre directement le formulaire pour proposer un autre horaire (« Décaler… » de l'accueil). */
+  /**
+   * Ouvre « Gestion des rendez-vous » (chantier 8, phase 3).
+   * - Avec un identifiant : onglet À venir (demande ou rendez-vous à venir)
+   *   ou Historique (passé), lieu Tous, recherche vide, fiche ouverte ; la
+   *   ligne vient au centre de la liste (sans animation si le système le
+   *   demande) et reste entourée tant que la fiche est ouverte ; le bloc
+   *   « À traiter » se déplie si la demande est derrière « Voir les N autres ».
+   *   Une date lointaine se charge d'abord ; identifiant inconnu : ouverture
+   *   normale et « Cette demande n'existe plus. ».
+   * - Sans identifiant : ouverture normale ; `pendingOnly` déplie tout le bloc.
+   * - `reschedule` : le formulaire pour proposer un autre horaire, directement.
+   */
   openManager: (appointmentId?: string, options?: { pendingOnly?: boolean; reschedule?: boolean }) => void;
   /** Demande ouverte directement en « Décaler » (voir openManager). */
   managerRescheduleId: string | null;

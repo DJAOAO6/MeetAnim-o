@@ -67,6 +67,8 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
       return next;
     });
   }
+  const changeViewRef = useRef(changeView);
+  useEffect(() => { changeViewRef.current = changeView; });
 
   // À venir : toutes les dates à venir (une demande dans cinq semaines doit
   // apparaître) ; Historique : tout le passé, chargé quand on l'ouvre.
@@ -79,9 +81,48 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
   const groups = useMemo(() => listGroups(appointments, view, todayId), [appointments, view, todayId]);
   const selected = appointments.find((appointment) => appointment.id === selectedId) ?? null;
 
+
   // Une demande sélectionnée derrière « Voir les N autres » : le bloc se déplie.
   const selectedIndex = requests.findIndex((request) => request.id === selectedId);
   const blockExpanded = expanded || selectedIndex >= VISIBLE_REQUESTS;
+
+  // Arrivée sur un rendez-vous précis (cloche, accueil, chien, recherche) :
+  // sa ligne vient au centre de la liste, une seule fois. Tant qu'elle n'est
+  // pas dans la liste (chargement d'une date lointaine), on attend.
+  const pendingScroll = useRef<string | null>(initialSelectedId);
+  useEffect(() => {
+    const id = pendingScroll.current;
+    const element = id ? rows.current.get(id) : undefined;
+    if (!element) return;
+    pendingScroll.current = null;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }, [appointments, view, blockExpanded]);
+
+  // Rendez-vous absent de ce qui est chargé : on charge tout, puis on décide.
+  // Toujours absent : il n'existe plus, la fenêtre s'ouvre normalement.
+  const appointmentsRef = useRef(appointments);
+  useEffect(() => { appointmentsRef.current = appointments; });
+  const [initiallyMissing] = useState(() => initialSelectedId !== null && !appointments.some((appointment) => appointment.id === initialSelectedId));
+  useEffect(() => {
+    if (!initiallyMissing || !initialSelectedId) return;
+    let active = true;
+    void ensureRange(HISTORY_START, HISTORY_END).then(() => {
+      // Une image plus tard : le temps que la liste reçoive ce qui vient d'arriver.
+      requestAnimationFrame(() => {
+        if (!active) return;
+        const found = appointmentsRef.current.find((appointment) => appointment.id === initialSelectedId);
+        if (!found) {
+          notify.info("Cette demande n’existe plus.");
+          pendingScroll.current = null;
+          setSelectedId((current) => (current === initialSelectedId ? null : current));
+          return;
+        }
+        if (tabOf(found, todayId) === "history") changeViewRef.current({ tab: "history" });
+      });
+    });
+    return () => { active = false; };
+  }, [ensureRange, initialSelectedId, initiallyMissing, todayId]);
 
   function rowRef(id: string) {
     return (element: HTMLElement | null) => {
@@ -92,6 +133,9 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
 
   function closeDetails() {
     const id = selectedId;
+    // Une demande ouverte derrière « Voir les N autres » : le bloc reste
+    // déplié, sinon sa ligne disparaîtrait au moment d'y revenir.
+    if (selectedIndex >= VISIBLE_REQUESTS) setExpanded(true);
     setSelectedId(null);
     // Le focus revient sur la ligne d'où la fiche était partie.
     // preventScroll : sinon le navigateur fait défiler la fenêtre elle-même

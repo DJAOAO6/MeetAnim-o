@@ -153,6 +153,15 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
       await request.scrollIntoViewIfNeeded();
       await page.screenshot(shot(`demandes-${width}`));
 
+      // Chantier 8, phase 3 : le clic ouvre la fenêtre sur cette demande, fiche ouverte.
+      await request.getByRole("button").click();
+      const manager = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+      await expect(manager.locator("aside")).toContainText("Câline");
+      if (width >= 1100) await expect(manager.locator("[data-row-button][aria-current='true']")).toBeInViewport();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect(manager).toHaveCount(0);
+
       const reminder = page.getByTestId("dashboard-reminder").filter({ hasText: "Câline" });
       await expect(reminder.getByTestId("reminder-delay")).toHaveAttribute("data-tone", "late");
       await expect(reminder.getByTestId("reminder-delay")).toHaveText(/^\d+ j de retard$/);
@@ -180,6 +189,8 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("Câline");
     await page.screenshot(shot("demandes-ouverture-1440"));
+    // Chantier 8 : Échap ferme d'abord la fiche, puis la fenêtre.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 

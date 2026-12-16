@@ -63,6 +63,10 @@ test("une nouvelle demande fait courir le teckel, une seule fois, et le clic l'o
   const manager = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
   await expect(manager).toBeVisible();
   await expect(manager.getByText(ANIMAL).first()).toBeVisible();
+  // Chantier 8, phase 3 : la demande est à l'écran, entourée, fiche ouverte.
+  await expect(manager.locator("aside")).toContainText(ANIMAL);
+  await expect(manager.locator("[data-row-button][aria-current='true']")).toBeInViewport();
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
   // La course se termine et quitte la page.

@@ -67,7 +67,10 @@ test("groupes : l'animal avec son prochain rendez-vous, ses rendez-vous, les act
   await suggestions.getByRole("option", { name: /Demain 10h15 Grisouille/ }).click();
   await expect(page.getByTestId("search-veil")).toHaveCount(0);
   await expect(page.getByRole("dialog").filter({ hasText: "Grisouille" }).first()).toBeVisible();
+  // Chantier 8 : Échap ferme d'abord la fiche, puis la fenêtre.
   await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Gestion des rendez-vous" })).toHaveCount(0);
 
   // « Nouveau rendez-vous pour » : le formulaire, animal et client déjà choisis.
   await search.fill("grisouille");
