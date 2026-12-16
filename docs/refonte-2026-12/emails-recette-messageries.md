@@ -57,6 +57,12 @@ Au moins : demande envoyée, rendez-vous confirmé, rendez-vous annulé et nouve
 - [ ] Rien ne dépasse à droite ; pas besoin de zoomer
 - [ ] Une adresse longue passe à la ligne proprement
 
+## Objet et expéditeur
+
+- [ ] Chaque e-mail a un objet, lisible dans la liste de la boîte de réception (par exemple « Rendez-vous confirmé — Jeudi 17 décembre à 14:00 »)
+- [ ] L'expéditeur affiché est le bon nom (pas une adresse technique)
+- [ ] La ligne d'aperçu sous l'objet reprend le début utile du message, pas « Bonjour » ni du code
+
 ## Liens et pièces jointes
 
 - [ ] « Voir l'itinéraire » ouvre la carte à la bonne adresse (pour un rendez-vous au cabinet seulement)
