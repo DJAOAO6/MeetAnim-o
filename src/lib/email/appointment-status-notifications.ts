@@ -2,6 +2,7 @@ import "server-only";
 import type { ScopedPrismaClient } from "@/lib/db";
 import { businessProfileOf } from "@/lib/business-profile-actions";
 import { getEmailProvider, professionalReplyTo } from "@/lib/email/provider";
+import { emailIdentityOf } from "@/lib/email/identity";
 import { buildIcsContent, formatBookingDateLabels } from "@/lib/booking-validation";
 import { composeCabinetAddress } from "@/lib/cabinet-address";
 import {
@@ -59,10 +60,13 @@ async function sendAppointmentEmail(db: ScopedPrismaClient, clientId: string | n
       businessProfileOf(db),
     ]);
     if (!client || !client.email.trim()) return "no-recipient";
+    // Photo, nom et couleurs du professionnel ; ne lève jamais.
+    const identity = await emailIdentityOf(db, professional);
 
     const dateLabel = formatBookingDateLabels(appointment.date).fullLabel;
     const modeLabelText = appointment.mode === "cabinet" ? "Au cabinet" : "À domicile";
     const params: AppointmentEmailParams = {
+      identity,
       clientFirstName: client.firstName,
       animalName: appointment.animalName,
       animalCount: appointment.animalCount ?? 1,

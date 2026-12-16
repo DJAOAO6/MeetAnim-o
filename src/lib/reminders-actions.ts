@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
 import { getEmailProvider, professionalReplyTo } from "@/lib/email/provider";
 import { reminderEmailTemplate } from "@/lib/email/templates";
+import { emailIdentityOf } from "@/lib/email/identity";
 import { getBusinessProfile } from "@/lib/business-profile-actions";
 import { parseDateIdToLocalNoon } from "@/lib/booking-validation";
 import type { Reminder } from "@/data/reminders";
@@ -170,7 +171,8 @@ export async function sendReminderAction(id: string, message: string): Promise<R
 
   const professional = await getBusinessProfile();
   try {
-    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ professionalCompany: professional.company, message }), replyTo: professionalReplyTo(professional) });
+    const identity = await emailIdentityOf(db, professional);
+    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ identity, professionalCompany: professional.company, message }), replyTo: professionalReplyTo(professional) });
   } catch (error) {
     console.error("Échec de l'envoi d'un email de rappel :", error);
     return { ok: false, error: "L'email n'a pas pu être envoyé. Réessayez plus tard." };
@@ -196,11 +198,13 @@ type ReminderForBulkSend = Prisma.ReminderGetPayload<{ include: { client: true; 
 async function dispatchReminderEmails(userId: string, reminders: ReminderForBulkSend[], buildMessage: (reminder: ReminderForBulkSend, professional: Awaited<ReturnType<typeof getBusinessProfile>>) => string, source: string): Promise<BulkSendResult> {
   const db = await currentDb();
   const professional = await getBusinessProfile();
+  // Une fois pour tout l'envoi, hors de la boucle (ne lève jamais).
+  const identity = await emailIdentityOf(db, professional);
 
   const results = await Promise.allSettled(reminders.map(async (reminder) => {
     if (!reminder.client.email) throw new Error("Adresse email manquante");
     const message = buildMessage(reminder, professional);
-    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ professionalCompany: professional.company, message }), replyTo: professionalReplyTo(professional) });
+    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ identity, professionalCompany: professional.company, message }), replyTo: professionalReplyTo(professional) });
     await db.reminder.update({ where: { id: reminder.id }, data: { status: "SENT" } });
     await logAudit({ userId, action: "REMINDER_SENT", entityType: "Reminder", entityId: reminder.id, metadata: { source } });
     return reminder.id;

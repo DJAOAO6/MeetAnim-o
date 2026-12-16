@@ -8,6 +8,7 @@ import { logSettingsChange } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/dal";
 import { hasPermission } from "@/lib/auth/permissions";
 import { DEFAULT_PUBLIC_PAGE, normalizePublicPage, type PublicPageConfig } from "@/data/public-page";
+import { publishedPublicPageOf } from "@/lib/public-page-published";
 
 export type PublicPageState = {
   draft: PublicPageConfig;
@@ -55,11 +56,7 @@ export async function getPublishedPublicPage(slug?: string): Promise<PublicPageC
   // connecté, pour l'aperçu de l'éditeur.
   const db = slug === undefined ? await readDb() : await dbForSlug(slug);
   if (!db) return DEFAULT_PUBLIC_PAGE;
-  // Sans le module, la page d'origine : la version composée reste en base,
-  // prête à revenir si le module est rouvert.
-  if (!(await moduleOpenFor(db, "PUBLIC_PAGE"))) return DEFAULT_PUBLIC_PAGE;
-  const profile = await db.businessProfile.findFirst({ select: { publicPagePublished: true } });
-  return profile?.publicPagePublished ? normalizePublicPage(profile.publicPagePublished) : DEFAULT_PUBLIC_PAGE;
+  return publishedPublicPageOf(db);
 }
 
 export type PublicPageActionResult = { ok: true; state: PublicPageState } | { ok: false; error: string };

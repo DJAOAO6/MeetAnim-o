@@ -4,6 +4,7 @@ import { businessProfileOf } from "@/lib/business-profile-actions";
 import { logAudit } from "@/lib/audit";
 import { getEmailProvider, professionalReplyTo } from "@/lib/email/provider";
 import { requestExpiredClientTemplate, requestExpiredProfessionalTemplate } from "@/lib/email/templates";
+import { emailIdentityOf } from "@/lib/email/identity";
 import { formatBookingDateLabels } from "@/lib/booking-validation";
 import { requestExpiresAt } from "@/lib/slot-requests";
 
@@ -56,11 +57,13 @@ async function notifyExpiry(db: ScopedPrismaClient, request: { clientId: string 
     ]);
     const bookingUrl = `${(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/reserver/${professional.slug}`;
     const slotLabels = slots.map((slot) => `${formatBookingDateLabels(slot.date).fullLabel} à ${slot.start}`);
+    // Au client : photo, nom et couleurs du professionnel (ne lève jamais).
+    const identity = client?.email.trim() ? await emailIdentityOf(db, professional) : undefined;
     await Promise.allSettled([
       client?.email.trim()
         ? getEmailProvider().send({
             to: client.email,
-            ...requestExpiredClientTemplate({ clientFirstName: client.firstName || request.clientName, animalName: request.animalName, professionalFirstName: professional.firstName, professionalCompany: professional.company, professionalPhone: professional.phone, bookingUrl }),
+            ...requestExpiredClientTemplate({ identity, clientFirstName: client.firstName || request.clientName, animalName: request.animalName, professionalFirstName: professional.firstName, professionalCompany: professional.company, professionalPhone: professional.phone, bookingUrl }),
             replyTo: professionalReplyTo(professional),
           })
         : Promise.resolve(),

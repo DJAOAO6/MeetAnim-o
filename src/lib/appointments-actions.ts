@@ -31,6 +31,7 @@ import { AVERAGE_SPEED_KMH, ROAD_DETOUR_FACTOR } from "@/lib/tour-estimate";
 import type { Coordinates } from "@/data/tours";
 import { getEmailProvider, professionalReplyTo } from "@/lib/email/provider";
 import { bookingRequestClientTemplate, bookingRequestProfessionalTemplate } from "@/lib/email/templates";
+import { emailIdentityOf } from "@/lib/email/identity";
 import {
   notifyAppointmentCancelled,
   notifyAppointmentConfirmed,
@@ -1528,11 +1529,14 @@ export async function submitPublicBookingAction(slug: string, input: PublicBooki
   const locationLabel = core.mode === "home" ? core.location : "";
   const reference = formatBookingReference(row.id);
 
+  // Au client : photo, nom et couleurs du professionnel (ne lève jamais).
+  const identity = input.ownerEmail ? await emailIdentityOf(db, professional) : undefined;
   const emailResults = await Promise.allSettled([
     input.ownerEmail
       ? getEmailProvider().send({
           to: input.ownerEmail,
           ...bookingRequestClientTemplate({
+            identity,
             clientFirstName: input.ownerFirstName?.trim() || core.clientName,
             animalName: core.animalName,
             serviceName: service.name,
