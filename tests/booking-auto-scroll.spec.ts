@@ -33,7 +33,8 @@ test.describe("Tunnel de réservation publique — Continuer toujours visible, p
     await page.getByText("Au cabinet", { exact: true }).click();
     await page.waitForTimeout(700);
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
-    await page.getByText("À domicile", { exact: true }).click();
+    // L'en-tête affiche aussi « À domicile » : on vise le bouton du lieu.
+    await page.getByRole("button", { name: "Consultation à domicile" }).click();
     await page.waitForTimeout(700);
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 
