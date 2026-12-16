@@ -924,3 +924,57 @@ a:focus-visible {
     }
   }
 }
+
+/* Barre de défilement (chantier 2, décembre 2026) : fine, sans flèches, piste
+   transparente, poignée arrondie aux couleurs du thème. Brun translucide au
+   repos, plus marquée au survol, couleur principale pendant le glissement.
+   Chrome, Edge et Safari : pseudo-éléments ::-webkit-scrollbar (ils seuls
+   permettent les états survol et glissement ; Chrome les ignore dès que
+   scrollbar-color est posé, d'où le @supports). Firefox : propriétés
+   standard. Les couleurs suivent --theme-heading et --theme-primary, donc
+   le thème du professionnel et le mode sombre. */
+:root {
+  --scrollbar-thumb: color-mix(in srgb, var(--theme-heading) 28%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--theme-heading) 48%, transparent);
+  --scrollbar-thumb-active: var(--theme-primary);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+  /* Bordure transparente : 2 px de marge autour d'une poignée de 6 px. */
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  min-height: 32px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
