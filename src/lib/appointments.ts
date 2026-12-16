@@ -1,6 +1,7 @@
 import "server-only";
 import { requestExpiresAt } from "@/lib/slot-requests";
 import { currentDb } from "@/lib/organization";
+import { organizationIdOf } from "@/lib/db";
 import type { AnimalSpecies } from "@/data/species";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
 import type { AppointmentStatus as DbAppointmentStatus, VisitMode } from "@/generated/prisma/client";
@@ -99,8 +100,26 @@ export async function getAppointments(range: AppointmentRange): Promise<Appointm
     include: { animal: { select: { species: true } }, client: { select: { phone: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } },
   });
 
+  // Demandes annulées par expiration : la tâche planifiée l'écrit dans le
+  // journal (expire-requests.ts, metadata.expired). Le journal n'est pas
+  // cloisonné d'office : filtre explicite sur l'espace courant.
+  const cancelledIds = appointments.filter((appointment) => appointment.status === "CANCELLED").map((appointment) => appointment.id);
+  const expiredIds = new Set(cancelledIds.length === 0 ? [] : (await db.auditLog.findMany({
+    where: {
+      organizationId: organizationIdOf(db),
+      entityType: "Appointment",
+      entityId: { in: cancelledIds },
+      action: "APPOINTMENT_STATUS_CHANGED",
+      metadata: { path: ["expired"], equals: true },
+    },
+    select: { entityId: true },
+  })).map((entry) => entry.entityId));
+
   // Même conversion que partout ailleurs (toAppointment) : une copie qui
   // oubliait l'adresse et ses coordonnées privait l'agenda de la mention
   // « hors secteur » des demandes à domicile.
-  return appointments.map(toAppointment);
+  return appointments.map((row) => {
+    const appointment = toAppointment(row);
+    return expiredIds.has(row.id) ? { ...appointment, expired: true } : appointment;
+  });
 }

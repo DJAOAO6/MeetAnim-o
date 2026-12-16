@@ -123,7 +123,7 @@ export function SlotActionMenu(props: SlotActionMenuProps) {
     <SlotPopover anchorRect={props.anchorRect} onClose={onClose}>
       <div className="px-2.5 pb-2 pt-1.5">
         <p className="text-xs font-medium text-animeo-muted">
-          <span className="capitalize">{dateFormatter.format(date)}</span>
+          <span>{capitalize(dateFormatter.format(date))}</span>
         </p>
         <p className="mt-1 text-sm font-black text-animeo-dark">
           {formatMinutes(selection.startMinutes)} → {formatMinutes(selection.endMinutes)}

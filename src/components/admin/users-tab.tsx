@@ -21,7 +21,8 @@ import { permissionKeys, permissionLabels, type PermissionKey } from "@/lib/auth
 import { roleLabels, type AdminUser } from "@/data/admin";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule, moduleClosedMessage } from "@/lib/modules";
-import { notify } from "@/lib/notify";
+import { notify } from "@/lib/notify";
+import { deNom } from "@/lib/format";
 
 const inputClassName = "h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 
@@ -169,7 +170,7 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
                   <td className="px-3 py-3"><Tag tone={user.active ? "positive" : "neutral"}>{user.active ? "Actif" : "Désactivé"}</Tag></td>
                   <td className="truncate px-3 py-3 text-sm text-animeo-text">{lastLogin(user)}</td>
                   <td className="px-5 py-3 text-right sm:pr-6">
-                    <Button type="button" size="sm" variant="secondary" active={managedId === user.id} onClick={() => setManagedId(user.id)} aria-label={`Gérer le compte de ${user.firstName} ${user.lastName}`}>
+                    <Button type="button" size="sm" variant="secondary" active={managedId === user.id} onClick={() => setManagedId(user.id)} aria-label={`Gérer le compte ${deNom(user.firstName)} ${user.lastName}`}>
                       Gérer
                     </Button>
                   </td>
@@ -186,7 +187,7 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
               <button
                 type="button"
                 onClick={() => setManagedId(user.id)}
-                aria-label={`Gérer le compte de ${user.firstName} ${user.lastName}`}
+                aria-label={`Gérer le compte ${deNom(user.firstName)} ${user.lastName}`}
                 className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-animeo-bg ${user.active ? "" : "opacity-60"}`}
               >
                 <Avatar user={user} size="h-10 w-10" />
@@ -267,7 +268,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
         setError(caught instanceof Error && caught.message ? caught.message : "L’enregistrement n’a pas abouti. Réessayez.");
         return;
       }
-      notify.success(`Compte de ${draft.firstName} ${draft.lastName} enregistré.`);
+      notify.success(`Compte ${deNom(draft.firstName)} ${draft.lastName} enregistré.`);
       onClose();
     });
   }
@@ -278,7 +279,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
       setError(null);
       const result = await setUserActive(user.id, active);
       if (!result.ok) { setError(result.error); return; }
-      notify.success(active ? `Compte de ${fullName} réactivé.` : `Compte de ${fullName} désactivé.`);
+      notify.success(active ? `Compte ${deNom(fullName)} réactivé.` : `Compte ${deNom(fullName)} désactivé.`);
     });
   }
 
@@ -288,7 +289,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
       setError(null);
       const result = await deleteUserAction(user.id);
       if (!result.ok) { setError(result.error); return; }
-      notify.success(`Compte de ${fullName} supprimé.`);
+      notify.success(`Compte ${deNom(fullName)} supprimé.`);
       onClose();
     });
   }
@@ -337,7 +338,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
               checked={draft.twoFactorEnabled}
               onChange={(enabled) => update("twoFactorEnabled", enabled)}
               label={draft.twoFactorEnabled ? "Activée" : "Désactivée"}
-              ariaLabel={`Double authentification par e-mail de ${fullName}`}
+              ariaLabel={`Double authentification par e-mail ${deNom(fullName)}`}
             />
             <span className="text-sm">
               <span className="block text-animeo-dark">Code par e-mail à la connexion</span>
@@ -381,7 +382,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
                 ) : (
                   <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => changeActive(true)}>Réactiver le compte</Button>
                 )}
-                <Button type="button" variant="danger" size="sm" disabled={pending} onClick={() => setConfirming("delete")} aria-label={`Supprimer le compte de ${fullName}`}>Supprimer…</Button>
+                <Button type="button" variant="danger" size="sm" disabled={pending} onClick={() => setConfirming("delete")} aria-label={`Supprimer le compte ${deNom(fullName)}`}>Supprimer…</Button>
               </div>
             </>
           )}
@@ -390,7 +391,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
 
       {confirming === "deactivate" ? (
         <ConfirmModal
-          title={`Désactiver le compte de ${fullName} ?`}
+          title={`Désactiver le compte ${deNom(fullName)} ?`}
           message="Cette personne ne pourra plus se connecter. Son historique est gardé."
           confirmLabel="Désactiver"
           onConfirm={() => changeActive(false)}
@@ -400,7 +401,7 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
       {confirming === "delete" ? (
         <ConfirmModal
           title="Supprimer ce compte ?"
-          message={`Supprimer définitivement le compte de ${fullName} ? Cette action est irréversible.`}
+          message={`Supprimer définitivement le compte ${deNom(fullName)} ? Cette action est irréversible.`}
           confirmLabel="Supprimer"
           onConfirm={remove}
           onClose={() => setConfirming(null)}

@@ -127,7 +127,7 @@ function PickerShell({ icon, label, type, inputProps, inputRef, open, setOpen, p
 
   return (
     <div ref={wrapperRef} className={`relative ${classes.wrapper}`}>
-      <input {...inputProps} ref={inputRef} type={type} className={`native-picker-hidden w-full pr-10 ${classes.input}`} />
+      <input {...inputProps} ref={inputRef} type={type} className={`native-picker-hidden w-full pr-11 ${classes.input}`} />
       <button
         ref={buttonRef}
         type="button"
@@ -137,7 +137,7 @@ function PickerShell({ icon, label, type, inputProps, inputRef, open, setOpen, p
         aria-controls={open ? panelId : undefined}
         disabled={disabled || readOnly}
         onClick={() => setOpen(!open)}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-animeo-muted outline-none transition-colors hover:text-animeo-dark focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo disabled:cursor-not-allowed disabled:opacity-50"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-animeo-muted outline-none transition-colors hover:text-animeo-dark focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo disabled:cursor-not-allowed disabled:opacity-50"
       >
         {icon}
       </button>
@@ -397,7 +397,7 @@ export const TimeInput = forwardRef<HTMLInputElement, NativeProps>(function Time
     <PickerShell
       type="time"
       icon={<Clock aria-hidden="true" className="h-4 w-4" />}
-      label="Choisir l’heure"
+      label="Ouvrir la liste des horaires"
       panelLabel="Heures"
       inputProps={props}
       inputRef={inputRef}

@@ -38,21 +38,21 @@ async function openCard(page: import("@playwright/test").Page, animal: string) {
   return page.getByRole("dialog").first();
 }
 
-test("créneau en attente : Accepter en premier, Décaler et Refuser côte à côte", async ({ page }) => {
+test("créneau en attente : Accepter en premier, Proposer un autre horaire et Refuser", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const sheet = await openCard(page, `Martin ${stamp}`);
   await expect(sheet.getByRole("button", { name: "Accepter la demande" })).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Décaler" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Proposer un autre horaire" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Refuser la demande" })).toBeVisible();
   await sheet.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   await sheet.screenshot(shot("fiche-attente"));
   await page.screenshot(shot("fiche-panneau"));
 });
 
-test("rendez-vous confirmé : Consultation réalisée en premier", async ({ page }) => {
+test("rendez-vous confirmé : Marquer comme terminé en premier", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const sheet = await openCard(page, `Durand ${stamp}`);
-  await expect(sheet.getByRole("button", { name: "Consultation réalisée" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Marquer comme terminé" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Modifier" })).toBeVisible();
   await sheet.screenshot(shot("fiche-confirme"));
 });
@@ -168,14 +168,17 @@ test("A05 — tournées en bandeau sous l'en-tête du jour, plus dans la grille"
   }
 });
 
-test("notifications : une carte par demande, le jour et trois actions égales", async ({ page }) => {
+test("notifications : une carte par demande, le jour, Accepter en premier puis deux actions égales", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /^Notifications/ }).first().click();
   const card = page.getByRole("button", { name: "Masquer la notification de Filou" }).locator("xpath=ancestor::li[1]");
   await expect(card).toContainText(/Lun\. 7 déc|lun 7 déc|\d{1,2} déc/i);
-  const widths = await Promise.all(["Accepter", "Refuser", "Détails"].map(async (name) => (await card.getByRole("button", { name, exact: true }).boundingBox())!.width));
+  // Chantier 8 : libellés complets, « Accepter la demande » sur toute la largeur.
+  const accept = (await card.getByRole("button", { name: "Accepter la demande", exact: true }).boundingBox())!.width;
+  const widths = await Promise.all(["Refuser la demande", "Détails"].map(async (name) => (await card.getByRole("button", { name, exact: true }).boundingBox())!.width));
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
+  expect(accept).toBeGreaterThan(widths[0] * 1.8);
   await page.waitForTimeout(300);
   await page.screenshot({ path: "test-results/lot2/notifications.png", clip: { x: 980, y: 80, width: 460, height: 820 } });
 });

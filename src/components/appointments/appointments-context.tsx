@@ -5,7 +5,8 @@ import { notify } from "@/lib/notify";
 import { cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
 import type { ServiceSettings } from "@/data/settings";
-import { useConfirm } from "@/components/ui/confirm-provider";
+import { useConfirm } from "@/components/ui/confirm-provider";
+import { deNom } from "@/lib/format";
 
 const acceptDayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -270,7 +271,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
         return false;
       }
       setAppointments((current) => current.map((item) => item.id === appointment.id ? result.appointment : item));
-      notify.success(`Demande de ${appointment.animalName || appointment.clientName} acceptée`);
+      notify.success(`Demande ${deNom(appointment.animalName || appointment.clientName)} acceptée`);
       return true;
     } catch {
       notify.error("La demande n’a pas pu être acceptée. Vérifiez la connexion et réessayez.");

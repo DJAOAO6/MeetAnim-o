@@ -1,5 +1,6 @@
 "use client";
 
+import { moveConfirmCopy } from "@/components/appointments/appointment-labels";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AgendaEventPopover } from "@/components/agenda/agenda-event-popover";
 import { SlotSelectionLayer } from "@/components/agenda/slot-selection-layer";
@@ -18,7 +19,9 @@ import { computeEventColumns } from "@/lib/event-layout";
 import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import type { AvailabilitySettings } from "@/data/settings";
-import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, rowHeightFor, type AgendaDisplay } from "@/lib/agenda-display";
+import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, rowHeightFor, type AgendaDisplay } from "@/lib/agenda-display";
+import { deNom } from "@/lib/format";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
 
 type EventKind = "cabinet" | "domicile" | "pending" | "unavailable" | "tournee";
 
@@ -607,11 +610,10 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       // Un rendez-vous ne change jamais d'horaire sur un simple lâcher :
       // un glissement involontaire déplacerait le rendez-vous d'un client.
       const moveConfirmed = await confirm({
-        title: "Décaler ce rendez-vous ?",
+        ...moveConfirmCopy(original.status),
         message: `${original.animalName} (${original.clientName})
 Du ${dayLabel(original.date)} à ${original.start}
 Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
-        confirmLabel: "Décaler",
         destructive: false,
       });
       if (!moveConfirmed) return;
@@ -620,7 +622,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
       // Le bloc se déplace visuellement, mais confirmer le jour/heure exact
       // en texte reste utile — un agenda chargé rend le nouvel emplacement
       // moins évident qu'il n'y paraît.
-      notify.success(`Rendez-vous de ${original.animalName} déplacé au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}.`);
+      notify.success(`Rendez-vous ${deNom(original.animalName)} déplacé au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}.`);
 
       // Avertissement d'incompatibilité géographique (refonte tournées,
       // phase 3.3) : purement indicatif, après coup — le glisser-déposer n'a
@@ -651,7 +653,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
       if (!resizeConfirmed) return;
       const result = await saveAppointment({ ...original, duration: state.currentDuration });
       if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
-      notify.success(`Durée du rendez-vous de ${original.animalName} mise à jour (${state.currentDuration} min).`);
+      notify.success(`Durée du rendez-vous ${deNom(original.animalName)} mise à jour (${state.currentDuration} min).`);
     }
   }
 
@@ -686,7 +688,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
     const targetStart = minutesToTime(pending.startMinutes);
     const result = await saveAppointment({ ...original, date: targetDateId, start: targetStart, detachFromVisit: true });
     if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
-    notify.success(`Rendez-vous de ${original.animalName} déplacé au ${when} à ${targetStart}, hors de la visite.`);
+    notify.success(`Rendez-vous ${deNom(original.animalName)} déplacé au ${when} à ${targetStart}, hors de la visite.`);
   }
 
   // Recalculé à chaque rendu du glisser : quelques comparaisons, pas de quoi mémoriser.
@@ -1228,14 +1230,14 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   const showPendingActions = isPending && !event.option && height >= PENDING_ACTIONS_MIN_HEIGHT && columnLayout.columns === 1;
   const optionLabel = event.option ? `Option ${event.option.rank}/${event.option.count}` : null;
   const selectableLabel = event.option
-    ? `Ouvrir la demande de ${event.client ?? "ce client"} : option ${event.option.rank} sur ${event.option.count} à ${event.start}`
+    ? `Ouvrir la demande ${deNom(event.client ?? "ce client")} : option ${event.option.rank} sur ${event.option.count} à ${event.start}`
     : isUnavailable
     ? `Ouvrir le créneau bloqué : ${event.title ?? "Indisponible"} à ${event.start}`
     : isTournee
       ? `Ouvrir la tournée ${event.title ?? ""} à ${event.start}`
       : isPending
         ? `Demande de rendez-vous pour ${event.animal ?? "l’animal"} à ${event.start}`
-        : `Ouvrir le rendez-vous de ${event.animal ?? "l’animal"} à ${event.start}`;
+        : `Ouvrir le rendez-vous ${deNom(event.animal ?? "l’animal")} à ${event.start}`;
   const { column, columns } = columnLayout;
   const columnWidthPercent = 100 / columns;
   const mode = eventModes[event.kind];
@@ -1294,7 +1296,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       // Une demande en attente porte ses propres boutons (accepter, décaler,
       // refuser) : un bouton dans un bouton, les lecteurs d'écran ne
       // l'annoncent pas. La carte devient alors un simple groupe nommé, et
-      // « Décaler » ouvre la fiche au clavier. Le clic sur la carte reste.
+      // « Proposer un autre horaire » ouvre la fiche au clavier. Le clic sur la carte reste.
       role={isSelectable ? (showPendingActions ? "group" : "button") : undefined}
       tabIndex={isSelectable && !showPendingActions ? 0 : undefined}
       onClick={isSelectable ? handleSelect : undefined}
@@ -1382,9 +1384,9 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
 
       {showPendingActions ? (
         <div className="mt-1.5 grid grid-cols-3 gap-1">
-          <PendingButton label="Accepter le rendez-vous" icon={Check} tone="hover:bg-animeo hover:text-white" onClick={() => onPendingAction("Accepté", event)} />
-          <PendingButton label="Décaler le rendez-vous" icon={ArrowLeftRight} tone="hover:bg-white hover:text-animeo-dark" onClick={handleSelect} />
-          <PendingButton label="Refuser le rendez-vous" icon={X} tone="hover:bg-animeo-error hover:text-white" onClick={() => onPendingAction("Refusé", event)} />
+          <PendingButton label={appointmentLabels.acceptRequest} icon={Check} tone="hover:bg-animeo hover:text-white" onClick={() => onPendingAction("Accepté", event)} />
+          <PendingButton label={appointmentLabels.proposeOtherTime} icon={ArrowLeftRight} tone="hover:bg-white hover:text-animeo-dark" onClick={handleSelect} />
+          <PendingButton label={appointmentLabels.declineRequest} icon={X} tone="hover:bg-animeo-error hover:text-white" onClick={() => onPendingAction("Refusé", event)} />
         </div>
       ) : null}
 

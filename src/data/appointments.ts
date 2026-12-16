@@ -41,6 +41,12 @@ export type Appointment = {
   expiresAt?: string;
   /** Demande en attente : quand elle est arrivée (ISO), pour « il y a 2 h » sur l'accueil. */
   requestedAt?: string;
+  /**
+   * Demande annulée par expiration (sans réponse à temps), et non par le
+   * professionnel : affichée « Expirée », en gris (décision du 2026-12-16).
+   * Lue dans le journal d'audit, sans colonne dédiée.
+   */
+  expired?: boolean;
 };
 
 export type AppointmentSlotOption = { id: string; date: string; start: string; rank: number };

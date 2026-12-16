@@ -7,7 +7,8 @@ import { createAnimalAction } from "@/lib/clients-actions";
 import { AnimalPlacePicker, resolvePlaceChoice, type AnimalPlaceChoice } from "@/components/clients/animal-place-picker";
 import { AnimalFields, animalInputFrom, emptyAnimalDraft, focusFirstAnimalError, validateAnimalDraft, withoutChangedErrors, type AnimalDraft } from "@/components/clients/animal-fields";
 import type { AnimalFieldErrors } from "@/lib/animal-validation";
-import type { ClientPickerAnimal } from "@/data/clients";
+import type { ClientPickerAnimal } from "@/data/clients";
+import { deNom } from "@/lib/format";
 
 const ID_PREFIX = "quick-animal";
 
@@ -58,7 +59,7 @@ export function QuickCreateAnimal({ clientId, clientName, onCreated, onClose }: 
     <Modal
       title="Nouvel animal"
       meta={`Pour ${clientName}`}
-      description={`L’animal sera rattaché à la fiche de ${clientName}. Les champs marqués d’un astérisque sont obligatoires.`}
+      description={`L’animal sera rattaché à la fiche ${deNom(clientName)}. Les champs marqués d’un astérisque sont obligatoires.`}
       onClose={onClose}
       size="md"
       footer={

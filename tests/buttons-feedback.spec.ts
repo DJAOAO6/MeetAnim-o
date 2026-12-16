@@ -40,7 +40,7 @@ async function useDarkTheme(page: Page) {
 
 test.beforeAll(async () => {
   await cleanup();
-  // Une demande en attente : ses boutons « Accepter », « Décaler », « Refuser ».
+  // Une demande en attente : ses boutons « Accepter la demande », « Proposer un autre horaire », « Refuser la demande ».
   await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientName", "animalName", "serviceName", mode, location, price, status, notes, "updatedAt")
     VALUES (${REQUEST_ID}, ${`${FAR}T00:00:00.000Z`}, '10:13', 60, ${REQUESTER}, 'Pression', 'Ostéopathie canine', 'CABINET', 'Cabinet', 60, 'PENDING', '', now())`;
 });
@@ -67,7 +67,7 @@ test("tout bouton cliquable montre la main", async ({ page }) => {
 });
 
 for (const theme of ["clair", "sombre"] as const) {
-  test(`« Décaler » change de fond au survol, et à l'appui (thème ${theme})`, async ({ page }) => {
+  test(`« Proposer un autre horaire » change de fond au survol, et à l'appui (thème ${theme})`, async ({ page }) => {
     if (theme === "sombre") await useDarkTheme(page);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/dashboard/agenda?date=${FAR}`, { waitUntil: "networkidle" });
@@ -77,7 +77,7 @@ for (const theme of ["clair", "sombre"] as const) {
     await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
     const panel = page.getByRole("dialog", { name: "Demandes à traiter" });
     await panel.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
-    const button = panel.locator("li").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Décaler", exact: true });
+    const button = panel.locator("li").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Proposer un autre horaire", exact: true });
     await button.scrollIntoViewIfNeeded();
     const background = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
     await page.mouse.move(5, 5);
@@ -93,7 +93,7 @@ for (const theme of ["clair", "sombre"] as const) {
     await expect.poll(() => button.evaluate((element) => getComputedStyle(element).filter)).toContain("brightness");
     await page.mouse.move(box.x, box.y + 300);
     await page.mouse.up();
-    await expect(page.getByRole("dialog", { name: /Rendez-vous de|Décaler/ })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /Rendez-vous de|Proposer un autre horaire/ })).toHaveCount(0);
   });
 }
 

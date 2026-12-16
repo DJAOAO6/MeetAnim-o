@@ -233,7 +233,7 @@ test("le centre de gestion filtre, sélectionne et propose les actions du statut
   // pouvait tomber sur une demande.
   await rows.filter({ hasText: "Confirmé" }).first().getByRole("button").first().click();
   await expect(page.getByText("Aucun rendez-vous sélectionné")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Modifier le rendez-vous" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Modifier", exact: true })).toBeVisible();
 
   // Recherche sans résultat : message dédié et remise à zéro proposée.
   await page.getByRole("dialog").getByRole("searchbox", { name: /rechercher un client/i }).fill("zzzzz-introuvable");

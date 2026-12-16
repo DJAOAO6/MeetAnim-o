@@ -11,7 +11,8 @@ import { Bell, CalendarClock, CalendarDays, Clock, Send } from "lucide-react";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import type { Appointment } from "@/data/appointments";
-import { formatNotificationBadge } from "@/lib/format";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
+import { capitalizeFirst, deNom, formatNotificationBadge } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
@@ -116,7 +117,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
       notify.error(result.error ?? "Une erreur est survenue.");
       return;
     }
-    notify.success(`Demande de ${appointment.animalName} refusée.`);
+    notify.success(`Demande ${deNom(appointment.animalName)} refusée.`);
   }
 
   const dueReminders = useMemo(
@@ -261,20 +262,20 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
                             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium tabular-nums text-animeo-dark">
                               <Clock aria-hidden="true" className="h-3.5 w-3.5 text-animeo-muted" strokeWidth={1.75} />
                               {/* Plusieurs horaires proposés : l'heure du premier seul tromperait. */}
-                              {hasSlotOptions(appointment) ? `${appointment.slotOptions?.length} horaires proposés` : `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${appointment.start}`}
+                              {hasSlotOptions(appointment) ? `${appointment.slotOptions?.length} horaires proposés` : `${capitalizeFirst(day)} · ${appointment.start}`}
                               <RequestExpiryBadge appointment={appointment} />
                             </p>
                           </div>
-                          <CloseButton label={`Masquer la notification de ${appointment.animalName}`} tooltip="Masquer" onClick={() => hideNotification(key)} className="-mr-1 -mt-1 h-8! w-8! text-animeo-muted" />
+                          <CloseButton label={`Masquer la notification ${deNom(appointment.animalName)}`} tooltip="Masquer" onClick={() => hideNotification(key)} className="-mr-1 -mt-1 h-8! w-8! text-animeo-muted" />
                         </div>
-                        <div className="mt-3 grid grid-cols-3 gap-2">
+                        <div className="mt-3 grid grid-cols-2 gap-2">
                           {hasSlotOptions(appointment) ? (
                             // Plusieurs horaires proposés (C8) : le choix se fait dans la demande.
-                            <Button type="button" onClick={() => { markRead(key); close(); openManager(appointment.id); }} className="px-2">Choisir</Button>
+                            <Button type="button" onClick={() => { markRead(key); close(); openManager(appointment.id); }} className="col-span-2 px-2">{appointmentLabels.chooseTime}</Button>
                           ) : (
-                            <Button type="button" onClick={() => respondToRequest(appointment, "confirmed")} className="px-2">Accepter</Button>
+                            <Button type="button" onClick={() => respondToRequest(appointment, "confirmed")} className="col-span-2 px-2">{appointmentLabels.acceptRequest}</Button>
                           )}
-                          <Button type="button" variant="danger" onClick={() => respondToRequest(appointment, "cancelled")} className="px-2">Refuser</Button>
+                          <Button type="button" variant="danger" onClick={() => respondToRequest(appointment, "cancelled")} className="whitespace-nowrap px-2">{appointmentLabels.declineRequest}</Button>
                           <Button type="button" variant="secondary" onClick={() => { markRead(key); close(); openManager(appointment.id); }} className="px-2">Détails</Button>
                         </div>
                       </li>
@@ -309,7 +310,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
                             </span>
                           </span>
                         </Link>
-                        <CloseButton label={`Masquer la notification de ${reminder.animalName}`} tooltip="Masquer" onClick={() => hideNotification(key)} className="mr-1.5 h-8! w-8! text-animeo-muted" />
+                        <CloseButton label={`Masquer la notification ${deNom(reminder.animalName)}`} tooltip="Masquer" onClick={() => hideNotification(key)} className="mr-1.5 h-8! w-8! text-animeo-muted" />
                       </div>
                     );
                   })}

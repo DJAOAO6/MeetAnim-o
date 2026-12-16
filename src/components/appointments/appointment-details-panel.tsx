@@ -3,10 +3,12 @@
 import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import Link from "next/link";
-import { Building2, CalendarClock, Car, Check, CheckCircle, Clock, FileText, MapPin, HandHeart, Navigation, PawPrint, Pencil, Phone, User, X } from "lucide-react";
+import { Building2, CalendarClock, Check, House, CheckCircle, Clock, FileText, MapPin, HandHeart, Navigation, PawPrint, Pencil, Phone, User, X } from "lucide-react";
 import type { AppointmentAction } from "@/components/appointments/appointment-actions-menu";
-import { appointmentStatusLabels, type Appointment } from "@/data/appointments";
-import { statusTone } from "@/components/appointments/appointment-status";
+import type { Appointment } from "@/data/appointments";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
+import { statusBadgeOf } from "@/components/appointments/appointment-status";
+import { capitalizeFirst } from "@/lib/format";
 import { useAppointmentActions } from "@/components/appointments/use-appointment-actions";
 import { Button } from "@/components/ui/button";
 import { formatEuros } from "@/lib/format";
@@ -33,9 +35,9 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
    */
   actions: ReturnType<typeof useAppointmentActions>;
 }) {
-  const tone = statusTone(appointment.status);
+  const tone = statusBadgeOf(appointment);
   const end = minutesToTime(timeToMinutes(appointment.start) + appointment.duration);
-  const PlaceIcon = appointment.mode === "cabinet" ? Building2 : Car;
+  const PlaceIcon = appointment.mode === "cabinet" ? Building2 : House;
   const { complete, completing } = actions;
 
   return (
@@ -46,7 +48,7 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
       <header>
         <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-extrabold ${tone.chip}`}>
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone.dot}`} />
-          {appointmentStatusLabels[appointment.status]}
+          {tone.label}
         </span>
         <h3 className="mt-2 text-xl font-black text-animeo-dark">{appointment.animalName}</h3>
         <p className="text-sm font-bold text-animeo-muted">{appointment.clientName}</p>
@@ -54,8 +56,8 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
 
       <dl className="mt-4 grid gap-3.5 border-t border-animeo-border-soft pt-4 text-sm">
         <DetailRow icon={<Clock aria-hidden="true" className="h-4 w-4" />} label="Horaire">
-          <span className="block font-extrabold capitalize text-animeo-dark">{formatLongDate(appointment.date)}</span>
-          <span className="block text-xs text-animeo-muted">{appointment.start} → {end} · {appointment.duration} min</span>
+          <span className="block font-extrabold text-animeo-dark">{capitalizeFirst(formatLongDate(appointment.date))}</span>
+          <span className="block text-xs text-animeo-muted">{appointment.start} – {end} · {appointment.duration} min</span>
         </DetailRow>
 
         <DetailRow icon={<HandHeart aria-hidden="true" className="h-4 w-4" />} label="Prestation">
@@ -93,7 +95,7 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
           >
             <User aria-hidden="true" className="h-4 w-4" />
-            Fiche client
+            {appointmentLabels.clientRecord}
           </Link>
         ) : null}
         {appointment.clientId && appointment.animalId ? (
@@ -102,7 +104,7 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
           >
             <PawPrint aria-hidden="true" className="h-4 w-4" />
-            Fiche animal
+            {appointmentLabels.animalRecord}
           </Link>
         ) : null}
 
@@ -126,7 +128,7 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-animeo-border bg-white px-3 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-soft"
           >
             <Phone aria-hidden="true" className="h-4 w-4" />
-            Appeler
+            {appointmentLabels.call}
           </a>
         ) : null}
       </div>
@@ -135,36 +137,36 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
       <div className="grid shrink-0 gap-2 border-t border-animeo-border-soft p-4">
         {hasSlotOptions(appointment) ? <RequestSlotChoices appointment={appointment} /> : null}
         {appointment.status === "pending" && onAction ? (
-          <div className={`grid gap-2 ${hasSlotOptions(appointment) ? "grid-cols-2" : "grid-cols-3"}`}>
+          <div className="grid gap-2">
             {/* Pas d'« Accepter » quand plusieurs horaires sont proposés : il ne dirait pas lequel. */}
             {hasSlotOptions(appointment) ? null : (
               <Button type="button" onClick={() => onAction("confirm")}>
                 <Check aria-hidden="true" className="h-4 w-4" />
-                Accepter
+                {appointmentLabels.acceptRequest}
               </Button>
             )}
             <Button type="button" variant="secondary" onClick={() => onAction("reschedule")}>
               <CalendarClock aria-hidden="true" className="h-4 w-4" />
-              Décaler
+              {appointmentLabels.proposeOtherTime}
             </Button>
             <Button type="button" variant="danger" onClick={() => onAction("decline")}>
               <X aria-hidden="true" className="h-4 w-4" />
-              Refuser
+              {appointmentLabels.declineRequest}
             </Button>
           </div>
         ) : null}
-        {/* « Consultation réalisée » n'est pas un simple changement de statut :
+        {/* « Marquer comme terminé » n'est pas un simple changement de statut :
             l'action crée aussi la consultation au dossier de l'animal et
             propose un rappel à la bonne échéance. */}
         {appointment.status === "confirmed" ? (
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant="secondary" onClick={() => complete(appointment)} disabled={completing}>
               <CheckCircle aria-hidden="true" className="h-4 w-4" />
-              {completing ? "Enregistrement…" : "Consultation réalisée"}
+              {completing ? "Enregistrement…" : appointmentLabels.complete}
             </Button>
             <Button type="button" variant="secondary" onClick={() => { onEdit(); focusMoveTarget(); }}>
               <CalendarClock aria-hidden="true" className="h-4 w-4" />
-              Déplacer
+              {appointmentLabels.move}
             </Button>
           </div>
         ) : null}
@@ -176,7 +178,7 @@ export function AppointmentDetailsPanel({ appointment, onEdit, onAction, actions
         {appointment.status !== "pending" ? (
           <Button type="button" onClick={onEdit}>
             <Pencil aria-hidden="true" className="h-4 w-4" />
-            Modifier le rendez-vous
+            {appointmentLabels.edit}
           </Button>
         ) : null}
 

@@ -17,6 +17,7 @@ import {
 } from "@/lib/booking-validation";
 import type { AvailabilitySettings } from "@/data/settings";
 import { DateInput, TimeInput } from "@/components/ui/date-time-input";
+import { capitalizeFirst } from "@/lib/format";
 
 /** Heures libres montrées d'emblée ; les suivantes derrière « Autres heures ». */
 const VISIBLE_STARTS = 8;
@@ -150,7 +151,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
                 selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : closed ? "border-dashed border-animeo-border bg-animeo-bg" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"
               }`}
             >
-              <span className={`text-xs capitalize ${selected ? "text-animeo" : "text-animeo-muted"}`}>{weekdayFormatter.format(day).replace(".", "")}</span>
+              <span className={`text-xs ${selected ? "text-animeo" : "text-animeo-muted"}`}>{capitalizeFirst(weekdayFormatter.format(day).replace(".", ""))}</span>
               <span className={`text-base font-semibold tabular-nums ${closed && !selected ? "text-animeo-muted" : "text-animeo-dark"}`}>{day.getDate()}</span>
             </button>
           );

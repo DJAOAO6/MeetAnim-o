@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { moveConfirmCopy } from "@/components/appointments/appointment-labels";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
@@ -33,7 +34,8 @@ import type { Appointment } from "@/data/appointments";
 import type { ClientPickerAnimal, ClientPickerOption } from "@/data/clients";
 import type { AvailabilitySettings, ServiceSettings } from "@/data/settings";
 import type { PracticeMode } from "@/lib/practice-mode";
-import { useConfirm } from "@/components/ui/confirm-provider";
+import { useConfirm } from "@/components/ui/confirm-provider";
+import { deNom } from "@/lib/format";
 
 /** « mercredi 9 décembre », pour dire d'où et vers où part un rendez-vous. */
 function dayLabel(dateId: string): string {
@@ -190,11 +192,10 @@ function AppointmentModalForm({ appointment, template, defaultDate, prefill, con
     // d'heure sans confirmation, comme au glisser dans l'agenda.
     if (appointment && (draft.date !== appointment.date || draft.start !== appointment.start)) {
       const moved = await confirm({
-        title: "Décaler ce rendez-vous ?",
+        ...moveConfirmCopy(appointment.status),
         message: `${draft.animalName.trim()} (${draft.clientName.trim()})
 Du ${dayLabel(appointment.date)} à ${appointment.start}
 Au ${dayLabel(draft.date)} à ${draft.start}`,
-        confirmLabel: "Décaler",
         destructive: false,
       });
       if (!moved) return;
@@ -262,7 +263,7 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
     onClose();
   }
 
-  const title = appointment ? `Modifier le rendez-vous de ${appointment.animalName}` : "Nouveau rendez-vous";
+  const title = appointment ? `Modifier le rendez-vous ${deNom(appointment.animalName)}` : "Nouveau rendez-vous";
 
   return (
     <>

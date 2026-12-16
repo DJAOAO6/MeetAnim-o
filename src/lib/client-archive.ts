@@ -5,6 +5,8 @@
  * rien supprimer ni annuler.
  */
 
+import { deNom } from "@/lib/format";
+
 export type UpcomingAppointments = { name: string; count: number };
 
 export const MAX_ARCHIVE_BATCH = 500;
@@ -20,7 +22,7 @@ export const CLIENT_ERASURE_EFFECTS = "Ses rendez-vous à venir sont annulés ; 
  * nommément : ils ne sont pas annulés, et le professionnel doit le savoir.
  */
 export function archiveConfirmationMessage(clientCount: number, singleName: string | null, upcoming: UpcomingAppointments[]): string {
-  const subject = clientCount === 1 && singleName ? `la fiche de ${singleName}` : `ces ${clientCount} fiches clients`;
+  const subject = clientCount === 1 && singleName ? `la fiche ${deNom(singleName)}` : `ces ${clientCount} fiches clients`;
   const lines = [`Archiver ${subject} ? ${clientCount === 1 ? "Elle sortira" : "Elles sortiront"} de la liste, de la recherche et des relances, sans être ${clientCount === 1 ? "supprimée" : "supprimées"}.`];
   const withAppointments = upcoming.filter((entry) => entry.count > 0);
   if (withAppointments.length > 0) {

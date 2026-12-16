@@ -10,6 +10,7 @@ import { notify } from "@/lib/notify";
 import type { Appointment } from "@/data/appointments";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule } from "@/lib/modules";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
 
 /**
  * Les deux actions de fin de consultation, partagées par la fiche de
@@ -25,9 +26,9 @@ import { hasModule } from "@/lib/modules";
 /** Question posée avant de marquer une consultation comme réalisée (agenda, listes, tournée). */
 export function completionConfirmation(animalName: string, clientName: string) {
   return {
-    title: "Consultation réalisée ?",
+    title: "Marquer comme terminé ?",
     message: `${animalName} (${clientName}) : la consultation sera ajoutée au dossier de l’animal.`,
-    confirmLabel: "Oui, réalisée",
+    confirmLabel: appointmentLabels.complete,
     destructive: false,
   };
 }

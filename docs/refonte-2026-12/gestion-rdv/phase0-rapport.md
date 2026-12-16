@@ -51,3 +51,13 @@ Le code a bougé depuis `c170052` : la carte de l'accueil n'a plus « Accepter �
 5. `deNom` : seulement la gestion des RDV, la cloche et l'accueil, ou aussi Relances et fiche animal (≈ 15 occurrences de plus) ?
 6. « Itinéraire » (domicile) : le garder dans la fiche ou le mettre dans le menu « ⋯ » ?
 7. « Message du client » = `notes` : d'accord pour l'afficher ainsi, sachant que le praticien peut aussi y écrire ?
+
+## Décisions de Loïc (2026-12-16)
+
+1. Téléphone : un bouton flottant « Gestion des rendez-vous », comme sur ordinateur (phase 2).
+2. Demande expirée : « Expirée », en gris. Sans migration : l'expiration est lue dans le journal d'audit (`expired: true`), limité au compte.
+3. Demande passée encore en attente : dans « À traiter ».
+4. Confirmation d'un déplacement : « Déplacer ».
+5. « d'Andoche » partout dans l'interface (Relances et fiche animal compris), jamais dans les e-mails.
+6. « Itinéraire » reste dans la fiche.
+7. « Message du client » = champ `notes` : d'accord.

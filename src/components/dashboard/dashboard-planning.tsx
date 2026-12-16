@@ -15,7 +15,8 @@ import { Building2, Ellipsis, House } from "lucide-react";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import { haversineDistanceKm } from "@/lib/geo";
 import { AVERAGE_SPEED_KMH, ROAD_DETOUR_FACTOR, formatApproxDuration } from "@/lib/tour-estimate";
-import type { Coordinates } from "@/data/tours";
+import type { Coordinates } from "@/data/tours";
+import { deNom } from "@/lib/format";
 
 /** Minutes depuis minuit pour « HH:MM ». */
 function minutesOf(time: string): number {
@@ -205,7 +206,7 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
         tabIndex={0}
         onClick={handleSelect}
         onKeyDown={handleKeyDown}
-        aria-label={`Voir le rendez-vous de ${appointment.animalName}${appointment.animalSpecies ? ` (${appointment.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}${badge ? `, ${badge.toLocaleLowerCase("fr-FR")}` : ""}${pending ? ", demande en attente" : ""}${past ? ", passé" : ""}`}
+        aria-label={`Voir le rendez-vous ${deNom(appointment.animalName)}${appointment.animalSpecies ? ` (${appointment.animalSpecies.toLocaleLowerCase("fr-FR")})` : ""} à ${appointment.start}, ${place.label.toLocaleLowerCase("fr-FR")}${badge ? `, ${badge.toLocaleLowerCase("fr-FR")}` : ""}${pending ? ", demande en attente" : ""}${past ? ", passé" : ""}`}
         data-highlighted={highlighted || undefined}
         data-past={past || undefined}
         className={`flex min-h-14 cursor-pointer items-center gap-3 px-[var(--dashboard-card-padding)] py-2.5 outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark sm:gap-4 ${highlighted ? "bg-animeo-soft/60 hover:bg-animeo-soft" : "hover:bg-animeo-bg"}`}

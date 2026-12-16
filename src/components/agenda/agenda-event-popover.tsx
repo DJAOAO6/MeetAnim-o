@@ -9,7 +9,8 @@ import { AppointmentForm } from "@/components/appointments/appointment-form";
 import { AppointmentSummary } from "@/components/appointments/appointment-summary";
 import { CancelAppointmentDialog } from "@/components/appointments/visit-dialogs";
 import type { Appointment } from "@/data/appointments";
-import type { SaveAppointmentInput } from "@/lib/appointments-actions";
+import type { SaveAppointmentInput } from "@/lib/appointments-actions";
+import { deNom } from "@/lib/format";
 
 type AgendaEventPopoverProps = {
   appointment: Appointment;
@@ -101,7 +102,7 @@ export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: A
         ref={popoverRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`Rendez-vous de ${appointment.animalName}`}
+        aria-label={`Rendez-vous ${deNom(appointment.animalName)}`}
         className="anim-panel absolute inset-y-0 right-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-animeo-surface shadow-[-16px_0_40px_rgb(var(--theme-shadow-rgb)/0.18)] sm:w-[440px] sm:border-l sm:border-animeo-border"
       >
         {mode === "view" ? (

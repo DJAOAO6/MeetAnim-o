@@ -1,12 +1,13 @@
 "use client";
 
 import { EXPIRY_HINT, hasSlotOptions, useExpiryNotice } from "@/components/appointments/request-slot-choices";
-import { Building2, Car, CalendarClock, CalendarDays, Check, X } from "lucide-react";
-import { appointmentStatusLabels, type Appointment } from "@/data/appointments";
-import { statusTone } from "@/components/appointments/appointment-status";
+import { Building2, CalendarClock, CalendarDays, Check, House, X } from "lucide-react";
+import type { Appointment } from "@/data/appointments";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
+import { statusBadgeOf } from "@/components/appointments/appointment-status";
 import { AppointmentActionsMenu, type AppointmentAction } from "@/components/appointments/appointment-actions-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { formatEuros } from "@/lib/format";
+import { capitalizeFirst, deNom, formatEuros } from "@/lib/format";
 import { minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 
 /**
@@ -51,9 +52,9 @@ export function AppointmentRow({ appointment, selected, onSelect, onAction }: {
   onSelect: () => void;
   onAction: (action: AppointmentAction) => void;
 }) {
-  const tone = statusTone(appointment.status);
+  const tone = statusBadgeOf(appointment);
   const end = minutesToTime(timeToMinutes(appointment.start) + appointment.duration);
-  const PlaceIcon = appointment.mode === "cabinet" ? Building2 : Car;
+  const PlaceIcon = appointment.mode === "cabinet" ? Building2 : House;
 
   const cancelled = appointment.status === "cancelled";
   const multiSlot = hasSlotOptions(appointment);
@@ -101,7 +102,7 @@ export function AppointmentRow({ appointment, selected, onSelect, onAction }: {
             pastille courte, pour laisser leur place aux noms. */}
         <span title={expiry ? `${appointment.slotOptions?.length} horaires proposés. ${EXPIRY_HINT}.` : multiSlot ? "En attente — ouvrez la demande pour retenir un horaire" : undefined} className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold sm:inline-flex ${expiry ? "bg-animeo-danger-soft text-animeo-danger" : tone.chip}`}>
           <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${expiry ? "bg-current" : tone.dot}`} />
-          {expiry ?? (multiSlot ? `${appointment.slotOptions?.length} horaires` : appointmentStatusLabels[appointment.status])}
+          {expiry ?? (multiSlot ? `${appointment.slotOptions?.length} horaires` : tone.label)}
         </span>
       </button>
 
@@ -113,14 +114,14 @@ export function AppointmentRow({ appointment, selected, onSelect, onAction }: {
             // Sous sm la pastille de statut est masquée : le nombre d'horaires reste dit ici.
             ? <span className="rounded-full bg-animeo-warning-soft px-2 py-1 text-[11px] font-black text-animeo-warning sm:hidden" title="Ouvrez la demande pour retenir un horaire">{appointment.slotOptions?.length} horaires</span>
             : (
-              <IconButton variant="primary" label={`Accepter la demande de ${appointment.animalName}`} tooltip="Accepter" onClick={() => onAction("confirm")}>
+              <IconButton variant="primary" label={`${appointmentLabels.acceptRequest} ${deNom(appointment.animalName || appointment.clientName)}`} tooltip={appointmentLabels.acceptRequest} onClick={() => onAction("confirm")}>
                 <Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
               </IconButton>
             )}
-          <IconButton label={`Proposer un autre horaire à ${appointment.clientName}`} tooltip="Décaler" onClick={() => onAction("reschedule")}>
+          <IconButton label={`${appointmentLabels.proposeOtherTime} à ${appointment.clientName}`} tooltip={appointmentLabels.proposeOtherTime} onClick={() => onAction("reschedule")}>
             <CalendarClock aria-hidden="true" className="h-5 w-5" />
           </IconButton>
-          <IconButton variant="danger" label={`Refuser la demande de ${appointment.animalName}`} tooltip="Refuser" onClick={() => onAction("decline")} tooltipAlign="end">
+          <IconButton variant="danger" label={`${appointmentLabels.declineRequest} ${deNom(appointment.animalName || appointment.clientName)}`} tooltip={appointmentLabels.declineRequest} onClick={() => onAction("decline")} tooltipAlign="end">
             <X aria-hidden="true" className="h-5 w-5" />
           </IconButton>
         </div>
@@ -140,7 +141,7 @@ export function AppointmentDayGroup({ dateId, count, children }: { dateId: strin
     <section className="grid grid-cols-1 gap-1.5">
       <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-medium text-animeo-muted">
         <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
-        <span className="capitalize">{formatDayLabel(dateId)}</span>
+        <span>{capitalizeFirst(formatDayLabel(dateId))}</span>
         <span className="font-bold normal-case tracking-normal">· {count} rendez-vous</span>
       </h3>
       {children}

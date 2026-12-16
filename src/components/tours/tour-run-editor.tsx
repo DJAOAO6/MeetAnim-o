@@ -56,6 +56,7 @@ import type { ServiceSettings } from "@/data/settings";
 import { ArrowLeft, ChevronLeft, ChevronRight, LocateFixed, Minus, Plus, Sparkles, Users } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { TimeInput } from "@/components/ui/date-time-input";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
 
 // MapLibre s'appuie sur canvas/WebGL — jamais rendu côté serveur (même
 // convention que RealMap/Leaflet pour la carte clients).
@@ -337,9 +338,9 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
     // Même question que dans l'agenda avant de marquer la consultation réalisée.
     const stop = tourRun?.stops.find((candidate) => candidate.id === stopId);
     if (!(await confirm({
-      title: "Consultation réalisée ?",
+      title: "Marquer comme terminé ?",
       message: `${stop?.label ?? "Cet arrêt"} : la consultation sera ajoutée au dossier de l’animal.`,
-      confirmLabel: "Oui, réalisée",
+      confirmLabel: appointmentLabels.complete,
       destructive: false,
     }))) return;
     setCompletingStopId(stopId);

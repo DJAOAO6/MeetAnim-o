@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { ActionMenuButton } from "@/components/ui/action-menu";
 import type { Appointment } from "@/data/appointments";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
+import { deNom } from "@/lib/format";
 
 export type AppointmentAction =
   | "edit"
@@ -40,22 +42,22 @@ type MenuEntry = {
  * sur un rendez-vous annulé, donne un menu qui ne veut rien dire et des clics
  * sans effet.
  *
- * « Voir la fiche client » n'apparaît que si le rendez-vous est rattaché à une
+ * « Fiche client » n'apparaît que si le rendez-vous est rattaché à une
  * fiche : un rendez-vous peut avoir été saisi avec un simple nom.
  */
 const entries: MenuEntry[] = [
   // Plusieurs horaires proposés (C8) : on en retient un dans la fiche, pas d'acceptation d'un bloc.
-  { action: "confirm", label: "Accepter la demande", icon: CalendarCheck, available: (appointment) => appointment.status === "pending" && (appointment.slotOptions?.length ?? 0) <= 1 },
-  { action: "reschedule", label: "Proposer un autre horaire", icon: CalendarClock, available: (appointment) => appointment.status === "pending" },
-  { action: "edit", label: "Modifier", icon: Pencil, available: (appointment) => appointment.status !== "pending" },
-  { action: "complete", label: "Marquer comme terminé", icon: CheckCircle, available: (appointment) => appointment.status === "confirmed" },
-  { action: "duplicate", label: "Dupliquer", icon: Copy, available: () => true },
-  { action: "openClient", label: "Voir la fiche client", icon: User, available: (appointment) => Boolean(appointment.clientId) },
-  { action: "openAnimal", label: "Voir la fiche animal", icon: PawPrint, available: (appointment) => Boolean(appointment.clientId && appointment.animalId) },
-  { action: "decline", label: "Refuser la demande", icon: XCircle, destructive: true, available: (appointment) => appointment.status === "pending" },
-  { action: "cancel", label: "Annuler le rendez-vous", icon: XCircle, destructive: true, available: (appointment) => appointment.status === "confirmed" },
+  { action: "confirm", label: appointmentLabels.acceptRequest, icon: CalendarCheck, available: (appointment) => appointment.status === "pending" && (appointment.slotOptions?.length ?? 0) <= 1 },
+  { action: "reschedule", label: appointmentLabels.proposeOtherTime, icon: CalendarClock, available: (appointment) => appointment.status === "pending" },
+  { action: "edit", label: appointmentLabels.edit, icon: Pencil, available: (appointment) => appointment.status !== "pending" },
+  { action: "complete", label: appointmentLabels.complete, icon: CheckCircle, available: (appointment) => appointment.status === "confirmed" },
+  { action: "duplicate", label: appointmentLabels.duplicate, icon: Copy, available: () => true },
+  { action: "openClient", label: appointmentLabels.clientRecord, icon: User, available: (appointment) => Boolean(appointment.clientId) },
+  { action: "openAnimal", label: appointmentLabels.animalRecord, icon: PawPrint, available: (appointment) => Boolean(appointment.clientId && appointment.animalId) },
+  { action: "decline", label: appointmentLabels.declineRequest, icon: XCircle, destructive: true, available: (appointment) => appointment.status === "pending" },
+  { action: "cancel", label: appointmentLabels.cancel, icon: XCircle, destructive: true, available: (appointment) => appointment.status === "confirmed" },
   // Réalisé à tort (client absent), à la main ou automatiquement : la consultation est retirée.
-  { action: "absent", label: "Client absent — annuler", icon: XCircle, destructive: true, available: (appointment) => appointment.status === "completed" },
+  { action: "absent", label: appointmentLabels.noShow, icon: XCircle, destructive: true, available: (appointment) => appointment.status === "completed" },
 ];
 
 /**
@@ -83,7 +85,7 @@ export function AppointmentActionsMenu({ appointment, onAction }: {
 
   return (
     <ActionMenuButton
-      label={`Actions pour le rendez-vous de ${appointment.animalName} à ${appointment.start}`}
+      label={`Actions pour le rendez-vous ${deNom(appointment.animalName)} à ${appointment.start}`}
       sheetTitle={`${appointment.animalName} · ${appointment.start}`}
       items={items}
     />

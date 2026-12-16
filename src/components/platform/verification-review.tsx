@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { approveVerificationAction, rejectVerificationAction } from "@/lib/platform/verification-actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { deNom } from "@/lib/format";
 
 /** Annuaire public où le numéro se contrôle à la main. */
 const RNA_DIRECTORY_URL = "https://www.veterinaire.fr/annuaires/liste-des-personnes-non-veterinaires-pouvant-realiser-des-actes-dosteopathie-animale/registre-national-daptitude-rna";
@@ -49,7 +50,7 @@ export function VerificationReview({ organizationId, organizationName, verificat
   }
 
   return (
-    <section aria-label={`Vérification du numéro RNA de ${organizationName}`} className="rounded-xl border border-animeo-warning-border bg-animeo-warning-soft p-5 sm:p-6">
+    <section aria-label={`Vérification du numéro RNA ${deNom(organizationName)}`} className="rounded-xl border border-animeo-warning-border bg-animeo-warning-soft p-5 sm:p-6">
       <dl className="grid gap-x-6 gap-y-1 text-sm text-animeo-dark sm:grid-cols-[auto_1fr]">
         <dt className="font-bold text-animeo-muted">Métier</dt>
         <dd>{verification.profession || "—"}</dd>

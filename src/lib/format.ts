@@ -23,3 +23,20 @@ export function pluralizeAnimals(count: number): string {
 export function formatNotificationBadge(count: number): string {
   return count > 99 ? "99+" : String(count);
 }
+
+/**
+ * « de Macaire », « d’Andoche », « d’Élodie », « d’Hermès » : l'élision
+ * devant une voyelle (accentuée ou non) ou un h, avec l'apostrophe
+ * typographique. Pour l'interface seulement ; les e-mails gardent leurs
+ * propres textes. Nom vide : « de » seul n'aurait pas de sens, on rend "".
+ */
+export function deNom(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "";
+  return /^[aeiouyhàâäéèêëîïôöùûüÿæœ]/i.test(trimmed) ? `d’${trimmed}` : `de ${trimmed}`;
+}
+
+/** Première lettre en majuscule, le reste inchangé : « mercredi 16 décembre » → « Mercredi 16 décembre ». */
+export function capitalizeFirst(text: string): string {
+  return text ? text.charAt(0).toLocaleUpperCase("fr-FR") + text.slice(1) : text;
+}

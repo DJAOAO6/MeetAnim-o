@@ -13,7 +13,7 @@ import { animalSpeciesList, resolveSpeciesColor, speciesArtFor } from "@/data/sp
 import { circleBounds, haversineDistanceKm, pointInGeometry, type GeoBounds, type TerritoryGeometry } from "@/lib/geo";
 import { geocodeClientAddressAction, locateUnlocatedClientsAction } from "@/lib/clients-actions";
 import { notify } from "@/lib/notify";
-import { pluralizeAnimals } from "@/lib/format";
+import { deNom, pluralizeAnimals } from "@/lib/format";
 import { toTelHref } from "@/lib/phone";
 import { sendRemindersBulkAction } from "@/lib/reminders-actions";
 import { hasModule } from "@/lib/modules";
@@ -2060,7 +2060,7 @@ function MapClientPopup({ client, location = null, onClose, docked = false, home
             </ul>
           ) : <p className="mt-0.5 text-xs font-semibold text-animeo-muted">Aucun animal</p>}
         </div>
-        <CloseButton onClick={onClose} label={`Fermer la fiche de ${client.ownerName}`} tooltip="Fermer" className="-mr-1.5 -mt-1.5" />
+        <CloseButton onClick={onClose} label={`Fermer la fiche ${deNom(client.ownerName)}`} tooltip="Fermer" className="-mr-1.5 -mt-1.5" />
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-animeo-dark">
         <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-animeo-muted" />

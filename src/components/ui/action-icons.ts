@@ -29,7 +29,7 @@ const RULES: Array<[RegExp, LucideIcon]> = [
   [/^(dupliquer)(?!\p{L})/u, CopyPlus],
   [/^(copier)(?!\p{L})/u, Copy],
   [/^(relancer|envoyer|renvoyer|inviter)(?!\p{L})/u, Send],
-  [/^(décaler|déplacer)(?!\p{L})/u, MoveRight],
+  [/^(décaler|déplacer|proposer un autre horaire)(?!\p{L})/u, MoveRight],
   [/^(programmer|planifier)(?!\p{L})/u, CalendarClock],
   [/^(importer)(?!\p{L})/u, Upload],
   [/^(exporter|télécharger)(?!\p{L})/u, Download],

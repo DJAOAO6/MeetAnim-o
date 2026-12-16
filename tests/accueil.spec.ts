@@ -85,7 +85,7 @@ test.describe("phase 4 — planning du jour", () => {
       await page.clock.setFixedTime(at);
       await page.setViewportSize({ width, height });
       await page.goto("/dashboard", { waitUntil: "networkidle" });
-      const past = page.getByRole("button", { name: /Voir le rendez-vous de Aube/ });
+      const past = page.getByRole("button", { name: /Voir le rendez-vous d’Aube/ });
       await expect(past).toHaveAttribute("data-past", "true");
       const next = page.getByRole("button", { name: /Voir le rendez-vous de Brume/ });
       await expect(next).toHaveAttribute("data-highlighted", "true");
@@ -145,7 +145,7 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
 
       const request = page.getByTestId("dashboard-request").filter({ hasText: "Câline" });
       await expect(request).toContainText("Câline (chat) · Odile Quenouille");
-      await expect(request).toContainText(/· 14h00 · Cabinet/);
+      await expect(request).toContainText(/· 14:00 · Cabinet/);
       await expect(request.getByTestId("request-age")).toHaveText(/il y a 2 h|hier/);
       // Chantier 4.1 : la ligne entière s'ouvre d'un clic, sans bouton d'action.
       await expect(request.getByRole("button")).toHaveCount(1);

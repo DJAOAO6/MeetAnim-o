@@ -66,7 +66,8 @@ import {
 import { Prisma } from "@/generated/prisma/client";
 import { getGoogleBusyPeriods, mapBusyPeriodsToOccupiedIntervals } from "@/lib/calendar/calendar-freebusy";
 import { syncAppointmentToCalendars } from "@/lib/calendar/calendar-sync";
-import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+import { deNom } from "@/lib/format";
 
 const dbMode: Record<AppointmentMode, VisitMode> = { cabinet: "CABINET", home: "DOMICILE" };
 const modeLabel: Record<VisitMode, AppointmentMode> = { CABINET: "cabinet", DOMICILE: "home" };
@@ -215,7 +216,7 @@ async function optionHolderOn(db: ScopedPrismaClient, dateId: string, start: str
 }
 
 function optionHeldError(clientName: string): string {
-  return `Ce créneau est réservé en option par la demande de ${clientName} — répondez-y d’abord.`;
+  return `Ce créneau est réservé en option par la demande ${deNom(clientName)} — répondez-y d’abord.`;
 }
 
 /**
@@ -594,7 +595,7 @@ export async function saveAppointmentsBatchAction(input: SaveVisitInput): Promis
   // Un seul animal : un rendez-vous ordinaire, sans visite.
   const visitGroupId = planned.length > 1 ? randomUUID() : null;
   const conflictMessage = (item: (typeof planned)[number]) => planned.length > 1
-    ? `Le rendez-vous de ${item.animalName} (${item.start}) chevaucherait un autre rendez-vous. Rien n’a été créé : choisissez une autre heure.`
+    ? `Le rendez-vous ${deNom(item.animalName)} (${item.start}) chevaucherait un autre rendez-vous. Rien n’a été créé : choisissez une autre heure.`
     : "Ce créneau chevauche un autre rendez-vous (cabinet ou domicile). Choisissez une autre heure.";
 
   // Hors verrou d'abord (agendas externes compris), comme pour un rendez-vous seul.
@@ -784,7 +785,7 @@ export async function moveVisitAction(visitGroupId: string, date: string, start:
   if (starts[starts.length - 1] + members[members.length - 1].duration > 24 * 60) return { ok: false, error: "La visite déborderait sur le lendemain." };
   const planned = members.map((member, index) => ({ member, start: minutesToTime(starts[index]) }));
   const mode = modeLabel[members[0].mode];
-  const conflictMessage = (name: string, at: string) => `Le rendez-vous de ${name} (${at}) chevaucherait un autre rendez-vous : la visite n’a pas été déplacée.`;
+  const conflictMessage = (name: string, at: string) => `Le rendez-vous ${deNom(name)} (${at}) chevaucherait un autre rendez-vous : la visite n’a pas été déplacée.`;
 
   for (const { member, start: at } of planned) {
     if (await hasConflict(db, date, at, member.duration, mode, ids, visitGroupId)) return { ok: false, error: conflictMessage(member.animalName, at) };

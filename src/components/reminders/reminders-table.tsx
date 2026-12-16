@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import type { Reminder, ReminderStatus } from "@/data/reminders";
-import { CalendarCog, EyeOff, PawPrint, Send } from "lucide-react";
+import { CalendarCog, EyeOff, PawPrint, Send } from "lucide-react";
+import { deNom } from "@/lib/format";
 
 type RemindersTableProps = {
   reminders: Reminder[];
@@ -100,7 +101,7 @@ function DesktopRow({ reminder, columns, selectionMode, selectedIds, onToggleSel
     <div role="row" className={`grid ${columns} min-h-16 items-center gap-4 px-4 py-2.5 transition-colors ${selected ? "bg-animeo-soft/60" : "hover:bg-animeo-surface-alt"}`}>
       {selectionMode ? (
         <span role="cell">
-          <input type="checkbox" checked={selected} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="h-4 w-4 accent-animeo-brand" />
+          <input type="checkbox" checked={selected} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel ${deNom(reminder.animalName)}`} className="h-4 w-4 accent-animeo-brand" />
         </span>
       ) : null}
       <ClientCell reminder={reminder} />
@@ -120,7 +121,7 @@ function MobileReminderRow({ reminder, selectionMode, selectedIds, onToggleSelec
   return (
     <article className={`flex items-start gap-3 px-4 py-3 ${selectedIds.has(reminder.id) ? "bg-animeo-soft/60" : ""}`}>
       {selectionMode ? (
-        <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel de ${reminder.animalName}`} className="mt-1 h-5 w-5 shrink-0 accent-animeo-brand" />
+        <input type="checkbox" checked={selectedIds.has(reminder.id)} onChange={() => onToggleSelected(reminder.id)} aria-label={`Sélectionner le rappel ${deNom(reminder.animalName)}`} className="mt-1 h-5 w-5 shrink-0 accent-animeo-brand" />
       ) : null}
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-center gap-1.5 text-sm">
@@ -195,13 +196,13 @@ function RowActions({ reminder, onRemind, onEdit, onIgnore }: Pick<RemindersTabl
       ) : null}
       <ActionMenuButton
         label={`Plus d’actions pour ${reminder.animalName}`}
-        sheetTitle={`Rappel de ${reminder.animalName}`}
+        sheetTitle={`Rappel ${deNom(reminder.animalName)}`}
         // Seulement les gestes qui ont un sens pour ce statut : un rendez-vous
         // repris ou un rappel ignoré ne se reprogramme ni ne s'ignore.
         items={[
           ...(open ? [{ label: "Modifier la date", icon: <CalendarCog aria-hidden="true" strokeWidth={1.75} />, onSelect: () => onEdit(reminder) }] : []),
           ...(open || reminder.status === "Rappel envoyé" ? [{ label: "Ignorer", icon: <EyeOff aria-hidden="true" strokeWidth={1.75} />, onSelect: () => onIgnore(reminder) }] : []),
-          { label: "Voir la fiche animal", icon: <PawPrint aria-hidden="true" strokeWidth={1.75} />, href: `/dashboard/clients/${reminder.clientId}` },
+          { label: "Fiche animal", icon: <PawPrint aria-hidden="true" strokeWidth={1.75} />, href: `/dashboard/clients/${reminder.clientId}` },
         ]}
       />
     </div>

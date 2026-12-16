@@ -14,7 +14,8 @@ import { Icon } from "@/components/ui/icon";
 import { Tabs } from "@/components/ui/tabs";
 import { notify } from "@/lib/notify";
 import { ignoreReminderAction, saveReminderAction, sendReminderAction, sendRemindersBulkAction, undoIgnoreReminderAction } from "@/lib/reminders-actions";
-import type { Reminder, ReminderClientOption, ReminderStatus } from "@/data/reminders";
+import type { Reminder, ReminderClientOption, ReminderStatus } from "@/data/reminders";
+import { deNom } from "@/lib/format";
 
 type PeriodFilter = "current" | "next" | "all";
 type StatusTab = "all" | ReminderStatus;
@@ -219,7 +220,7 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
       return;
     }
 
-    notify.success(`Le rappel de ${reminder.animalName} a été envoyé à ${reminder.clientName}.`);
+    notify.success(`Le rappel ${deNom(reminder.animalName)} a été envoyé à ${reminder.clientName}.`);
     setActiveReminder(null);
     router.refresh();
   }
@@ -240,7 +241,7 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
     // Pas de confirmation pour un geste réversible : « Annuler » dans le
     // message rend au rappel son statut d'avant.
     const previous = reminder.status === "Rappel envoyé" ? "SENT" : "OPEN";
-    notify.success(`Le rappel de ${reminder.animalName} a été ignoré.`, {
+    notify.success(`Le rappel ${deNom(reminder.animalName)} a été ignoré.`, {
       action: {
         label: "Annuler",
         onClick: async () => {
@@ -249,7 +250,7 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
             notify.error(undo.error);
             return;
           }
-          notify.success(`Le rappel de ${reminder.animalName} est rétabli.`);
+          notify.success(`Le rappel ${deNom(reminder.animalName)} est rétabli.`);
           router.refresh();
         },
       },
@@ -268,7 +269,7 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
     }
 
     const animal = clientOptions.find((option) => option.id === value.clientId)?.animals.find((option) => option.id === value.animalId);
-    notify.success(value.id ? `Le rappel de ${animal?.name ?? "l'animal"} a été modifié.` : `Le rappel de ${animal?.name ?? "l'animal"} a été programmé.`);
+    notify.success(value.id ? `Le rappel ${deNom(animal?.name ?? "l'animal")} a été modifié.` : `Le rappel ${deNom(animal?.name ?? "l'animal")} a été programmé.`);
     setScheduleReminder(null);
     router.refresh();
   }

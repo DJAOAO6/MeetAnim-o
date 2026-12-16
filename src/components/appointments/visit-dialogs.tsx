@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { frenchList } from "@/lib/visit-group";
 import { notify } from "@/lib/notify";
-import type { Appointment } from "@/data/appointments";
+import type { Appointment } from "@/data/appointments";
+import { deNom } from "@/lib/format";
 
 /**
  * Visites multi-animaux dans l'agenda (chantier C6) : les rendez-vous d'une
@@ -99,7 +100,7 @@ export function CancelAppointmentDialog({ appointment, title, message, confirmLa
       message={`${names} (${appointment.clientName}) sont vus à la suite à partir de ${members[0].start}. Les rendez-vous restent dans l’historique, et le client est prévenu une seule fois.`}
       choices={[
         { label: "Annuler toute la visite", tone: "danger", onSelect: () => run(() => cancelVisit(visitGroupId), `Visite annulée (${names}).`) },
-        { label: `Seulement le rendez-vous de ${appointment.animalName}`, onSelect: () => run(() => cancelVisitMember(appointment.id), `Rendez-vous de ${appointment.animalName} annulé, il quitte la visite.`) },
+        { label: `Seulement le rendez-vous ${deNom(appointment.animalName)}`, onSelect: () => run(() => cancelVisitMember(appointment.id), `Rendez-vous ${deNom(appointment.animalName)} annulé, il quitte la visite.`) },
       ]}
       cancelLabel="Garder"
       onClose={onClose}

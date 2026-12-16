@@ -66,7 +66,7 @@ async function cancelFromAgenda(page: import("./helpers/test").Page, animal: str
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   // Un rendez-vous confirmé : un rendez-vous terminé ne s'annule plus.
-  const cards = page.locator(`[data-testid='agenda-event'][aria-label^='Ouvrir le rendez-vous de'][aria-label*="${animal}"]`);
+  const cards = page.locator(`[data-testid='agenda-event'][aria-label^='Ouvrir le rendez-vous d'][aria-label*="${animal}"]`);
   const sheet = page.getByRole("dialog").first();
   const cancel = sheet.getByRole("button", { name: "Annuler le rendez-vous" });
   let label = "";
@@ -98,9 +98,9 @@ test("gestion des rendez-vous : une demande se refuse d'un clic, et un rendez-vo
   const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
   await expect(dialog).toBeVisible();
 
-  const decline = dialog.getByRole("button", { name: /^Refuser la demande de/ }).first();
+  const decline = dialog.getByRole("button", { name: /^Refuser la demande d/ }).first();
   await expect(decline, "une demande en attente porte ses actions").toBeVisible();
-  await expect(dialog.getByRole("button", { name: /^Accepter la demande de/ }).first()).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Accepter la demande d/ }).first()).toBeVisible();
   await expect(dialog.getByRole("button", { name: /^Proposer un autre horaire/ }).first()).toBeVisible();
   await decline.click();
   // Action importante : elle se confirme (décembre 2026).

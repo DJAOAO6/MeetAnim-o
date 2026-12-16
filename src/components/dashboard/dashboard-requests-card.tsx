@@ -9,17 +9,14 @@ import { Icon } from "@/components/ui/icon";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import type { Appointment } from "@/data/appointments";
+import { capitalizeFirst } from "@/lib/format";
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
-function capitalize(text: string): string {
-  return text.charAt(0).toLocaleUpperCase("fr-FR") + text.slice(1);
-}
-
-/** « Jeu. 10 déc. · 14h00 · Cabinet » */
+/** « Jeu. 10 déc. · 14:00 · Cabinet » */
 function slotLabel(appointment: Appointment): string {
-  const day = capitalize(dayFormat.format(new Date(`${appointment.date}T12:00:00`)));
-  return `${day} · ${appointment.start.replace(":", "h")} · ${appointment.mode === "cabinet" ? "Cabinet" : "À domicile"}`;
+  const day = capitalizeFirst(dayFormat.format(new Date(`${appointment.date}T12:00:00`)));
+  return `${day} · ${appointment.start} · ${appointment.mode === "cabinet" ? "Cabinet" : "À domicile"}`;
 }
 
 /** Âge d'une demande : « il y a 5 min », « il y a 2 h », « hier », « il y a 3 j ». */

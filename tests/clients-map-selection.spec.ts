@@ -108,7 +108,7 @@ test.describe("Carte clients — sélection et désélection", () => {
     // La fiche ne recouvre pas le marqueur choisi.
     await page.waitForTimeout(900);
     const pin = (await marker(page, "SelectionAE2E").boundingBox())!;
-    const card = (await page.getByRole("button", { name: /^Fermer la fiche de/ }).locator("xpath=ancestor::div[contains(@class,'rounded-2xl')][1]").boundingBox())!;
+    const card = (await page.getByRole("button", { name: /^Fermer la fiche d/ }).locator("xpath=ancestor::div[contains(@class,'rounded-2xl')][1]").boundingBox())!;
     const overlaps = pin.x < card.x + card.width && pin.x + pin.width > card.x && pin.y < card.y + card.height && pin.y + pin.height > card.y;
     expect(overlaps, "la fiche laisse voir le marqueur").toBe(false);
 

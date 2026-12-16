@@ -37,7 +37,7 @@ test.describe("Cloche de notifications", () => {
     // Chaque notification — demande de rendez-vous ou rappel — porte son
     // propre bouton « Masquer » : c'est le repère le plus stable pour les
     // compter, quelle que soit la mise en forme de la ligne.
-    const rowCount = await page.getByRole("button", { name: /^Masquer la notification de / }).count();
+    const rowCount = await page.getByRole("button", { name: /^Masquer la notification d/ }).count();
 
     expect(rowCount).toBe(badgeCount);
   });

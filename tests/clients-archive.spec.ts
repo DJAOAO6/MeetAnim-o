@@ -47,7 +47,7 @@ test("archiver depuis la fiche : absent de la liste et de la recherche, présent
   await page.getByRole("button", { name: "Plus d’actions pour Archibald Archivable" }).click();
   await page.getByRole("menuitem", { name: "Archiver" }).click();
   const question = page.getByRole("dialog", { name: "Archiver ce client ?" });
-  await expect(question).toContainText("Archiver la fiche de Archibald Archivable ?");
+  await expect(question).toContainText("Archiver la fiche d’Archibald Archivable ?");
   await expect(question).toContainText("Archibald Archivable a 1 rendez-vous à venir.");
   await expect(question).toContainText("Il est conservé.");
   await question.getByRole("button", { name: "Archiver", exact: true }).click();

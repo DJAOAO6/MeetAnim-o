@@ -49,7 +49,7 @@ test("mode sombre : les fiches de la carte prennent la surface du thème", async
   await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
   await expect(page.locator('[data-dashboard-theme][data-theme="dark"]')).toHaveCount(1);
   await page.locator("[data-client-row]").first().getByRole("button").first().click();
-  const card = page.getByRole("button", { name: /^Fermer la fiche de/ }).locator("xpath=ancestor::div[contains(@class,'rounded-2xl')][1]");
+  const card = page.getByRole("button", { name: /^Fermer la fiche d/ }).locator("xpath=ancestor::div[contains(@class,'rounded-2xl')][1]");
   const background = await card.evaluate((element) => getComputedStyle(element).backgroundColor);
   const [red, green, blue] = background.match(/[\d.]+/g)!.map(Number);
   expect(red + green + blue, `fond sombre attendu, reçu ${background}`).toBeLessThan(3 * 128);

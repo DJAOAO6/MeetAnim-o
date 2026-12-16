@@ -8,16 +8,11 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
 import { Icon } from "@/components/ui/icon";
-import { appointmentStatusLabels, type Appointment, type AppointmentStatus } from "@/data/appointments";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
+import { statusBadgeOf } from "@/components/appointments/appointment-status";
+import type { Appointment } from "@/data/appointments";
 import { toTelHref } from "@/lib/phone";
 import { ArrowLeft, Check } from "lucide-react";
-
-const statusStyles: Record<AppointmentStatus, string> = {
-  pending: "bg-animeo-warning-soft text-animeo-warning",
-  confirmed: "bg-animeo-soft text-animeo-positive",
-  completed: "bg-animeo-info-soft text-animeo-dark",
-  cancelled: "bg-animeo-border-soft text-animeo-muted",
-};
 
 type AppointmentSummaryProps = {
   appointment: Appointment;
@@ -52,6 +47,7 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
   // figurait sur un créneau en attente). Plusieurs horaires : le choix se
   // fait plus haut, dans RequestSlotChoices.
   const acceptable = appointment.status === "pending" && !hasSlotOptions(appointment);
+  const badge = statusBadgeOf(appointment);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -60,8 +56,8 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
           {backLabel ? (
             <Button type="button" variant="secondary" onClick={onBack} icon={<ArrowLeft aria-hidden="true" className="h-4 w-4" />} className="mb-3">{backLabel}</Button>
           ) : null}
-          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[appointment.status]}`}>
-            {appointmentStatusLabels[appointment.status]}
+          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${badge.chip}`}>
+            {badge.label}
           </span>
           <h3 className="mt-2 truncate text-lg font-semibold text-animeo-dark">
             {appointment.animalName}{appointment.animalSpecies ? ` · ${appointment.animalSpecies}` : ""}
@@ -98,13 +94,13 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
             {appointment.clientPhone ? (
               <a href={toTelHref(appointment.clientPhone) ?? undefined} className={contactLinkClassName}>
                 <Icon name="phone" className="h-4 w-4" />
-                Appeler
+                {appointmentLabels.call}
               </a>
             ) : null}
             {appointment.clientId ? (
               <a href={`/dashboard/clients/${appointment.clientId}`} className={contactLinkClassName}>
                 <Icon name="clients" className="h-4 w-4" />
-                Fiche client
+                {appointmentLabels.clientRecord}
               </a>
             ) : null}
             {isHomeVisit ? (
@@ -123,30 +119,30 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
       <div className="space-y-2 border-t border-animeo-border bg-animeo-surface p-4 sm:px-5">
         {acceptable ? (
           <>
-            <Button type="button" onClick={async () => { if (await acceptRequest(appointment)) onBack(); }} icon={<Check aria-hidden="true" className="h-4 w-4" />} className="w-full">Accepter la demande</Button>
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" onClick={onEdit} className="flex-1">Décaler</Button>
-              {onCancel ? <Button type="button" variant="danger" onClick={onCancel} aria-label="Refuser la demande" className="flex-1">Refuser</Button> : null}
+            <Button type="button" onClick={async () => { if (await acceptRequest(appointment)) onBack(); }} icon={<Check aria-hidden="true" className="h-4 w-4" />} className="w-full">{appointmentLabels.acceptRequest}</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" onClick={onEdit} className="flex-1 whitespace-nowrap">{appointmentLabels.proposeOtherTime}</Button>
+              {onCancel ? <Button type="button" variant="danger" onClick={onCancel} className="flex-1 whitespace-nowrap">{appointmentLabels.declineRequest}</Button> : null}
             </div>
           </>
         ) : (
           <>
             {appointment.status === "confirmed" ? (
               <Button type="button" onClick={() => complete(appointment)} disabled={completing} className="w-full">
-                {completing ? "…" : "Consultation réalisée"}
+                {completing ? "…" : appointmentLabels.complete}
               </Button>
             ) : null}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {appointment.status === "confirmed" ? (
-                <Button type="button" variant="secondary" onClick={() => { onEdit(); focusMoveTarget(); }} className="flex-1">Déplacer</Button>
+                <Button type="button" variant="secondary" onClick={() => { onEdit(); focusMoveTarget(); }} className="flex-1">{appointmentLabels.move}</Button>
               ) : null}
-              <Button type="button" variant="secondary" onClick={onEdit} className="flex-1">Modifier</Button>
+              <Button type="button" variant="secondary" onClick={onEdit} className="flex-1">{appointmentLabels.edit}</Button>
               {onCancel && appointment.status === "completed" ? (
-                <Button type="button" variant="danger" onClick={onCancel} className="flex-1">Client absent — annuler</Button>
+                <Button type="button" variant="danger" onClick={onCancel} className="flex-1 whitespace-nowrap">{appointmentLabels.noShow}</Button>
               ) : null}
               {onCancel && (appointment.status === "confirmed" || appointment.status === "pending") ? (
-                <Button type="button" variant="danger" onClick={onCancel} aria-label={appointment.status === "pending" ? "Refuser la demande" : "Annuler le rendez-vous"} className="flex-1">
-                  {appointment.status === "pending" ? "Refuser" : "Annuler"}
+                <Button type="button" variant="danger" onClick={onCancel} className="basis-full whitespace-nowrap">
+                  {appointment.status === "pending" ? appointmentLabels.declineRequest : appointmentLabels.cancel}
                 </Button>
               ) : null}
             </div>

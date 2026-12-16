@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { PawPrint } from "lucide-react";
 import type { CSSProperties } from "react";
-import { speciesArtFor } from "@/data/species";
+import { speciesArtFor } from "@/data/species";
+import { deNom } from "@/lib/format";
 
 type SpeciesAvatarProps = {
   species?: string | null;
@@ -20,7 +21,7 @@ type SpeciesAvatarProps = {
  */
 export function SpeciesAvatar({ species, name, photo, size = 44, className = "" }: SpeciesAvatarProps) {
   const art = speciesArtFor(species);
-  const label = name ? (photo ? `Photo de ${name}` : `Pictogramme de ${name}`) : undefined;
+  const label = name ? (photo ? `Photo ${deNom(name)}` : `Pictogramme ${deNom(name)}`) : undefined;
   const box: CSSProperties = { width: size, height: size, backgroundColor: photo ? undefined : art?.tint };
 
   return (

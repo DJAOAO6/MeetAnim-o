@@ -25,7 +25,7 @@ import { saveReminderAction } from "@/lib/reminders-actions";
 import { notify } from "@/lib/notify";
 import type { Animal, Client, ClientDocument } from "@/data/clients";
 import { hasModule } from "@/lib/modules";
-import { pluralizeAnimals } from "@/lib/format";
+import { deNom, pluralizeAnimals } from "@/lib/format";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
 type ClientProfileProps = {
@@ -194,7 +194,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
 
   function handleAnimalUpdated(updated: Animal) {
     setAnimals((current) => sortAnimals(current.map((animal) => (animal.id === updated.id ? updated : animal))));
-    notify.success(`Fiche de ${updated.name} mise à jour.`);
+    notify.success(`Fiche ${deNom(updated.name)} mise à jour.`);
     router.refresh();
   }
 
@@ -288,7 +288,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
           <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />} className="max-md:hidden">
             Nouveau rendez-vous
           </Button>
-          <Button type="button" variant="secondary" onClick={() => setEditingClient(true)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />} aria-label={`Modifier les coordonnées de ${fullName}`}>
+          <Button type="button" variant="secondary" onClick={() => setEditingClient(true)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />} aria-label={`Modifier les coordonnées ${deNom(fullName)}`}>
             <span className="max-sm:sr-only">Modifier</span>
           </Button>
           <ActionMenuButton label={`Plus d’actions pour ${fullName}`} items={moreActions} />
@@ -371,7 +371,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
       {confirmingDelete ? (
         <ConfirmModal
           title="Supprimer ce client ?"
-          message={`Supprimer définitivement la fiche de ${fullName} et tous ses animaux ? ${CLIENT_ERASURE_EFFECTS} Cette action est irréversible.`}
+          message={`Supprimer définitivement la fiche ${deNom(fullName)} et tous ses animaux ? ${CLIENT_ERASURE_EFFECTS} Cette action est irréversible.`}
           confirmLabel="Supprimer"
           onConfirm={deleteClient}
           onClose={() => setConfirmingDelete(false)}

@@ -16,6 +16,7 @@ import { notify } from "@/lib/notify";
 import type { TourRunView, TourDayListData, TourDayListItem } from "@/lib/tour-runs";
 import type { Coordinates } from "@/data/tours";
 import { Plus, Trash2 } from "lucide-react";
+import { capitalizeFirst } from "@/lib/format";
 
 const todayLabelFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const weekdayShortFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
@@ -233,7 +234,7 @@ function TodayCard({ tourRun, dateId, cabinetCoordinates, onOpen, onDelete, dele
             <Trash2 aria-hidden="true" className="h-5 w-5" />
           </IconButton>
         </div>
-        <p className="mt-1 text-sm capitalize text-animeo-muted">{todayLabelFormatter.format(new Date(`${dateId}T12:00:00.000Z`))}</p>
+        <p className="mt-1 text-sm text-animeo-muted">{capitalizeFirst(todayLabelFormatter.format(new Date(`${dateId}T12:00:00.000Z`)))}</p>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {badges.map((badge) => (

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { moveConfirmCopy } from "@/components/appointments/appointment-labels";
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, fieldDescribedBy, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
@@ -17,7 +18,8 @@ import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import { durationOptions } from "@/data/durations";
 import { ArrowLeft } from "lucide-react";
-import { DateInput, TimeInput } from "@/components/ui/date-time-input";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
+import { deNom } from "@/lib/format";
 
 const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -211,11 +213,10 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
         if (!ok) return;
       } else if (moved) {
         const ok = await confirm({
-          title: "Décaler ce rendez-vous ?",
+          ...moveConfirmCopy(appointment.status),
           message: `${appointment.animalName} (${appointment.clientName})
 Du ${formatDay(appointment.date)} à ${appointment.start}
 Au ${formatDay(draft.date)} à ${draft.start}`,
-          confirmLabel: "Décaler",
           destructive: false,
         });
         if (!ok) return;
@@ -258,7 +259,7 @@ Au ${formatDay(draft.date)} à ${draft.start}`,
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <Button type="button" variant="secondary" onClick={handleBack} icon={<ArrowLeft aria-hidden="true" className="h-4 w-4" />} className="mb-5">{backLabel}</Button>
-        <h3 className="text-xl font-black text-animeo-dark">{appointment ? `Modifier le rendez-vous de ${appointment.animalName}` : "Nouveau rendez-vous"}</h3>
+        <h3 className="text-xl font-black text-animeo-dark">{appointment ? `Modifier le rendez-vous ${deNom(appointment.animalName)}` : "Nouveau rendez-vous"}</h3>
         <p className="mt-1 text-sm text-animeo-muted">Le cabinet et le domicile partagent un seul agenda : un créneau déjà pris ne peut pas être réutilisé.</p>
 
         {error ? <div role="alert" className="mt-4 rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</div> : null}

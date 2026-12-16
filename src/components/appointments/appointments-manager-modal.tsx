@@ -19,7 +19,8 @@ import { useAppointmentActions } from "@/components/appointments/use-appointment
 import type { AppointmentAction } from "@/components/appointments/appointment-actions-menu";
 import { dateId, referenceDate, startOfWeek, weekDatesFrom } from "@/components/dashboard/dashboard-date";
 import type { Appointment, AppointmentStatus } from "@/data/appointments";
-import { notify } from "@/lib/notify";
+import { notify } from "@/lib/notify";
+import { deNom } from "@/lib/format";
 
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr-FR");
@@ -227,7 +228,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, pend
         <CancelAppointmentDialog
           appointment={confirming}
           title={confirming.status === "completed" ? "Client absent ?" : "Annuler ce rendez-vous ?"}
-          message={`Le rendez-vous de ${confirming.animalName} (${confirming.clientName}) du ${formatShortDate(confirming.date)} à ${confirming.start} passera en « Annulé ». ${confirming.status === "completed" ? "Sa consultation sera retirée du dossier de l’animal." : "Il restera dans l’historique, et le créneau redeviendra libre."}`}
+          message={`Le rendez-vous ${deNom(confirming.animalName)} (${confirming.clientName}) du ${formatShortDate(confirming.date)} à ${confirming.start} passera en « Annulé ». ${confirming.status === "completed" ? "Sa consultation sera retirée du dossier de l’animal." : "Il restera dans l’historique, et le créneau redeviendra libre."}`}
           confirmLabel="Annuler le rendez-vous"
           onCancelled={() => {}}
           onClose={() => setConfirming(null)}

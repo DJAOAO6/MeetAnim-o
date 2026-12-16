@@ -9,6 +9,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { dayHeading, MAP_MODES, type MapMode, type ZoneFilter } from "@/lib/map-modes";
 import type { MapAppointment } from "@/data/map-clients";
 import type { PublicZone } from "@/data/public-booking";
+import { deNom } from "@/lib/format";
 
 /** Tournée active qui a encore une date à venir (mode « Tournées »). */
 export type PlannedTour = {
@@ -20,7 +21,7 @@ export type PlannedTour = {
   endTime: string;
 };
 
-const statusLabels: Record<MapAppointment["status"], string> = { PENDING: "En attente", CONFIRMED: "Confirmé", COMPLETED: "Réalisé" };
+const statusLabels: Record<MapAppointment["status"], string> = { PENDING: "En attente", CONFIRMED: "Confirmé", COMPLETED: "Terminé" };
 export const appointmentStatusColors: Record<MapAppointment["status"], string> = {
   CONFIRMED: "var(--theme-brand)",
   PENDING: "var(--theme-subtle)",
@@ -112,7 +113,7 @@ export function MapAppointmentCard({ appointment, todayId, onClose, docked = fal
           <p className="mt-1 truncate font-extrabold text-animeo-dark">{appointment.clientName}{appointment.animalName ? ` · ${appointment.animalName}` : ""}</p>
           <p className="mt-0.5 truncate text-xs font-bold text-animeo-muted">{appointment.serviceName}</p>
         </div>
-        <CloseButton onClick={onClose} label={`Fermer le rendez-vous de ${appointment.clientName}`} className="-mr-1.5 -mt-1.5" />
+        <CloseButton onClick={onClose} label={`Fermer le rendez-vous ${deNom(appointment.clientName)}`} className="-mr-1.5 -mt-1.5" />
       </div>
       <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-animeo-dark">
         {appointment.place === "home" ? <House aria-hidden="true" className="h-3.5 w-3.5 text-animeo-muted" /> : <Building2 aria-hidden="true" className="h-3.5 w-3.5 text-animeo-muted" />}

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { getRequestOptionsAction, type RequestOptionState } from "@/lib/appointments-actions";
 import { choiceRankLabel, expiryNotice } from "@/lib/slot-requests";
 import { notify } from "@/lib/notify";
-import type { Appointment } from "@/data/appointments";
+import type { Appointment } from "@/data/appointments";
+import { deNom } from "@/lib/format";
 
 /**
  * Demande à plusieurs horaires (chantier C8) : ceux que le client propose,
@@ -80,7 +81,7 @@ export function RequestSlotChoices({ appointment, onConfirmed, compact = false }
       getRequestOptionsAction(appointment.id).then((rows) => setStates(Object.fromEntries(rows.map((row) => [row.id, row.state])))).catch(() => {});
       return;
     }
-    notify.success(`Rendez-vous de ${appointment.animalName} confirmé : ${label}. Les autres horaires sont de nouveau libres.`);
+    notify.success(`Rendez-vous ${deNom(appointment.animalName)} confirmé : ${label}. Les autres horaires sont de nouveau libres.`);
     onConfirmed?.();
   }
 

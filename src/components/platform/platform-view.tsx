@@ -8,7 +8,8 @@ import { roleLabels } from "@/data/admin";
 import { ModulesEditor } from "@/components/platform/modules-editor";
 import { OrganizationStatusControls } from "@/components/platform/organization-status-controls";
 import { VerificationReview, type PlatformVerificationView } from "@/components/platform/verification-review";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { deNom } from "@/lib/format";
 
 export type PlatformAccountView = {
   id: string;
@@ -273,7 +274,7 @@ function SpaceDetail({ organization, ownSpace }: { organization: PlatformOrganiz
         {organization.accounts.length === 0 ? (
           <p className="px-5 pb-4 text-sm text-animeo-muted sm:px-6">Aucun compte dans cet espace.</p>
         ) : (
-          <ul aria-label={`Comptes de ${organization.name}`} className="divide-y divide-animeo-border-soft border-t border-animeo-border-soft px-5 sm:px-6">
+          <ul aria-label={`Comptes ${deNom(organization.name)}`} className="divide-y divide-animeo-border-soft border-t border-animeo-border-soft px-5 sm:px-6">
             {organization.accounts.map((account) => <AccountRow key={account.id} account={account} />)}
           </ul>
         )}
@@ -372,7 +373,7 @@ function AccountRow({ account }: { account: PlatformAccountView }) {
           </p>
           {error ? <p role="alert" className="mt-2 text-sm font-bold text-animeo-danger">{error}</p> : null}
           <Button type="button" onClick={submit} disabled={pending} className="mt-3">
-            {pending ? "Ouverture…" : `Ouvrir l’assistance de ${account.firstName}`}
+            {pending ? "Ouverture…" : `Ouvrir l’assistance ${deNom(account.firstName)}`}
           </Button>
         </div>
       ) : null}

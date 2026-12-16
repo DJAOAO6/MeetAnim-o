@@ -89,7 +89,7 @@ test("un rendez-vous interne posé sur une option est refusé, en nommant la dem
   await dialog.getByLabel("Date", { exact: true }).fill(slots[2].date);
   await dialog.getByLabel("Heure", { exact: true }).fill(slots[2].start);
   await dialog.getByRole("button", { name: "Créer le rendez-vous" }).click();
-  await expect(dialog.getByRole("alert")).toContainText(`Ce créneau est réservé en option par la demande de ${REQUESTER} — répondez-y d’abord.`);
+  await expect(dialog.getByRole("alert")).toContainText(`Ce créneau est réservé en option par la demande d’${REQUESTER} — répondez-y d’abord.`);
   const [count] = await sql`SELECT count(*)::int AS n FROM "Appointment" WHERE "clientId" = ${CLIENT_ID}`;
   expect(count.n).toBe(0);
 });
@@ -105,7 +105,7 @@ test("l'agenda montre les options en blocs provisoires ; retenir le 2e choix lib
   const requestsPanel = page.getByRole("dialog", { name: "Demandes à traiter" });
   const requestCard = requestsPanel.locator("li").filter({ hasText: REQUESTER }).first();
   await expect(requestCard).toContainText("3 horaires proposés");
-  await expect(requestCard.getByRole("button", { name: "Accepter", exact: true })).toHaveCount(0);
+  await expect(requestCard.getByRole("button", { name: "Accepter la demande", exact: true })).toHaveCount(0);
   await expect(requestCard.getByRole("button", { name: /^Retenir le/ })).toHaveCount(3);
 
   await page.keyboard.press("Escape");
@@ -146,7 +146,7 @@ test("refuser une demande à plusieurs horaires libère ses options", async ({ p
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/dashboard/agenda?date=${slots[0].date}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
-  await page.getByRole("dialog", { name: "Demandes à traiter" }).locator("li").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Refuser", exact: true }).click();
+  await page.getByRole("dialog", { name: "Demandes à traiter" }).locator("li").filter({ hasText: REQUESTER }).first().getByRole("button", { name: "Refuser la demande", exact: true }).click();
   // Action importante : elle se confirme (décembre 2026).
   await page.getByRole("dialog", { name: "Refuser cette demande ?" }).getByRole("button", { name: "Refuser la demande", exact: true }).click();
   await expect.poll(async () => (await sql`SELECT status::text AS status FROM "Appointment" WHERE id = ${REQUEST_ID}`)[0].status).toBe("CANCELLED");

@@ -1,5 +1,6 @@
 "use client";
 
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
 import type { Appointment } from "@/data/appointments";
 import { RequestExpiryBadge, RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
@@ -41,7 +42,8 @@ import type { Tour, TourAppointment } from "@/data/tours";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { AgendaDisplayMenu } from "@/components/agenda/agenda-display-menu";
 import { isWeekdayShown, type AgendaDisplay } from "@/lib/agenda-display";
-import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
+import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
+import { deNom } from "@/lib/format";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -589,7 +591,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     if (!event.appointmentId) return;
     if (action === "Décalage demandé") {
       openManager(event.appointmentId);
-      notify.info(`Modifiez la date ou l’heure du rendez-vous de ${event.animal ?? "l’animal"}.`);
+      notify.info(`Modifiez la date ou l’heure du rendez-vous ${deNom(event.animal ?? "l’animal")}.`);
       return;
     }
     const appointment = appointments.find((item) => item.id === event.appointmentId);
@@ -964,9 +966,9 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
                 </div>
                 {hasSlotOptions(request.appointment) ? <RequestSlotChoices appointment={request.appointment} compact /> : null}
                 <div className="flex flex-wrap items-center gap-2">
-                  {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="flex-1">Accepter</Button>}
-                  <Button type="button" variant="secondary" onClick={() => { setOpen(false); onAction("Décalage demandé", request); }}>Décaler</Button>
-                  <Button type="button" variant="danger" onClick={() => onAction("Refusé", request)}>Refuser</Button>
+                  {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="flex-1 whitespace-nowrap">{appointmentLabels.acceptRequest}</Button>}
+                  <Button type="button" variant="secondary" className="whitespace-nowrap" onClick={() => { setOpen(false); onAction("Décalage demandé", request); }}>{appointmentLabels.proposeOtherTime}</Button>
+                  <Button type="button" variant="danger" className="whitespace-nowrap" onClick={() => onAction("Refusé", request)}>{appointmentLabels.declineRequest}</Button>
                 </div>
               </li>
             ))}

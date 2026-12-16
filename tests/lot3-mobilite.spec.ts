@@ -164,7 +164,7 @@ test.describe("A17 — tournée « En route »", () => {
     await expect(live.getByRole("link", { name: "Appeler" })).toHaveAttribute("href", /^tel:/);
     await page.screenshot(shot("tournee-en-route"));
     await live.getByRole("button", { name: "Consultation terminée" }).click();
-    await page.getByRole("dialog", { name: "Consultation réalisée ?" }).getByRole("button", { name: "Oui, réalisée" }).click();
+    await page.getByRole("dialog", { name: "Marquer comme terminé ?" }).getByRole("button", { name: "Marquer comme terminé" }).click();
     await expect(live).toContainText("Prochain arrêt · 2 sur 2", { timeout: 10000 });
     await live.getByRole("button", { name: "Voir sur la carte" }).click();
     await expect(live).toBeHidden();

@@ -16,7 +16,8 @@ import type { Animal, Consultation } from "@/data/clients";
 import { fileToCompressedDataUrl } from "@/lib/images/compress-image";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { hasModule } from "@/lib/modules";
-import { SpeciesAvatar } from "@/components/ui/species-avatar";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
+import { deNom } from "@/lib/format";
 
 type AnimalRecordProps = {
   animal: Animal;
@@ -61,7 +62,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
     startDeleting(async () => {
       const result = await deleteAnimalAction(animal.id);
       if (!result.ok) return void notify.error(result.error);
-      notify.success(`La fiche de ${animal.name} a été supprimée.`);
+      notify.success(`La fiche ${deNom(animal.name)} a été supprimée.`);
       onAnimalDeleted(animal.id);
     });
   }
@@ -79,7 +80,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
     <div className={`space-y-6 ${deleting ? "opacity-60" : ""}`}>
       <section id="fiche-identite" aria-labelledby="animal-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white">
         <div className="flex items-start gap-3 p-4 sm:gap-4 sm:p-5">
-          <button type="button" onClick={() => photoInputRef.current?.click()} aria-label={photo ? `Remplacer la photo de ${animal.name}` : `Ajouter une photo de ${animal.name}`} className="group relative shrink-0 rounded-full">
+          <button type="button" onClick={() => photoInputRef.current?.click()} aria-label={photo ? `Remplacer la photo ${deNom(animal.name)}` : `Ajouter une photo ${deNom(animal.name)}`} className="group relative shrink-0 rounded-full">
             <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={72} className="max-sm:h-14! max-sm:w-14!" />
             <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-animeo-border bg-white text-animeo-muted transition group-hover:text-animeo-dark">
               <Camera aria-hidden="true" className="h-3.5 w-3.5" />
@@ -102,7 +103,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
             {animal.place ? <p className="mt-1 text-sm text-animeo-muted">Vit au {animal.place.name}, {animal.place.city}</p> : null}
           </div>
           <div className="flex shrink-0 items-center gap-1 max-sm:flex-col">
-            <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche de ${animal.name}`} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>
+            <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche ${deNom(animal.name)}`} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>
               <span className="max-sm:sr-only">Modifier</span>
             </Button>
             <ActionMenuButton label={`Plus d’actions pour ${animal.name}`} items={menu} />
@@ -163,7 +164,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
       {confirmingDelete ? (
         <ConfirmModal
           title={`Supprimer ${animal.name} ?`}
-          message={`Supprimer définitivement la fiche de ${animal.name} et son historique de séances ? Ses comptes rendus et ses documents restent sur la fiche du client. Cette action est irréversible.`}
+          message={`Supprimer définitivement la fiche ${deNom(animal.name)} et son historique de séances ? Ses comptes rendus et ses documents restent sur la fiche du client. Cette action est irréversible.`}
           confirmLabel="Supprimer"
           onConfirm={deleteAnimal}
           onClose={() => setConfirmingDelete(false)}
