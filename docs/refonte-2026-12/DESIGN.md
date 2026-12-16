@@ -113,4 +113,6 @@ Fenêtre refaite au chantier 8 (maquettes `gestion-rdv/maquettes/1, 3, 4, 6, 8`)
 4. **Liste** : groupée par jour (« Aujourd’hui, mardi 15 décembre »), colonnes fixes heure / animal et client / prestation / lieu / statut / Agenda, lignes de 56 px. Les colonnes suivent la largeur de la liste (requêtes de conteneur), pas celle de l'écran. Annulé : heure barrée, pastille rouge.
 5. **Fiche** : seulement après un clic. 400 px à droite ; sous 1100 px, à la place de la liste, avec « Retour à la liste ». Échap ferme la fiche, puis la fenêtre ; le focus revient sur la ligne.
 6. **Mots et couleurs** : `appointment-labels.ts` et `statusTone`, nulle part ailleurs (en attente orange, confirmé vert, terminé gris, annulé rouge, expirée gris).
+7. **Arriver sur un rendez-vous** : `openManager(id)` ouvre le bon onglet, la fiche, la ligne au centre et entourée (cloche, accueil, chien qui court, recherche).
+8. **Voir sur l'agenda** : `/dashboard/agenda?rdv=<id>`. Semaine (jour sur téléphone) du rendez-vous, carte entourée sans clignoter, focus et `aria-current` ; barre en haut (`agenda-focus-bar.tsx`, région nommée) avec Retour à la liste et Ouvrir la fiche. Elle part au changement de période, de vue ou de rendez-vous. La barre reste en vue si l'heure et le nom de la carte se lisent dessous, sinon la carte vient au centre ; jamais une barre à moitié sous l'en-tête.
 

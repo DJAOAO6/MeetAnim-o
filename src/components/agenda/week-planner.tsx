@@ -1218,8 +1218,23 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   useEffect(() => {
     if (!isHighlighted) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduced ? "auto" : "smooth";
+    const bar = focusHighlighted ? document.querySelector<HTMLElement>("[data-testid='agenda-focus-bar']") : null;
     if (focusHighlighted) articleRef.current?.focus({ preventScroll: true });
-    articleRef.current?.scrollIntoView({ block: "center", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
+    const card = articleRef.current;
+    if (bar && card) {
+      // Lien `?rdv=` (maquettes 5 et 9) : la barre en haut, si l'heure et le
+      // nom de la carte se lisent dessous ; sinon la carte au centre, la
+      // barre restant au-dessus, à un défilement près. Jamais une barre à
+      // moitié cachée sous l'en-tête.
+      bar.scrollIntoView({ block: "start", behavior: "auto" });
+      const bottomBar = window.matchMedia("(max-width: 767px)").matches ? 96 : 0;
+      if (card.getBoundingClientRect().top + 56 > window.innerHeight - bottomBar) {
+        card.scrollIntoView({ block: "center", inline: "nearest", behavior });
+      }
+    } else {
+      articleRef.current?.scrollIntoView({ block: "center", inline: "nearest", behavior });
+    }
   }, [isHighlighted, focusHighlighted]);
   const isUnavailable = event.kind === "unavailable";
   const isTournee = event.kind === "tournee";
@@ -1326,7 +1341,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       data-option={event.option ? `${event.option.rank}/${event.option.count}` : undefined}
       title={size === "full" && showLocation && columnLayout.columns === 1 ? undefined : summary}
       data-size={size}
-      className={`@container group absolute overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[event.kind]} ${
+      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[event.kind]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
       } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}

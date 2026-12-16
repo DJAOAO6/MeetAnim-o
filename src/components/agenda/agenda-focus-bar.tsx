@@ -38,7 +38,7 @@ export function AgendaFocusBar({ appointment, slot, onBackToList, onOpenRecord }
     <section
       aria-label={`Rendez-vous affiché : ${appointment.animalName}`}
       data-testid="agenda-focus-bar"
-      className="@container mb-4 rounded-[var(--theme-card-radius,18px)] border-2 border-animeo-accent bg-animeo-surface p-3 sm:px-4"
+      className="@container mb-4 scroll-mt-[var(--content-top)] rounded-[var(--theme-card-radius,18px)] border-2 border-animeo-accent bg-animeo-surface p-3 sm:px-4"
     >
       <div className="flex flex-col gap-3 @min-[44rem]:flex-row @min-[44rem]:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">

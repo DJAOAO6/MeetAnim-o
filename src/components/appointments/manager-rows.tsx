@@ -195,7 +195,7 @@ const ListRow = forwardRef<HTMLLIElement, {
         onClick={onSelect}
         aria-current={selected ? "true" : undefined}
         data-row-button
-        aria-label={`${appointment.animalName}, ${appointment.clientName}, ${appointment.start} – ${end}, ${tone.label}`}
+        aria-label={`${appointment.animalName}, ${appointment.clientName}, ${shortDayLabel(appointment.date)} ${appointment.start} – ${end}, ${tone.label.toLocaleLowerCase("fr-FR")}`}
         className="grid min-h-14 min-w-0 flex-1 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 px-1 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark @min-[40rem]:grid-cols-[7.5rem_minmax(0,1.3fr)_minmax(0,1.2fr)_6.5rem] @min-[56rem]:grid-cols-[7.5rem_minmax(0,1.3fr)_minmax(0,1.2fr)_8rem_6.5rem]"
       >
         <span className={`text-sm font-extrabold tabular-nums text-animeo-dark ${cancelled ? "line-through decoration-animeo-muted" : ""}`}>
