@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { BellRing, Building2, CalendarSync, Car, Clock, Globe, KeyRound, LayoutDashboard, LifeBuoy, PanelsTopLeft, Palette, Shield, ShieldCheck, Stethoscope, type LucideIcon } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { PageHeader } from "@/components/layout/page-header";
@@ -92,6 +92,23 @@ export function SettingsFrame({ active, label, onNavigate, children }: { active:
   const showPlatform = Boolean(currentUser?.platformAdmin && !currentUser.assistance);
   const accounts = accountPages.filter((entry) => !entry.adminOnly || isAdmin);
   const selectValue = active.kind === "section" ? active.id : `${ACCOUNT_PREFIX}${active.id}`;
+  const navRef = useRef<HTMLElement>(null);
+
+  // La colonne défile seule quand l'écran est bas : l'entrée active y reste
+  // visible, sans faire bouger la page (seule la colonne défile).
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current || nav.scrollHeight <= nav.clientHeight) return;
+    const navTop = nav.getBoundingClientRect().top;
+    const top = current.getBoundingClientRect().top - navTop + nav.scrollTop;
+    const bottom = top + current.offsetHeight;
+    // Page pas encore défilée : la colonne commence sous le titre et son bas
+    // dépasse de l'écran. On ne compte que la partie visible.
+    const visible = Math.min(nav.clientHeight, window.innerHeight - Math.max(navTop, 0) - 16);
+    if (top < nav.scrollTop) nav.scrollTop = Math.max(0, top - 8);
+    else if (bottom > nav.scrollTop + visible) nav.scrollTop = bottom - visible + 8;
+  }, [selectValue]);
 
   function go(target: SettingsTarget) {
     if (onNavigate) onNavigate(target);
@@ -147,7 +164,7 @@ export function SettingsFrame({ active, label, onNavigate, children }: { active:
           ) : null}
         </div>
 
-        <nav aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-[calc(var(--content-top)+0.5rem)] lg:block lg:self-start">
+        <nav ref={navRef} aria-label="Sections des paramètres" className="hidden lg:sticky lg:top-[calc(var(--content-top)+0.5rem)] lg:block lg:max-h-[calc(100dvh-var(--content-top)-1rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pb-6 lg:pr-1">
           {groups.map((group) => (
             <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="mb-5">
               <p id={`settings-group-${group.label}`} className="mb-1.5 px-3 text-xs font-bold text-animeo-muted">{group.label}</p>
