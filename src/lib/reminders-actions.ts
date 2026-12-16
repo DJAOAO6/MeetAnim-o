@@ -161,7 +161,7 @@ export async function sendReminderAction(id: string, message: string): Promise<R
   const db = await currentDb();
   if (!message.trim()) return { ok: false, error: "Le message ne peut pas être vide." };
 
-  const reminder = await db.reminder.findUnique({ where: { id }, include: { client: true } });
+  const reminder = await db.reminder.findUnique({ where: { id }, include: { client: true, animal: true } });
   if (!reminder) return { ok: false, error: "Ce rappel n'existe plus." };
   // Un client archivé ne reçoit aucune relance (chantier C5).
   if (reminder.client.archivedAt) return { ok: false, error: `${reminder.client.firstName} ${reminder.client.lastName} est archivé : restaurez sa fiche pour lui écrire.` };
@@ -172,7 +172,7 @@ export async function sendReminderAction(id: string, message: string): Promise<R
   const professional = await getBusinessProfile();
   try {
     const identity = await emailIdentityOf(db, professional);
-    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ identity, professionalCompany: professional.company, message }), replyTo: professionalReplyTo(professional) });
+    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ identity, professionalCompany: professional.company, message, followUp: { animalName: reminder.animal.name, lastSession: reminder.lastConsultation } }), replyTo: professionalReplyTo(professional) });
   } catch (error) {
     console.error("Échec de l'envoi d'un email de rappel :", error);
     return { ok: false, error: "L'email n'a pas pu être envoyé. Réessayez plus tard." };
@@ -204,7 +204,7 @@ async function dispatchReminderEmails(userId: string, reminders: ReminderForBulk
   const results = await Promise.allSettled(reminders.map(async (reminder) => {
     if (!reminder.client.email) throw new Error("Adresse email manquante");
     const message = buildMessage(reminder, professional);
-    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ identity, professionalCompany: professional.company, message }), replyTo: professionalReplyTo(professional) });
+    await getEmailProvider().send({ to: reminder.client.email, ...reminderEmailTemplate({ identity, professionalCompany: professional.company, message, followUp: { animalName: reminder.animal.name, lastSession: reminder.lastConsultation } }), replyTo: professionalReplyTo(professional) });
     await db.reminder.update({ where: { id: reminder.id }, data: { status: "SENT" } });
     await logAudit({ userId, action: "REMINDER_SENT", entityType: "Reminder", entityId: reminder.id, metadata: { source } });
     return reminder.id;

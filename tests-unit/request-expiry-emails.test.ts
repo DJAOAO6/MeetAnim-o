@@ -13,7 +13,7 @@ test("expiration, au client : rien n'a pu être confirmé, et le lien pour refai
 
 test("expiration, au professionnel : la demande et les horaires de nouveau libres", () => {
   const email = requestExpiredProfessionalTemplate({ professionalFirstName: "Pauline", clientName: "Odile <Options>", animalName: "Tirelire", slotLabels: ["lundi 2 novembre à 10:00", "mardi 3 novembre à 14:30"] });
-  assert.match(email.subject, /Demande expirée — Odile <Options> \(Tirelire\)/);
+  assert.match(email.subject, /Demande expirée : Odile <Options> \(Tirelire\)/);
   assert.match(email.text, /proposait 2 horaires/);
   assert.match(email.text, /- lundi 2 novembre à 10:00\n- mardi 3 novembre à 14:30/);
   assert.match(email.text, /\/dashboard\/agenda/);

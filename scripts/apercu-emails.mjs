@@ -72,7 +72,7 @@ function allEmails(identity) {
     ["07-rdv-annule", t.appointmentCancelledClientTemplate({ ...appointment, identity })],
     ["08-demande-refusee", t.appointmentDeclinedClientTemplate({ ...appointment, identity })],
     ["09-demande-expiree-client", t.requestExpiredClientTemplate({ ...appointment, identity })],
-    ["10-relance", t.reminderEmailTemplate({ identity, professionalCompany: "PF Ostéo Animale", message: "Bonjour Camille,\n\nIl est temps de revoir Filou pour son suivi annuel.\nVous pouvez réserver ici : https://exemple.fr/reserver/pauline-faucillon\n\nPauline" })],
+    ["10-relance", t.reminderEmailTemplate({ identity, professionalCompany: "PF Ostéo Animale", followUp: { animalName: "Filou", lastSession: new Date(2026, 5, 10), now: new Date(2026, 11, 16) }, message: "Bonjour Camille,\n\nIl est temps de revoir Filou pour son suivi annuel.\nVous pouvez réserver ici : https://exemple.fr/reserver/pauline-faucillon\n\nPauline" })],
     ["11-pro-nouvelle-demande", t.bookingRequestProfessionalTemplate({ professionalFirstName: "Pauline", clientName: "Camille Martin", clientPhone: "06 98 76 54 32", clientEmail: "camille.martin@example.com", animalName: "Filou", animalSpecies: "Chien", serviceName: "Ostéopathie canine", dateLabel: "Jeudi 17 décembre", time: "14:00", modeLabel: "Au cabinet", locationLabel: "24 rue des Carmes, 76000 Rouen", notes: "Boite de la patte arrière gauche depuis une semaine.", slotLabels: SLOTS })],
     ["12-pro-demande-expiree", t.requestExpiredProfessionalTemplate({ professionalFirstName: "Pauline", clientName: "Camille Martin", animalName: "Filou", slotLabels: SLOTS })],
     ["13-mot-de-passe", t.passwordResetTemplate(`${FAKE_APP_URL}/reinitialiser?jeton=apercu`)],

@@ -307,7 +307,7 @@ export function bookingRequestProfessionalTemplate(params: BookingRequestProfess
   const slotRows: Array<[string, string]> = slots ? slots.map((label, index) => [`${index + 1}${index === 0 ? "er" : "e"} choix`, label]) : [["Date", `${dateLabel} à ${time}`]];
   const animalValue = animalSpecies ? `${animalName} (${animalSpecies})` : animalName;
   return {
-    subject: `Nouvelle demande de rendez-vous — ${clientName} (${animalName})`,
+    subject: `Nouvelle demande de rendez-vous de ${clientName} pour ${animalName}`,
     text: [
       `Bonjour ${professionalFirstName},`,
       "",
@@ -357,18 +357,52 @@ export function bookingRequestProfessionalTemplate(params: BookingRequestProfess
  * envoi) : ce gabarit ne fait qu'y appliquer la mise en page commune, pas de
  * contenu généré ici. Les liens du message restent cliquables.
  */
-export function reminderEmailTemplate(params: { identity?: EmailIdentity; professionalCompany: string; message: string }): EmailContent {
+/** Temps écoulé, en mois puis en années pleines : « 6 mois », « 1 an », « 18 mois ». Moins d'un mois : vide. */
+export function elapsedLabel(from: Date, to: Date): string {
+  let months = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+  if (to.getDate() < from.getDate()) months -= 1;
+  if (months < 1) return "";
+  if (months % 12 === 0) return months === 12 ? "1 an" : `${months / 12} ans`;
+  return `${months} mois`;
+}
+
+/**
+ * Objet et titre d'une relance (décision de Loïc, 16 décembre 2026 : plus
+ * professionnel que « Un petit rappel ») : « Rappel : prévoir un rendez-vous
+ * de suivi, 6 mois depuis la dernière séance de Filou ». Pas de tiret long
+ * dans les objets (décision de Loïc, même jour).
+ */
+function followUpHeading(professionalCompany: string, followUp?: { animalName: string; lastSession: Date; now?: Date }): { subject: string; title: string } {
+  const animal = followUp?.animalName.trim();
+  if (!followUp || !animal) return { subject: `Rappel : prévoir un rendez-vous de suivi avec ${professionalCompany}`, title: "Prévoir un rendez-vous de suivi" };
+  const elapsed = elapsedLabel(followUp.lastSession, followUp.now ?? new Date());
+  return {
+    subject: elapsed
+      ? `Rappel : prévoir un rendez-vous de suivi, ${elapsed} depuis la dernière séance de ${animal}`
+      : `Rappel : prévoir un rendez-vous de suivi pour ${animal}`,
+    title: `Prévoir un rendez-vous de suivi pour ${animal}`,
+  };
+}
+
+export function reminderEmailTemplate(params: {
+  identity?: EmailIdentity;
+  professionalCompany: string;
+  message: string;
+  /** L'animal et sa dernière séance, pour l'objet ; absent : objet sans animal. */
+  followUp?: { animalName: string; lastSession: Date; now?: Date };
+}): EmailContent {
   const { professionalCompany, message } = params;
+  const heading = followUpHeading(professionalCompany, params.followUp);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   const messageHtml = escapeHtml(message)
     .replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" style="color:${theme.primary};word-break:break-all;">${url}</a>`)
     .replace(/\n/g, "<br>");
   return {
-    subject: `Un petit rappel de ${professionalCompany}`,
+    subject: heading.subject,
     text: `${message}\n\n${OPT_OUT_TEXT}`,
     html: layout({
       preheader: message.replace(/\s+/g, " ").slice(0, 120),
-      title: `Un petit rappel de ${professionalCompany}`,
+      title: heading.title,
       identity: params.identity,
       body: paragraph(messageHtml),
       footer: professionalFooter(professionalCompany, "", true),
@@ -408,7 +442,7 @@ export function appointmentConfirmedClientTemplate(params: AppointmentEmailParam
   const contact = contactLine(professionalFirstName, professionalPhone);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Rendez-vous confirmé — ${dateLabel} à ${time}`,
+    subject: `Rendez-vous confirmé : ${dateLabel} à ${time}`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
@@ -553,7 +587,7 @@ export function appointmentRescheduledClientTemplate(params: AppointmentEmailPar
   const contact = contactLine(professionalFirstName, professionalPhone);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Votre rendez-vous a été déplacé — nouvelle date le ${dateLabel}`,
+    subject: `Votre rendez-vous a été déplacé au ${dateLabel}`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
@@ -687,7 +721,7 @@ Vous pouvez corriger votre numéro et demander une nouvelle vérification : ${ve
 export function verificationRequestedTemplate(params: { organizationName: string; profession: string; registrationNumber: string }): EmailContent {
   const platformUrl = `${appUrl()}/plateforme`;
   return {
-    subject: `Numéro RNA à vérifier — ${params.organizationName}`,
+    subject: `Numéro RNA à vérifier : ${params.organizationName}`,
     text: `Un espace attend la vérification de son numéro RNA.
 
 Espace : ${params.organizationName}
@@ -744,7 +778,7 @@ export function requestExpiredProfessionalTemplate(params: { professionalFirstNa
   const { professionalFirstName, clientName, animalName, slotLabels } = params;
   const dashboardUrl = `${appUrl()}/dashboard/agenda`;
   return {
-    subject: `Demande expirée — ${clientName} (${animalName})`,
+    subject: `Demande expirée : ${clientName} (${animalName})`,
     text: [
       `Bonjour ${professionalFirstName},`,
       "",
