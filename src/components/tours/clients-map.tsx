@@ -1601,25 +1601,25 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             frameClassName={isPhone ? "rounded-2xl border border-animeo-border" : ""}
             controls={
               <div className="flex flex-col gap-2">
-                <IconButton label={locating ? "Localisation…" : perimeterCenter?.me ? "Recentrer sur moi" : "Autour de moi"} active={Boolean(perimeterCenter?.me)} onClick={locateMe} disabled={locating} tooltipSide="left" className="shadow-sm disabled:cursor-wait">
+                <IconButton variant="quiet" label={locating ? "Localisation…" : perimeterCenter?.me ? "Recentrer sur moi" : "Autour de moi"} onClick={locateMe} disabled={locating} tooltipSide="left" className={`map-glass map-glass-button disabled:cursor-wait ${perimeterCenter?.me ? "map-glass-active" : ""}`}>
                   <LocateFixed aria-hidden="true" className="h-5 w-5" />
                 </IconButton>
-                <IconButton label="Recentrer sur mes clients" onClick={recenter} tooltipSide="left" className="shadow-sm">
+                <IconButton variant="quiet" label="Recentrer sur mes clients" onClick={recenter} tooltipSide="left" className="map-glass map-glass-button">
                   <Crosshair aria-hidden="true" className="h-5 w-5" />
                 </IconButton>
-                <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} active={fullscreen} onClick={toggleFullscreen} tooltipSide="left" className="shadow-sm">
+                <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} variant="quiet" onClick={toggleFullscreen} tooltipSide="left" className="map-glass map-glass-button">
                   {fullscreen ? <Minimize2 aria-hidden="true" className="h-5 w-5" /> : <Maximize2 aria-hidden="true" className="h-5 w-5" />}
                 </IconButton>
                 {toolItems.length > 0 || isPhone ? (
                   <div ref={toolsRef} className="relative">
                     <IconButton
+                      variant="quiet"
                       label="Outils de carte"
-                      active={areaTool || selectMode || showZones}
                       onClick={() => setToolsOpen((current) => !current)}
                       aria-haspopup="menu"
                       aria-expanded={toolsOpen}
                       tooltipSide="left"
-                      className={`shadow-sm ${toolsOpen ? "[&>[data-tooltip]]:hidden!" : ""}`}
+                      className={`map-glass map-glass-button ${areaTool || selectMode || showZones ? "map-glass-active" : ""} ${toolsOpen ? "[&>[data-tooltip]]:hidden!" : ""}`}
                     >
                       <Layers aria-hidden="true" className="h-5 w-5" />
                     </IconButton>
@@ -1636,7 +1636,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                   </div>
                 ) : null}
                 {!isPhone && !listOpen ? (
-                  <IconButton label="Afficher la liste" onClick={() => setListOpen(true)} tooltipSide="left" className="shadow-sm max-lg:hidden">
+                  <IconButton variant="quiet" label="Afficher la liste" onClick={() => setListOpen(true)} tooltipSide="left" className="map-glass map-glass-button max-lg:hidden">
                     <PanelRightOpen aria-hidden="true" className="h-5 w-5" />
                   </IconButton>
                 ) : null}
@@ -1667,7 +1667,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             bottomOverlay={isPhone ? undefined : (
               <div className="flex max-w-full flex-col items-start gap-2">
                 {mapMode !== "activity" ? (
-                  <div role="group" aria-label="Parcourir les clients sur la carte" className="flex items-center gap-0.5 rounded-xl border border-animeo-border bg-animeo-surface/95 p-0.5 shadow-sm">
+                  <div role="group" aria-label="Parcourir les clients sur la carte" className="map-glass flex items-center gap-0.5 p-0.5">
                     <IconButton variant="quiet" label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} className="h-9! w-9!">
                       <ChevronLeft aria-hidden="true" className="h-5 w-5" />
                     </IconButton>
@@ -1678,7 +1678,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                       <ChevronRight aria-hidden="true" className="h-5 w-5" />
                     </IconButton>
                     {qualitySummary.total > 0 ? (
-                      <div ref={qualityRef} className="relative border-l border-animeo-border-soft pl-0.5">
+                      <div ref={qualityRef} className="map-glass-divider relative border-l pl-0.5">
                         <button
                           type="button"
                           onClick={() => setQualityOpen((current) => !current)}
@@ -1722,7 +1722,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                     ) : null}
                   </div>
                 ) : null}
-                <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-animeo-border bg-animeo-surface/95 px-3 py-1.5 text-xs font-semibold text-animeo-muted shadow-sm">
+                <div className="map-glass flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs font-semibold">
                   {colorAndLegend}
                 </div>
               </div>

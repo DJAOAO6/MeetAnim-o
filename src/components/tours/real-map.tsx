@@ -735,14 +735,14 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
       {bottomOverlay ? <div className={`absolute bottom-3 left-3 z-[500] ${overlay ? "max-w-[calc(100%-340px)]" : "max-w-[calc(100%-1.5rem)]"}`}>{bottomOverlay}</div> : null}
       {onBasemapChange ? (
         // left-16 : à droite des boutons de zoom, portés à 44 px (globals.css).
-        <div role="group" aria-label="Fond de carte" className="map-overlay-top absolute left-16 top-2.5 z-[500] flex rounded-lg border border-animeo-border bg-white p-0.5 shadow-sm">
+        <div role="group" aria-label="Fond de carte" className="map-overlay-top map-glass absolute left-16 top-2.5 z-[500] flex gap-0.5 p-0.5">
           {(["plan", "aerial"] as const).map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={basemap === option}
               onClick={() => onBasemapChange(option)}
-              className={`min-h-11 rounded-md px-2.5 text-xs font-extrabold transition sm:min-h-8 ${basemap === option ? "bg-animeo-dark text-white" : "text-animeo-muted hover:text-animeo-dark"}`}
+              className="map-glass-button min-h-11 rounded-[9px] px-2.5 text-xs font-extrabold transition-colors sm:min-h-8"
             >
               {option === "plan" ? "Plan" : "Aérien"}
             </button>
