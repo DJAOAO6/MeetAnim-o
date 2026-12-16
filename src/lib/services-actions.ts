@@ -90,7 +90,9 @@ export async function getServices(scoped?: ScopedPrismaClient): Promise<ServiceS
   // Lues aussi par la page de réservation, qui désigne son cabinet par le
   // lien suivi.
   const db = scoped ?? await readDb();
-  const rows = await db.service.findMany({ orderBy: { createdAt: "asc" } });
+  // Départage par identifiant : des prestations créées au même instant
+  // (import, démonstration) gardaient sinon un ordre au hasard des écritures.
+  const rows = await db.service.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
   return rows.map(toServiceSettings);
 }
 

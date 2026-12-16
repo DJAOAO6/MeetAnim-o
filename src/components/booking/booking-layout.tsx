@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { CalendarDays, MailCheck, PawPrint } from "lucide-react";
 import { AnimeoLogo } from "@/components/brand/animeo-logo";
 import { BookingHeader } from "@/components/booking/booking-header";
-import { AboutCard, InfoColumn } from "@/components/booking/sidebar/professional-sidebar";
+import { AboutCard, InfoColumn, hasInfoColumn } from "@/components/booking/sidebar/professional-sidebar";
 import type { PublicProfessional } from "@/data/public-booking";
 import type { PublicPageConfig } from "@/data/public-page";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
@@ -60,15 +60,20 @@ export function HowItWorks({ professional }: { professional: PublicProfessional 
  *
  * Ordre : sur ordinateur, parcours | infos (340 px), dessous étapes puis
  * « À propos » ; sur téléphone, parcours, étapes, infos, « À propos ».
- * Les deux colonnes sont collantes : c'est la plus courte qui suit le
- * défilement, au lieu de laisser un grand vide.
+ * La colonne d'infos est collante : elle suit le défilement le long du
+ * parcours, au lieu de laisser un grand vide. Le parcours, lui, ne l'est
+ * pas : collant, il empêchait le choix d'un créneau de tournée proposé
+ * (tour-suggestions.spec.ts), sans erreur visible.
  */
 export function BookingLayout({ professional, page, flow, showSteps = true }: { professional: PublicProfessional; page: Pick<PublicPageConfig, "sections" | "theme">; flow: ReactNode; showSteps?: boolean }) {
   const practicalVisible = page.sections.some((section) => section.id === "practical" && section.visible);
   const about = page.sections.find((section) => section.id === "about" && section.visible);
+  // Rien à montrer à côté du parcours : il garde la largeur d'une colonne
+  // (pas un vide de 340 px à droite), centré.
+  const withInfo = hasInfoColumn(professional, page.sections);
   return (
     <div className="@container">
-      <BookingHeader professional={professional} font={page.theme.font} showRegistration={!practicalVisible} />
+      <BookingHeader professional={professional} font={page.theme.font} showRegistration={!practicalVisible} infoLink={withInfo} />
 
       {/* Message du praticien, affiché avant le parcours : c'est souvent une
           information qui change la décision du visiteur (fermeture, absence).
@@ -87,9 +92,9 @@ export function BookingLayout({ professional, page, flow, showSteps = true }: { 
             ni sur « À propos ». Sur téléphone, cette grille s'efface
             (contents) et l'ordre devient parcours, étapes, infos, À propos. */}
         <div className="grid grid-cols-1 gap-6 @min-[64rem]:gap-8">
-          <div className="contents @min-[64rem]:grid @min-[64rem]:grid-cols-[minmax(0,1fr)_340px] @min-[64rem]:items-start @min-[64rem]:gap-8">
-            <div className="order-1 min-w-0 @min-[64rem]:order-none @min-[64rem]:sticky @min-[64rem]:top-6">{flow}</div>
-            <InfoColumn professional={professional} sections={page.sections} className="order-3 @min-[64rem]:order-none @min-[64rem]:sticky @min-[64rem]:top-6" />
+          <div className={withInfo ? "contents @min-[64rem]:grid @min-[64rem]:grid-cols-[minmax(0,1fr)_340px] @min-[64rem]:items-start @min-[64rem]:gap-8" : "contents"}>
+            <div className={`order-1 min-w-0 @min-[64rem]:order-none ${withInfo ? "" : "@min-[64rem]:mx-auto @min-[64rem]:w-full @min-[64rem]:max-w-[732px]"}`}>{flow}</div>
+            {withInfo ? <InfoColumn professional={professional} sections={page.sections} className="order-3 @min-[64rem]:order-none @min-[64rem]:sticky @min-[64rem]:top-6" /> : null}
           </div>
           {showSteps ? (
             <div className="order-2 @min-[64rem]:order-none">

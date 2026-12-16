@@ -72,7 +72,7 @@ function SocialLinks({ professional, className = "" }: { professional: PublicPro
  * champ vide disparaît sans laisser de trou. Le numéro RNA reste ici quand
  * « Infos pratiques » est masquée (`showRegistration`) : c'est une garantie.
  */
-export function BookingHeader({ professional, showRegistration = false, font = "inter" }: { professional: PublicProfessional; showRegistration?: boolean; font?: PublicPageFont }) {
+export function BookingHeader({ professional, showRegistration = false, font = "inter", infoLink = true }: { professional: PublicProfessional; showRegistration?: boolean; font?: PublicPageFont; infoLink?: boolean }) {
   const photo = isImageValue(professional.photo) ? professional.photo : null;
   const logo = isImageValue(professional.logo) ? professional.logo : null;
   const fullName = `${professional.firstName} ${professional.lastName}`.trim();
@@ -119,9 +119,12 @@ export function BookingHeader({ professional, showRegistration = false, font = "
 
           <div className="col-span-2 row-start-2 mt-3 min-w-0 @min-[48rem]:col-span-1 @min-[48rem]:col-start-2 @min-[48rem]:row-start-1 @min-[48rem]:mt-0 @min-[48rem]:pt-5">
             <HeaderText professional={professional} fullName={fullName} subtitle={subtitle} sentence={sentence} places={places} nameFont={nameFont} showRegistration={showRegistration} />
-            <a href="#infos-pratiques" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--theme-primary)] @min-[64rem]:hidden">
-              Voir les infos pratiques<ArrowDown aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
-            </a>
+            {/* Seulement s'il y a une colonne d'infos où aller. */}
+            {infoLink ? (
+              <a href="#infos-pratiques" className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--theme-primary)] @min-[64rem]:hidden">
+                Voir les infos pratiques<ArrowDown aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+              </a>
+            ) : null}
           </div>
 
           {phone || email || hasSocials ? (

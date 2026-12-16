@@ -26,9 +26,13 @@ async function professionalSlug(): Promise<string> {
  * publier une composition et la laisser en place ferait échouer, à juste
  * titre, les tests qui vérifient la présentation d'origine.
  */
+// Bio d'origine, remise après le test : il en pose une longue.
+let originalBio: string | null = null;
+
 test.afterEach(async () => {
   const sql = neon(process.env.DATABASE_URL!);
   await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL`;
+  if (originalBio !== null) await sql`UPDATE "BusinessProfile" SET bio = ${originalBio}`;
 });
 
 /**
@@ -45,6 +49,11 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   // test est praticien, la permission lui est accordée explicitement.
   await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
   await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL`;
+  // Une bio de 140 caractères au plus devient la phrase de l'en-tête et la
+  // carte « À propos » disparaît (refonte « couverture ») : il en faut une
+  // longue pour voir son titre renommé.
+  originalBio = ((await sql`SELECT bio FROM "BusinessProfile" LIMIT 1`)[0] as { bio: string }).bio;
+  await sql`UPDATE "BusinessProfile" SET bio = ${"J’accompagne chiens, chats et chevaux avec une approche douce et personnalisée. Chaque séance commence par un échange sur l’histoire de l’animal, ses habitudes et ses gênes."}`;
   const slug = await professionalSlug();
 
   // Paramètres › Mise en page.

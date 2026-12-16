@@ -22,7 +22,8 @@ test.describe("Lot 4 — réservation", () => {
     await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
     // Photo, logo, ou les initiales : toujours une image à gauche du nom.
     await expect(header.getByTestId("booking-header-images")).toBeVisible();
-    await expect(page.getByText("Une demande, pas encore un rendez-vous")).toBeVisible();
+    // Refonte « couverture » : l’encart devient « Comment ça se passe ».
+    await expect(page.getByText("Vous envoyez votre demande")).toBeVisible();
 
     const services = page.locator("button[aria-pressed]");
     const count = await services.count();

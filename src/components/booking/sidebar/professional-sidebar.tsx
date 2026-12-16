@@ -251,20 +251,30 @@ function PracticalPart({ section, rows }: { section: PublicSection; rows: Practi
   );
 }
 
+/** Les parties de la carte d'informations qui ont quelque chose à montrer. */
+function infoParts(professional: PublicProfessional, sections: PublicSection[]) {
+  const practical = practicalRows(professional);
+  return sections.flatMap((section) => {
+    if (!section.visible || !sectionDefinition(section.id) || !isInfoPart(section.id)) return [];
+    if (section.id === "address" && cabinetShown(professional)) return [<AddressPart key="address" professional={professional} section={section} />];
+    if (section.id === "hours" && professional.showHoursPublicly && professional.openingHours.length > 0) return [<HoursPart key="hours" professional={professional} section={section} />];
+    if (section.id === "practical" && practical.length > 0) return [<PracticalPart key="practical" section={section} rows={practical} />];
+    return [];
+  });
+}
+
+/** Vrai si la colonne d'informations a du contenu (sinon, pas de colonne). */
+export function hasInfoColumn(professional: PublicProfessional, sections: PublicSection[] = DEFAULT_PUBLIC_SECTIONS) {
+  return infoParts(professional, sections).length > 0;
+}
+
 /**
  * Adresse, horaires et infos pratiques : une seule carte, découpée en parties
  * séparées par un filet, dans l'ordre et avec la visibilité de l'éditeur. Une
  * partie sans rien à montrer disparaît ; sans aucune partie, pas de carte.
  */
 function InfoCard({ professional, sections }: { professional: PublicProfessional; sections: PublicSection[] }) {
-  const practical = practicalRows(professional);
-  const parts = sections.flatMap((section) => {
-    if (!isInfoPart(section.id)) return [];
-    if (section.id === "address" && cabinetShown(professional)) return [<AddressPart key="address" professional={professional} section={section} />];
-    if (section.id === "hours" && professional.showHoursPublicly && professional.openingHours.length > 0) return [<HoursPart key="hours" professional={professional} section={section} />];
-    if (section.id === "practical" && practical.length > 0) return [<PracticalPart key="practical" section={section} rows={practical} />];
-    return [];
-  });
+  const parts = infoParts(professional, sections);
   if (parts.length === 0) return null;
   return (
     <div className="divide-y divide-[var(--booking-line)] overflow-hidden rounded-[18px] border border-[var(--booking-line)] bg-white">
@@ -280,10 +290,9 @@ function InfoCard({ professional, sections }: { professional: PublicProfessional
  * configuration, l'ordre d'origine.
  */
 export function InfoColumn({ professional, className = "", sections = DEFAULT_PUBLIC_SECTIONS }: { professional: PublicProfessional; className?: string; sections?: PublicSection[] }) {
-  const usable = sections.filter((section) => section.visible && sectionDefinition(section.id));
   return (
     <aside id="infos-pratiques" aria-label="Informations pratiques" className={`scroll-mt-4 empty:hidden ${className}`}>
-      <InfoCard professional={professional} sections={usable} />
+      <InfoCard professional={professional} sections={sections} />
     </aside>
   );
 }

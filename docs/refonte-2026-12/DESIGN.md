@@ -76,3 +76,15 @@ Français simple, phrases courtes, verbes d'action sur les boutons (« Enregistr
 ## 10. Preuve avant/après
 
 Toute modification visible est comparée en captures Playwright, au minimum à 390, 820 (portrait), 1024, 1180 (tablette couchée) et 1440 px, en clair et en sombre, et le recouvrement est vérifié (aucun élément focalisé caché, aucun défilement horizontal hors grille et carte).
+
+## 11. Page publique de réservation
+
+Composition « couverture », décidée par Loïc le 15 décembre 2026. Le parcours de réservation lui-même ne change pas ; ces cinq règles valent pour tout ce qui l'entoure.
+
+1. **Couverture visible aussi sur téléphone.** Condition maintenue : à 390 × 844, la première consultation est visible sans défiler.
+2. **Fond crème par défaut** (`#faf5ed`) sur la page publique, au lieu du gris `#f2f3f4` ; une ancienne page en gris s'affiche en crème. L'espace professionnel garde son fond.
+3. **Rayon de 18 px** pour les blocs autour du parcours (carte d'infos, étapes, « À propos ») ; le parcours garde ses 8 px.
+4. **E-mail du professionnel toujours public** s'il est renseigné, sans bascule.
+5. **Bricolage Grotesque pour le nom du professionnel seulement** ; tout le reste en Inter.
+
+Mise en page commune à la page et à l'aperçu de l'éditeur (`booking-layout.tsx`), avec des requêtes de conteneur pour que l'aperçu se compose comme l'appareil simulé. Neuf thèmes au catalogue (`THEME_PRESETS`), ou des couleurs personnalisées.
