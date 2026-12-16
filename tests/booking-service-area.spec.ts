@@ -39,9 +39,12 @@ async function gotoAddressStep(page: Page) {
   await page.addInitScript(() => sessionStorage.clear());
   await page.goto(`/reserver/${SLUG}`);
   await expect(page.getByText("Quelle consultation souhaitez-vous")).toBeVisible();
-  // L'en-tête nomme la commune de départ, et le secteur en clair.
-  // Sur ordinateur, le lieu suit le métier sur la même ligne (lot 4, A29).
-  await expect(page.locator("header").getByText(/Rouen · cabinet à Rouen/).filter({ visible: true })).toBeVisible();
+  // L'en-tête dit où l'on reçoit, sans le secteur (refonte « couverture »,
+  // décision de Loïc du 16 décembre 2026) ; le secteur en clair suit, dans
+  // les infos pratiques.
+  const header = page.locator("header").first();
+  await expect(header.getByText("Cabinet à Rouen", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(header.getByText("À domicile", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Se déplace jusqu’à 10 km autour de Rouen").first()).toBeVisible();
 
   await page.locator("button[aria-pressed]").first().click();

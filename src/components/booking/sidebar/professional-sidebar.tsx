@@ -127,7 +127,7 @@ function AddressPart({ professional, section }: { professional: PublicProfession
       ) : null}
       <div className="p-5">
         {professional.cabinetName?.trim() ? <p className="text-[15px] font-[700] text-[var(--booking-ink)]">{professional.cabinetName}</p> : null}
-        <p className="text-sm text-animeo-dark">{professional.cabinetAddress}</p>
+        <p className={`text-sm text-animeo-dark ${professional.cabinetName?.trim() ? "" : "font-[700]"}`}>{professional.cabinetAddress}</p>
         {cityLine ? <p className="text-sm text-animeo-dark">{cityLine}</p> : null}
 
         {professional.cabinetInstructions?.trim() ? <p className="mt-2 text-sm leading-5 text-animeo-muted">{professional.cabinetInstructions}</p> : null}
@@ -182,7 +182,8 @@ function HoursPart({ professional, section }: { professional: PublicProfessional
             {groups.map((group) => (
               <li key={group.days} className="flex items-start gap-2.5 text-sm">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--theme-primary)]" />
-                <span><span className="font-semibold text-animeo-dark">{group.days}</span> <span className="text-animeo-muted">· {group.hours}</span></span>
+                <span className="min-w-0 flex-1 font-semibold text-animeo-dark">{group.days}</span>
+                <span className="shrink-0 text-right font-semibold text-animeo-dark">{group.hours}</span>
               </li>
             ))}
           </ul>
@@ -190,11 +191,11 @@ function HoursPart({ professional, section }: { professional: PublicProfessional
           <p className="text-sm text-animeo-muted">Aucun horaire d’ouverture cette semaine.</p>
         )}
         {professional.openingHours.length === 7 ? (
-          <div className="mt-3 flex gap-1.5">
+          <div className="mt-3 grid grid-cols-7 gap-1.5">
             {professional.openingHours.map((row, index) => (
               <span
                 key={row.label}
-                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-[700] ${row.hours ? "bg-[var(--booking-tint)] text-[var(--booking-ink)]" : "bg-animeo-border/50 text-animeo-muted line-through"}`}
+                className={`inline-flex h-7 items-center justify-center rounded-md text-xs font-[700] ${row.hours ? "bg-[var(--booking-tint)] text-[var(--booking-ink)]" : "bg-animeo-border/50 text-animeo-muted line-through"}`}
               >
                 {DAY_LETTERS[index]}
               </span>

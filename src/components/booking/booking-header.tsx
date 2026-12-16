@@ -11,9 +11,10 @@ function isImageValue(value: string): boolean {
 }
 
 /**
- * Où le professionnel reçoit : « Cabinet à Rouen », « À domicile autour de
- * Rouen ». Rien n'est dit d'un mode qu'il ne pratique pas, ni d'un mode fermé
- * en ce moment. Le mot « cabinet » reste dans l'en-tête quand il y en a un.
+ * Où le professionnel reçoit : « Cabinet à Rouen », « À domicile ». Rien
+ * n'est dit d'un mode qu'il ne pratique pas, ni d'un mode fermé en ce moment.
+ * Le secteur (distance, commune) n'est pas répété ici (décision de Loïc du
+ * 16 décembre 2026) : il figure dans les infos pratiques.
  */
 export function placeItems(professional: PublicProfessional): Array<{ kind: "cabinet" | "home"; label: string }> {
   const items: Array<{ kind: "cabinet" | "home"; label: string }> = [];
@@ -21,14 +22,7 @@ export function placeItems(professional: PublicProfessional): Array<{ kind: "cab
     const city = professional.cabinetCity.trim();
     items.push({ kind: "cabinet", label: city ? `Cabinet à ${city}` : "Cabinet" });
   }
-  if (visitsHomes(professional.practiceMode) && professional.homeAvailable) {
-    // Le secteur tel que le professionnel l'a choisi, sinon tel qu'il l'écrit.
-    const area = professional.serviceArea;
-    const sector = area
-      ? area.radiusKm ? `, jusqu’à ${area.radiusKm} km de ${area.label}` : ` autour de ${area.label}`
-      : professional.location.trim() ? ` · ${professional.location.trim()}` : "";
-    items.push({ kind: "home", label: `À domicile${sector}` });
-  }
+  if (visitsHomes(professional.practiceMode) && professional.homeAvailable) items.push({ kind: "home", label: "À domicile" });
   return items;
 }
 
