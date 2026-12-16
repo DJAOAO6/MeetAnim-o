@@ -133,15 +133,18 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
                   priority={index < 3}
                   width={56}
                   height={56}
-                  className="h-10 w-10 shrink-0 rounded-md bg-animeo-soft object-cover sm:h-14 sm:w-14"
+                  className="h-10 w-10 shrink-0 rounded-md bg-animeo-soft object-cover @max-[23rem]:hidden sm:h-14 sm:w-14"
                 />
               ) : (
-                <span aria-hidden="true" data-testid="service-species-art" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md sm:h-14 sm:w-14" style={{ backgroundColor: speciesArtFor(item.animalTypes[0])?.tint ?? "var(--theme-surface-alt)" }}>
+                <span aria-hidden="true" data-testid="service-species-art" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md @max-[23rem]:hidden sm:h-14 sm:w-14" style={{ backgroundColor: speciesArtFor(item.animalTypes[0])?.tint ?? "var(--theme-surface-alt)" }}>
                   <SpeciesGlyph species={item.animalTypes[0]} className="h-[70%] w-[70%]" color={SPECIES_INK} />
                 </span>
               )}
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold leading-tight text-animeo-dark">{item.name}</span>
+                {/* Écran très étroit (320 px) : le prix passe sous le nom et l'image
+                    s'efface, sinon le nom chevauchait le prix. */}
+                <span className="mt-0.5 hidden text-base font-semibold tabular-nums text-animeo-dark @max-[23rem]:block">{fromPrice(item, professional.practiceMode)}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-animeo-muted">
                   <span>{[item.animalTypes.join(", "), formatDuration(item.duration)].filter(Boolean).join(" · ")}</span>
                   {places.length ? <PlaceIcons places={places} /> : null}
@@ -150,7 +153,7 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
                     dix descriptions ouvertes noieraient la liste. */}
                 {selected && item.description.trim() ? <span className="mt-1.5 block text-sm leading-5 text-animeo-dark">{item.description}</span> : null}
               </span>
-              <span className="shrink-0 self-start pt-1 text-right text-base font-semibold tabular-nums text-animeo-dark">{fromPrice(item, professional.practiceMode)}</span>
+              <span className="shrink-0 self-start pt-1 text-right text-base font-semibold tabular-nums text-animeo-dark @max-[23rem]:hidden">{fromPrice(item, professional.practiceMode)}</span>
             </button>
             {selected && service ? (
         <div className="animate-gentle-reveal px-2.5 pb-3 sm:pl-[3.4rem] sm:pr-4">

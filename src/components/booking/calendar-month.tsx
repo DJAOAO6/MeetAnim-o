@@ -55,6 +55,12 @@ function chunkIntoWeeks(leadingBlanks: number, dateIds: string[]): (string | nul
 export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, selectedDateId, onSelectDate, statusFor, isTourDay }: CalendarMonthProps) {
   const { leadingBlanks, dateIds } = getMonthGridDays(monthId);
   const [focusedDateId, setFocusedDateId] = useState(() => selectedDateId ?? dateIds[0]);
+  // Tant que la personne n'a pas parcouru le calendrier au clavier, la Tabulation
+  // entre sur le jour choisi, sinon sur le premier jour réservable du mois, et
+  // plus sur le 1er du mois, souvent passé et grisé.
+  const [explored, setExplored] = useState(false);
+  const firstAvailable = dateIds.find((dateId) => statusFor(dateId) === "available");
+  const tabStopId = explored ? focusedDateId : (selectedDateId ?? firstAvailable ?? focusedDateId);
   const [announcement, setAnnouncement] = useState("");
   const cellRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const shouldFocusAfterNav = useRef(false);
@@ -95,7 +101,11 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
     if (focusDay !== undefined) {
       const { dateIds: targetDays } = getMonthGridDays(target);
       setFocusedDateId(targetDays[Math.min(focusDay, targetDays.length) - 1]);
+      setExplored(true);
       shouldFocusAfterNav.current = true;
+    } else {
+      // Mois changé à la souris : la Tabulation entre de nouveau sur le premier jour réservable.
+      setExplored(false);
     }
     onMonthChange(target);
     setAnnouncement(`${monthLabelFor(target)} affiché`);
@@ -108,6 +118,7 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
     const nextMonthId = nextId.slice(0, 7);
     if (nextMonthId < minMonthId || nextMonthId > maxMonthId) return;
     setFocusedDateId(nextId);
+    setExplored(true);
     shouldFocusAfterNav.current = true;
     if (nextMonthId !== monthId) onMonthChange(nextMonthId);
   }
@@ -214,12 +225,12 @@ export function CalendarMonth({ monthId, onMonthChange, minMonthId, maxMonthId, 
                   }}
                   type="button"
                   role="gridcell"
-                  tabIndex={dateId === focusedDateId ? 0 : -1}
+                  tabIndex={dateId === tabStopId ? 0 : -1}
                   aria-selected={isSelected}
                   aria-disabled={!isSelectable}
                   aria-label={accessibleName}
                   data-date={dateId}
-                  onFocus={() => setFocusedDateId(dateId)}
+                  onFocus={() => { setFocusedDateId(dateId); setExplored(true); }}
                   onKeyDown={(event) => handleKeyDown(event, dateId)}
                   onClick={() => { if (isSelectable) selectDate(dateId); }}
                   className={`touch-manipulation flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center outline-none transition focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:min-h-12 ${
