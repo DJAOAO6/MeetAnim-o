@@ -88,3 +88,16 @@ Composition « couverture », décidée par Loïc le 15 décembre 2026. Le parco
 5. **Bricolage Grotesque pour le nom du professionnel seulement** ; tout le reste en Inter.
 
 Mise en page commune à la page et à l'aperçu de l'éditeur (`booking-layout.tsx`), avec des requêtes de conteneur pour que l'aperçu se compose comme l'appareil simulé. Neuf thèmes au catalogue (`THEME_PRESETS`), ou des couleurs personnalisées.
+
+## 12. E-mails
+
+Mise en page décidée le 15 décembre 2026, validée par Loïc le 16 décembre. Tout passe par `src/lib/email/design.ts` ; les gabarits (`templates.ts`) n'assemblent que des blocs.
+
+1. **Deux familles.** Les e-mails reçus par un client portent l'identité du professionnel : photo ronde, nom, métier, couleurs de sa page publiée (`emailIdentityOf`). Les e-mails pour le professionnel et ceux de la plateforme portent le logo 1002 Pattes et ses couleurs.
+2. **Pas de bannière**, ni d'autre image que la photo (servie par `/reserver/<adresse>/photo`) et le logo. Photo absente ou bloquée : les initiales dans un rond teinté ; logo bloqué : « 1002 Pattes » en gras, dans sa couleur.
+3. **Une seule action principale** (bouton plein) par e-mail ; « Appeler » est un bouton à contour, absent sans téléphone. « Voir l'itinéraire » seulement pour un rendez-vous au cabinet.
+4. **Couleur principale trop claire** (contraste avec le blanc sous 4,5) : couleurs 1002 Pattes pour tout l'e-mail, jamais un bouton illisible.
+5. **Construction sûre pour les messageries** : tableaux et styles en ligne ; ni SVG, ni `data:`, ni flex, ni grille, ni position. Tout texte venu d'un client ou d'un professionnel est échappé.
+6. **Objets et textes.** Les objets décrivent l'événement sans tiret long, l'heure s'écrit « 14 h », le jour en minuscule au milieu d'une phrase. La relance : « Rappel : prévoir un rendez-vous de suivi, 6 mois depuis la dernière séance de Filou ». Le reste des textes n'a pas changé avec la refonte.
+
+Aperçu sans envoi : `npm run emails:apercu` (ajouter `-- --captures` pour les captures à 640 et 360 px, avec et sans images), résultat dans `.claude/captures/emails/`. Tests : `tests-unit/email-design.test.ts`, `email-identity.test.ts`, `email-relance.test.ts`. Liste de vérification dans les messageries : `emails-recette-messageries.md`.
