@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CalendarClock, XCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
-import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 import { DashboardCard, DashboardEmptyState } from "@/components/dashboard/dashboard-card";
-import { ActionMenu, shouldOpenUpward } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
-import { notify } from "@/lib/notify";
 import type { Appointment } from "@/data/appointments";
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
@@ -50,15 +47,14 @@ function useNow(): Date | null {
 }
 
 /**
- * Demandes de rendez-vous en attente (refonte de l'accueil, phase 5, maquette
- * validée le 2026-12-08) : l'espèce, l'animal et son propriétaire, le créneau
- * demandé, depuis quand la demande attend, puis « Accepter » d'un clic et
- * « Répondre » pour les trois réponses possibles — accepter, proposer un autre
- * horaire, refuser.
+ * Demandes de rendez-vous en attente (refonte de l'accueil, phase 5 ; chantier
+ * 4.1 du 2026-12-16) : l'espèce, l'animal et son propriétaire, le créneau
+ * demandé et depuis quand la demande attend. Chaque ligne s'ouvre d'un clic
+ * dans la gestion des rendez-vous, où l'on accepte, propose un autre horaire
+ * ou refuse ; la carte n'a plus de bouton d'action par ligne.
  */
 export function DashboardRequestsCard() {
-  const { appointments, openManager, acceptRequest, updateAppointmentStatus } = useAppointments();
-  const confirmCancellation = useConfirmCancellation();
+  const { appointments, openManager } = useAppointments();
   const now = useNow();
   const pending = useMemo(
     () => appointments
@@ -67,18 +63,6 @@ export function DashboardRequestsCard() {
     [appointments],
   );
   const visible = pending.slice(0, 4);
-
-  async function decline(appointment: Appointment) {
-    if (!(await confirmCancellation(appointment))) return;
-    const result = await updateAppointmentStatus(appointment.id, "cancelled");
-    if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
-    notify.success("Demande refusée — le créneau est de nouveau libre.");
-  }
-
-  function reschedule(appointment: Appointment) {
-    notify.info("Choisissez le nouvel horaire puis enregistrez : le client reçoit la proposition.");
-    openManager(appointment.id, { reschedule: true });
-  }
 
   return (
     <DashboardCard
@@ -93,17 +77,9 @@ export function DashboardRequestsCard() {
       ) : null}
     >
       {visible.length > 0 ? (
-        <ul className="divide-y divide-animeo-border-soft">
+        <ul className="-mx-2 divide-y divide-animeo-border-soft">
           {visible.map((appointment) => (
-            <RequestRow
-              key={appointment.id}
-              appointment={appointment}
-              now={now}
-              onAccept={() => void acceptRequest(appointment)}
-              onReschedule={() => reschedule(appointment)}
-              onDecline={() => void decline(appointment)}
-              onOpen={() => openManager(appointment.id)}
-            />
+            <RequestRow key={appointment.id} appointment={appointment} now={now} onOpen={() => openManager(appointment.id)} />
           ))}
         </ul>
       ) : (
@@ -113,102 +89,40 @@ export function DashboardRequestsCard() {
   );
 }
 
-function RequestRow({ appointment, now, onAccept, onReschedule, onDecline, onOpen }: {
-  appointment: Appointment;
-  now: Date | null;
-  onAccept: () => void;
-  onReschedule: () => void;
-  onDecline: () => void;
-  onOpen: () => void;
-}) {
+function RequestRow({ appointment, now, onOpen }: { appointment: Appointment; now: Date | null; onOpen: () => void }) {
   const name = appointment.animalName || appointment.clientName;
   const species = appointment.animalSpecies ? appointment.animalSpecies.toLocaleLowerCase("fr-FR") : null;
-  // Plusieurs horaires proposés : on en retient un dans la fiche, pas d'acceptation d'un bloc.
-  const canAcceptDirectly = (appointment.slotOptions?.length ?? 0) <= 1;
   const age = appointment.requestedAt && now ? requestAgeLabel(appointment.requestedAt, now) : null;
+  const choices = appointment.slotOptions && appointment.slotOptions.length > 1 ? appointment.slotOptions.length : 0;
 
   return (
-    <li data-testid="dashboard-request" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 first:pt-0">
-      <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-animeo-soft text-animeo-dark">
-        <SpeciesGlyph species={appointment.animalSpecies} className="h-5 w-5" />
-      </span>
-      <button type="button" onClick={onOpen} className="min-h-11 min-w-0 flex-1 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-animeo">
-        <span className="block truncate text-sm">
-          <span className="font-medium text-animeo-dark">{name}</span>
-          {species && appointment.animalName ? <span className="text-animeo-muted"> ({species})</span> : null}
-          {appointment.animalName && appointment.clientName ? <span className="text-animeo-muted"> · {appointment.clientName}</span> : null}
-        </span>
-        <span className="block truncate text-xs text-animeo-muted">
-          {slotLabel(appointment)}
-          {appointment.slotOptions && appointment.slotOptions.length > 1 ? ` · ${appointment.slotOptions.length} horaires proposés` : ""}
-        </span>
-      </button>
-      {age ? (
-        <span data-testid="request-age" className="shrink-0 self-start rounded-full bg-animeo-bg px-2 py-0.5 text-xs whitespace-nowrap text-animeo-muted">
-          {age}
-        </span>
-      ) : null}
-      <span className="flex w-full items-center justify-end gap-2 pl-12">
-        {canAcceptDirectly ? (
-          <Button type="button" size="sm" className="max-sm:min-h-11" onClick={onAccept} aria-label={`Accepter la demande — ${name}`} icon={<Check aria-hidden="true" className="h-4 w-4" />}>
-            Accepter
-          </Button>
-        ) : null}
-        <ReplyMenu name={name} canAcceptDirectly={canAcceptDirectly} onAccept={onAccept} onReschedule={onReschedule} onDecline={onDecline} />
-      </span>
-    </li>
-  );
-}
-
-/** « Répondre » : les trois réponses à une demande, dans le menu du produit. */
-function ReplyMenu({ name, canAcceptDirectly, onAccept, onReschedule, onDecline }: {
-  name: string;
-  canAcceptDirectly: boolean;
-  onAccept: () => void;
-  onReschedule: () => void;
-  onDecline: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [upward, setUpward] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const items = [
-    ...(canAcceptDirectly ? [{ label: "Accepter", icon: <Check aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: onAccept }] : []),
-    { label: "Décaler…", icon: <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: onReschedule },
-    { label: "Refuser…", icon: <XCircle aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: onDecline, destructive: true },
-  ];
-  const label = `Répondre à la demande — ${name}`;
-
-  function toggle() {
-    if (!open && containerRef.current) setUpward(shouldOpenUpward(containerRef.current, items.length));
-    setOpen((current) => !current);
-  }
-
-  return (
-    <div ref={containerRef} className="relative">
-      <Button
-        ref={triggerRef}
+    <li data-testid="dashboard-request">
+      <button
         type="button"
-        size="sm" className="max-sm:min-h-11"
-        variant="secondary"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={toggle}
-        onKeyDown={(event) => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); toggle(); } }}
-        icon={<Icon name="reply" className="h-4 w-4" />}
+        onClick={onOpen}
+        className="group flex min-h-16 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left outline-none transition-colors hover:bg-animeo-surface focus-visible:ring-2 focus-visible:ring-animeo"
       >
-        Répondre
-      </Button>
-      <ActionMenu
-        open={open}
-        onClose={(returnFocus) => { setOpen(false); if (returnFocus) triggerRef.current?.focus(); }}
-        items={items}
-        label={label}
-        sheetTitle={name}
-        containerRef={containerRef}
-        side={upward ? "top" : "bottom"}
-      />
-    </div>
+        <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-animeo-soft text-animeo-dark">
+          <SpeciesGlyph species={appointment.animalSpecies} className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm">
+            <span className="font-medium text-animeo-dark">{name}</span>
+            {species && appointment.animalName ? <span className="text-animeo-muted"> ({species})</span> : null}
+            {appointment.animalName && appointment.clientName ? <span className="text-animeo-muted"> · {appointment.clientName}</span> : null}
+          </span>
+          <span className="block truncate text-xs text-animeo-muted">
+            {slotLabel(appointment)}
+            {choices ? ` · ${choices} horaires proposés` : ""}
+          </span>
+          {/* Troisième ligne, toute la largeur au nom ; la ligne existe dès le
+              premier affichage, l'âge s'y inscrit sans rien décaler. */}
+          <span className="mt-0.5 block text-xs text-animeo-muted">
+            {age ? <>Reçue <span data-testid="request-age">{age}</span></> : <span aria-hidden="true">&nbsp;</span>}
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted transition-colors group-hover:text-animeo-dark" />
+      </button>
+    </li>
   );
 }

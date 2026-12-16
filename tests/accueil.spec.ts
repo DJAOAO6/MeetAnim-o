@@ -147,7 +147,9 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
       await expect(request).toContainText("Câline (chat) · Odile Quenouille");
       await expect(request).toContainText(/· 14h00 · Cabinet/);
       await expect(request.getByTestId("request-age")).toHaveText(/il y a 2 h|hier/);
-      await expect(request.getByRole("button", { name: "Accepter la demande — Câline" })).toBeVisible();
+      // Chantier 4.1 : la ligne entière s'ouvre d'un clic, sans bouton d'action.
+      await expect(request.getByRole("button")).toHaveCount(1);
+      await expect(request.getByRole("button")).toContainText("Câline");
       await request.scrollIntoViewIfNeeded();
       await page.screenshot(shot(`demandes-${width}`));
 
@@ -164,29 +166,23 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
     });
   }
 
-  test("« Répondre » : Accepter, Décaler…, Refuser…", async ({ page }) => {
+  test("une demande s'ouvre d'un clic dans la gestion des rendez-vous, sans rien accepter", async ({ page }) => {
+    // Chantier 4.1 (2026-12-16) : plus de « Accepter » ni de « Répondre » par
+    // ligne ; on répond depuis la gestion des rendez-vous.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });
-    const reply = page.getByRole("button", { name: "Répondre à la demande — Câline" });
-    await reply.click();
-    const menu = page.getByRole("menu", { name: "Répondre à la demande — Câline" });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Accepter", "Décaler…", "Refuser…"]);
-    await page.screenshot(shot("demandes-repondre-1440"));
+    const card = page.getByTestId("block-requests");
+    await expect(card.getByRole("button", { name: /^Accepter/ })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /^Répondre/ })).toHaveCount(0);
 
-    // Décaler… : le formulaire de la demande, directement.
-    await menu.getByRole("menuitem", { name: "Décaler…" }).click();
+    await page.getByTestId("dashboard-request").filter({ hasText: "Câline" }).getByRole("button").click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("Câline");
+    await page.screenshot(shot("demandes-ouverture-1440"));
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    // Refuser… : une confirmation d'abord ; on renonce.
-    await reply.click();
-    await page.getByRole("menuitem", { name: "Refuser…" }).click();
-    const confirm = page.getByRole("dialog");
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole("button", { name: "Revenir" }).click();
     const [row] = await sql`SELECT status FROM "Appointment" WHERE id = ${REQUEST_ID}`;
     expect(row.status).toBe("PENDING");
   });

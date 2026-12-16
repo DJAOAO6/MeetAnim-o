@@ -92,7 +92,7 @@ test("le bonjour dit l’état d’ouverture, et « Gérer » ouvre le gestionna
   await expect(dialog).toBeHidden();
 });
 
-test("les demandes en attente sont à côté du planning, chacune avec son bouton Répondre", async ({ page }) => {
+test("les demandes en attente sont à côté du planning, chaque ligne s'ouvre d'un clic", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/dashboard", { waitUntil: "networkidle" });
 
@@ -102,11 +102,12 @@ test("les demandes en attente sont à côté du planning, chacune avec son bouto
   expect(Math.abs(box.y - planning.y), "même rangée que le planning").toBeLessThanOrEqual(2);
   expect(box.x).toBeGreaterThan(planning.x);
 
-  const answer = requests.getByRole("button", { name: /^Répondre à la demande/ }).first();
-  if (await answer.count()) {
-    // Phase 5 de la refonte : « Répondre » ouvre le menu des trois réponses.
-    await answer.click();
-    await expect(page.getByRole("menu", { name: /^Répondre à la demande/ }).getByRole("menuitem", { name: "Décaler…" })).toBeVisible();
+  const first = requests.getByTestId("dashboard-request").first();
+  if (await first.count()) {
+    // Chantier 4.1 : plus de bouton d'action par ligne ; la ligne ouvre la gestion.
+    await expect(requests.getByRole("button", { name: /^Répondre/ })).toHaveCount(0);
+    await first.getByRole("button").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
   } else {
     await expect(requests.getByText("Aucune demande en attente")).toBeVisible();
   }
