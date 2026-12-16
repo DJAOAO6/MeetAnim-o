@@ -12,7 +12,7 @@ test("lieu modifié : nouvel endroit, même date, rien d'autre ne change", () =>
   const message = appointmentPlaceChangedClientTemplate(base);
   assert.match(message.subject, /change de lieu/);
   assert.match(message.text, /La date et l’heure ne changent pas/);
-  assert.match(message.text, /Date : lundi 22 décembre à 10:30/);
+  assert.match(message.text, /Date : lundi 22 décembre à 10 h 30/);
   assert.match(message.text, /Le Havre/);
   assert.ok(message.html.includes("Pattes &amp; Sabots"), "nom du cabinet échappé");
 });

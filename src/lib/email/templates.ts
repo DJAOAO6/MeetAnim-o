@@ -69,12 +69,17 @@ function modeValue(modeLabel: string, locationLabel: string): string {
   return locationLabel ? `${modeLabel} — ${locationLabel}` : modeLabel;
 }
 
+/** « le jeudi 17 décembre » : pas de majuscule au milieu d'une phrase (décision de Loïc, 16 décembre 2026). */
+function inSentence(dateLabel: string): string {
+  return dateLabel.charAt(0).toLocaleLowerCase("fr-FR") + dateLabel.slice(1);
+}
+
 export function passwordResetTemplate(resetUrl: string): EmailContent {
   return {
     subject: "Réinitialisation de votre mot de passe 1002 Pattes",
     text: `Bonjour,\n\nVous avez demandé la réinitialisation de votre mot de passe 1002 Pattes.\n\nChoisissez un nouveau mot de passe avec ce lien (valable 30 minutes) :\n${resetUrl}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe actuel reste inchangé.`,
     html: layout({
-      preheader: "Choisissez un nouveau mot de passe — lien valable 30 minutes.",
+      preheader: "Choisissez un nouveau mot de passe, lien valable 30 minutes.",
       title: "Réinitialisation du mot de passe",
       body: [
         paragraph("Bonjour,"),
@@ -107,7 +112,7 @@ ${url}
 
 Si vous n'attendiez pas cette invitation, ignorez cet email : aucun compte ne sera créé.`,
     html: layout({
-      preheader: `Ouvrez votre espace 1002 Pattes — lien valable ${validityDays} jours.`,
+      preheader: `Ouvrez votre espace 1002 Pattes, lien valable ${validityDays} jours.`,
       title: "Votre espace vous attend",
       body: [
         paragraph("Bonjour,"),
@@ -131,21 +136,21 @@ export function deletionScheduledTemplate(params: { organizationName: string; da
   const { organizationName, dateLabel } = params;
   const contact = params.supportEmail?.trim() || "le support de 1002 Pattes";
   return {
-    subject: `Votre espace 1002 Pattes sera supprimé le ${dateLabel}`,
+    subject: `Votre espace 1002 Pattes sera supprimé le ${inSentence(dateLabel)}`,
     text: `Bonjour,
 
-L'espace professionnel « ${organizationName} » sur 1002 Pattes sera définitivement supprimé le ${dateLabel}, avec toutes ses données : clients, animaux, rendez-vous, documents et comptes.
+L'espace professionnel « ${organizationName} » sur 1002 Pattes sera définitivement supprimé le ${inSentence(dateLabel)}, avec toutes ses données : clients, animaux, rendez-vous, documents et comptes.
 
 D'ici là, l'espace est suspendu. Pour annuler la suppression ou récupérer une copie de vos données, contactez ${contact} avant cette date.
 
 Passé ce délai, l'effacement est définitif.`,
     html: layout({
-      preheader: `Suppression prévue le ${dateLabel} — contactez-nous avant pour l'annuler ou récupérer vos données.`,
+      preheader: `Suppression prévue le ${inSentence(dateLabel)}. Contactez-nous avant pour l'annuler ou récupérer vos données.`,
       title: "Suppression de votre espace",
       status: { tone: "stopped", label: "Action possible avant cette date" },
       body: [
         paragraph("Bonjour,"),
-        paragraph(`L’espace professionnel <strong>${escapeHtml(organizationName)}</strong> sur 1002 Pattes sera définitivement supprimé le <strong>${escapeHtml(dateLabel)}</strong>, avec toutes ses données : clients, animaux, rendez-vous, documents et comptes.`),
+        paragraph(`L’espace professionnel <strong>${escapeHtml(organizationName)}</strong> sur 1002 Pattes sera définitivement supprimé le <strong>${escapeHtml(inSentence(dateLabel))}</strong>, avec toutes ses données : clients, animaux, rendez-vous, documents et comptes.`),
         paragraph(`D’ici là, l’espace est suspendu. Pour annuler la suppression ou récupérer une copie de vos données, contactez ${escapeHtml(contact)} avant cette date.`),
         mutedParagraph("Passé ce délai, l’effacement est définitif."),
       ].join(""),
@@ -246,7 +251,7 @@ export function bookingRequestClientTemplate(params: BookingRequestClientParams)
       "",
       ...(slots ? [slotsNotice, "", "Horaires proposés, par ordre de préférence :", slotsText, ""] : []),
       `Prestation : ${serviceName}`,
-      ...(slots ? [] : [`Date : ${dateLabel} à ${time}`]),
+      ...(slots ? [] : [`Date : ${dateLabel} à ${timeLabel(time)}`]),
       `Mode : ${modeValue(modeLabel, locationLabel)}`,
       `Tarif estimé : ${totalPrice} €`,
       `Référence : ${reference}`,
@@ -254,7 +259,7 @@ export function bookingRequestClientTemplate(params: BookingRequestClientParams)
       contact.text,
     ].join("\n"),
     html: layout({
-      preheader: `Demande pour ${animalName} le ${dateLabel} à ${time} — en attente de validation.`,
+      preheader: `Demande pour ${animalName} le ${inSentence(dateLabel)} à ${timeLabel(time)}, en attente de validation.`,
       title: "Demande de rendez-vous envoyée",
       status: { tone: "pending", label: "En attente de réponse" },
       identity: params.identity,
@@ -304,7 +309,7 @@ export function bookingRequestProfessionalTemplate(params: BookingRequestProfess
   const dashboardUrl = `${appUrl()}/dashboard`;
   // Demande à plusieurs horaires (C8) : le choix revient au professionnel.
   const slots = params.slotLabels && params.slotLabels.length > 1 ? params.slotLabels : null;
-  const slotRows: Array<[string, string]> = slots ? slots.map((label, index) => [`${index + 1}${index === 0 ? "er" : "e"} choix`, label]) : [["Date", `${dateLabel} à ${time}`]];
+  const slotRows: Array<[string, string]> = slots ? slots.map((label, index) => [`${index + 1}${index === 0 ? "er" : "e"} choix`, label]) : [["Date", `${dateLabel} à ${timeLabel(time)}`]];
   const animalValue = animalSpecies ? `${animalName} (${animalSpecies})` : animalName;
   return {
     subject: `Nouvelle demande de rendez-vous de ${clientName} pour ${animalName}`,
@@ -326,7 +331,7 @@ export function bookingRequestProfessionalTemplate(params: BookingRequestProfess
       clientEmail ? "Répondre à cet email écrit directement au client." : "",
     ].filter(Boolean).join("\n"),
     html: layout({
-      preheader: `${clientName} demande un rendez-vous le ${dateLabel} à ${time} pour ${animalName}.`,
+      preheader: `${clientName} demande un rendez-vous le ${inSentence(dateLabel)} à ${timeLabel(time)} pour ${animalName}.`,
       title: "Nouvelle demande de rendez-vous",
       status: { tone: "pending", label: "À confirmer ou refuser" },
       body: [
@@ -442,21 +447,21 @@ export function appointmentConfirmedClientTemplate(params: AppointmentEmailParam
   const contact = contactLine(professionalFirstName, professionalPhone);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Rendez-vous confirmé : ${dateLabel} à ${time}`,
+    subject: `Rendez-vous confirmé le ${inSentence(dateLabel)} à ${timeLabel(time)}`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
       `Votre rendez-vous pour ${animalName} avec ${professionalFirstName} (${professionalCompany}) est confirmé.`,
       "",
       `Prestation : ${serviceName}`,
-      `Date : ${dateLabel} à ${time}`,
+      `Date : ${dateLabel} à ${timeLabel(time)}`,
       `Mode : ${modeValue(modeLabel, locationLabel)}`,
       "",
       "Vous trouverez l’événement en pièce jointe pour l’ajouter à votre calendrier.",
       contact.text,
     ].join("\n"),
     html: layout({
-      preheader: `C'est confirmé : ${animalName}, le ${dateLabel} à ${time}.`,
+      preheader: `C'est confirmé : ${animalName}, le ${inSentence(dateLabel)} à ${timeLabel(time)}.`,
       title: "Votre rendez-vous est confirmé",
       status: { tone: "success", label: "Confirmé" },
       identity: params.identity,
@@ -483,18 +488,16 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
   const { clientFirstName, animalName, serviceName, dateLabel, time, modeLabel, locationLabel, professionalFirstName, professionalCompany, professionalPhone } = params;
   const verb = (params.animalCount ?? 1) > 1 ? "ont" : "a";
   const contact = contactLine(professionalFirstName, professionalPhone);
-  // « le lundi 21 septembre » : pas de majuscule au milieu d'une phrase.
-  const dateInSentence = dateLabel.charAt(0).toLocaleLowerCase("fr-FR") + dateLabel.slice(1);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Rappel : rendez-vous le ${dateInSentence} à ${time}`,
+    subject: `Rappel : rendez-vous le ${inSentence(dateLabel)} à ${timeLabel(time)}`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
       `Petit rappel : ${animalName} ${verb} rendez-vous avec ${professionalFirstName} (${professionalCompany}).`,
       "",
       `${verb === "ont" ? "Prestations" : "Prestation"} : ${serviceName}`,
-      `Date : ${dateLabel} à ${time}`,
+      `Date : ${dateLabel} à ${timeLabel(time)}`,
       `Mode : ${modeValue(modeLabel, locationLabel)}`,
       "",
       "En cas d’empêchement, merci de prévenir au plus tôt pour libérer le créneau.",
@@ -503,7 +506,7 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
       OPT_OUT_TEXT,
     ].join("\n"),
     html: layout({
-      preheader: `Rappel : ${animalName}, le ${dateInSentence} à ${time}.`,
+      preheader: `Rappel : ${animalName}, le ${inSentence(dateLabel)} à ${timeLabel(time)}.`,
       title: "Votre rendez-vous approche",
       status: { tone: "info", label: "Rappel" },
       identity: params.identity,
@@ -526,22 +529,22 @@ export function appointmentDeclinedClientTemplate(params: AppointmentEmailParams
   const contact = contactLine(professionalFirstName, professionalPhone);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Votre demande de rendez-vous du ${dateLabel} n’a pas pu être acceptée`,
+    subject: `Votre demande de rendez-vous du ${inSentence(dateLabel)} n’a pas pu être acceptée`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
-      `${professionalFirstName} (${professionalCompany}) ne peut malheureusement pas donner suite à votre demande de rendez-vous du ${dateLabel} à ${time} pour ${animalName}.`,
+      `${professionalFirstName} (${professionalCompany}) ne peut malheureusement pas donner suite à votre demande de rendez-vous du ${inSentence(dateLabel)} à ${timeLabel(time)} pour ${animalName}.`,
       "",
       `Vous pouvez choisir un autre horaire directement ici : ${bookingUrl}`,
       contact.text,
     ].join("\n"),
     html: layout({
-      preheader: `Le créneau du ${dateLabel} à ${time} n'est pas disponible — choisissez un autre horaire.`,
+      preheader: `Le créneau du ${inSentence(dateLabel)} à ${timeLabel(time)} n'est pas disponible : choisissez un autre horaire.`,
       title: "Demande non acceptée",
       identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
-        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) ne peut malheureusement pas donner suite à votre demande de rendez-vous du <strong>${escapeHtml(dateLabel)} à ${escapeHtml(timeLabel(time))}</strong> pour <strong>${escapeHtml(animalName)}</strong>.`),
+        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) ne peut malheureusement pas donner suite à votre demande de rendez-vous du <strong>${escapeHtml(inSentence(dateLabel))} à ${escapeHtml(timeLabel(time))}</strong> pour <strong>${escapeHtml(animalName)}</strong>.`),
         dateCard(theme, { dateLabel, time, lines: [params.serviceName], crossed: true }),
         paragraph("D'autres créneaux sont peut-être disponibles :"),
         button(theme, bookingUrl, "Choisir un autre horaire"),
@@ -557,22 +560,22 @@ export function appointmentCancelledClientTemplate(params: AppointmentEmailParam
   const contact = contactLine(professionalFirstName, professionalPhone);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Votre rendez-vous du ${dateLabel} a été annulé`,
+    subject: `Votre rendez-vous du ${inSentence(dateLabel)} a été annulé`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
-      `${professionalFirstName} (${professionalCompany}) a dû annuler le rendez-vous du ${dateLabel} à ${time} pour ${animalName}. Toutes nos excuses pour la gêne occasionnée.`,
+      `${professionalFirstName} (${professionalCompany}) a dû annuler le rendez-vous du ${inSentence(dateLabel)} à ${timeLabel(time)} pour ${animalName}. Toutes nos excuses pour la gêne occasionnée.`,
       "",
       `Vous pouvez reprendre un rendez-vous directement ici : ${bookingUrl}`,
       contact.text,
     ].join("\n"),
     html: layout({
-      preheader: `Le rendez-vous du ${dateLabel} à ${time} pour ${animalName} est annulé.`,
+      preheader: `Le rendez-vous du ${inSentence(dateLabel)} à ${timeLabel(time)} pour ${animalName} est annulé.`,
       title: "Rendez-vous annulé",
       identity: params.identity,
       body: [
         paragraph(`Bonjour ${escapeHtml(clientFirstName)},`),
-        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a dû annuler le rendez-vous du <strong>${escapeHtml(dateLabel)} à ${escapeHtml(timeLabel(time))}</strong> pour <strong>${escapeHtml(animalName)}</strong>. Toutes nos excuses pour la gêne occasionnée.`),
+        paragraph(`${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}) a dû annuler le rendez-vous du <strong>${escapeHtml(inSentence(dateLabel))} à ${escapeHtml(timeLabel(time))}</strong> pour <strong>${escapeHtml(animalName)}</strong>. Toutes nos excuses pour la gêne occasionnée.`),
         dateCard(theme, { dateLabel, time, lines: [params.serviceName], crossed: true }),
         button(theme, bookingUrl, "Reprendre un rendez-vous"),
         paragraph(contact.html),
@@ -587,13 +590,13 @@ export function appointmentRescheduledClientTemplate(params: AppointmentEmailPar
   const contact = contactLine(professionalFirstName, professionalPhone);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Votre rendez-vous a été déplacé au ${dateLabel}`,
+    subject: `Votre rendez-vous a été déplacé au ${inSentence(dateLabel)}`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
       `Le rendez-vous pour ${animalName} avec ${professionalFirstName} (${professionalCompany}) a été déplacé.`,
       "",
-      `Nouvelle date : ${dateLabel} à ${time}`,
+      `Nouvelle date : ${dateLabel} à ${timeLabel(time)}`,
       `Prestation : ${serviceName}`,
       `Mode : ${modeValue(modeLabel, locationLabel)}`,
       "",
@@ -601,7 +604,7 @@ export function appointmentRescheduledClientTemplate(params: AppointmentEmailPar
       contact.text,
     ].join("\n"),
     html: layout({
-      preheader: `Nouvelle date pour ${animalName} : ${dateLabel} à ${time}.`,
+      preheader: `Nouvelle date pour ${animalName} : ${dateLabel} à ${timeLabel(time)}.`,
       title: "Rendez-vous déplacé",
       status: { tone: "info", label: "Nouvelle date" },
       identity: params.identity,
@@ -631,13 +634,13 @@ export function appointmentPlaceChangedClientTemplate(params: AppointmentEmailPa
   const place = modeValue(modeLabel, locationLabel);
   const theme = params.identity?.theme ?? PLATFORM_THEME;
   return {
-    subject: `Votre rendez-vous du ${dateLabel} change de lieu`,
+    subject: `Votre rendez-vous du ${inSentence(dateLabel)} change de lieu`,
     text: [
       `Bonjour ${clientFirstName},`,
       "",
       `Le rendez-vous pour ${animalName} avec ${professionalFirstName} (${professionalCompany}) a lieu à un autre endroit. La date et l’heure ne changent pas.`,
       "",
-      `Date : ${dateLabel} à ${time}`,
+      `Date : ${dateLabel} à ${timeLabel(time)}`,
       `Prestation : ${serviceName}`,
       `Nouveau lieu : ${place}`,
       "",
@@ -645,7 +648,7 @@ export function appointmentPlaceChangedClientTemplate(params: AppointmentEmailPa
       contact.text,
     ].join("\n"),
     html: layout({
-      preheader: `Nouveau lieu pour ${animalName} : ${place}.`,
+      preheader: `Nouveau lieu pour ${animalName} : ${placeLine(modeLabel, locationLabel)}.`,
       title: "Lieu du rendez-vous modifié",
       status: { tone: "info", label: "Nouveau lieu" },
       identity: params.identity,

@@ -27,5 +27,12 @@ test("temps écoulé : mois pleins, puis années", () => {
 });
 
 test("aucun objet d'e-mail ne contient de tiret long (décision de Loïc)", () => {
-  for (const [name, email] of renderAll(templates)) assert.doesNotMatch(email.subject, /—/, name);
+  for (const [name, email] of renderAll(templates)) {
+    assert.doesNotMatch(email.subject, /—/, name);
+    // Le texte d'aperçu, affiché à côté de l'objet dans la boîte de réception.
+    const preheader = /<div style="display:none[^>]*>([^<]*)</.exec(email.html)?.[1] ?? "";
+    assert.doesNotMatch(preheader, /—/, name);
+    // « 14 h » et « jeudi » en minuscule, pas « 14:00 » ni « Jeudi » au milieu de l'objet.
+    assert.doesNotMatch(email.subject, /\d{1,2}:\d{2}|(?<!^)\b(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche)\b/, name);
+  }
 });
