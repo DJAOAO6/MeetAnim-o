@@ -28,7 +28,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SplitButton } from "@/components/ui/split-button";
 import { AGENDA_QUICK_ACTION_EVENT, type AgendaQuickAction } from "@/components/dashboard/dashboard-floating-actions";
 import { Card } from "@/components/ui/card";
-import { SpeciesGlyph } from "@/components/ui/species-avatar";
+import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { SidePanel } from "@/components/ui/side-panel";
 import { createBlockedSlotAction, deleteBlockedSlotAction, type BlockedSlot } from "@/lib/blocked-slots-actions";
 import { updateAvailabilityAction } from "@/lib/business-profile-actions";
@@ -43,7 +43,7 @@ import type { Tour, TourAppointment } from "@/data/tours";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { AgendaDisplayMenu } from "@/components/agenda/agenda-display-menu";
 import { isWeekdayShown, type AgendaDisplay } from "@/lib/agenda-display";
-import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
+import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 import { deNom } from "@/lib/format";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -998,7 +998,12 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
         aria-haspopup="dialog"
         className="mb-4 flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark transition hover:brightness-[0.98]"
       >
-        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-animeo-warning" />
+        {/* Le point bat doucement tant qu'une demande attend (demande de
+            Loïc, 2026-12-17) ; immobile si l'appareil réduit les animations. */}
+        <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
+          <span className="absolute inset-0 rounded-full bg-animeo-warning opacity-70 motion-safe:animate-ping" />
+          <span className="relative h-2.5 w-2.5 rounded-full bg-animeo-warning" />
+        </span>
         <span className="shrink-0 font-semibold">{countLabel}</span>
         <span className="min-w-0 flex-1 truncate text-animeo-muted max-sm:hidden">{requests.map((request) => request.animal).join(", ")}</span>
         <span className="ml-auto shrink-0 font-semibold">Traiter</span>
@@ -1010,7 +1015,7 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
               se lit comme un bloc à part (lot 2, demande de Loïc). */}
           <ul className="min-h-full space-y-3 bg-animeo-bg p-4">
             {requests.map((request) => (
-              <li key={request.id} className="space-y-3 rounded-xl border border-animeo-border bg-animeo-surface p-4">
+              <li key={request.id} className="@container space-y-3 rounded-xl border border-animeo-border bg-animeo-surface p-4">
                 <div className="flex items-center justify-between gap-3 border-b border-animeo-border-soft pb-2.5">
                   <p className="text-sm font-semibold text-animeo-dark">
                     {hasSlotOptions(request.appointment)
@@ -1024,25 +1029,39 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
                     </button>
                   )}
                 </div>
-                <div className="min-w-0">
-                  <h3 className="flex items-center gap-1.5 text-[15px] text-animeo-dark">
-                    <SpeciesGlyph species={request.appointment.animalSpecies} className="h-4 w-4 shrink-0" />
-                    <span className="font-semibold">{request.animal}</span>
-                    {request.appointment.animalSpecies ? <span>({request.appointment.animalSpecies.toLocaleLowerCase("fr-FR")})</span> : null}
-                    <span className="text-animeo-muted"> · {request.client}</span>
-                  </h3>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-animeo-muted">
-                    {request.location}
-                    {request.outsideKm !== null ? (
-                      <span className="font-semibold text-animeo-danger" title="Adresse au-delà de votre secteur d’intervention">Hors secteur · {request.outsideKm} km</span>
-                    ) : null}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <SpeciesAvatar species={request.appointment.animalSpecies} photo={request.appointment.animalPhoto} size={44} />
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] text-animeo-dark [overflow-wrap:anywhere]">
+                      <span className="font-semibold">{request.animal}</span>
+                      {request.appointment.animalSpecies ? <span className="text-animeo-muted"> ({request.appointment.animalSpecies.toLocaleLowerCase("fr-FR")})</span> : null}
+                    </h3>
+                    <p className="text-sm text-animeo-muted [overflow-wrap:anywhere]">{request.client}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-animeo-muted">
+                      {request.location}
+                      {request.outsideKm !== null ? (
+                        <span className="font-semibold text-animeo-danger" title="Adresse au-delà de votre secteur d’intervention">Hors secteur · {request.outsideKm} km</span>
+                      ) : null}
+                    </p>
+                  </div>
                 </div>
+                {request.appointment.notes.trim() ? (
+                  <p className="line-clamp-3 whitespace-pre-line rounded-lg bg-animeo-bg px-3 py-2 text-sm text-animeo-dark">
+                    <span className="sr-only">Message du client : </span>
+                    {request.appointment.notes.trim()}
+                  </p>
+                ) : null}
                 {hasSlotOptions(request.appointment) ? <RequestSlotChoices appointment={request.appointment} compact /> : null}
-                <div className="flex flex-wrap items-center gap-2">
-                  {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="flex-1 whitespace-nowrap">{appointmentLabels.acceptRequest}</Button>}
-                  <Button type="button" variant="secondary" className="whitespace-nowrap" onClick={() => { setOpen(false); onAction("Décalage demandé", request); }}>{appointmentLabels.proposeOtherTime}</Button>
-                  <Button type="button" variant="danger" className="whitespace-nowrap" onClick={() => onAction("Refusé", request)}>{appointmentLabels.declineRequest}</Button>
+                {/* Accepter en pleine largeur, puis les deux autres réponses
+                    sur une ligne, bords alignés (retour de Loïc, 2026-12-17).
+                    « Refuser » court : la carte est celle de l'animal,
+                    l'aria-label reste complet. */}
+                <div className="grid gap-2">
+                  {hasSlotOptions(request.appointment) ? null : <Button type="button" onClick={() => onAction("Accepté", request)} className="w-full whitespace-nowrap">{appointmentLabels.acceptRequest}</Button>}
+                  <div className="grid gap-2 @min-[20rem]:grid-cols-[minmax(0,1fr)_auto]">
+                    <Button type="button" variant="secondary" className="min-w-0 whitespace-nowrap" onClick={() => { setOpen(false); onAction("Décalage demandé", request); }}>{appointmentLabels.proposeOtherTime}</Button>
+                    <Button type="button" variant="danger" className="whitespace-nowrap" aria-label={appointmentLabels.declineRequest} onClick={() => onAction("Refusé", request)}>{appointmentLabels.declineShort}</Button>
+                  </div>
                 </div>
               </li>
             ))}
