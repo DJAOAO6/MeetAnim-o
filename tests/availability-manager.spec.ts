@@ -119,3 +119,51 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
     await restore(original);
   }
 });
+
+test("fermer quelques heures et ajouter une ouverture depuis la fenêtre", async ({ page }) => {
+  const sql = neon(process.env.DATABASE_URL!);
+  await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
+  const original = await profile();
+
+  try {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
+    await expect(page.getByRole("heading", { name: "Disponibilités", exact: true })).toBeVisible({ timeout: 15000 });
+    await page.getByRole("tab", { name: /Fermetures et ouvertures/ }).click();
+    await expect(page.getByTestId("closures-help")).toBeVisible();
+
+    // Fermeture de quelques heures, un seul jour.
+    await page.getByRole("button", { name: "Programmer une fermeture" }).click();
+    const closureDialog = page.getByRole("dialog").filter({ hasText: "Programmer une fermeture" });
+    await closureDialog.getByLabel("Du").fill(inDays(21));
+    await closureDialog.getByLabel("Au (dernier jour fermé)").fill(inDays(21));
+    await closureDialog.getByLabel("Toute la journée").uncheck();
+    await closureDialog.getByLabel("Fermé de").fill("12:00");
+    await closureDialog.getByLabel("À", { exact: true }).fill("14:30");
+    await closureDialog.getByRole("button", { name: "Programmer" }).click();
+    await expect(page.getByText(/de 12:00 à 14:30/)).toBeVisible();
+
+    // Ouverture exceptionnelle ajoutée sans passer par l'agenda.
+    await page.getByRole("button", { name: "Ajouter une ouverture" }).click();
+    const openingDialog = page.getByRole("dialog").filter({ hasText: "Ajouter une ouverture" });
+    await openingDialog.getByLabel("Le", { exact: true }).fill(inDays(22));
+    await openingDialog.getByLabel("Ouvert de").fill("19:00");
+    await openingDialog.getByLabel("À", { exact: true }).fill("21:00");
+    await openingDialog.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Ouvertures exceptionnelles" })).toContainText("19:00 – 21:00");
+
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    const horsHoraires = page.getByRole("dialog").filter({ hasText: "Enregistrer malgré des rendez-vous hors horaires" });
+    const enregistre = page.getByText(/disponibilités enregistrées/i);
+    await expect(horsHoraires.or(enregistre).first()).toBeVisible({ timeout: 15000 });
+    if (await horsHoraires.isVisible()) await horsHoraires.getByRole("button", { name: "Enregistrer quand même" }).click();
+    await expect(enregistre).toBeVisible({ timeout: 15000 });
+
+    const saved = (await profile()).availability as Availability & { closures: Array<{ start: string; end: string; date: string; endDate?: string }>; openings?: Array<{ date: string; start: string; end: string }> };
+    const closure = saved.closures.find((item) => item.date === inDays(21));
+    expect(closure, "la fermeture de quelques heures doit être enregistrée").toMatchObject({ start: "12:00", end: "14:30", endDate: inDays(21) });
+    expect(saved.openings?.find((item) => item.date === inDays(22))).toMatchObject({ start: "19:00", end: "21:00" });
+  } finally {
+    await restore(original);
+  }
+});

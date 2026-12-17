@@ -26,7 +26,7 @@ import {
   toDateId,
   type AvailabilityMode,
 } from "@/lib/availability-status";
-import type { AvailabilitySettings, ClosureScope, DayAvailability, ExceptionalClosure } from "@/data/settings";
+import type { AvailabilitySettings, ClosureScope, DayAvailability, ExceptionalClosure, ExceptionalOpening } from "@/data/settings";
 import { closureHoursLabel, closureScopeLabels } from "@/data/settings";
 import { addSlotForMode, copyModeSlots, isDayOpenFor, openDayForMode, openingModesLabel, removeSlotForMode, setDayModeClosed, upcomingOpenings, updateSlotForMode } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
@@ -72,6 +72,10 @@ function newClosure(mode: AvailabilityMode): ExceptionalClosure {
 }
 
 /** Éléments ajoutés, retirés ou modifiés entre deux listes repérées par id. */
+function newOpening(mode: AvailabilityMode): ExceptionalOpening {
+  return { id: newId(), date: toDateId(new Date()), start: "09:00", end: "12:00", cabinet: mode === "cabinet", home: mode === "home", reason: "" };
+}
+
 function listChanges<T extends { id: string }>(before: T[], after: T[]): number {
   const previous = new Map(before.map((item) => [item.id, JSON.stringify(item)]));
   const next = new Map(after.map((item) => [item.id, JSON.stringify(item)]));
@@ -124,6 +128,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [conflicts, setConflicts] = useState<AvailabilityConflict[] | null>(null);
   const [closureForm, setClosureForm] = useState<ExceptionalClosure | null>(null);
+  const [openingForm, setOpeningForm] = useState<ExceptionalOpening | null>(null);
 
   const manuallyOpen = mode === "cabinet" ? cabinet : home;
   const status = useMemo(() => availabilityStatus(mode, manuallyOpen, draft), [mode, manuallyOpen, draft]);
@@ -294,6 +299,16 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
 
         {section === "closures" ? (
           <TabPanel idPrefix="disponibilites" tab="closures" className={PANEL_MIN}>
+            <dl className="mb-4 grid gap-2 rounded-xl bg-animeo-bg p-3 text-sm sm:grid-cols-2" data-testid="closures-help">
+              <div>
+                <dt className="font-semibold text-animeo-dark">Fermeture</dt>
+                <dd className="text-animeo-muted">Bloque la réservation en ligne : un jour, plusieurs jours ou quelques heures.</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-animeo-dark">Ouverture exceptionnelle</dt>
+                <dd className="text-animeo-muted">Ouvre un créneau un jour précis, en dehors de vos horaires habituels.</dd>
+              </div>
+            </dl>
             <ModalSection
               title="Fermetures prévues"
               action={
@@ -329,9 +344,16 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
               )}
             </ModalSection>
 
-            <ModalSection title="Ouvertures exceptionnelles">
+            <ModalSection
+              title="Ouvertures exceptionnelles"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setOpeningForm(newOpening(mode))} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>
+                  Ajouter une ouverture
+                </Button>
+              }
+            >
               {modeOpenings.length > 0 ? null : (
-                <p className="text-sm text-animeo-muted">Aucune ouverture prévue. Dans l’agenda, sélectionnez un créneau fermé puis « Ouvrir exceptionnellement ».</p>
+                <p className="text-sm text-animeo-muted">Aucune ouverture prévue {place}. Vous pouvez aussi en créer depuis l’agenda : sélectionnez un créneau fermé puis « Ouvrir exceptionnellement ».</p>
               )}
               <ul className="divide-y divide-animeo-border-soft" aria-label="Ouvertures exceptionnelles">
                 {modeOpenings.map((opening) => (
@@ -340,9 +362,14 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
                       <p className="truncate font-medium text-animeo-dark">{formatDateId(opening.date)} · {opening.start} – {opening.end}</p>
                       <p className="truncate text-sm text-animeo-muted">{opening.reason || "Ouverture exceptionnelle"} · {openingModesLabel(opening)}</p>
                     </div>
-                    <IconButton variant="danger" label={`Supprimer l’ouverture du ${formatDateId(opening.date)}`} tooltip="Supprimer" onClick={() => setDraft((current) => ({ ...current, openings: current.openings.filter((item) => item.id !== opening.id) }))} tooltipAlign="end">
-                      <Trash2 aria-hidden="true" className="h-4 w-4" />
-                    </IconButton>
+                    <div className="flex shrink-0 gap-1">
+                      <IconButton variant="quiet" label={`Modifier l’ouverture du ${formatDateId(opening.date)}`} tooltip="Modifier" onClick={() => setOpeningForm(opening)}>
+                        <Pencil aria-hidden="true" className="h-4 w-4" />
+                      </IconButton>
+                      <IconButton variant="danger" label={`Supprimer l’ouverture du ${formatDateId(opening.date)}`} tooltip="Supprimer" onClick={() => setDraft((current) => ({ ...current, openings: current.openings.filter((item) => item.id !== opening.id) }))} tooltipAlign="end">
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
+                      </IconButton>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -402,6 +429,23 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
                 : [...current.closures, closure],
             }));
             setClosureForm(null);
+          }}
+        />
+      ) : null}
+
+      {openingForm ? (
+        <OpeningForm
+          value={openingForm}
+          practiceMode={practiceMode}
+          onClose={() => setOpeningForm(null)}
+          onSave={(opening) => {
+            setDraft((current) => ({
+              ...current,
+              openings: current.openings.some((item) => item.id === opening.id)
+                ? current.openings.map((item) => (item.id === opening.id ? opening : item))
+                : [...current.openings, opening],
+            }));
+            setOpeningForm(null);
           }}
         />
       ) : null}
@@ -550,7 +594,8 @@ function nextSlotTimes(lastEnd?: string): [string, string] {
  */
 function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; onSave: (closure: ExceptionalClosure) => void; onClose: () => void }) {
   const [draft, setDraft] = useState(value);
-  const [autoReopen, setAutoReopen] = useState(Boolean(value.endDate));
+  const [autoReopen, setAutoReopen] = useState(Boolean(value.endDate) && value.endDate !== "2999-12-31");
+  const [allDay, setAllDay] = useState(value.start === "00:00" && value.end === "23:59");
   const [appointments, setAppointments] = useState<PeriodAppointment[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -568,15 +613,20 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
       setError("La date de fin doit être après la date de début.");
       return;
     }
+    const hours = allDay ? { start: "00:00", end: "23:59" } : { start: draft.start, end: draft.end };
+    if (!allDay && (!hours.start || !hours.end || hours.start >= hours.end)) {
+      setError("L’heure de fin doit suivre l’heure de début.");
+      return;
+    }
     // Sans réouverture automatique, la fermeture n'a pas de fin : elle dure
     // jusqu'à ce que le praticien la supprime lui-même.
-    onSave({ ...draft, endDate: autoReopen ? (draft.endDate ?? draft.date) : "2999-12-31" });
+    onSave({ ...draft, ...hours, endDate: autoReopen ? (draft.endDate ?? draft.date) : "2999-12-31" });
   }
 
   return (
     <Modal
       title="Programmer une fermeture"
-      description="Les rendez-vous déjà pris ne sont pas annulés : seule la prise de nouveaux rendez-vous est bloquée."
+      description="Vos clients ne pourront pas réserver en ligne pendant cette période. Les rendez-vous déjà pris ne sont pas annulés."
       onClose={onClose}
       size="sm"
       footer={
@@ -618,6 +668,46 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
           </p>
         )}
 
+        <fieldset className="space-y-3">
+          <legend className="sr-only">Heures fermées</legend>
+          <label className="flex items-center gap-2.5">
+            <input
+              type="checkbox"
+              checked={allDay}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setAllDay(checked);
+                if (!checked && draft.start === "00:00" && draft.end === "23:59") setDraft((current) => ({ ...current, start: "12:00", end: "14:00" }));
+              }}
+              className="h-5 w-5 accent-animeo"
+            />
+            <span className="text-sm font-bold text-animeo-dark">Toute la journée</span>
+          </label>
+          {allDay ? null : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Fermé de</span>
+                  <TimeInput
+                    value={draft.start}
+                    onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))}
+                    className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium text-animeo-muted">À</span>
+                  <TimeInput
+                    value={draft.end}
+                    onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))}
+                    className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-animeo-muted">Ces heures sont fermées chaque jour de la période ; le reste de la journée reste ouvert.</p>
+            </>
+          )}
+        </fieldset>
+
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Ce qui ferme</span>
           <select
@@ -657,6 +747,71 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
             </ul>
           </div>
         ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+function OpeningForm({ value, practiceMode, onSave, onClose }: { value: ExceptionalOpening; practiceMode: PracticeMode; onSave: (opening: ExceptionalOpening) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState(value);
+  const [error, setError] = useState<string | null>(null);
+  const practiced = { cabinet: hasCabinet(practiceMode), home: visitsHomes(practiceMode) };
+  const inputClass = "min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark";
+
+  function submit() {
+    const opening = { ...draft, cabinet: draft.cabinet && practiced.cabinet, home: draft.home && practiced.home, reason: draft.reason.trim() };
+    if (!opening.date) return setError("Choisissez le jour de l’ouverture.");
+    if (!opening.start || !opening.end || opening.start >= opening.end) return setError("L’heure de fin doit suivre l’heure de début.");
+    if (!opening.cabinet && !opening.home) return setError("Choisissez le cabinet, le domicile ou les deux.");
+    onSave(opening);
+  }
+
+  return (
+    <Modal
+      title="Ajouter une ouverture"
+      description="Ce créneau sera proposé à la réservation ce jour-là seulement, même en dehors de vos horaires habituels ou pendant une fermeture."
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" data-cancel onClick={onClose}>Annuler</Button>
+          <Button onClick={submit}>Ajouter</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Le</span>
+          <DateInput value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))} className={inputClass} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Ouvert de</span>
+            <TimeInput value={draft.start} onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))} className={inputClass} />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">À</span>
+            <TimeInput value={draft.end} onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))} className={inputClass} />
+          </label>
+        </div>
+        {practiced.cabinet && practiced.home ? (
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-medium text-animeo-muted">Ouvert pour</legend>
+            <div className="flex flex-wrap gap-2">
+              {(["cabinet", "home"] as const).map((item) => (
+                <label key={item} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold ${draft[item] ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border text-animeo-muted"}`}>
+                  <input type="checkbox" checked={draft[item]} onChange={(event) => setDraft((current) => ({ ...current, [item]: event.target.checked }))} className="h-4 w-4 accent-[var(--theme-brand)]" />
+                  {modeLabels[item]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Motif (facultatif, pour vous)</span>
+          <input type="text" value={draft.reason} maxLength={120} onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))} className={inputClass} placeholder="Ex. Rattrapage, urgence…" />
+        </label>
       </div>
     </Modal>
   );
