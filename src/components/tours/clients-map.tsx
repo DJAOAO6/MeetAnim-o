@@ -25,6 +25,8 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
+import { SelectionBar } from "@/components/ui/selection-bar";
+import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button-styles";
 import { FilterChoices, FilterSection, FiltersButton, FilterToggles } from "@/components/ui/filters-popover";
 import { PageHeader } from "@/components/layout/page-header";
 import { IconButton } from "@/components/ui/icon-button";
@@ -35,7 +37,7 @@ import type { MapAppointment, MapClientAnimal, MapClientSummary } from "@/data/m
 import type { PublicZone } from "@/data/public-booking";
 import {
   ACTIVITY_RANGES, addDaysToDateId, appointmentsInRange, mapModeParam, matchesVisitFilter, parseActivityRange, parseMapMode, parseVisitFilter,
-  parseZoneFilter, positionQuality, positionQualitySummary, sanitizeMapQuery, VISIT_FILTERS, visitTier, zoneFilterParam, zoneIdsOf,
+  parseZoneFilter, positionQuality, sanitizeMapQuery, VISIT_FILTERS, visitTier, zoneFilterParam, zoneIdsOf,
   type ActivityRange, type MapMode, type PositionQuality, type VisitFilter, type ZoneFilter,
 } from "@/lib/map-modes";
 import { MapBottomSheet, type SheetSnap } from "@/components/tours/map-bottom-sheet";
@@ -70,7 +72,6 @@ type ColorMode = "species" | "visit" | "due" | "quality";
 const colorModeLabels: Record<ColorMode, string> = { species: "Espèce", visit: "Dernière visite", due: "À relancer", quality: "Qualité des positions" };
 
 const qualityColors: Record<Exclude<PositionQuality, "unknown">, string> = { precise: "var(--theme-success)", approximate: "var(--theme-warning)" };
-const qualityFilterLabels: Record<PositionQuality, string> = { precise: "Positions précises", approximate: "Positions approximatives", unknown: "Positions inconnues" };
 
 /** Ancienneté de la dernière visite, en trois paliers (jamais la couleur seule : le libellé suit). */
 function visitBucket(client: MapClientSummary, todayId: string): { color: string; label: string } {
@@ -350,9 +351,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const [savingView, setSavingView] = useState(false);
   const [viewToDelete, setViewToDelete] = useState<MapViewSummary | null>(null);
   // Qualité des positions (phase 8.7) : filtre et détail de l'indicateur.
-  const [qualityFilter, setQualityFilter] = useState<PositionQuality | null>(null);
-  const [qualityOpen, setQualityOpen] = useState(false);
-  const qualityRef = useRef<HTMLDivElement>(null);
   const [selectedSpecies, setSelectedSpecies] = useState<AnimalSpecies[]>(initialUrl.species);
   const [dueOnly, setDueOnly] = useState(initialUrl.due);
   const [colorMode, setColorMode] = useState<ColorMode>(initialUrl.color);
@@ -406,14 +404,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const [showCircleHandle, setShowCircleHandle] = useState(
     () => typeof window !== "undefined" && window.matchMedia(CIRCLE_HANDLE_MIN_WIDTH_QUERY).matches,
   );
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (qualityRef.current && !qualityRef.current.contains(event.target as Node)) setQualityOpen(false);
-    }
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
 
   const radiusPanelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -502,7 +492,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   }
 
   function clearAllFilters() {
-    setQualityFilter(null);
     setSelectedSpecies([]);
     setDueOnly(false);
     setQuery("");
@@ -556,13 +545,11 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       const clientZones = zoneIdsByClient.get(client.id) ?? [];
       const matchesZone = mapMode !== "tours" || !zoneFilter
         || (zoneFilter.kind === "none" ? clientZones.length === 0 : clientZones.some((id) => zoneFilterIds.includes(id)));
-      const matchesQuality = !qualityFilter || positionQuality(client) === qualityFilter;
-      return matchesSpecies && matchesReminder && matchesQuery && matchesZone && matchesQuality;
+      return matchesSpecies && matchesReminder && matchesQuery && matchesZone;
     });
-  }, [clients, dueOnly, query, selectedSpecies, mapMode, visitFilter, todayId, zoneIdsByClient, zoneFilter, plannedTours, qualityFilter]);
+  }, [clients, dueOnly, query, selectedSpecies, mapMode, visitFilter, todayId, zoneIdsByClient, zoneFilter, plannedTours]);
   // Toute la clientèle, pas seulement ce qui est filtré : l'indicateur dit
   // la fiabilité de la carte elle-même.
-  const qualitySummary = useMemo(() => positionQualitySummary(clients), [clients]);
 
   // Retirer le périmètre : cercle, épingle, contour et filtre partent, et la
   // carte revient sur l'ensemble des clients.
@@ -1084,7 +1071,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const activeFilterTokens: FilterToken[] = [
     ...selectedSpecies.map((species): FilterToken => ({ key: `species-${species}`, label: species, onRemove: () => toggleSpecies(species) })),
     ...(dueOnly && (mapMode === "clients" || mapMode === "tours") ? [{ key: "due", label: "À relancer", onRemove: () => setDueOnly(false) }] : []),
-    ...(qualityFilter ? [{ key: "quality", label: qualityFilterLabels[qualityFilter], onRemove: () => setQualityFilter(null) }] : []),
   ];
 
   // Bouton « Filtres » : ce qui retire des lignes (le tri n'en retire aucune).
@@ -1257,8 +1243,9 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     );
   }
   const noClientLocated = clients.every((client) => !client.coordinates);
-  // Couleur des points et légende : en bas de la carte sur grand écran,
-  // au pied du menu Outils de carte sur téléphone.
+  // Couleur des points et légende : dans le panneau Filtres, sur toutes les
+  // largeurs (retour de Loïc, 2026-12-17 : la barre en bas de la carte
+  // cachait les points pour peu d'usage).
   const colorAndLegend = (
     <>
             {mapMode === "clients" ? (
@@ -1362,6 +1349,9 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                   <FilterChoices name="carte-suivi" value={visitFilter} options={VISIT_FILTERS.map((filter) => ({ value: filter.id, label: filter.label }))} onChange={setVisitFilter} />
                 </FilterSection>
               ) : null}
+              <FilterSection title={mapMode === "clients" ? "Couleur des points" : "Légende"}>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold text-animeo-muted">{colorAndLegend}</div>
+              </FilterSection>
               <FilterSection title="Espèce">
                 <FilterToggles
                   options={animalSpeciesList.map((species) => ({ key: species, label: species, checked: selectedSpecies.includes(species), color: resolveSpeciesColor(theme.speciesColors, species) }))}
@@ -1581,12 +1571,11 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             </p>
           ) : null}
           {marked.length > 0 && mapMode !== "activity" ? (
-            <div role="region" aria-label="Sélection" data-testid="map-selection-bar" className="flex flex-wrap items-center gap-2 rounded-2xl border border-animeo-border bg-animeo-soft px-3 py-2.5">
-              <p className="mr-auto text-sm font-extrabold text-animeo-dark">{marked.length} client{marked.length > 1 ? "s" : ""} sélectionné{marked.length > 1 ? "s" : ""}</p>
-              <Button type="button" onClick={() => setPreparingTourIds(marked)} disabled={markedLocatedCount === 0} icon={<Route aria-hidden="true" className="h-4 w-4" />}>Préparer une tournée</Button>
+            // Même barre que Clients et Relances (2026-12-17), à sa place.
+            <SelectionBar count={marked.length} noun="client" onClear={clearMarked} placement="inline" testId="map-selection-bar">
               {markedDue.length > 0 ? <SendRemindersButton clients={markedDue} scope="de la sélection" onDone={() => router.refresh()} /> : null}
-              <Button type="button" variant="secondary" onClick={clearMarked}>Tout désélectionner</Button>
-            </div>
+              <Button type="button" onClick={() => setPreparingTourIds(marked)} disabled={markedLocatedCount === 0} icon={<Route aria-hidden="true" className="h-4 w-4" />}>Préparer une tournée</Button>
+            </SelectionBar>
           ) : null}
           </div>
           {preparingTourIds ? (
@@ -1629,9 +1618,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                       label="Outils de carte"
                       containerRef={toolsRef}
                       items={toolItems}
-                      footer={isPhone
-                        ? <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-animeo-border-soft px-3 pt-3 text-xs font-semibold text-animeo-muted">{colorAndLegend}</div>
-                        : mapMode !== "activity" ? <p className="px-3 pb-1.5 pt-1 text-xs text-animeo-muted">Astuce : Ctrl + clic (⌘ + clic sur Mac) ajoute un client à la sélection.</p> : undefined}
+                      footer={!isPhone && mapMode !== "activity" ? <p className="px-3 pb-1.5 pt-1 text-xs text-animeo-muted">Astuce : Ctrl + clic (⌘ + clic sur Mac) ajoute un client à la sélection.</p> : undefined}
                     />
                   </div>
                 ) : null}
@@ -1658,7 +1645,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             // Fiche en bas à droite (large) : le point choisi s'affiche
             // au-dessus et à gauche, jamais dessous. Sur téléphone, la fiche
             // passe sous la carte : centrage exact.
-            selectedOffset={isPhone ? { x: 0, y: 170 } : showCircleHandle ? { x: 160, y: 90 } : undefined}
+            selectedOffset={isPhone ? { x: 0, y: 170 } : showCircleHandle ? { x: 200, y: 0 } : undefined}
             // Hauteur suivant l'écran, jamais plus que la fenêtre : la page
             // reste lisible autour de la carte.
             // Hauteur : tout l'espace de la carte sur grand écran, une part de
@@ -1677,54 +1664,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                     <IconButton variant="quiet" label="Client suivant" onClick={() => goTo(1)} disabled={orderedLocated.length === 0 || navIndex === orderedLocated.length - 1} className="h-9! w-9!">
                       <ChevronRight aria-hidden="true" className="h-5 w-5" />
                     </IconButton>
-                    {qualitySummary.total > 0 ? (
-                      <div ref={qualityRef} className="map-glass-divider relative border-l pl-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setQualityOpen((current) => !current)}
-                          aria-haspopup="true"
-                          aria-expanded={qualityOpen}
-                          aria-label={`Localisation : ${qualitySummary.reliablePercent} % fiable`}
-                          className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-animeo-muted transition hover:bg-animeo-soft hover:text-animeo-dark"
-                        >
-                          <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
-                          {qualitySummary.reliablePercent} % fiable
-                        </button>
-                  {qualityOpen ? (
-                    <div role="group" aria-label="Qualité des positions" className="absolute bottom-[calc(100%+0.5rem)] left-0 z-30 w-80 rounded-xl border border-animeo-border bg-white p-3 text-sm shadow-menu">
-                      <p className="text-xs text-animeo-muted">Sur {qualitySummary.total} client{qualitySummary.total > 1 ? "s" : ""} :</p>
-                      <ul className="mt-1.5 space-y-1">
-                        {(["precise", "approximate", "unknown"] as const).map((quality) => (
-                          <li key={quality}>
-                            <button
-                              type="button"
-                              aria-pressed={qualityFilter === quality}
-                              disabled={qualitySummary[quality] === 0}
-                              onClick={() => { setQualityFilter((current) => (current === quality ? null : quality)); setQualityOpen(false); }}
-                              className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 text-left font-bold text-animeo-dark transition hover:bg-animeo-bg disabled:cursor-default disabled:hover:bg-transparent aria-[pressed=true]:bg-animeo-soft"
-                            >
-                              <span><strong className="tabular-nums">{qualitySummary[quality]}</strong> {quality === "precise" ? "précise" : quality === "approximate" ? "approximative" : "inconnue"}{qualitySummary[quality] > 1 ? "s" : ""}</span>
-                              {qualitySummary[quality] > 0 ? <span className="text-xs font-extrabold text-animeo">{qualityFilter === quality ? "Tout afficher" : "Voir"}</span> : null}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      {qualitySummary.approximate > 0 ? <p className="mt-2 text-xs text-animeo-muted">Une position approximative se précise en complétant l’adresse (numéro et rue) sur la fiche du client.</p> : null}
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {qualitySummary.unknown > 0 ? <LocateAllButton label={`Localiser les ${qualitySummary.unknown} sans position`} /> : null}
-                        {mapMode === "clients" && colorMode !== "quality" ? (
-                          <Button type="button" variant="secondary" onClick={() => { setColorMode("quality"); setQualityOpen(false); }}>Colorer par qualité</Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-                      </div>
-                    ) : null}
                   </div>
                 ) : null}
-                <div className="map-glass flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs font-semibold">
-                  {colorAndLegend}
-                </div>
               </div>
             )}
             bottomSheet={isPhone ? (
@@ -2041,33 +1982,36 @@ function MapClientPopup({ client, location = null, onClose, docked = false, home
   const target = location?.coordinates ?? client.coordinates;
   const distance = practice && target ? haversineDistanceKm(practice, target) : null;
   const tel = toTelHref(client.phone);
-  const action = "flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-animeo-border bg-white px-1 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-bg";
+  // Même famille que les fiches de rendez-vous et de demandes (retour de
+  // Loïc, 2026-12-17) : fond plein, boutons du produit, icône et texte sur
+  // une ligne ; les actions passent à la ligne plutôt que de se tasser.
+  const action = `${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md} min-w-max flex-1 gap-1.5 px-3`;
   return (
-    <div className={`rounded-2xl border p-4 ${docked ? "border-animeo-border bg-white" : "border-white/70 bg-white/95 shadow-[0_12px_30px_rgb(var(--theme-shadow-rgb)/0.18)] backdrop-blur-sm"}`}>
+    <div className={`rounded-2xl border border-animeo-border bg-animeo-surface p-4 text-animeo-dark ${docked ? "" : "shadow-menu"}`}>
       <div className="flex items-start gap-3">
         <ClientBadge client={client} species={[]} tint={22} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-black text-animeo-dark">{client.ownerName}</h3>
+          <h3 className="text-base font-bold text-animeo-dark [overflow-wrap:anywhere]">{client.ownerName}</h3>
           {client.animals.length ? (
             <ul className="mt-0.5 space-y-0.5">
               {client.animals.slice(0, 4).map((animal) => (
-                <li key={animal.id} className="truncate text-xs">
-                  <span className="font-extrabold text-animeo">{animal.name}</span>
-                  <span className="font-semibold text-animeo-muted"> · {animal.species}{animal.breed ? ` · ${animal.breed}` : ""}{animal.placeName ? ` · au ${animal.placeName}` : ""}</span>
+                <li key={animal.id} className="text-sm [overflow-wrap:anywhere]">
+                  <span className="font-semibold text-animeo-dark">{animal.name}</span>
+                  <span className="text-animeo-muted"> · {animal.species}{animal.breed ? ` · ${animal.breed}` : ""}{animal.placeName ? ` · au ${animal.placeName}` : ""}</span>
                 </li>
               ))}
-              {client.animals.length > 4 ? <li className="text-xs font-semibold text-animeo-muted">et {client.animals.length - 4} autre{client.animals.length - 4 > 1 ? "s" : ""}</li> : null}
+              {client.animals.length > 4 ? <li className="text-sm text-animeo-muted">et {client.animals.length - 4} autre{client.animals.length - 4 > 1 ? "s" : ""}</li> : null}
             </ul>
-          ) : <p className="mt-0.5 text-xs font-semibold text-animeo-muted">Aucun animal</p>}
+          ) : <p className="mt-0.5 text-sm text-animeo-muted">Aucun animal</p>}
         </div>
         <CloseButton onClick={onClose} label={`Fermer la fiche ${deNom(client.ownerName)}`} tooltip="Fermer" className="-mr-1.5 -mt-1.5" />
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-animeo-dark">
-        <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-animeo-muted" />
-        <span className="truncate">{location?.placeName ? `Au ${location.placeName}, ${location.city}` : client.city || "Commune inconnue"}</span>
-        {distance !== null ? <span className="shrink-0 font-semibold text-animeo-muted">· {formatKm(distance)} {practice!.from}</span> : null}
+      <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-animeo-dark">
+        <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{location?.placeName ? `Au ${location.placeName}, ${location.city}` : client.city || "Commune inconnue"}</span>
+        {distance !== null ? <span className="font-normal text-animeo-muted">· {formatKm(distance)} {practice!.from}</span> : null}
       </p>
-      <dl className="mt-2 space-y-1.5 text-xs">
+      <dl className="mt-3 space-y-1.5 border-t border-animeo-border-soft pt-3 text-sm">
         <PopupLine label="Dernière consultation" value={client.lastConsultation} />
         <PopupLine label="Prochain rendez-vous" value={client.nextAppointment ?? "Aucun"} />
         <PopupLine label="Prochain rappel" value={client.nextReminder} />
@@ -2076,7 +2020,7 @@ function MapClientPopup({ client, location = null, onClose, docked = false, home
         <PopupLine label="Position" value={positionLabel(client) ?? "Position inconnue"} />
       </dl>
       {/* Actions possibles seulement : pas d'« Appeler » sans téléphone. */}
-      <div className="mt-3 grid grid-cols-3 gap-1.5">
+      <div className="mt-4 flex flex-wrap gap-2">
         {tel ? (
           <a href={tel} className={action}><Phone aria-hidden="true" className="h-4 w-4" />Appeler</a>
         ) : null}
@@ -2089,11 +2033,11 @@ function MapClientPopup({ client, location = null, onClose, docked = false, home
           <CalendarPlus aria-hidden="true" className="h-4 w-4" />Nouveau RDV
         </button>
       </div>
-      <Link href={`/dashboard/clients/${client.id}`} className="mt-2 flex w-full items-center justify-center rounded-xl bg-animeo px-3 py-2.5 text-xs font-extrabold text-white transition hover:bg-animeo-hover">Voir la fiche client</Link>
+      <Link href={`/dashboard/clients/${client.id}`} className={`${buttonBaseClassName} ${buttonVariantClassName.primary} ${buttonSizeClassName.md} mt-2 w-full`}>Voir la fiche client</Link>
     </div>
   );
 }
 
 function PopupLine({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-start justify-between gap-3"><dt className="text-animeo-muted">{label}</dt><dd className="text-right font-extrabold text-animeo-dark">{value}</dd></div>;
+  return <div className="flex items-start justify-between gap-3"><dt className="text-animeo-muted">{label}</dt><dd className="text-right font-semibold text-animeo-dark">{value}</dd></div>;
 }

@@ -5,9 +5,8 @@ import { neon } from "./helpers/sql";
 config({ path: ".env.local" });
 
 /**
- * Carte clients, phase 8.7 : qualité des positions — indicateur « N %
- * fiable », détail par catégorie (filtrable), couleur « Qualité des
- * positions » doublée d'un libellé. « Localiser » n'est jamais cliqué ici :
+ * Carte clients, phase 8.7 : qualité des positions — couleur « Qualité des
+ * positions » doublée d'un libellé, mention « Position approximative ». « Localiser » n'est jamais cliqué ici :
  * il géocoderait les vrais clients de la base.
  */
 
@@ -53,31 +52,20 @@ test.describe("Carte clients — qualité des positions", () => {
   test.beforeAll(async () => { await cleanup(); await seed(); });
   test.afterAll(cleanup);
 
-  test("indicateur, détail filtrable, couleur par qualité", async ({ page }) => {
+  // La pastille « N % fiable » et son détail filtrable ont été retirés à la
+  // demande de Loïc (2026-12-17) : la couleur par qualité, dans la légende,
+  // et la mention sur la ligne du client restent.
+  test("couleur par qualité depuis la légende, mention sur la ligne", async ({ page }) => {
     await login(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard/carte?lieu=48.91500,0.20000&nom=Test&rayon=5", { waitUntil: "networkidle" });
 
-    const indicator = page.getByRole("button", { name: /^Localisation : \d+ % fiable$/ });
-    await expect(indicator).toBeVisible();
-    await indicator.click();
-    const detail = page.getByRole("group", { name: "Qualité des positions" });
-    await expect(detail).toContainText(/\d+ précises?/);
-    await expect(detail).toContainText(/\d+ approximatives?/);
-    await expect(detail).toContainText(/\d+ inconnues?/);
-    await expect(detail.getByRole("button", { name: /Localiser les \d+ sans position/ })).toBeVisible();
-
-    // « Voir » les approximatives : seul le client trouvé à la commune reste.
-    await detail.getByRole("button", { name: /approximatives?/ }).click();
-    await expect(page.getByRole("button", { name: /^Positions approximatives/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /% fiable/ }), "pastille retirée").toHaveCount(0);
     await expect(row(page, "QualApproxE2E")).toContainText("Position approximative");
-    await expect(row(page, "QualPreciseE2E")).toHaveCount(0);
-    await page.getByRole("button", { name: /^Positions approximatives/ }).click();
-    await expect(row(page, "QualPreciseE2E")).toBeVisible();
+    await expect(row(page, "QualPreciseE2E")).not.toContainText("Position approximative");
 
-    await indicator.click();
-    await page.getByRole("group", { name: "Qualité des positions" }).getByRole("button", { name: "Colorer par qualité" }).click();
-    await expect(page.getByLabel("Couleur")).toHaveValue("quality");
+    await page.getByRole("button", { name: /^Filtres/ }).click();
+    await page.getByLabel("Couleur").selectOption("quality");
     await expect(marker(page, "QualPreciseE2E")).toHaveAttribute("title", /position précise/);
     await expect(marker(page, "QualApproxE2E")).toHaveAttribute("title", /position approximative/);
     await expect(page.getByText("Approximative (contour en pointillés)")).toBeVisible();

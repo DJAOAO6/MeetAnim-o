@@ -93,12 +93,15 @@ test.describe("Carte clients — options avancées", () => {
 
   test("colorer par dernière visite : légende adaptée, choix gardé dans l'adresse", async ({ page }) => {
     await page.goto(quimper, { waitUntil: "networkidle" });
+    // Couleur et légende vivent dans le panneau Filtres (2026-12-17).
+    await page.getByRole("button", { name: /^Filtres/ }).click();
     await page.getByLabel("Couleur").selectOption({ label: "Dernière visite" });
     await expect(page.getByText("Plus de 12 mois ou jamais")).toBeVisible();
     await expect(marker(page, "OptionsQuimperE2E")).toHaveAttribute("title", /jamais vu/);
     await expect.poll(() => page.url()).toContain("couleur=visit");
 
     await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /^Filtres/ }).click();
     await expect(page.getByLabel("Couleur")).toHaveValue("visit");
   });
 

@@ -729,10 +729,18 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
         ))}
       </MapContainer>
 
-      {overlay ? <div className="pointer-events-none absolute bottom-4 right-4 z-[500] w-[min(300px,calc(100%-2rem))]"><div className="pointer-events-auto">{overlay}</div></div> : null}
+      {/* Fiche flottante : à gauche de la colonne de boutons de droite,
+          jamais dessous (retour de Loïc, 2026-12-17 : elle cachait le plein
+          écran, les fonds de carte et sa propre croix). Trop haute pour la
+          carte, elle défile. */}
+      {overlay ? (
+        <div className={`pointer-events-none absolute bottom-3 top-3 z-[500] flex w-[min(320px,calc(100%-1.5rem))] items-end ${controls ? "right-[4.25rem]" : "right-3"}`}>
+          <div className="pointer-events-auto max-h-full w-full overflow-y-auto overscroll-contain rounded-2xl">{overlay}</div>
+        </div>
+      ) : null}
       {controls ? <div className="map-overlay-top absolute right-2.5 top-2.5 z-[500] flex gap-2">{controls}</div> : null}
       {/* La fiche flottante occupe le bas à droite : la légende s'arrête avant. */}
-      {bottomOverlay ? <div className={`absolute bottom-3 left-3 z-[500] ${overlay ? "max-w-[calc(100%-340px)]" : "max-w-[calc(100%-1.5rem)]"}`}>{bottomOverlay}</div> : null}
+      {bottomOverlay ? <div className={`absolute bottom-3 left-3 z-[500] ${overlay ? "max-w-[calc(100%-420px)]" : "max-w-[calc(100%-1.5rem)]"}`}>{bottomOverlay}</div> : null}
       {onBasemapChange ? (
         // left-16 : à droite des boutons de zoom, portés à 44 px (globals.css).
         <div role="group" aria-label="Fond de carte" className="map-overlay-top map-glass absolute left-16 top-2.5 z-[500] flex gap-0.5 p-0.5">
