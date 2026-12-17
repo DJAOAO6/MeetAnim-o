@@ -134,7 +134,7 @@ test("fermer quelques heures et ajouter une ouverture depuis la fenêtre", async
 
     // Fermeture de quelques heures, un seul jour.
     await page.getByRole("button", { name: "Programmer une fermeture" }).click();
-    const closureDialog = page.getByRole("dialog").filter({ hasText: "Programmer une fermeture" });
+    const closureDialog = page.getByRole("dialog", { name: "Programmer une fermeture" });
     await closureDialog.getByLabel("Du").fill(inDays(21));
     await closureDialog.getByLabel("Au (dernier jour fermé)").fill(inDays(21));
     await closureDialog.getByLabel("Toute la journée").uncheck();
@@ -145,7 +145,7 @@ test("fermer quelques heures et ajouter une ouverture depuis la fenêtre", async
 
     // Ouverture exceptionnelle ajoutée sans passer par l'agenda.
     await page.getByRole("button", { name: "Ajouter une ouverture" }).click();
-    const openingDialog = page.getByRole("dialog").filter({ hasText: "Ajouter une ouverture" });
+    const openingDialog = page.getByRole("dialog", { name: "Ajouter une ouverture" });
     await openingDialog.getByLabel("Le", { exact: true }).fill(inDays(22));
     await openingDialog.getByLabel("Ouvert de").fill("19:00");
     await openingDialog.getByLabel("À", { exact: true }).fill("21:00");
