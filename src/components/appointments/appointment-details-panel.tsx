@@ -2,6 +2,7 @@
 
 import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
 import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
+import { RequestClientMatchNotice } from "@/components/appointments/request-client-match";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Building2, CalendarClock, CalendarDays, Check, CheckCircle, ChevronLeft, Clock, Copy, HandHeart, House, Navigation, PawPrint, Pencil, Phone, RotateCcw, User, X, XCircle } from "lucide-react";
@@ -86,6 +87,8 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
             <p className="text-sm text-animeo-muted [overflow-wrap:anywhere]">{[appointment.animalSpecies, appointment.clientName].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
+
+        <RequestClientMatchNotice appointment={appointment} />
 
         {multi ? <div className="mt-4"><RequestSlotChoices appointment={appointment} /></div> : null}
 

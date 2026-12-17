@@ -76,3 +76,7 @@ Script en lecture seule : `scripts/detect-client-duplicates.ts`.
 - Même e-mail : le serveur refuse, sauf « Créer quand même » ou « Enregistrer quand même ». En modification, le refus ne joue que si l'e-mail change.
 - Import : un même téléphone ne rattache plus à une fiche que si le nom de famille est aussi le même.
 - Restent en attente de ta réponse : la règle de la réservation, la fusion de deux fiches, l'aperçu d'import par doublon, la migration (contraintes en base). Sans contrainte en base, deux enregistrements exactement simultanés peuvent encore passer.
+
+## Option C, 2026-12-17
+
+Loïc suit la recommandation : la réservation en ligne garde la règle RGPD-16 (e-mail ET nom pour rattacher seule). Une demande dont la fiche ressemble à un client connu affiche dans la gestion des rendez-vous « Ce client semble déjà avoir une fiche » ; « Rattacher » fusionne la fiche de la demande dans la fiche existante (même droit que la suppression). Fusion manuelle depuis la fiche : menu « Fusionner avec une autre fiche ».

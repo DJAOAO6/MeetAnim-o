@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "@playwright/test";
 import { neon } from "./helpers/sql";
+import { openAppointmentsManager } from "./helpers/floating-actions";
 
 /**
  * Doublons de clients (chantier 6) : avertissement pendant la saisie, refus
@@ -14,7 +15,7 @@ const LAST = "Doublontest";
 
 async function cleanup() {
   await sql`DELETE FROM "Appointment" WHERE id LIKE ${P + "%"}`;
-  await sql`DELETE FROM "Client" WHERE id LIKE ${P + "%"} OR "lastName" = ${LAST}`;
+  await sql`DELETE FROM "Client" WHERE id LIKE ${P + "%"} OR "lastName" IN (${LAST}, 'Martin-Doublontest')`;
 }
 
 test.describe.configure({ mode: "serial" });
@@ -107,6 +108,41 @@ test("fusion : le praticien réunit deux fiches, rien ne se perd, l’animal en 
   expect(consultation.animalId, "la séance suit l’animal réuni").toBe(P + "rex");
   const [appointment] = await sql`SELECT "clientId", "animalId", status FROM "Appointment" WHERE id = ${P + "rdv"}`;
   expect(appointment, "le rendez-vous change de fiche, sans être annulé").toEqual({ clientId: keep, animalId: P + "rex", status: "CONFIRMED" });
+});
+
+test("demande en ligne au nom d’une nouvelle fiche, même e-mail qu’un client : « Rattacher » réunit les fiches", async ({ page }) => {
+  const keep = P + "marie";
+  const fresh = P + "request";
+  await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES (${fresh}, 'Marie', 'Martin-Doublontest', '', 'marie.doublontest@example.test', '', '', now())`;
+  await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${P + "request-animal"}, ${fresh}, 'Biscotte', 'Chat', '', '', '', '', '', '', '', '', '', '', now())`;
+  await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientId", "clientName", "animalId", "animalName", "serviceName", mode, location, price, status, notes, "createdAt", "updatedAt")
+    VALUES (${P + "request-rdv"}, '2030-02-11T00:00:00.000Z', '09:00', 60, ${fresh}, 'Marie Martin-Doublontest', ${P + "request-animal"}, 'Biscotte', 'Ostéopathie', 'CABINET', 'Cabinet', 60, 'PENDING', '', now(), now())`;
+
+  const testEmail = "praticien-test@pf-osteo-animale.fr";
+  const [user] = await sql`SELECT permissions FROM "User" WHERE email = ${testEmail}`;
+  await sql`UPDATE "User" SET permissions = array_append(array_remove(permissions, 'DELETE_CLIENTS'), 'DELETE_CLIENTS') WHERE email = ${testEmail}`;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await openAppointmentsManager(page);
+    const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+    await dialog.getByRole("searchbox", { name: /rechercher un client/i }).fill("Martin-Doublontest");
+    await dialog.locator(`[data-appointment-id="${P}request-rdv"] [data-row-button]`).click();
+    const notice = dialog.getByTestId("request-client-match");
+    await expect(notice).toContainText(`Marie ${LAST}`);
+    await expect(notice).toContainText("même e-mail");
+    await notice.getByRole("button", { name: `Rattacher la demande à la fiche de Marie ${LAST}` }).click();
+    await expect(notice).toHaveCount(0);
+  } finally {
+    await sql`UPDATE "User" SET permissions = ${user.permissions}::text[] WHERE email = ${testEmail}`;
+  }
+
+  const [appointment] = await sql`SELECT "clientId", status FROM "Appointment" WHERE id = ${P + "request-rdv"}`;
+  expect(appointment, "la demande passe sur la fiche existante, toujours en attente").toEqual({ clientId: keep, status: "PENDING" });
+  const [gone] = await sql`SELECT count(*)::int AS count FROM "Client" WHERE id = ${fresh}`;
+  expect(gone.count, "la fiche créée par la demande est réunie").toBe(0);
+  const [animal] = await sql`SELECT "clientId" FROM "Animal" WHERE id = ${P + "request-animal"}`;
+  expect(animal.clientId).toBe(keep);
 });
 
 async function mergeFromProfile(page: Page, keep: string, removed: string) {

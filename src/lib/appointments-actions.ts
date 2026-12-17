@@ -15,6 +15,9 @@ import { currentDb, dbForSlug } from "@/lib/organization";
 import { foreignReferenceError } from "@/lib/owned-references";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
+import { hasPermission } from "@/lib/auth/permissions";
+import { findDuplicates, type DuplicateReason } from "@/lib/client-identity";
+import { mergeClients } from "@/lib/client-merge";
 import { isRateLimited, recordAttempt } from "@/lib/rate-limit";
 import { avatarBackgroundFor, avatarForSpecies } from "@/data/animal-visuals";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
@@ -1681,4 +1684,59 @@ export async function getOccupiedSlotsAction(slug: string | null, fromDateId: st
   }
 
   return { buffers: { travelBuffer: availability.travelBuffer, breakAfterAppointment: availability.breakAfterAppointment }, byDate: result };
+}
+
+/** Fiche existante à laquelle une demande en ligne semble appartenir (option C, chantier 6). */
+export type RequestClientMatch = { id: string; name: string; city: string; reason: DuplicateReason; archived: boolean };
+
+/**
+ * Une demande en ligne crée une nouvelle fiche quand l'e-mail ET le nom ne
+ * correspondent pas tous deux à une fiche (RGPD-16). Ici, le professionnel
+ * voit si cette nouvelle fiche ressemble à un client déjà connu (même
+ * e-mail, ou même téléphone et nom, ou nom presque identique) : c'est lui
+ * qui décide de rattacher, jamais la page publique.
+ */
+export async function requestClientMatchesAction(appointmentId: string): Promise<RequestClientMatch[]> {
+  const user = await getCurrentUser();
+  if (!user || typeof appointmentId !== "string") return [];
+  const db = await currentDb();
+  const appointment = await db.appointment.findUnique({
+    where: { id: appointmentId },
+    select: { status: true, client: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, city: true } } },
+  });
+  if (appointment?.status !== "PENDING" || !appointment.client) return [];
+  const candidates = await db.client.findMany({ select: { id: true, firstName: true, lastName: true, email: true, phone: true, city: true, archivedAt: true } });
+  return findDuplicates(appointment.client, candidates, appointment.client.id).map(({ client, reason }) => ({
+    id: client.id,
+    name: `${client.firstName} ${client.lastName}`.trim(),
+    city: client.city,
+    reason,
+    archived: client.archivedAt !== null,
+  }));
+}
+
+/**
+ * « Rattacher » : la fiche de la demande est fusionnée dans la fiche choisie
+ * (client-merge.ts), qui est gardée. Seulement vers une fiche que
+ * requestClientMatchesAction propose ; même droit que la suppression, une
+ * fiche disparaissant. Renvoie les rendez-vous qui ont changé de fiche.
+ */
+export async function attachRequestToClientAction(appointmentId: string, clientId: string): Promise<{ ok: true; appointments: Appointment[] } | { ok: false; error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Session expirée." };
+  if (!hasPermission(user, "DELETE_CLIENTS")) return { ok: false, error: "Vous n'avez pas la permission de fusionner des fiches." };
+  const matches = await requestClientMatchesAction(appointmentId);
+  if (!matches.some((match) => match.id === clientId)) return { ok: false, error: "Cette fiche ne correspond plus à la demande." };
+  const db = await currentDb();
+  const appointment = await db.appointment.findUnique({ where: { id: appointmentId }, select: { clientId: true } });
+  const removedId = appointment?.clientId;
+  if (!removedId) return { ok: false, error: "Demande introuvable." };
+  const moved = await db.appointment.findMany({ where: { clientId: removedId }, select: { id: true } });
+  const merge = await mergeClients(db, clientId, removedId);
+  if (!merge) return { ok: false, error: "Fiche introuvable." };
+  await logAudit({ userId: user.id, action: "CLIENT_UPDATED", entityType: "Client", entityId: clientId, metadata: { merged: true, removedClientId: removedId, fromRequest: appointmentId } });
+  await logAudit({ userId: user.id, action: "CLIENT_DELETED", entityType: "Client", entityId: removedId, metadata: { mergedInto: clientId } });
+  const rows = await db.appointment.findMany({ where: { id: { in: moved.map((row) => row.id) } }, include: { animal: { select: { species: true } }, client: { select: { phone: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } } });
+  revalidatePath("/dashboard/clients");
+  return { ok: true, appointments: rows.map(toAppointment) };
 }

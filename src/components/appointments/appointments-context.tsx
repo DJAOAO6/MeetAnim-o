@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { notify } from "@/lib/notify";
-import { cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
+import { attachRequestToClientAction, cancelVisitAction, cancelVisitMemberAction, confirmRequestSlotAction, getAppointmentsInRangeAction, moveVisitAction, saveAppointmentAction, saveAppointmentsBatchAction, updateAppointmentStatusAction, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
 import type { ServiceSettings } from "@/data/settings";
 import { useConfirm } from "@/components/ui/confirm-provider";
@@ -85,6 +85,8 @@ type AppointmentsContextValue = {
    */
   /** Demande confirmée par le praticien, puis acceptée (annulable quelques secondes). Vrai si acceptée. */
   acceptRequest: (appointment: Appointment) => Promise<boolean>;
+  /** Rattache la fiche d'une demande à une fiche existante (fusion, option C). */
+  attachRequestClient: (appointmentId: string, clientId: string) => Promise<ActionOutcome>;
 };
 
 /**
@@ -251,6 +253,13 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     return { ok: true, appointment: result.appointment };
   }
 
+  async function attachRequestClient(appointmentId: string, clientId: string): Promise<ActionOutcome> {
+    const result = await attachRequestToClientAction(appointmentId, clientId);
+    if (!result.ok) return { ok: false, error: result.error };
+    replaceAppointments(result.appointments);
+    return { ok: true };
+  }
+
   async function confirmRequestSlot(appointmentId: string, optionId: string): Promise<ActionOutcome> {
     const result = await confirmRequestSlotAction(appointmentId, optionId);
     if (!result.ok) return { ok: false, error: result.error };
@@ -329,6 +338,7 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     confirmRequestSlot,
     updateAppointmentStatus,
     acceptRequest,
+    attachRequestClient,
   };
 
   return <AppointmentsContext.Provider value={value}>{children}</AppointmentsContext.Provider>;
