@@ -8,3 +8,9 @@ Captures avant / après, carte des clients, base de test : `avant-*.png`, `apres
 - Sans flou (navigateur ancien) : fond presque plein (94 %).
 - Aucun rétrécissement au clic. Marqueurs et groupes inchangés.
 - Le zoom et la mention passent aussi en verre sur les autres cartes (tournées), même style partout.
+
+## Retouche du 2026-12-17 (retour de Loïc)
+
+- Plus transparent : crème de 58 % à 46 % en dégradé, flou 18 px, fond flouté éclairci pour garder le contraste.
+- Zoom : « + » et « − » dessinés (traits Lucide) au lieu des caractères de Leaflet.
+- Captures : `v2-1440-aerien.png`, `v2-390-plan.png`.
