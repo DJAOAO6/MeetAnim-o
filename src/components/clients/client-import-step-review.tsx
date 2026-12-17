@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { PreparedRow } from "@/lib/import/build-rows";
-import type { ConflictPolicy } from "@/lib/clients-import-actions";
+import type { ConflictPolicy, ImportMatchReason } from "@/lib/clients-import-actions";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { Button } from "@/components/ui/button";
 
@@ -28,11 +28,15 @@ const POLICY_OPTIONS: Array<{ value: ConflictPolicy; label: string; description:
 
 type RowStatus = "error" | "new" | "merged" | "ignored" | "pending";
 
-function rowStatus(row: PreparedRow, policy: ConflictPolicy, existingGroupIndexes: Set<number> | null): RowStatus {
+const REASON_LABELS: Record<ImportMatchReason, string> = { email: "même e-mail", phone: "même téléphone et même nom", name: "même nom, même commune" };
+const ROW_POLICY_LABELS: Record<ConflictPolicy, string> = { COMPLETE: "Compléter la fiche", IGNORE: "Ignorer", CREER: "Créer une autre fiche" };
+
+function rowStatus(row: PreparedRow, defaultPolicy: ConflictPolicy, existingGroupIndexes: Set<number> | null, groupPolicies: Map<number, ConflictPolicy>): RowStatus {
   if (row.issues.some((issue) => issue.level === "error")) return "error";
   if (!existingGroupIndexes) return "pending";
   const existing = existingGroupIndexes.has(row.groupIndex);
   if (!existing) return "new";
+  const policy = groupPolicies.get(row.groupIndex) ?? defaultPolicy;
   if (policy === "IGNORE") return "ignored";
   if (policy === "CREER") return "new";
   return "merged";
@@ -64,6 +68,9 @@ export function ClientImportStepReview({
   excludedLines,
   onToggleExclude,
   existingGroupIndexes,
+  matchInfo,
+  groupPolicies,
+  onGroupPolicyChange,
   onBack,
   onStartImport,
 }: {
@@ -76,6 +83,9 @@ export function ClientImportStepReview({
   excludedLines: Set<number>;
   onToggleExclude: (lineNumber: number) => void;
   existingGroupIndexes: Set<number> | null;
+  matchInfo: Map<number, { name: string; reason: ImportMatchReason }>;
+  groupPolicies: Map<number, ConflictPolicy>;
+  onGroupPolicyChange: (groupIndex: number, policy: ConflictPolicy) => void;
   onBack: () => void;
   onStartImport: () => void;
 }) {
@@ -92,7 +102,7 @@ export function ClientImportStepReview({
     let animals = 0;
 
     for (const row of nonExcluded) {
-      const status = rowStatus(row, conflictPolicy, existingGroupIndexes);
+      const status = rowStatus(row, conflictPolicy, existingGroupIndexes, groupPolicies);
       if (status === "error") continue;
       if (status === "ignored") {
         ignoredGroups.add(row.groupIndex);
@@ -104,7 +114,7 @@ export function ClientImportStepReview({
     }
 
     return { newClients: newGroups.size, mergedClients: mergedGroups.size, animals, errorRows };
-  }, [prepared, excludedLines, conflictPolicy, existingGroupIndexes]);
+  }, [prepared, excludedLines, conflictPolicy, existingGroupIndexes, groupPolicies]);
 
   const visibleRows = useMemo(() => {
     const filtered = filter === "issues" ? prepared.filter((row) => row.issues.length > 0) : prepared;
@@ -124,7 +134,7 @@ export function ClientImportStepReview({
       </div>
 
       <div>
-        <p className="mb-3 text-xs font-medium text-animeo-muted">En cas de doublon avec une fiche existante</p>
+        <p className="mb-3 text-xs font-medium text-animeo-muted">En cas de doublon avec une fiche existante (modifiable ligne par ligne dans le tableau)</p>
         <div className="space-y-2">
           {POLICY_OPTIONS.map((option) => (
             <label key={option.value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${conflictPolicy === option.value ? "border-animeo bg-animeo-soft" : "border-animeo-border-soft bg-white hover:bg-animeo-bg"}`}>
@@ -176,8 +186,9 @@ export function ClientImportStepReview({
             </thead>
             <tbody className="divide-y divide-animeo-border-soft">
               {visibleRows.map((row) => {
-                const status = rowStatus(row, conflictPolicy, existingGroupIndexes);
+                const status = rowStatus(row, conflictPolicy, existingGroupIndexes, groupPolicies);
                 const excluded = excludedLines.has(row.lineNumber);
+                const duplicate = status !== "error" && existingGroupIndexes?.has(row.groupIndex) ? matchInfo.get(row.groupIndex) : undefined;
                 return (
                   <tr key={row.lineNumber} className={excluded ? "opacity-50" : ""}>
                     <td className="px-4 py-2.5 font-bold text-animeo-dark">{row.lineNumber}</td>
@@ -187,8 +198,19 @@ export function ClientImportStepReview({
                     </td>
                     <td className="px-4 py-2.5">
                       <span className={`inline-flex rounded-lg px-2 py-1 text-xs font-extrabold ${STATUS_CLASSES[status]}`}>{STATUS_LABELS[status]}</span>
+                      {duplicate ? (
+                        <select
+                          value={groupPolicies.get(row.groupIndex) ?? conflictPolicy}
+                          onChange={(event) => onGroupPolicyChange(row.groupIndex, event.target.value as ConflictPolicy)}
+                          aria-label={`Ligne ${row.lineNumber}, doublon de ${duplicate.name} : que faire ?`}
+                          className="mt-1.5 block min-h-9 rounded-lg border border-animeo-border bg-animeo-surface px-2 text-xs font-semibold text-animeo-dark"
+                        >
+                          {(Object.keys(ROW_POLICY_LABELS) as ConflictPolicy[]).map((policy) => <option key={policy} value={policy}>{ROW_POLICY_LABELS[policy]}</option>)}
+                        </select>
+                      ) : null}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-animeo-muted">
+                      {duplicate ? <span className="block font-semibold text-animeo-dark">Déjà en base : {duplicate.name} ({REASON_LABELS[duplicate.reason]})</span> : null}
                       {row.issues.map((issue, index) => <span key={index} className="block">{issue.message}</span>)}
                     </td>
                     <td className="px-4 py-2.5 text-right">

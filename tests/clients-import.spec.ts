@@ -108,6 +108,30 @@ test.describe("Import de fichiers clients", () => {
     await sql`DELETE FROM "Client" WHERE id = ${existing.id}`;
   });
 
+  test("choix par doublon : une ligne passée en « Créer une autre fiche » crée une seconde fiche (chantier 6)", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    await sql`
+      INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt")
+      VALUES ('e2e-import-isabelle', 'Isabelle', 'Roussel', '', 'isabelle.roussel.e2e@example.fr', 'Caen', '', now())
+    `;
+
+    const dialog = await openImportModal(page);
+    await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/duplicate-fr.csv");
+    await expect(dialog.getByText("Étape 2 sur 4 · Colonnes")).toBeVisible({ timeout: 10000 });
+    await dialog.getByRole("button", { name: "Continuer" }).click();
+    await expect(dialog.getByText("Vérification des fiches déjà existantes")).toHaveCount(0, { timeout: 10000 });
+
+    // La fiche trouvée est nommée, avec la raison.
+    await expect(dialog.getByText("Déjà en base : Isabelle Roussel (même e-mail)")).toBeVisible();
+    await dialog.getByRole("combobox", { name: /doublon de Isabelle Roussel/ }).selectOption("CREER");
+    await expect(dialog.getByText("Nouveau", { exact: true })).toBeVisible();
+
+    await dialog.getByRole("button", { name: /Importer \d+ client/ }).click();
+    await expect(dialog.getByText("Clients créés")).toBeVisible({ timeout: 15000 });
+    const matches = await sql`SELECT id FROM "Client" WHERE email = 'isabelle.roussel.e2e@example.fr'`;
+    expect(matches.length, "choix explicite : une seconde fiche").toBe(2);
+  });
+
   test("une ligne sans nom est comptée en erreur sans bloquer l'import des autres lignes", async ({ page }) => {
     const dialog = await openImportModal(page);
     await dialog.locator('input[type="file"]').setInputFiles("tests/fixtures/clients-import/with-error-row.csv");

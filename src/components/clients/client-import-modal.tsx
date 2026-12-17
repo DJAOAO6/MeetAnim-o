@@ -18,7 +18,10 @@ import {
   checkClientMatchesAction,
   type ConflictPolicy,
   type ImportRowPayload,
+  type ImportMatchReason,
 } from "@/lib/clients-import-actions";
+
+type ExistingMatch = { name: string; reason: ImportMatchReason };
 import { notify } from "@/lib/notify";
 import type { AnimalSpecies } from "@/data/species";
 
@@ -72,6 +75,10 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
   const [defaultSpecies, setDefaultSpecies] = useState<AnimalSpecies>("Chien");
   const [excludedLines, setExcludedLines] = useState<Set<number>>(new Set());
   const [existingGroupIndexes, setExistingGroupIndexes] = useState<Set<number> | null>(null);
+  // Fiche trouvée pour chaque doublon, et choix fait ligne par ligne
+  // (chantier 6) ; sans choix, celui du haut de l'aperçu s'applique.
+  const [matchInfo, setMatchInfo] = useState<Map<number, ExistingMatch>>(new Map());
+  const [groupPolicies, setGroupPolicies] = useState<Map<number, ConflictPolicy>>(new Map());
   const [checkingMatches, setCheckingMatches] = useState(false);
 
   const [importId, setImportId] = useState<string | null>(null);
@@ -106,6 +113,7 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
   async function goToReview() {
     setStep("review");
     setExistingGroupIndexes(null);
+    setGroupPolicies(new Map());
     setCheckingMatches(true);
 
     const candidates = groups.map((group) => ({
@@ -126,11 +134,15 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
 
     const firstLineToGroupIndex = new Map(groups.map((group, index) => [group.lineNumbers[0], index]));
     const existing = new Set<number>();
+    const info = new Map<number, ExistingMatch>();
     for (const match of result.matches) {
       if (!match.existing) continue;
       const groupIndex = firstLineToGroupIndex.get(match.lineNumber);
-      if (groupIndex !== undefined) existing.add(groupIndex);
+      if (groupIndex === undefined) continue;
+      existing.add(groupIndex);
+      if (match.existingName && match.reason) info.set(groupIndex, { name: match.existingName, reason: match.reason });
     }
+    setMatchInfo(info);
     setExistingGroupIndexes(existing);
   }
 
@@ -143,8 +155,18 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
     });
   }
 
+  /** Lignes à envoyer, avec le choix fait pour chaque doublon. */
+  function payloadOf(): ImportRowPayload[] {
+    return prepared
+      .filter((row) => !excludedLines.has(row.lineNumber))
+      .map((row) => {
+        const policy = groupPolicies.get(row.groupIndex);
+        return policy ? { ...toImportRowPayload(row), policy } : toImportRowPayload(row);
+      });
+  }
+
   async function startImport() {
-    const payloadRows = prepared.filter((row) => !excludedLines.has(row.lineNumber)).map(toImportRowPayload);
+    const payloadRows = payloadOf();
     if (payloadRows.length === 0) return;
 
     setStep("run");
@@ -185,7 +207,7 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
 
   function resumeImport() {
     if (!importId || !runState || runState.phase !== "chunk_failed") return;
-    const payloadRows = prepared.filter((row) => !excludedLines.has(row.lineNumber)).map(toImportRowPayload);
+    const payloadRows = payloadOf();
     setRunState({ phase: "running", done: runState.done, total: runState.total });
     void runChunks(importId, payloadRows, runState.done);
   }
@@ -243,6 +265,9 @@ export function ClientImportModal({ onClose, onImported }: { onClose: () => void
                   excludedLines={excludedLines}
                   onToggleExclude={toggleExclude}
                   existingGroupIndexes={existingGroupIndexes}
+                  matchInfo={matchInfo}
+                  groupPolicies={groupPolicies}
+                  onGroupPolicyChange={(groupIndex, policy) => setGroupPolicies((current) => new Map(current).set(groupIndex, policy))}
                   onBack={() => setStep("columns")}
                   onStartImport={() => void startImport()}
                 />

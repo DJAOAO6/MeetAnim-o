@@ -101,6 +101,8 @@ const rowPayloadSchema = z.object({
   city: z.string().trim().max(200),
   status: z.enum(["ACTIF", "INACTIF"]),
   animal: animalPayloadSchema.nullable(),
+  /** Choix fait pour ce doublon dans l'aperçu (chantier 6) ; à défaut, celui de l'import. */
+  policy: conflictPolicySchema.optional(),
 });
 
 export type ImportRowPayload = z.infer<typeof rowPayloadSchema>;
@@ -158,19 +160,26 @@ function indexClient(index: ClientIndex, client: ClientCandidate): void {
 
 type IdentityFields = { email: string; phone: string; lastName: string; firstName: string; city: string };
 
+export type ImportMatchReason = "email" | "phone" | "name";
+
 function findExistingClient(index: ClientIndex, row: IdentityFields): ClientCandidate | null {
+  return findExistingMatch(index, row)?.client ?? null;
+}
+
+function findExistingMatch(index: ClientIndex, row: IdentityFields): { client: ClientCandidate; reason: ImportMatchReason } | null {
   if (row.email) {
     const match = index.byEmail.get(row.email.toLowerCase());
-    if (match) return match;
+    if (match) return { client: match, reason: "email" };
   }
   // Même numéro ET même nom de famille (chantier 6) : deux personnes d'un
   // foyer partagent souvent un téléphone, ce ne sont pas pour autant la même.
   const key = phoneKey(row.phone);
   if (key) {
     const match = index.byPhone.get(key);
-    if (match && plainText(match.lastName) === plainText(row.lastName)) return match;
+    if (match && plainText(match.lastName) === plainText(row.lastName)) return { client: match, reason: "phone" };
   }
-  return index.byNameCity.get(nameCityKey(row.lastName, row.firstName, row.city)) ?? null;
+  const byName = index.byNameCity.get(nameCityKey(row.lastName, row.firstName, row.city));
+  return byName ? { client: byName, reason: "name" } : null;
 }
 
 // --- checkClientMatchesAction ---------------------------------------------
@@ -194,7 +203,8 @@ const checkMatchesSchema = z.object({
 });
 
 export type MatchCandidate = z.infer<typeof matchCandidateSchema>;
-export type ClientMatch = { lineNumber: number; existing: boolean };
+/** `existingName` et `reason` : la fiche trouvée, pour choisir en connaissance de cause. */
+export type ClientMatch = { lineNumber: number; existing: boolean; existingName?: string; reason?: ImportMatchReason };
 export type CheckClientMatchesResult = { ok: true; matches: ClientMatch[] } | { ok: false; error: string };
 
 export async function checkClientMatchesAction(candidates: MatchCandidate[]): Promise<CheckClientMatchesResult> {
@@ -205,10 +215,12 @@ export async function checkClientMatchesAction(candidates: MatchCandidate[]): Pr
   if (!parsed.success) return { ok: false, error: "Données invalides." };
 
   const index = await loadClientIndex();
-  const matches = parsed.data.candidates.map((candidate) => ({
-    lineNumber: candidate.lineNumber,
-    existing: findExistingClient(index, candidate) !== null,
-  }));
+  const matches = parsed.data.candidates.map((candidate): ClientMatch => {
+    const match = findExistingMatch(index, candidate);
+    return match
+      ? { lineNumber: candidate.lineNumber, existing: true, existingName: `${match.client.firstName} ${match.client.lastName}`.trim(), reason: match.reason }
+      : { lineNumber: candidate.lineNumber, existing: false };
+  });
 
   return { ok: true, matches };
 }
@@ -248,8 +260,9 @@ export async function importClientsChunkAction(importId: string, rows: ImportRow
       }
 
       const existing = findExistingClient(index, row);
+      const policy = row.policy ?? clientImport.conflictPolicy;
 
-      if (existing && clientImport.conflictPolicy === "IGNORE") {
+      if (existing && policy === "IGNORE") {
         skippedRows += 1;
         results.push({ lineNumber: row.lineNumber, status: "duplicate_ignored" });
         continue;
@@ -258,7 +271,7 @@ export async function importClientsChunkAction(importId: string, rows: ImportRow
       let clientRecord: ClientCandidate;
       let isNewClient = false;
 
-      if (existing && clientImport.conflictPolicy === "COMPLETE") {
+      if (existing && policy === "COMPLETE") {
         // On ne remplit que les champs vides de la fiche existante — jamais
         // une valeur déjà saisie n'est écrasée (D7).
         const patch: Partial<Pick<DbClient, "phone" | "email" | "address" | "postalCode" | "city">> = {};
