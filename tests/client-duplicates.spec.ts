@@ -4,7 +4,8 @@ import { neon } from "./helpers/sql";
 
 /**
  * Doublons de clients (chantier 6) : avertissement pendant la saisie, refus
- * d'un e-mail déjà pris sauf « Créer quand même », fiche archivée à restaurer.
+ * d'un e-mail déjà pris sauf « Créer quand même », fiche archivée à restaurer,
+ * fusion de deux fiches par le praticien.
  */
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -12,6 +13,7 @@ const P = "e2e-dup-";
 const LAST = "Doublontest";
 
 async function cleanup() {
+  await sql`DELETE FROM "Appointment" WHERE id LIKE ${P + "%"}`;
   await sql`DELETE FROM "Client" WHERE id LIKE ${P + "%"} OR "lastName" = ${LAST}`;
 }
 
@@ -72,3 +74,53 @@ test("autre personne du foyer (même téléphone, autre nom) : aucun avertisseme
   await page.waitForTimeout(1200);
   await expect(dialog.getByTestId("similar-clients")).toHaveCount(0);
 });
+
+test("fusion : le praticien réunit deux fiches, rien ne se perd, l’animal en double n’en fait plus qu’un", async ({ page }) => {
+  const keep = P + "marie";
+  const removed = P + "marie2";
+  await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "postalCode", "updatedAt") VALUES (${removed}, 'Marie', ${LAST}, '06 11 22 33 44', '', 'Rouen', '3 rue des Lilas', '76000', now())`;
+  await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${P + "rex"}, ${keep}, 'Rex', 'Chien', 'Labrador', '', '', '', '', '', 'Boiterie', '', '', '', now())`;
+  await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${P + "rex2"}, ${removed}, 'rex', 'Chien', '', '', '30 kg', '', '', '', 'Chute', '', '', '', now())`;
+  await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${P + "mimi"}, ${removed}, 'Mimi', 'Chat', '', '', '', '', '', '', '', '', '', '', now())`;
+  await sql`INSERT INTO "Consultation" (id, "animalId", date, service, mode, price, summary) VALUES (${P + "consult"}, ${P + "rex2"}, '2026-11-12T09:00:00.000Z', 'Séance', 'CABINET', 60, 'Bassin libéré.')`;
+  await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientId", "clientName", "animalId", "animalName", "serviceName", mode, location, price, status, notes, "createdAt", "updatedAt")
+    VALUES (${P + "rdv"}, '2030-01-15T00:00:00.000Z', '10:00', 60, ${removed}, ${`Marie ${LAST}`}, ${P + "rex2"}, 'rex', 'Ostéopathie', 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now(), now())`;
+
+  // Fusionner retire une fiche : même permission que supprimer, accordée le temps du test.
+  const testEmail = "praticien-test@pf-osteo-animale.fr";
+  const [user] = await sql`SELECT permissions FROM "User" WHERE email = ${testEmail}`;
+  await sql`UPDATE "User" SET permissions = array_append(array_remove(permissions, 'DELETE_CLIENTS'), 'DELETE_CLIENTS') WHERE email = ${testEmail}`;
+  try {
+    await mergeFromProfile(page, keep, removed);
+  } finally {
+    await sql`UPDATE "User" SET permissions = ${user.permissions}::text[] WHERE email = ${testEmail}`;
+  }
+
+  const [gone] = await sql`SELECT count(*)::int AS count FROM "Client" WHERE id = ${removed}`;
+  expect(gone.count, "la fiche retirée est supprimée").toBe(0);
+  const [client] = await sql`SELECT address, "postalCode", email FROM "Client" WHERE id = ${keep}`;
+  expect(client, "adresse manquante complétée, e-mail gardé").toMatchObject({ address: "3 rue des Lilas", postalCode: "76000", email: "marie.doublontest@example.test" });
+  const animals = await sql`SELECT id, name, weight, history FROM "Animal" WHERE "clientId" = ${keep} ORDER BY name`;
+  expect(animals.map((animal) => animal.id)).toEqual([P + "mimi", P + "rex"]);
+  expect(animals[1]).toMatchObject({ weight: "30 kg", history: "Boiterie\n\nChute" });
+  const [consultation] = await sql`SELECT "animalId" FROM "Consultation" WHERE id = ${P + "consult"}`;
+  expect(consultation.animalId, "la séance suit l’animal réuni").toBe(P + "rex");
+  const [appointment] = await sql`SELECT "clientId", "animalId", status FROM "Appointment" WHERE id = ${P + "rdv"}`;
+  expect(appointment, "le rendez-vous change de fiche, sans être annulé").toEqual({ clientId: keep, animalId: P + "rex", status: "CONFIRMED" });
+});
+
+async function mergeFromProfile(page: Page, keep: string, removed: string) {
+  await page.goto(`/dashboard/clients/${removed}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: `Plus d’actions pour Marie ${LAST}` }).click();
+  await page.getByRole("menuitem", { name: "Fusionner avec une autre fiche" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fusionner deux fiches" });
+  await dialog.getByRole("button", { name: `Choisir Marie ${LAST}` }).click();
+
+  // Par défaut on garde la fiche ouverte ; on choisit l’autre.
+  await expect(dialog.getByRole("radio", { checked: true })).toHaveValue(removed);
+  await dialog.locator(`input[type="radio"][value="${keep}"]`).check();
+  await expect(dialog.getByTestId("merge-summary")).toContainText("passent sur la fiche");
+  await dialog.getByRole("button", { name: "Fusionner les fiches" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/clients/${keep}$`));
+  await expect(dialog).toHaveCount(0);
+}

@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { dbFor, organizationIdOf } from "@/lib/db";
 import { eraseClient, eraseClientOutside } from "@/lib/client-erasure";
+import { mergeClients } from "@/lib/client-merge";
+import { eraseMailjetContactIfUnused } from "@/lib/mailjet-erasure";
 import { imageProblem } from "@/lib/images/validate-image";
 import { currentDb } from "@/lib/organization";
 import { getCurrentUser, requireUser } from "@/lib/auth/dal";
@@ -68,6 +70,82 @@ export async function deleteClientAction(clientId: string): Promise<ClientAction
 
   revalidateAfterClientErasure();
   return { ok: true };
+}
+
+/** Une fiche telle que la fenêtre de fusion la présente. */
+export type MergeSide = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  archived: boolean;
+  createdAt: string;
+  animals: string[];
+  appointments: number;
+  documents: number;
+};
+
+/** Les deux fiches à réunir, pour choisir laquelle garder. */
+export async function mergePreviewAction(firstId: string, secondId: string): Promise<{ ok: true; sides: [MergeSide, MergeSide] } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (!hasPermission(user, "DELETE_CLIENTS")) return { ok: false, error: "Vous n'avez pas la permission de fusionner des fiches." };
+  if (!firstId || !secondId || firstId === secondId) return { ok: false, error: "Choisissez une autre fiche." };
+  const db = await currentDb();
+  const rows = await db.client.findMany({
+    where: { id: { in: [firstId, secondId] } },
+    select: {
+      id: true, firstName: true, lastName: true, email: true, phone: true, city: true, archivedAt: true, createdAt: true,
+      animals: { select: { name: true }, orderBy: { name: "asc" } },
+      _count: { select: { appointments: true, documents: true } },
+    },
+  });
+  const side = (id: string): MergeSide | null => {
+    const row = rows.find((candidate) => candidate.id === id);
+    return row ? {
+      id: row.id,
+      name: `${row.firstName} ${row.lastName}`.trim(),
+      email: row.email,
+      phone: row.phone,
+      city: row.city,
+      archived: row.archivedAt !== null,
+      createdAt: row.createdAt.toISOString(),
+      animals: row.animals.map((animal) => animal.name),
+      appointments: row._count.appointments,
+      documents: row._count.documents,
+    } : null;
+  };
+  const first = side(firstId);
+  const second = side(secondId);
+  if (!first || !second) return { ok: false, error: "Fiche introuvable." };
+  return { ok: true, sides: [first, second] };
+}
+
+/**
+ * Réunit deux fiches du même client (chantier 6) : la fiche retirée part,
+ * tout ce qu'elle contenait passe sur la fiche gardée (client-merge.ts).
+ * Même droit que la suppression : une fiche disparaît.
+ */
+export async function mergeClientsAction(keptId: string, removedId: string): Promise<{ ok: true; keptId: string } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (!hasPermission(user, "DELETE_CLIENTS")) return { ok: false, error: "Vous n'avez pas la permission de fusionner des fiches." };
+  if (typeof keptId !== "string" || typeof removedId !== "string" || keptId === removedId) return { ok: false, error: "Choisissez deux fiches différentes." };
+  const db = await currentDb();
+  const merge = await mergeClients(db, keptId, removedId);
+  if (!merge) return { ok: false, error: "Fiche introuvable." };
+  await logAudit({
+    userId: user.id,
+    action: "CLIENT_UPDATED",
+    entityType: "Client",
+    entityId: keptId,
+    metadata: { merged: true, removedClientId: removedId, movedAnimals: merge.movedAnimals, joinedAnimals: merge.joinedAnimals, movedAppointments: merge.movedAppointments },
+  });
+  await logAudit({ userId: user.id, action: "CLIENT_DELETED", entityType: "Client", entityId: removedId, metadata: { mergedInto: keptId } });
+  // L'adresse de la fiche retirée ne sert plus à personne : retirée de Mailjet.
+  if (merge.removedEmail) after(() => eraseMailjetContactIfUnused(merge.removedEmail).catch(() => {}));
+  revalidateAfterClientErasure();
+  revalidatePath(`/dashboard/clients/${keptId}`);
+  return { ok: true, keptId };
 }
 
 /** Pages qui affichaient le client, ses rendez-vous ou ses tournées. */

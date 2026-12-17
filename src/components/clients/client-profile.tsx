@@ -10,9 +10,10 @@ import { AnimalRecord } from "@/components/clients/animal-record";
 import { AnimalSideCards } from "@/components/clients/animal-side-cards";
 import { ClientDocumentsCard, downloadFile, type DocumentsController } from "@/components/clients/client-documents";
 import { ClientEditModal } from "@/components/clients/client-edit-modal";
+import { MergeClientsModal } from "@/components/clients/merge-clients-modal";
 import { ReminderScheduleModal, type ReminderFormValue } from "@/components/reminders/reminder-schedule-modal";
 import { PageHeader } from "@/components/layout/page-header";
-import { Archive, ArchiveRestore, ChevronLeft, Download, Mail, MapPin, Navigation, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, Download, Mail, MapPin, Merge, Navigation, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -58,6 +59,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
   const [deletingClient, startDeletingClient] = useTransition();
   const [archiving, startArchiving] = useTransition();
   const [editingClient, setEditingClient] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [savingClient, setSavingClient] = useState(false);
   const [addingAnimal, setAddingAnimal] = useState(false);
   const [schedulingReminder, setSchedulingReminder] = useState(false);
@@ -239,6 +241,8 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
     // Droit d'accès du client (RGPD-07) : sa fiche, ses animaux, ses
     // rendez-vous, ses comptes rendus et ses documents, en un fichier.
     { label: "Exporter ses données", icon: <Download aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => downloadFile(`/api/clients/${clientInfo.id}/export`) },
+    // Même droit que la suppression : la fusion retire une des deux fiches.
+    ...(canDelete ? [{ label: "Fusionner avec une autre fiche", icon: <Merge aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setMerging(true) }] : []),
     ...(canDelete ? [{ label: "Supprimer le client", icon: <Trash2 aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setConfirmingDelete(true), destructive: true, disabled: deletingClient }] : []),
   ];
 
@@ -381,6 +385,19 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
 
       {archiveQuestion ? (
         <ConfirmModal title="Archiver ce client ?" message={archiveQuestion} confirmLabel="Archiver" destructive={false} onConfirm={archiveClient} onClose={() => setArchiveQuestion(null)} />
+      ) : null}
+
+      {merging ? (
+        <MergeClientsModal
+          client={clientInfo}
+          onClose={() => setMerging(false)}
+          onMerged={(keptId) => {
+            setMerging(false);
+            notify.success("Fiches fusionnées");
+            if (keptId === clientInfo.id) router.refresh();
+            else router.push(`/dashboard/clients/${keptId}`);
+          }}
+        />
       ) : null}
 
       {editingClient ? (
