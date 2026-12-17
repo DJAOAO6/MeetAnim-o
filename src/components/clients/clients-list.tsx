@@ -4,7 +4,7 @@ import { candidateWords, queryWords, scoreMatch } from "@/lib/fuzzy-match";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, FolderArchive, Plus, Trash2, Upload, UserPlus, Users, X } from "lucide-react";
+import { ChevronRight, FolderArchive, Plus, Trash2, Upload, UserPlus, Users } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NewClientModal } from "@/components/clients/new-client-modal";
 import { ClientImportModal } from "@/components/clients/client-import-modal";
@@ -16,6 +16,7 @@ import { SplitButton } from "@/components/ui/split-button";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { hasPermission } from "@/lib/auth/permissions";
 import { useDismissedDuplicates } from "@/components/clients/duplicate-pairs";
+import { SelectionBar, SelectionBarSpacer } from "@/components/ui/selection-bar";
 import { archiveClientsAction, deleteClientsAction, restoreClientsAction, upcomingAppointmentsOfClientsAction } from "@/lib/clients-actions";
 import { archiveConfirmationMessage, CLIENT_ERASURE_EFFECTS } from "@/lib/client-archive";
 import { notify } from "@/lib/notify";
@@ -367,29 +368,23 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
           d'onglets, sur une ligne, et la liste gagne un dégagement en bas :
           elle ne recouvre plus ni l'en-tête ni les dernières fiches. */}
       {selectionMode && selectedIds.size > 0 ? (
-        <div role="region" aria-label="Sélection" data-testid="clients-selection-bar" className="z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] md:sticky md:top-[var(--content-top)] md:mb-4 md:justify-between md:px-4 md:py-3">
-          <p className="min-w-0 flex-1 truncate text-sm font-medium md:flex-none md:text-base">{selectedIds.size} client{selectedIds.size > 1 ? "s" : ""} sélectionné{selectedIds.size > 1 ? "s" : ""}</p>
-          <div className="flex shrink-0 gap-2">
-            <Button type="button" variant="secondary" onClick={() => setSelectedIds(new Set())} aria-label="Désélectionner" icon={<X aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
-              <span className="max-md:hidden">Désélectionner</span>
+        <SelectionBar count={selectedIds.size} noun="client" onClear={() => setSelectedIds(new Set())} testId="clients-selection-bar">
+          {/* Archiver : réversible, ouvert à tous. Supprimer : définitif, sur permission. */}
+          {statusFilter === "Archivés" ? (
+            <Button type="button" variant="secondary" onClick={restoreSelected} disabled={archiving}>
+              {archiving ? "Restauration…" : "Restaurer"}
             </Button>
-            {/* Archiver : réversible, ouvert à tous. Supprimer : définitif, sur permission. */}
-            {statusFilter === "Archivés" ? (
-              <Button type="button" variant="secondary" onClick={restoreSelected} disabled={archiving}>
-                {archiving ? "Restauration…" : "Restaurer"}
-              </Button>
-            ) : (
-              <Button type="button" variant="secondary" onClick={askToArchiveSelected} disabled={archiving}>
-                {archiving ? "Archivage…" : "Archiver"}
-              </Button>
-            )}
-            {canDelete ? (
-              <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={deletingSelected} aria-label="Supprimer" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
-                <span className="max-md:hidden">{deletingSelected ? "Suppression…" : "Supprimer"}</span>
-              </Button>
-            ) : null}
-          </div>
-        </div>
+          ) : (
+            <Button type="button" variant="secondary" onClick={askToArchiveSelected} disabled={archiving}>
+              {archiving ? "Archivage…" : "Archiver"}
+            </Button>
+          )}
+          {canDelete ? (
+            <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={deletingSelected} aria-label="Supprimer" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
+              <span className="max-md:hidden">{deletingSelected ? "Suppression…" : "Supprimer"}</span>
+            </Button>
+          ) : null}
+        </SelectionBar>
       ) : null}
 
       <section aria-labelledby="clients-count" className="overflow-hidden rounded-lg border border-animeo-border bg-white">
@@ -485,7 +480,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
         <ClientImportModal onClose={() => setImportingClients(false)} onImported={() => router.refresh()} />
       ) : null}
       {/* Place de la barre de sélection posée en bas sur téléphone. */}
-      {selectionMode && selectedIds.size > 0 ? <div aria-hidden="true" className="h-20 md:hidden" /> : null}
+      {selectionMode && selectedIds.size > 0 ? <SelectionBarSpacer /> : null}
     </>
   );
 }

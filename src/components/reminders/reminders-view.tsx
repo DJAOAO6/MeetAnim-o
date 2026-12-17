@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { FilterChoices, FiltersButton, FilterSection, SearchField } from "@/components/ui/filters-popover";
 import { Icon } from "@/components/ui/icon";
+import { SelectionBar, SelectionBarSpacer } from "@/components/ui/selection-bar";
 import { Tabs } from "@/components/ui/tabs";
 import { notify } from "@/lib/notify";
 import { ignoreReminderAction, saveReminderAction, sendReminderAction, sendRemindersBulkAction, undoIgnoreReminderAction } from "@/lib/reminders-actions";
@@ -329,6 +330,21 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
         )}
       />
 
+      {/* Même barre de sélection que Clients et la carte (2026-12-17). */}
+      {selectionMode && selectedIds.size > 0 ? (
+        <SelectionBar
+          count={selectedIds.size}
+          noun="rappel"
+          detail={selectedDueCount !== selectedIds.size ? `${selectedDueCount} à envoyer` : undefined}
+          onClear={() => setSelectedIds(new Set())}
+          testId="reminders-selection-bar"
+        >
+          <Button type="button" onClick={() => markAsSent(Array.from(selectedIds))} disabled={isBulkSending || selectedDueCount === 0} icon={<Icon name="send" className="h-4 w-4" />}>
+            {isBulkSending ? "Envoi…" : `Envoyer${selectedDueCount > 0 ? ` ${selectedDueCount} rappel${selectedDueCount > 1 ? "s" : ""}` : ""}`}
+          </Button>
+        </SelectionBar>
+      ) : null}
+
       <section aria-label="Rappels" className="rounded-[var(--theme-card-radius,18px)] border border-animeo-border bg-animeo-surface">
         {/* Onglets de statut, puis le nombre de lignes et « Sélectionner ». */}
         <div className="flex flex-col gap-2 border-b border-animeo-border-soft px-3 pt-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-4">
@@ -352,9 +368,11 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
             <p className="text-sm text-animeo-muted" aria-live="polite">
               <span className="font-semibold text-animeo-dark">{filteredReminders.length}</span> rappel{filteredReminders.length > 1 ? "s" : ""}
             </p>
-            {/* En mode sélection, on en sort par « Annuler », dans la barre de sélection. */}
-            {filteredReminders.length > 0 && !selectionMode ? (
-              <Button type="button" variant="secondary" onClick={() => setSelectionMode(true)}>Sélectionner</Button>
+            {/* Même bouton que la liste des clients : « Sélectionner », puis « Terminé ». */}
+            {filteredReminders.length > 0 || selectionMode ? (
+              <Button type="button" variant="ghost" active={selectionMode} aria-pressed={selectionMode} onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))} className="shrink-0">
+                {selectionMode ? "Terminé" : "Sélectionner"}
+              </Button>
             ) : null}
           </div>
         </div>
@@ -363,22 +381,6 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
           <p className="border-b border-animeo-border-soft px-4 py-2 text-xs text-animeo-muted">
             Dont <span className="font-semibold text-animeo-warning">{overdueFromPreviousMonths} en retard</span> des mois précédents, gardé{overdueFromPreviousMonths > 1 ? "s" : ""} dans « Ce mois-ci » tant qu’ils ne sont pas traités.
           </p>
-        ) : null}
-
-        {selectionMode ? (
-          <div role="region" aria-label="Sélection" className="flex flex-wrap items-center justify-between gap-2 border-b border-animeo-border-soft bg-animeo-surface-alt px-4 py-2.5">
-            <p className="text-sm text-animeo-dark">
-              {selectedIds.size === 0 ? "Cochez les rappels à traiter." : (
-                <><span className="font-semibold">{selectedIds.size}</span> sélectionné{selectedIds.size > 1 ? "s" : ""}{selectedDueCount !== selectedIds.size ? ` · ${selectedDueCount} à envoyer` : ""}</>
-              )}
-            </p>
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" onClick={exitSelectionMode}>Annuler</Button>
-              <Button type="button" onClick={() => markAsSent(Array.from(selectedIds))} disabled={isBulkSending || selectedDueCount === 0} icon={<Icon name="send" className="h-4 w-4" />}>
-                {isBulkSending ? "Envoi…" : `Envoyer${selectedDueCount > 0 ? ` ${selectedDueCount} rappel${selectedDueCount > 1 ? "s" : ""}` : ""}`}
-              </Button>
-            </div>
-          </div>
         ) : null}
 
         <RemindersTable
@@ -392,6 +394,7 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
           onIgnore={ignoreReminder}
         />
       </section>
+      {selectionMode && selectedIds.size > 0 ? <SelectionBarSpacer /> : null}
 
       {activeReminder ? (
         <ReminderModal reminder={activeReminder} professionalSlug={professionalSlug} messageTemplate={messageTemplate} sending={isSending} onClose={() => setActiveReminder(null)} onSend={sendSingleReminder} />

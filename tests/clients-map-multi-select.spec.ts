@@ -87,7 +87,7 @@ test.describe("Carte clients — sélection multiple", () => {
 
     await marker(page, "SelUnE2E").click({ modifiers: ["Control"] });
     await expect(bar(page)).toContainText("1 client sélectionné");
-    await bar(page).getByRole("button", { name: "Tout désélectionner" }).click();
+    await bar(page).getByRole("button", { name: "Désélectionner" }).click();
     await expect(bar(page)).toHaveCount(0);
   });
 
