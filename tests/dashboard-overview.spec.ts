@@ -146,7 +146,12 @@ test("le graphique change de pas avec la période choisie", async ({ page }) => 
   await expect(chart.getByText(/^\d+ cette semaine$/)).toBeVisible();
   await expect(chart.getByTestId("week-column")).toHaveCount(7);
   await chart.getByRole("combobox", { name: "Période du graphique" }).selectOption("year");
-  await expect(chart.getByText("Un point par mois")).toBeVisible();
-  // Douze points, un par mois : la courbe suit vraiment la période.
-  await expect(chart.locator("svg circle")).toHaveCount(12);
+  // Même graphique en colonnes sur toutes les périodes (2026-12-17) :
+  // douze colonnes, une par mois, le mois en cours encadré.
+  await expect(chart.getByText(/^\d+ cette année · par mois$/)).toBeVisible();
+  await expect(chart.getByTestId("week-column")).toHaveCount(12);
+  await expect(chart.locator('[data-testid="week-column"][data-when="today"]')).toHaveCount(1);
+  await chart.getByRole("combobox", { name: "Période du graphique" }).selectOption("month");
+  await expect(chart.getByText(/^\d+ ce mois-ci · par semaine$/)).toBeVisible();
+  await expect(chart.locator('[data-testid="week-column"][data-when="today"]')).toHaveCount(1);
 });
