@@ -67,3 +67,12 @@ Script en lecture seule : `scripts/detect-client-duplicates.ts`.
 
 - Rattacher automatiquement une réservation sur le **seul e-mail** (sans le nom), c'est le comportement avant RGPD-16. Garder l'exigence du nom, ou passer par une suggestion ?
 - Faut-il lancer le script de détection sur la production maintenant (lecture seule) ?
+
+## Fait le 2026-12-17, sans migration
+
+- Règle unique : `src/lib/client-identity.ts`, testée seule (`tests-unit/client-identity.test.ts`).
+- Nouveau client, création rapide dans un rendez-vous, modification d'une fiche : avertissement en direct « Ce client existe (peut-être) déjà ».
+  - Gestes proposés : « Ouvrir la fiche », « Choisir ce client » dans un rendez-vous, « Restaurer » si la fiche est archivée.
+- Même e-mail : le serveur refuse, sauf « Créer quand même » ou « Enregistrer quand même ». En modification, le refus ne joue que si l'e-mail change.
+- Import : un même téléphone ne rattache plus à une fiche que si le nom de famille est aussi le même.
+- Restent en attente de ta réponse : la règle de la réservation, la fusion de deux fiches, l'aperçu d'import par doublon, la migration (contraintes en base). Sans contrainte en base, deux enregistrements exactement simultanés peuvent encore passer.

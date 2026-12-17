@@ -13,6 +13,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { logAudit } from "@/lib/audit";
 import { clientInclude, mapAnimal, mapClient } from "@/lib/clients";
 import { clientSearchQuerySchema, rankClientsAndAnimals } from "@/lib/client-search";
+import { emailKey, findDuplicates, type ClientIdentity, type DuplicateLevel, type DuplicateReason } from "@/lib/client-identity";
 import { MAX_ARCHIVE_BATCH, type UpcomingAppointments } from "@/lib/client-archive";
 import { geocodeClientAddress, type PreciseGeocode } from "@/lib/geocoding";
 import { avatarBackgroundFor, avatarForSpecies } from "@/data/animal-visuals";
@@ -176,9 +177,57 @@ export type ClientContactInput = {
   address: string;
 };
 
-export type ClientResult = { ok: true; client: Client } | { ok: false; error: string };
+export type ClientResult = { ok: true; client: Client } | { ok: false; error: string; duplicate?: SimilarClient };
 
-export async function createClientAction(input: ClientContactInput): Promise<ClientResult> {
+/** Une fiche qui ressemble à celle qu'on saisit (chantier 6), sans autre donnée personnelle que le nom et la commune. */
+export type SimilarClient = { id: string; name: string; city: string; archived: boolean; level: DuplicateLevel; reason: DuplicateReason };
+
+type ScopedDb = Awaited<ReturnType<typeof currentDb>>;
+
+async function similarClientsIn(db: ScopedDb, input: ClientIdentity, excludeId?: string): Promise<SimilarClient[]> {
+  // Toute la base de l'espace, champs courts seulement : quelques milliers de
+  // fiches au plus, et une faute de frappe ne se cherche pas en SQL.
+  const candidates = await db.client.findMany({ select: { id: true, firstName: true, lastName: true, email: true, phone: true, city: true, archivedAt: true } });
+  return findDuplicates(input, candidates, excludeId).map(({ client, level, reason }) => ({
+    id: client.id,
+    name: `${client.firstName} ${client.lastName}`.trim(),
+    city: client.city,
+    archived: client.archivedAt !== null,
+    level,
+    reason,
+  }));
+}
+
+/**
+ * Avertissement en direct pendant la saisie (création, création rapide,
+ * modification) : les fiches semblables de l'espace, les certaines d'abord.
+ */
+export async function findSimilarClientsAction(input: ClientIdentity, excludeId?: string): Promise<SimilarClient[]> {
+  await requireUser();
+  const db = await currentDb();
+  const identity: ClientIdentity = {
+    firstName: String(input.firstName ?? "").slice(0, 120),
+    lastName: String(input.lastName ?? "").slice(0, 120),
+    email: String(input.email ?? "").slice(0, 254),
+    phone: String(input.phone ?? "").slice(0, 40),
+    city: String(input.city ?? "").slice(0, 120),
+  };
+  if (!identity.lastName.trim() && !identity.email.trim() && !identity.phone.trim()) return [];
+  return similarClientsIn(db, identity, excludeId);
+}
+
+/** Même e-mail qu'une autre fiche : refusé, sauf confirmation (« Créer quand même »). */
+async function certainDuplicateIn(db: ScopedDb, input: ClientIdentity, excludeId?: string): Promise<{ ok: false; error: string; duplicate: SimilarClient } | null> {
+  const certain = (await similarClientsIn(db, input, excludeId)).find((match) => match.level === "certain");
+  if (!certain) return null;
+  return {
+    ok: false,
+    error: `Ce client existe déjà : ${certain.name}${certain.city ? ` (${certain.city})` : ""} a le même e-mail${certain.archived ? ", fiche archivée" : ""}.`,
+    duplicate: certain,
+  };
+}
+
+export async function createClientAction(input: ClientContactInput, options: { allowDuplicate?: boolean } = {}): Promise<ClientResult> {
   const user = await requireUser();
   const db = await currentDb();
 
@@ -187,6 +236,10 @@ export async function createClientAction(input: ClientContactInput): Promise<Cli
   if (!firstName || !lastName) return { ok: false, error: "Le prénom et le nom sont obligatoires." };
   const email = input.email.trim();
   if (email && !emailPattern.test(email)) return { ok: false, error: "Email invalide." };
+  if (!options.allowDuplicate) {
+    const duplicate = await certainDuplicateIn(db, { firstName, lastName, email, phone: input.phone, city: input.city });
+    if (duplicate) return duplicate;
+  }
 
   const created = await db.client.create({
     data: {
@@ -214,7 +267,7 @@ export async function createClientAction(input: ClientContactInput): Promise<Cli
 
 export type ClientWithAnimalsResult =
   | { ok: true; client: Client }
-  | { ok: false; error: string; animalErrors?: Record<number, AnimalFieldErrors> };
+  | { ok: false; error: string; animalErrors?: Record<number, AnimalFieldErrors>; duplicate?: SimilarClient };
 
 /**
  * « Nouveau client » avec ses animaux, en une fois (chantier C3).
@@ -225,7 +278,7 @@ export type ClientWithAnimalsResult =
  * n'est créé et l'erreur revient sur sa section : pas de client orphelin à
  * rattraper, ni de doublon si l'on réessaie.
  */
-export async function createClientWithAnimalsAction(input: { client: ClientContactInput; animals: UpdateAnimalInput[] }): Promise<ClientWithAnimalsResult> {
+export async function createClientWithAnimalsAction(input: { client: ClientContactInput; animals: UpdateAnimalInput[]; allowDuplicate?: boolean }): Promise<ClientWithAnimalsResult> {
   const user = await requireUser();
   const db = await currentDb();
 
@@ -235,6 +288,10 @@ export async function createClientWithAnimalsAction(input: { client: ClientConta
   const email = input.client.email.trim();
   if (email && !emailPattern.test(email)) return { ok: false, error: "Email invalide." };
   if (input.animals.length > 20) return { ok: false, error: "Vingt animaux au plus à la fois." };
+  if (!input.allowDuplicate) {
+    const duplicate = await certainDuplicateIn(db, { firstName, lastName, email, phone: input.client.phone, city: input.client.city });
+    if (duplicate) return duplicate;
+  }
 
   const animals: ValidAnimal[] = [];
   const animalErrors: Record<number, AnimalFieldErrors> = {};
@@ -287,11 +344,11 @@ export async function createClientWithAnimalsAction(input: { client: ClientConta
   return { ok: true, client: mapClient(created) };
 }
 
-export async function updateClientAction(clientId: string, input: ClientContactInput): Promise<ClientResult> {
+export async function updateClientAction(clientId: string, input: ClientContactInput, options: { allowDuplicate?: boolean } = {}): Promise<ClientResult> {
   const user = await requireUser();
   const db = await currentDb();
 
-  const existing = await db.client.findUnique({ where: { id: clientId }, select: { id: true, address: true, city: true } });
+  const existing = await db.client.findUnique({ where: { id: clientId }, select: { id: true, address: true, city: true, email: true } });
   if (!existing) return { ok: false, error: "Client introuvable." };
 
   const firstName = input.firstName.trim();
@@ -299,6 +356,12 @@ export async function updateClientAction(clientId: string, input: ClientContactI
   if (!firstName || !lastName) return { ok: false, error: "Le prénom et le nom sont obligatoires." };
   const email = input.email.trim();
   if (email && !emailPattern.test(email)) return { ok: false, error: "Email invalide." };
+  // Seulement si l'e-mail change : un doublon déjà en base ne doit pas
+  // empêcher de corriger un numéro de téléphone.
+  if (!options.allowDuplicate && emailKey(email) !== emailKey(existing.email)) {
+    const duplicate = await certainDuplicateIn(db, { firstName, lastName, email, phone: input.phone, city: input.city }, clientId);
+    if (duplicate) return duplicate;
+  }
 
   const fullName = `${firstName} ${lastName}`;
   const [updated] = await db.$transaction([

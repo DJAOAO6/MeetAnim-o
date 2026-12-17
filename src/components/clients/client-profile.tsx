@@ -161,11 +161,12 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
     });
   }
 
-  async function saveClientInfo(input: ClientContactInput) {
+  async function saveClientInfo(input: ClientContactInput, allowDuplicate: boolean) {
     setSavingClient(true);
-    const result = await updateClientAction(clientInfo.id, input);
+    const result = await updateClientAction(clientInfo.id, input, { allowDuplicate });
     setSavingClient(false);
     if (!result.ok) {
+      if (result.duplicate) return { duplicateError: result.error };
       notify.error(result.error);
       return;
     }

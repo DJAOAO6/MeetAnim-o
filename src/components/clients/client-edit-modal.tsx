@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { SimilarClientsNotice, useSimilarClients } from "@/components/clients/similar-clients-notice";
 import { Field, inputClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -11,7 +13,8 @@ import type { ClientContactInput } from "@/lib/clients-actions";
 type ClientEditModalProps = {
   client?: Client;
   onClose: () => void;
-  onSave: (input: ClientContactInput) => Promise<void>;
+  /** Renvoie le refus du serveur pour un e-mail déjà pris, pour proposer « Enregistrer quand même ». */
+  onSave: (input: ClientContactInput, allowDuplicate: boolean) => Promise<{ duplicateError: string } | void>;
   saving: boolean;
 };
 
@@ -26,6 +29,8 @@ export function ClientEditModal({ client, onClose, onSave, saving }: ClientEditM
     address: client?.address ?? "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [duplicateBlocked, setDuplicateBlocked] = useState(false);
+  const similar = useSimilarClients(draft, client?.id);
   const [initialSnapshot] = useState(() => JSON.stringify(draft));
   const isDirty = JSON.stringify(draft) !== initialSnapshot;
   const { guard } = useUnsavedChangesWarning(isDirty);
@@ -39,12 +44,21 @@ export function ClientEditModal({ client, onClose, onSave, saving }: ClientEditM
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await save(false);
+  }
+
+  async function save(allowDuplicate: boolean) {
     setError(null);
+    setDuplicateBlocked(false);
     if (!draft.firstName.trim() || !draft.lastName.trim()) {
       setError("Le prénom et le nom sont obligatoires.");
       return;
     }
-    await onSave(draft);
+    const refused = await onSave(draft, allowDuplicate);
+    if (refused) {
+      setError(refused.duplicateError);
+      setDuplicateBlocked(true);
+    }
   }
 
   // onSubmit : la fenêtre rend elle-même le <form> autour du contenu et de
@@ -65,9 +79,22 @@ export function ClientEditModal({ client, onClose, onSave, saving }: ClientEditM
       }
     >
       <div className="space-y-5">
-          {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
+          {error ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">
+              <span>{error}</span>
+              {duplicateBlocked ? <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void save(true)}>Enregistrer quand même</Button> : null}
+            </div>
+          ) : null}
 
           <ClientContactFields draft={draft} onChange={update} />
+          <SimilarClientsNotice
+            matches={similar}
+            actionsFor={(match) => (
+              <Link href={`/dashboard/clients/${match.id}`} target="_blank" rel="noopener" className="inline-flex min-h-9 items-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-xs font-semibold text-animeo-dark hover:bg-animeo-soft">
+                Voir la fiche
+              </Link>
+            )}
+          />
       </div>
     </Modal>
   );

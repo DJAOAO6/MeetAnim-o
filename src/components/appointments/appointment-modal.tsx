@@ -348,6 +348,13 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
         <QuickCreateClient
           initialQuery={creatingClient}
           onClose={() => setCreatingClient(null)}
+          onPickExisting={(clientId) => {
+            const existing = [...addedClients, ...clients].find((client) => client.id === clientId);
+            if (!existing) return false;
+            selectClient(existing);
+            setCreatingClient(null);
+            return true;
+          }}
           onCreated={(client) => {
             setAddedClients((current) => [client, ...current]);
             selectClient(client);

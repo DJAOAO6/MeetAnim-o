@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
 import { ClientContactFields } from "@/components/clients/client-edit-modal";
 import { AnimalFields, animalInputFrom, emptyAnimalDraft, focusFirstAnimalError, validateAnimalDraft, withoutChangedErrors, type AnimalDraft } from "@/components/clients/animal-fields";
-import { createClientWithAnimalsAction, type ClientContactInput } from "@/lib/clients-actions";
+import { createClientWithAnimalsAction, restoreClientsAction, type ClientContactInput, type SimilarClient } from "@/lib/clients-actions";
+import { SimilarClientsNotice, useSimilarClients } from "@/components/clients/similar-clients-notice";
+import { notify } from "@/lib/notify";
 import type { AnimalFieldErrors } from "@/lib/animal-validation";
 import type { Client } from "@/data/clients";
 
@@ -39,7 +42,12 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
     document.getElementById(`${prefixOf(focusKey)}-name`)?.focus();
   }, [focusKey]);
   const [error, setError] = useState<string | null>(null);
+  // Refusé par le serveur pour un e-mail déjà pris : « Créer quand même »
+  // reprend le même enregistrement (avec ou sans animal).
+  const [blockedWithAnimals, setBlockedWithAnimals] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+  const router = useRouter();
+  const similar = useSimilarClients(contact);
   const isDirty = JSON.stringify(contact) !== JSON.stringify(emptyContact) || sections.some((section) => JSON.stringify(section.draft) !== JSON.stringify(emptyAnimalDraft));
   const { guard } = useUnsavedChangesWarning(isDirty);
 
@@ -65,8 +73,19 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
     setSections((current) => current.filter((section) => section.key !== key));
   }
 
-  async function save(withAnimals: boolean) {
+  async function openExisting(match: SimilarClient) {
+    if (match.archived) {
+      const result = await restoreClientsAction([match.id]);
+      if (!result.ok) return void notify.error(result.error);
+      notify.success(`${match.name} est de retour dans la liste.`);
+    }
+    onClose();
+    router.push(`/dashboard/clients/${match.id}`);
+  }
+
+  async function save(withAnimals: boolean, allowDuplicate = false) {
     setError(null);
+    setBlockedWithAnimals(null);
     if (!contact.firstName.trim() || !contact.lastName.trim()) {
       setError("Le prénom et le nom du propriétaire sont obligatoires.");
       return;
@@ -83,10 +102,11 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
     }
 
     setSaving(true);
-    const result = await createClientWithAnimalsAction({ client: contact, animals: kept.map((section) => animalInputFrom(section.draft)) });
+    const result = await createClientWithAnimalsAction({ client: contact, animals: kept.map((section) => animalInputFrom(section.draft)), allowDuplicate });
     setSaving(false);
     if (!result.ok) {
       setError(result.error);
+      if (result.duplicate) setBlockedWithAnimals(withAnimals);
       if (result.animalErrors) {
         setSections((current) => current.map((section, index) => ({ ...section, errors: result.animalErrors?.[index] ?? {} })));
       }
@@ -120,11 +140,28 @@ export function NewClientModal({ onClose, onCreated }: { onClose: () => void; on
       }
     >
       <div className="space-y-6">
-        {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
+        {error ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">
+            <span>{error}</span>
+            {blockedWithAnimals !== null ? (
+              <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void save(blockedWithAnimals, true)}>Créer quand même</Button>
+            ) : null}
+          </div>
+        ) : null}
 
         <section aria-labelledby="new-client-owner">
           <h3 id="new-client-owner" className="mb-3 text-sm font-semibold text-animeo-dark">Propriétaire</h3>
           <ClientContactFields draft={contact} onChange={updateContact} />
+          <div className="mt-3 empty:hidden">
+            <SimilarClientsNotice
+              matches={similar}
+              actionsFor={(match) => (
+                <Button type="button" variant="secondary" size="sm" onClick={() => void openExisting(match)}>
+                  {match.archived ? "Restaurer et ouvrir" : "Ouvrir la fiche"}
+                </Button>
+              )}
+            />
+          </div>
         </section>
 
         {sections.map((section, index) => (

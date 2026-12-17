@@ -1,6 +1,7 @@
 "use server";
 
 import { normalizeSex } from "@/lib/animal-validation";
+import { phoneKey, plainText } from "@/lib/client-identity";
 import { requireModule } from "@/lib/module-access";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -114,11 +115,6 @@ export type RowResult = { lineNumber: number; status: RowResultStatus; message?:
 
 type ClientCandidate = Pick<DbClient, "id" | "firstName" | "lastName" | "phone" | "email" | "address" | "city" | "postalCode">;
 
-function phoneKey(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("33") && digits.length === 11) return `0${digits.slice(2)}`;
-  return digits;
-}
 
 function nameCityKey(lastName: string, firstName: string, city: string): string {
   const normalize = (value: string) => value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -167,10 +163,12 @@ function findExistingClient(index: ClientIndex, row: IdentityFields): ClientCand
     const match = index.byEmail.get(row.email.toLowerCase());
     if (match) return match;
   }
+  // Même numéro ET même nom de famille (chantier 6) : deux personnes d'un
+  // foyer partagent souvent un téléphone, ce ne sont pas pour autant la même.
   const key = phoneKey(row.phone);
   if (key) {
     const match = index.byPhone.get(key);
-    if (match) return match;
+    if (match && plainText(match.lastName) === plainText(row.lastName)) return match;
   }
   return index.byNameCity.get(nameCityKey(row.lastName, row.firstName, row.city)) ?? null;
 }
