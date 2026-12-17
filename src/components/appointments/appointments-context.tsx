@@ -110,7 +110,13 @@ const AppointmentsContext = createContext<AppointmentsContextValue | null>(null)
 
 export function AppointmentsProvider({ children, initialAppointments, initialRange, services }: { children: ReactNode; initialAppointments: Appointment[]; initialRange: AppointmentRange; services: ServiceSettings[] }) {
   const confirm = useConfirm();
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
+  const [appointments, setRawAppointments] = useState<Appointment[]>(initialAppointments);
+  // Un rendez-vous renvoyé par une action ne connaît pas la photo de
+  // l'animal (animalPhoto absente) : on garde celle déjà connue, tant que
+  // c'est le même animal. null (pas de photo) vient du serveur et l'emporte.
+  const setAppointments = (update: (current: Appointment[]) => Appointment[]) => {
+    setRawAppointments((current) => keepAnimalPhotos(current, update(current)));
+  };
   const [loadedRange, setLoadedRange] = useState<AppointmentRange>(initialRange);
   // Ajustement pendant le rendu plutôt que dans un effet (pattern React
   // recommandé pour resynchroniser un état sur une prop qui change) : c'est
@@ -338,4 +344,19 @@ function shiftDay(dateId: string, days: number): string {
   const date = new Date(`${dateId}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+/** Reporte la photo connue sur les rendez-vous qui reviennent sans (même animal). */
+function keepAnimalPhotos(previous: Appointment[], next: Appointment[]): Appointment[] {
+  if (!next.some((item) => item.animalPhoto === undefined)) return next;
+  const known = new Map(previous.map((item) => [item.id, item]));
+  let changed = false;
+  const result = next.map((item) => {
+    if (item.animalPhoto !== undefined) return item;
+    const before = known.get(item.id);
+    if (!before?.animalPhoto || before.animalId !== item.animalId) return item;
+    changed = true;
+    return { ...item, animalPhoto: before.animalPhoto };
+  });
+  return changed ? result : next;
 }

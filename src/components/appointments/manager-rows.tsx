@@ -100,7 +100,7 @@ const RequestRow = forwardRef<HTMLLIElement, {
           aria-label={`${appointment.animalName}, ${appointment.clientName}, ${multi ? when : `${when} ${hours}`}, en attente`}
           className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-animeo-dark"
         >
-          <SpeciesAvatar species={appointment.animalSpecies} size={40} />
+          <SpeciesAvatar species={appointment.animalSpecies} photo={appointment.animalPhoto} size={40} />
           {/* Ordinateur : animal / client, date / heures, prestation / lieu en colonnes. */}
           <span className="hidden min-w-0 flex-[1.1] @min-[40rem]:block">
             <span className="block text-sm font-extrabold text-animeo-dark [overflow-wrap:anywhere]">{appointment.animalName}</span>
@@ -203,7 +203,7 @@ const ListRow = forwardRef<HTMLLIElement, {
           <span className="hidden @min-[40rem]:inline"> – {end}</span>
         </span>
         <span className="hidden min-w-0 items-center gap-3 @min-[40rem]:flex">
-          <SpeciesAvatar species={appointment.animalSpecies} size={38} />
+          <SpeciesAvatar species={appointment.animalSpecies} photo={appointment.animalPhoto} size={38} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-extrabold text-animeo-dark">{appointment.animalName}</span>
             <span className="block truncate text-sm text-animeo-muted">{appointment.clientName}</span>

@@ -251,7 +251,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
                       // trois actions de même largeur.
                       <li key={appointment.id} className="group rounded-lg border border-animeo-border-soft bg-animeo-surface p-3">
                         <div className="flex items-start gap-2.5">
-                          <SpeciesAvatar species={appointment.animalSpecies} size={32} />
+                          <SpeciesAvatar species={appointment.animalSpecies} photo={appointment.animalPhoto} size={32} />
                           <div className="min-w-0 flex-1">
                             <p className="flex items-center gap-1.5 text-sm text-animeo-dark">
                               {unread ? <span aria-label="Non lue" className="h-1.5 w-1.5 shrink-0 rounded-full bg-animeo" /> : null}

@@ -118,8 +118,21 @@ export async function getAppointments(range: AppointmentRange): Promise<Appointm
   // Même conversion que partout ailleurs (toAppointment) : une copie qui
   // oubliait l'adresse et ses coordonnées privait l'agenda de la mention
   // « hors secteur » des demandes à domicile.
+  // Photos des animaux : l'adresse seulement, jamais l'image (en data: sur
+  // la fiche, elle alourdirait chaque page) ; voir /api/animals/[id]/photo.
+  const animalIds = [...new Set(appointments.flatMap((row) => row.animalId ? [row.animalId] : []))];
+  const withPhoto = new Map(animalIds.length === 0 ? [] : (await db.animal.findMany({
+    where: { id: { in: animalIds }, photo: { not: null } },
+    select: { id: true, updatedAt: true },
+  })).map((animal) => [animal.id, animalPhotoUrl(animal.id, animal.updatedAt)]));
+
   return appointments.map((row) => {
-    const appointment = toAppointment(row);
+    const appointment = { ...toAppointment(row), animalPhoto: (row.animalId && withPhoto.get(row.animalId)) || null };
     return expiredIds.has(row.id) ? { ...appointment, expired: true } : appointment;
   });
+}
+
+/** Adresse de la photo d'un animal ; `v` change quand sa fiche change. */
+export function animalPhotoUrl(animalId: string, updatedAt: Date): string {
+  return `/api/animals/${encodeURIComponent(animalId)}/photo?v=${updatedAt.getTime()}`;
 }

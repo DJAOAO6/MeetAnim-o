@@ -14,6 +14,12 @@ export type Appointment = {
   animalId?: string;
   animalName: string;
   animalSpecies?: AnimalSpecies;
+  /**
+   * Adresse de la photo de l'animal (/api/animals/…/photo?v=…), chantier 7.
+   * null : pas de photo ; absente : pas encore connue (rendez-vous renvoyé
+   * par une action), l'agenda garde alors celle qu'il connaissait.
+   */
+  animalPhoto?: string | null;
   serviceName: string;
   mode: AppointmentMode;
   location: string;

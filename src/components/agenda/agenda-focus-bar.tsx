@@ -42,7 +42,7 @@ export function AgendaFocusBar({ appointment, slot, onBackToList, onOpenRecord }
     >
       <div className="flex flex-col gap-3 @min-[44rem]:flex-row @min-[44rem]:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <SpeciesAvatar species={appointment.animalSpecies} size={44} />
+          <SpeciesAvatar species={appointment.animalSpecies} photo={appointment.animalPhoto} size={44} />
           <div className="min-w-0">
             <p className="font-bold text-animeo-dark [overflow-wrap:anywhere]">{appointment.animalName} · {appointment.clientName}</p>
             <p className="text-sm tabular-nums text-animeo-muted [overflow-wrap:anywhere]">{when}</p>

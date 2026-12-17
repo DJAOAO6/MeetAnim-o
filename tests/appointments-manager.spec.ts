@@ -254,3 +254,38 @@ test("rendez-vous introuvable : message, l’adresse se nettoie, aucune erreur",
   await expect(focusBar(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("photo de l’animal : affichée dans la liste, adresse réservée à l’espace connecté", async ({ page, browser }) => {
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  const clientId = `${P}photo-client`;
+  const animalId = `${P}photo-animal`;
+  await sql`DELETE FROM "Animal" WHERE id = ${animalId}`;
+  await sql`DELETE FROM "Client" WHERE id = ${clientId}`;
+  await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES (${clientId}, 'Pia', ${TAG}, '', '', '', '', now())`;
+  await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, photo, "updatedAt") VALUES (${animalId}, ${clientId}, 'Photogénique', 'Chien', '', '', '', '', '', '', '', '', '', '', ${png}, now())`;
+  await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientId", "clientName", "animalId", "animalName", "serviceName", mode, location, price, status, notes, "createdAt", "updatedAt")
+    VALUES (${P + "photo"}, ${`${day(1)}T00:00:00.000Z`}, '13:00', 60, ${clientId}, ${`Pia ${TAG}`}, ${animalId}, 'Photogénique', 'Ostéopathie', 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now(), now())`;
+  try {
+    const dialog = await open(page, 1280);
+    const photo = row(dialog, "photo").locator("img");
+    await expect(photo).toHaveAttribute("src", new RegExp(`/api/animals/${animalId}/photo\\?v=\\d+`));
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
+    // Un animal sans photo garde son pictogramme.
+    await expect(row(dialog, "confirmed").locator("img")).toHaveCount(0);
+
+    const src = (await photo.getAttribute("src"))!;
+    const response = await page.request.get(src);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
+    expect(response.headers()["cache-control"]).toContain("private");
+
+    const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    expect((await anonymous.request.get(new URL(src, page.url()).toString())).status()).toBe(404);
+    await anonymous.close();
+    expect((await page.request.get("/api/animals/inconnu/photo")).status()).toBe(404);
+  } finally {
+    await sql`DELETE FROM "Appointment" WHERE id = ${P + "photo"}`;
+    await sql`DELETE FROM "Animal" WHERE id = ${animalId}`;
+    await sql`DELETE FROM "Client" WHERE id = ${clientId}`;
+  }
+});

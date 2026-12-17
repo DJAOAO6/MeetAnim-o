@@ -80,7 +80,7 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 min-[1100px]:px-6">
         <div className="flex items-center gap-4">
-          <SpeciesAvatar species={appointment.animalSpecies} size={56} />
+          <SpeciesAvatar species={appointment.animalSpecies} photo={appointment.animalPhoto} size={56} />
           <div className="min-w-0">
             <h3 className="text-xl font-extrabold text-animeo-dark [overflow-wrap:anywhere]">{appointment.animalName}</h3>
             <p className="text-sm text-animeo-muted [overflow-wrap:anywhere]">{[appointment.animalSpecies, appointment.clientName].filter(Boolean).join(" · ")}</p>
