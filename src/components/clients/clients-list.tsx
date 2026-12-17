@@ -15,6 +15,7 @@ import { FilterChoices, FiltersButton, FilterSection, SearchField } from "@/comp
 import { SplitButton } from "@/components/ui/split-button";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { hasPermission } from "@/lib/auth/permissions";
+import { useDismissedDuplicates } from "@/components/clients/duplicate-pairs";
 import { archiveClientsAction, deleteClientsAction, restoreClientsAction, upcomingAppointmentsOfClientsAction } from "@/lib/clients-actions";
 import { archiveConfirmationMessage, CLIENT_ERASURE_EFFECTS } from "@/lib/client-archive";
 import { notify } from "@/lib/notify";
@@ -32,6 +33,8 @@ type ClientsListProps = {
   initialCreating?: boolean;
   /** Documents gardés après la suppression de leur client : un accès sous la liste s'il y en a. */
   keptDocumentCount?: number;
+  /** Paires de fiches semblables (chantier 6), seulement pour qui peut fusionner. */
+  duplicateKeys?: string[];
 };
 
 type SpeciesFilter = "Tous" | AnimalSpecies;
@@ -42,7 +45,7 @@ type SortOption = "name" | "recent";
 
 const sortLabels: Record<SortOption, string> = { name: "Nom (A → Z)", recent: "Ajout récent" };
 
-export function ClientsList({ clients, inactiveIds = [], initialQuery = "", initialCreating = false, keptDocumentCount = 0 }: ClientsListProps) {
+export function ClientsList({ clients, inactiveIds = [], initialQuery = "", initialCreating = false, keptDocumentCount = 0, duplicateKeys = [] }: ClientsListProps) {
   const inactiveSet = useMemo(() => new Set(inactiveIds), [inactiveIds]);
   const currentUser = useCurrentUser();
   const canDelete = hasPermission(currentUser, "DELETE_CLIENTS");
@@ -332,6 +335,8 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
         )}
       />
 
+      {canDelete ? <DuplicatesNotice keys={duplicateKeys} /> : null}
+
       {/* Conservation des données (RGPD-06) : on ne garde pas un client
           indéfiniment. Signalé, jamais supprimé d'office. */}
       {inactiveCount > 0 && statusFilter !== "Sans rendez-vous depuis 3 ans" ? (
@@ -585,4 +590,19 @@ function AnimalAvatarStack({ animals, size }: { animals: Animal[]; size: number 
 
 function animalNames(client: Client) {
   return client.animals.map((animal) => animal.name).join(", ") || "Aucun animal";
+}
+
+/** « Doublons à vérifier » : les paires que ce praticien n'a pas écartées. */
+function DuplicatesNotice({ keys }: { keys: string[] }) {
+  const dismissed = useDismissedDuplicates();
+  const count = keys.filter((key) => !dismissed.has(key)).length;
+  if (count === 0) return null;
+  return (
+    <div role="status" data-testid="duplicates-notice" className="mb-4 flex flex-col gap-2 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm text-animeo-dark sm:flex-row sm:items-center sm:justify-between">
+      <span>{count > 1 ? `${count} paires de fiches semblent être le même client.` : "Deux fiches semblent être le même client."}</span>
+      <Link href="/dashboard/clients/doublons" className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-semibold text-animeo-dark hover:bg-animeo-soft">
+        Les vérifier
+      </Link>
+    </div>
+  );
 }

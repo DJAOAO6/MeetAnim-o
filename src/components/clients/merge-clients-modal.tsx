@@ -18,11 +18,18 @@ const reasonLabel = { email: "même e-mail", phone: "même téléphone", name: "
  * deux fiches sont le même client. Deux étapes : choisir l'autre fiche
  * (les doublons probables d'abord, sinon une recherche), puis celle à garder.
  */
-export function MergeClientsModal({ client, onClose, onMerged }: { client: Client; onClose: () => void; onMerged: (keptId: string) => void }) {
-  const similar = useSimilarClients({ firstName: client.firstName, lastName: client.lastName, email: client.email, phone: client.phone, city: client.city }, client.id);
+export function MergeClientsModal({ client, initialSides, onClose, onMerged }: {
+  client: Pick<Client, "id" | "firstName" | "lastName" | "email" | "phone" | "city">;
+  /** Paire déjà choisie (liste « Doublons à vérifier ») : on passe directement au choix de la fiche gardée. */
+  initialSides?: [MergeSide, MergeSide];
+  onClose: () => void;
+  onMerged: (keptId: string) => void;
+}) {
+  const identity = initialSides ? { firstName: "", lastName: "", email: "", phone: "", city: "" } : { firstName: client.firstName, lastName: client.lastName, email: client.email, phone: client.phone, city: client.city };
+  const similar = useSimilarClients(identity, client.id);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Candidate[] | null>(null);
-  const [sides, setSides] = useState<[MergeSide, MergeSide] | null>(null);
+  const [sides, setSides] = useState<[MergeSide, MergeSide] | null>(initialSides ?? null);
   const [keptId, setKeptId] = useState(client.id);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,11 +94,11 @@ export function MergeClientsModal({ client, onClose, onMerged }: { client: Clien
   return (
     <Modal
       title="Fusionner deux fiches"
-      description={`Le même client enregistré deux fois : ${client.firstName} ${client.lastName}`.trim()}
+      description={initialSides ? "Le même client enregistré deux fois" : `Le même client enregistré deux fois : ${client.firstName} ${client.lastName}`.trim()}
       onClose={onClose}
       footer={sides ? (
         <>
-          <Button type="button" variant="secondary" data-cancel onClick={() => { setSides(null); setError(null); }} disabled={busy}>Retour</Button>
+          <Button type="button" variant="secondary" data-cancel onClick={initialSides ? onClose : () => { setSides(null); setError(null); }} disabled={busy}>{initialSides ? "Annuler" : "Retour"}</Button>
           <Button type="button" onClick={() => void merge()} disabled={busy}>{busy ? "Fusion…" : "Fusionner les fiches"}</Button>
         </>
       ) : (
@@ -133,7 +140,7 @@ export function MergeClientsModal({ client, onClose, onMerged }: { client: Clien
                   <label key={side.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-animeo ${side.id === keptId ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-animeo-surface"}`}>
                     <input type="radio" name="kept" value={side.id} checked={side.id === keptId} onChange={() => setKeptId(side.id)} className="mt-1 h-4 w-4 accent-[var(--theme-brand)]" />
                     <span className="min-w-0 space-y-0.5 [overflow-wrap:anywhere]">
-                      <span className="block font-semibold text-animeo-dark">{side.name}{side.id === client.id ? " (cette fiche)" : ""}</span>
+                      <span className="block font-semibold text-animeo-dark">{side.name}{!initialSides && side.id === client.id ? " (cette fiche)" : ""}</span>
                       <span className="block text-animeo-muted">{[side.email, side.phone, side.city].filter(Boolean).join(" · ") || "Aucune coordonnée"}</span>
                       <span className="block text-animeo-muted">
                         {side.animals.length > 0 ? `${pluralizeAnimals(side.animals.length)} : ${side.animals.join(", ")}` : "Aucun animal"}

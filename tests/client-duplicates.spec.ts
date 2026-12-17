@@ -145,6 +145,54 @@ test("demande en ligne au nom d’une nouvelle fiche, même e-mail qu’un clien
   expect(animal.clientId).toBe(keep);
 });
 
+test("Doublons à vérifier : bandeau, paire écartée sur cet appareil, puis fusion depuis la liste", async ({ page }) => {
+  const twin = P + "twin";
+  await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "createdAt", "updatedAt") VALUES (${twin}, 'Marion', 'Jumelle-Doublontest', '', 'MARIE.doublontest@example.test', '', '', now(), now())`;
+  const testEmail = "praticien-test@pf-osteo-animale.fr";
+  const [user] = await sql`SELECT permissions FROM "User" WHERE email = ${testEmail}`;
+  await sql`UPDATE "User" SET permissions = array_append(array_remove(permissions, 'DELETE_CLIENTS'), 'DELETE_CLIENTS') WHERE email = ${testEmail}`;
+  try {
+    await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
+    await page.getByTestId("duplicates-notice").getByRole("link", { name: "Les vérifier" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/clients\/doublons$/);
+    const pair = page.getByTestId("duplicate-pair").filter({ has: page.locator(`a[href="/dashboard/clients/${twin}"]`) });
+    await expect(pair).toContainText("Même e-mail");
+    await expect(pair).toContainText("Certain");
+
+    await pair.getByRole("button", { name: "Ce sont deux clients différents" }).click();
+    await expect(pair).toHaveCount(0);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(pair, "écartée, elle ne revient pas").toHaveCount(0);
+
+    await page.evaluate(() => window.localStorage.removeItem("animeo-dismissed-duplicates-v1"));
+    await page.reload({ waitUntil: "networkidle" });
+    await pair.getByRole("button", { name: "Fusionner" }).click();
+    const dialog = page.getByRole("dialog", { name: "Fusionner deux fiches" });
+    // La plus ancienne est gardée par défaut.
+    await expect(dialog.getByRole("radio", { checked: true })).toHaveValue(P + "marie");
+    await dialog.getByRole("button", { name: "Fusionner les fiches" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(pair).toHaveCount(0);
+  } finally {
+    await sql`UPDATE "User" SET permissions = ${user.permissions}::text[] WHERE email = ${testEmail}`;
+  }
+  const [gone] = await sql`SELECT count(*)::int AS count FROM "Client" WHERE id = ${twin}`;
+  expect(gone.count).toBe(0);
+});
+
+test("Doublons à vérifier : réservé à qui peut supprimer des clients", async ({ page }) => {
+  const testEmail = "praticien-test@pf-osteo-animale.fr";
+  const [user] = await sql`SELECT permissions FROM "User" WHERE email = ${testEmail}`;
+  await sql`UPDATE "User" SET permissions = array_remove(permissions, 'DELETE_CLIENTS') WHERE email = ${testEmail}`;
+  try {
+    await page.goto("/dashboard/clients/doublons", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/dashboard\/clients$/);
+    await expect(page.getByTestId("duplicates-notice")).toHaveCount(0);
+  } finally {
+    await sql`UPDATE "User" SET permissions = ${user.permissions}::text[] WHERE email = ${testEmail}`;
+  }
+});
+
 async function mergeFromProfile(page: Page, keep: string, removed: string) {
   await page.goto(`/dashboard/clients/${removed}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: `Plus d’actions pour Marie ${LAST}` }).click();

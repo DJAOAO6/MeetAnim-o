@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
 import { visibleDocumentsWhere } from "@/lib/client-documents";
 import { inactiveClientIds } from "@/lib/scheduler/retention";
+import { duplicatePairs, type DuplicateLevel, type DuplicateReason } from "@/lib/client-identity";
 import type { Animal, Client, ClientDocument, ClientPickerOption, Consultation } from "@/data/clients";
 import type { AnimalPlaceKind } from "@/data/places";
 import type {
@@ -206,4 +207,42 @@ export async function getClientById(id: string): Promise<Client | undefined> {
   await logAudit({ userId: user?.id, action: "CLIENT_VIEWED", entityType: "Client", entityId: client.id });
 
   return { ...mapClient(client), documents: client.documents.map(mapClientDocument) };
+}
+
+/** Une fiche d'une paire « Doublons à vérifier », avec de quoi les comparer. */
+export type DuplicateSide = { id: string; name: string; email: string; phone: string; city: string; archived: boolean; animals: string[]; appointments: number };
+export type DuplicatePairView = { key: string; level: DuplicateLevel; reason: DuplicateReason; first: DuplicateSide; second: DuplicateSide };
+
+/**
+ * Paires de fiches semblables de l'espace (chantier 6), pour les fusionner
+ * depuis l'écran « Doublons à vérifier ». Lecture seule ; l'appelant vérifie
+ * le droit de supprimer des clients.
+ */
+export async function getDuplicatePairs(): Promise<DuplicatePairView[]> {
+  const db = await currentDb();
+  const clients = await db.client.findMany({
+    select: {
+      id: true, firstName: true, lastName: true, email: true, phone: true, city: true, archivedAt: true,
+      animals: { select: { name: true }, orderBy: { name: "asc" } },
+      _count: { select: { appointments: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  const side = (client: (typeof clients)[number]): DuplicateSide => ({
+    id: client.id,
+    name: `${client.firstName} ${client.lastName}`.trim(),
+    email: client.email,
+    phone: client.phone,
+    city: client.city,
+    archived: client.archivedAt !== null,
+    animals: client.animals.map((animal) => animal.name),
+    appointments: client._count.appointments,
+  });
+  return duplicatePairs(clients).map((pair) => ({
+    key: `${pair.first.id}|${pair.second.id}`,
+    level: pair.level,
+    reason: pair.reason,
+    first: side(pair.first),
+    second: side(pair.second),
+  }));
 }

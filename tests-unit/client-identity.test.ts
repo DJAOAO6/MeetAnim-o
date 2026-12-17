@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { duplicateOf, findDuplicates, nameKey, phoneKey, type ClientIdentity } from "../src/lib/client-identity";
+import { duplicateOf, duplicatePairs, findDuplicates, nameKey, phoneKey, type ClientIdentity } from "../src/lib/client-identity";
 
 const marie: ClientIdentity = { firstName: "Marie", lastName: "Dupont", email: "marie.dupont@exemple.fr", phone: "06 12 34 56 78", city: "Rouen" };
 const blank: ClientIdentity = { firstName: "", lastName: "", email: "", phone: "", city: "" };
@@ -42,4 +42,18 @@ test("findDuplicates : la fiche modifiée est exclue, les certains d'abord", () 
   ];
   const matches = findDuplicates(marie, candidates, "self");
   assert.deepEqual(matches.map((match) => [match.client.id, match.level]), [["b", "certain"], ["a", "probable"]]);
+});
+
+test("paires de doublons : chaque paire une fois, les certaines d'abord, un foyer n'en est pas une", () => {
+  const base = { phone: "", email: "", city: "" };
+  const clients = [
+    { ...base, id: "a", firstName: "Marie", lastName: "Dupont", city: "Rouen" },
+    { ...base, id: "b", firstName: "Dupont", lastName: "Marie", city: "Rouen" },
+    { ...base, id: "c", firstName: "Paul", lastName: "Martin", email: "p@x.fr" },
+    { ...base, id: "d", firstName: "Pauline", lastName: "Durand", email: " P@X.fr " },
+    { ...base, id: "e", firstName: "Jean", lastName: "Leroy", phone: "06 11 22 33 44" },
+    { ...base, id: "f", firstName: "Anne", lastName: "Bernard", phone: "+33 6 11 22 33 44" },
+  ];
+  const pairs = duplicatePairs(clients).map((pair) => `${pair.first.id}${pair.second.id}:${pair.level}`);
+  assert.deepEqual(pairs, ["cd:certain", "ab:probable"]);
 });

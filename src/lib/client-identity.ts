@@ -55,26 +55,54 @@ function withinOneEdit(a: string, b: string): boolean {
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
-export function duplicateOf(input: ClientIdentity, candidate: ClientIdentity): { level: DuplicateLevel; reason: DuplicateReason } | null {
-  const email = emailKey(input.email);
-  if (email && email === emailKey(candidate.email)) return { level: "certain", reason: "email" };
+type IdentityKeys = { email: string; phone: string; lastName: string; name: string; city: string; named: boolean };
 
-  const phone = phoneKey(input.phone);
-  if (phone && phone === phoneKey(candidate.phone) && plainText(input.lastName) === plainText(candidate.lastName)) {
+function keysOf(identity: ClientIdentity): IdentityKeys {
+  return {
+    email: emailKey(identity.email),
+    phone: phoneKey(identity.phone),
+    lastName: plainText(identity.lastName),
+    name: nameKey(identity),
+    city: plainText(identity.city),
+    named: Boolean(identity.firstName.trim() && identity.lastName.trim()),
+  };
+}
+
+function compareKeys(input: IdentityKeys, candidate: IdentityKeys): { level: DuplicateLevel; reason: DuplicateReason } | null {
+  if (input.email && input.email === candidate.email) return { level: "certain", reason: "email" };
+  if (input.phone && input.phone === candidate.phone && input.lastName === candidate.lastName) {
     return { level: "probable", reason: "phone" };
   }
-
-  const name = nameKey(input);
-  const other = nameKey(candidate);
   // Une faute de frappe ne compte que sur un nom assez long : « Lea » et
   // « Leo » sont deux prénoms, pas une faute.
-  const sameName = name === other || (name.length >= 8 && withinOneEdit(name, other));
-  if (input.firstName.trim() && input.lastName.trim() && sameName) {
-    const city = plainText(input.city);
-    const otherCity = plainText(candidate.city);
-    if (!city || !otherCity || city === otherCity) return { level: "probable", reason: "name" };
+  const sameName = input.name === candidate.name || (input.name.length >= 8 && withinOneEdit(input.name, candidate.name));
+  if (input.named && sameName && (!input.city || !candidate.city || input.city === candidate.city)) {
+    return { level: "probable", reason: "name" };
   }
   return null;
+}
+
+export function duplicateOf(input: ClientIdentity, candidate: ClientIdentity): { level: DuplicateLevel; reason: DuplicateReason } | null {
+  return compareKeys(keysOf(input), keysOf(candidate));
+}
+
+export type DuplicatePair<T> = { first: T; second: T; level: DuplicateLevel; reason: DuplicateReason };
+
+/**
+ * Toutes les paires de fiches semblables d'un espace (liste « Doublons à
+ * vérifier »), les certaines d'abord. Mêmes règles que pendant la saisie ;
+ * les clés sont calculées une fois par fiche.
+ */
+export function duplicatePairs<T extends ClientIdentity & { id: string }>(clients: T[], limit = 200): DuplicatePair<T>[] {
+  const keyed = clients.map((client) => ({ client, keys: keysOf(client) }));
+  const pairs: DuplicatePair<T>[] = [];
+  for (let i = 0; i < keyed.length; i++) {
+    for (let j = i + 1; j < keyed.length; j++) {
+      const match = compareKeys(keyed[i].keys, keyed[j].keys) ?? compareKeys(keyed[j].keys, keyed[i].keys);
+      if (match) pairs.push({ first: keyed[i].client, second: keyed[j].client, ...match });
+    }
+  }
+  return pairs.sort((a, b) => (a.level === b.level ? 0 : a.level === "certain" ? -1 : 1)).slice(0, limit);
 }
 
 export type DuplicateMatch<T> = { client: T; level: DuplicateLevel; reason: DuplicateReason };
