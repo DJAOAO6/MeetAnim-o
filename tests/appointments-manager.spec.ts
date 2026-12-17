@@ -289,3 +289,18 @@ test("photo de l’animal : affichée dans la liste, adresse réservée à l’e
     await sql`DELETE FROM "Client" WHERE id = ${clientId}`;
   }
 });
+
+test("panneau des demandes ouvert : la barre du haut et le bouton flottant ne bougent pas", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto(`/dashboard/agenda?date=${day(1)}`, { waitUntil: "networkidle" });
+  const topBar = page.locator(".dashboard-top-bar");
+  const boxes = async () => {
+    const bar = await topBar.boundingBox();
+    const fab = await page.locator(".group\\/fab").boundingBox();
+    return { barLeft: bar?.x, barRight: (bar?.x ?? 0) + (bar?.width ?? 0), fabRight: fab ? fab.x + fab.width : null };
+  };
+  const before = await boxes();
+  await page.getByRole("button", { name: /demandes? à traiter/ }).first().click();
+  await expect(page.getByRole("dialog", { name: "Demandes à traiter" })).toBeVisible();
+  expect(await boxes()).toEqual(before);
+});

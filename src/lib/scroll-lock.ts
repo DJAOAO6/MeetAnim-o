@@ -8,6 +8,11 @@
  * droite, le temps du blocage. (`scrollbar-gutter: stable` a été essayé :
  * le voile des fenêtres ne couvrait plus la bande réservée.)
  *
+ * Les éléments fixes ancrés à droite (barre du haut, bouton flottant) ne
+ * suivent pas cette marge : ils lisent `--scroll-lock-gap`, posée sur <html>
+ * le temps du blocage (remarque de Loïc du 2026-12-17 : la barre de
+ * recherche bougeait à l'ouverture du panneau des demandes).
+ *
  * Les blocages s'empilent (une confirmation par-dessus une fenêtre) : la page
  * n'est rendue qu'au dernier déblocage, dans son état d'origine.
  */
@@ -22,6 +27,7 @@ export function lockPageScroll(): () => void {
     if (scrollbar > 0) {
       const current = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
       body.style.paddingRight = `${current + scrollbar}px`;
+      document.documentElement.style.setProperty("--scroll-lock-gap", `${scrollbar}px`);
     }
     body.style.overflow = "hidden";
   }
@@ -35,6 +41,7 @@ export function lockPageScroll(): () => void {
     if (locks === 0 && saved) {
       body.style.overflow = saved.overflow;
       body.style.paddingRight = saved.paddingRight;
+      document.documentElement.style.removeProperty("--scroll-lock-gap");
       saved = null;
     }
   };

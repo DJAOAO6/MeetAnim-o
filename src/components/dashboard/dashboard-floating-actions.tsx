@@ -97,7 +97,7 @@ export function DashboardFloatingActions() {
         ref={pileRef}
         data-floating-actions
         data-open={touchOpen}
-        className="group/fab fixed bottom-8 right-8 z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 data-[open=true]:h-36 md:block"
+        className="group/fab fixed bottom-8 right-[calc(2rem+var(--scroll-lock-gap,0px))] z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 data-[open=true]:h-36 md:block"
       >
         <FloatingAction
           label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}

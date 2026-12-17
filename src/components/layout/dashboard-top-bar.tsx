@@ -31,7 +31,7 @@ export function DashboardTopBar() {
       <div aria-hidden="true" data-testid="dashboard-top-band" className="fixed inset-x-0 top-0 z-[44] hidden h-[var(--topbar-bottom)] bg-animeo-bg md:block" />
       <header
         data-testid="dashboard-top-bar"
-        className="dashboard-top-bar fixed top-[var(--layout-gap)] right-[var(--layout-gap)] left-[calc(var(--sidebar-width,260px)+2*var(--layout-gap))] z-[45] hidden has-[[data-search-open]]:z-[56] transition-[left] duration-200 ease-out h-[var(--topbar-h)] grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(max-content,1fr)] items-center gap-4 rounded-floating border border-floating-border bg-animeo-surface px-4 shadow-floating md:grid lg:gap-6 lg:px-5"
+        className="dashboard-top-bar fixed top-[var(--layout-gap)] right-[calc(var(--layout-gap)+var(--scroll-lock-gap,0px))] left-[calc(var(--sidebar-width,260px)+2*var(--layout-gap))] z-[45] hidden has-[[data-search-open]]:z-[56] transition-[left] duration-200 ease-out h-[var(--topbar-h)] grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(max-content,1fr)] items-center gap-4 rounded-floating border border-floating-border bg-animeo-surface px-4 shadow-floating md:grid lg:gap-6 lg:px-5"
       >
         <div className="col-start-2 min-w-0">
           {/* Suggestions pendant la frappe, Ctrl+K pour y venir (chantier C5). */}
