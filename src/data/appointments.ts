@@ -33,6 +33,8 @@ export type Appointment = {
   postalCode?: string;
   city?: string;
   latitude?: number;
+  /** Rendez-vous pris pendant une intervention de secteur. */
+  interventionId?: string;
   longitude?: number;
   /** Visite multi-animaux (chantier C6) : les rendez-vous d'un même lot la partagent. */
   visitGroupId?: string;

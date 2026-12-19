@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { circleBounds, geometryBounds } from "@/lib/geo";
 import { pointInPerimeter, type Point, type SectorPerimeter } from "@/lib/interventions";
 import type { SectorMapClient } from "@/lib/sectors-shared";
@@ -32,9 +34,13 @@ type SectorMapProps = {
  * en avant, les autres atténués. Le cadrage suit le périmètre choisi.
  */
 export function SectorMap({ focus, others = [], clients, cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName }: SectorMapProps) {
+  // Client choisi sur la carte : son nom, son lieu, et sa fiche.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = selectedId ? clients.find((client) => client.id === selectedId) ?? null : null;
+
   const points = useMemo<RealMapPoint[]>(() => clients.map((client) => {
     const inside = focus ? pointInPerimeter(client, focus) : true;
-    return { id: client.id, lat: client.lat, lng: client.lng, label: "", title: client.name, color: inside ? "var(--theme-brand)" : "var(--theme-muted)", dimmed: !inside };
+    return { id: client.id, lat: client.lat, lng: client.lng, label: initialsOf(client.name), title: `${client.name}${client.detail ? ` · ${client.detail}` : ""}`, color: inside ? "var(--theme-brand)" : "var(--theme-muted)", dimmed: !inside };
   }), [clients, focus]);
 
   const areas = useMemo<RealMapArea[]>(() => [
@@ -54,8 +60,12 @@ export function SectorMap({ focus, others = [], clients, cabinet, heightClassNam
   }, [focus]);
 
   return (
+    <div className="relative h-full">
     <RealMap
       points={points}
+      selectedId={selected?.id}
+      onSelect={(id) => setSelectedId((current) => (current === id ? null : id))}
+      onBackgroundClick={() => setSelectedId(null)}
       heightClassName={heightClassName}
       frameClassName={frameClassName}
       circle={focus?.kind === "RADIUS" ? { lat: focus.center.lat, lng: focus.center.lng, radiusKm: focus.radiusKm } : null}
@@ -71,5 +81,24 @@ export function SectorMap({ focus, others = [], clients, cabinet, heightClassNam
       defaultCenter={cabinet ? [cabinet.lat, cabinet.lng] : null}
       wheelZoom="afterClick"
     />
+    {selected ? (
+      <div className="absolute left-3 right-3 top-3 z-[600] rounded-xl border border-animeo-border bg-animeo-surface p-3 shadow-lg sm:left-16 sm:right-auto sm:w-72" role="dialog" aria-label={`Client : ${selected.name}`}>
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-animeo-dark">{selected.name}</p>
+            {selected.detail ? <p className="truncate text-xs text-animeo-muted">{selected.detail}</p> : null}
+          </div>
+          <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer" className="-m-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-animeo-muted hover:bg-animeo-surface-alt hover:text-animeo-dark">
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </div>
+        <Link href={`/dashboard/clients/${selected.clientId}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-animeo underline-offset-2 hover:underline">Ouvrir la fiche</Link>
+      </div>
+    ) : null}
+    </div>
   );
+}
+
+function initialsOf(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }

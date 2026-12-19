@@ -376,7 +376,8 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       client: appointment.clientName,
       location: appointment.mode === "cabinet" ? "Cabinet" : `Domicile · ${appointment.location}`,
       // Calculé à l'affichage, depuis l'adresse localisée de la demande.
-      outsideKm: appointment.mode === "home" && appointment.latitude != null && appointment.longitude != null
+      // Pris pendant une intervention de secteur : le déplacement est prévu.
+      outsideKm: appointment.mode === "home" && !appointment.interventionId && appointment.latitude != null && appointment.longitude != null
         ? outsideServiceArea(serviceArea, { lat: appointment.latitude, lng: appointment.longitude })
         : null,
     }))

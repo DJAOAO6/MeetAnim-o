@@ -4,8 +4,9 @@ import { parisDateId } from "@/lib/paris-time";
 import { parseDateIdToLocalNoon, toLocalDateId } from "@/lib/booking-validation";
 import { parsePerimeter, pointInPerimeter, type SectorPerimeter } from "@/lib/interventions";
 import { outsideServiceArea, serviceAreaOf } from "@/lib/service-area";
+import { getMapClientSummaries } from "@/lib/map-clients";
 import {
-  addDays, minutesOf, occurrencesBetween, toPlanned,
+  addDays, clientsInPerimeter, minutesOf, occurrencesBetween, toPlanned,
   type InterventionView, type OccurrenceView, type SectorMapClient, type SectorsPageData, type SectorView,
 } from "@/lib/sectors-shared";
 import type { TourRecurrence } from "@/data/tours";
@@ -41,22 +42,21 @@ export async function getSectorsPageData(db: ScopedPrismaClient): Promise<Sector
   const [zones, tours, clientRows, profile, legacyTourCount] = await Promise.all([
     db.zone.findMany({ where: { archivedAt: null }, orderBy: { name: "asc" } }),
     db.tour.findMany({ where: { status: "ACTIVE", zoneVersion: { not: null } }, orderBy: { startTime: "asc" } }),
-    db.client.findMany({
-      where: { archivedAt: null, latitude: { not: null }, longitude: { not: null } },
-      select: { id: true, firstName: true, lastName: true, latitude: true, longitude: true },
-    }),
+    getMapClientSummaries(),
     db.businessProfile.findFirst({
       select: { latitude: true, longitude: true, serviceAreaLabel: true, serviceAreaLatitude: true, serviceAreaLongitude: true, serviceAreaRadiusKm: true },
     }),
     db.tour.count({ where: { status: "ACTIVE", zoneVersion: null } }),
   ]);
 
-  const clients: SectorMapClient[] = clientRows.map((row) => ({
-    id: row.id,
-    name: `${row.firstName} ${row.lastName}`.trim(),
-    lat: row.latitude as number,
-    lng: row.longitude as number,
-  }));
+  const clients: SectorMapClient[] = clientRows.flatMap((client) => client.locations.map((location) => ({
+    id: location.key,
+    clientId: client.id,
+    name: client.ownerName,
+    detail: location.placeName ? `${location.placeName} · ${location.city}` : [location.postalCode, location.city].filter(Boolean).join(" "),
+    lat: location.coordinates.lat,
+    lng: location.coordinates.lng,
+  })));
   const serviceArea = profile ? serviceAreaOf(profile) : null;
 
   const interventions: InterventionView[] = tours.flatMap((tour) => {
@@ -126,7 +126,7 @@ export async function getSectorsPageData(db: ScopedPrismaClient): Promise<Sector
       name: zone.name,
       perimeter,
       version: zone.version,
-      clientCount: clients.filter((client) => pointInPerimeter(client, perimeter)).length,
+      clientCount: clientsInPerimeter(clients, perimeter),
       upcomingCount: upcoming.filter((occurrence) => interventions.find((item) => item.id === occurrence.interventionId)?.sectorId === zone.id).length,
     }];
   });

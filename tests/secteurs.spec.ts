@@ -186,3 +186,46 @@ test("à l'étape des coordonnées, les créneaux d'une intervention qui couvre 
     expect((slot >= "20:00" && slot < "22:00") || (slot >= "08:30" && slot < "12:00"), `le créneau ${slot} sort des interventions`).toBe(true);
   }
 });
+
+test("pas d'avertissement « au-delà du secteur habituel » pour une adresse couverte par une intervention", async ({ page }) => {
+  const LE_HAVRE = { id: "76351_test", label: "1 Rue du Port 76600 Le Havre", houseNumber: "1", street: "Rue du Port", postcode: "76600", city: "Le Havre", citycode: "76351", latitude: 49.4944, longitude: 0.1079 };
+  const [saved] = await sql`SELECT "serviceAreaLabel", "serviceAreaLatitude", "serviceAreaLongitude", "serviceAreaRadiusKm" FROM "BusinessProfile" WHERE "organizationId" = ${ORG}`;
+  await sql`UPDATE "BusinessProfile" SET "serviceAreaLabel" = 'Rouen', "serviceAreaLatitude" = 49.4431, "serviceAreaLongitude" = 1.0993, "serviceAreaRadiusKm" = 10 WHERE "organizationId" = ${ORG}`;
+  try {
+    let result = CAEN_ADDRESS;
+    await page.route("**/api/address-search**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [result] }) }));
+    await page.addInitScript(() => sessionStorage.clear());
+    await page.goto(`/reserver/${slug}`);
+    await page.locator("button[aria-pressed]").first().click();
+    await page.getByRole("button", { name: "Consultation à domicile", exact: true }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.getByLabel("Adresse de la consultation").fill("1 rue ecuyere");
+    await page.getByRole("listbox").getByRole("option").first().click();
+    await page.locator('[role="gridcell"][aria-disabled="false"]').first().click();
+    await page.locator('button:has-text(":")').first().click();
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByText("Quelques informations")).toBeVisible();
+
+    // Caen est à plus de 10 km de Rouen, mais une intervention couvre l'adresse.
+    await expect(page.getByRole("region", { name: "Un passage est prévu près de chez vous" })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("au-delà du secteur habituel")).toHaveCount(0);
+
+    // Une adresse hors de tout secteur garde l'avertissement.
+    result = LE_HAVRE;
+    await page.goto(`/reserver/${slug}`);
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto(`/reserver/${slug}`);
+    await page.locator("button[aria-pressed]").first().click();
+    await page.getByRole("button", { name: "Consultation à domicile", exact: true }).click();
+    await page.locator('button[type="submit"]').click();
+    await page.getByLabel("Adresse de la consultation").fill("1 rue du port");
+    await page.getByRole("listbox").getByRole("option").first().click();
+    await page.locator('[role="gridcell"][aria-disabled="false"]').first().click();
+    await page.locator('button:has-text(":")').first().click();
+    await page.locator('button[type="submit"]').click();
+    await expect(page.getByText("Quelques informations")).toBeVisible();
+    await expect(page.getByText("au-delà du secteur habituel").first()).toBeVisible();
+  } finally {
+    await sql`UPDATE "BusinessProfile" SET "serviceAreaLabel" = ${saved.serviceAreaLabel}, "serviceAreaLatitude" = ${saved.serviceAreaLatitude}, "serviceAreaLongitude" = ${saved.serviceAreaLongitude}, "serviceAreaRadiusKm" = ${saved.serviceAreaRadiusKm} WHERE "organizationId" = ${ORG}`;
+  }
+});

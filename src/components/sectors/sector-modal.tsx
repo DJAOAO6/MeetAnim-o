@@ -6,9 +6,9 @@ import { Modal, ModalSection } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { SectorMap } from "@/components/sectors/sector-map";
 import { draftFromPerimeter, draftPerimeter, draftToSectorInput, EMPTY_DRAFT, PerimeterPicker, type PerimeterDraft } from "@/components/sectors/perimeter-picker";
-import { pointInPerimeter, type Point, type SectorPerimeter } from "@/lib/interventions";
+import type { Point, SectorPerimeter } from "@/lib/interventions";
 import { saveSectorAction } from "@/lib/sectors-actions";
-import { hourLabel, longDateLabel, perimeterSummary, type InterventionView, type OccurrenceView, type SectorMapClient, type SectorView } from "@/lib/sectors-shared";
+import { clientsInPerimeter, hourLabel, longDateLabel, perimeterSummary, type InterventionView, type OccurrenceView, type SectorMapClient, type SectorView } from "@/lib/sectors-shared";
 
 type Props = {
   sector: SectorView | null;
@@ -40,7 +40,7 @@ export function SectorModal({ sector, interventions, upcoming, clients, cabinet,
   const nextDates = new Map<string, string>();
   for (const occurrence of upcoming) if (!nextDates.has(occurrence.interventionId)) nextDates.set(occurrence.interventionId, occurrence.dateId);
   const future = interventions.filter((item) => nextDates.has(item.id));
-  const clientCount = perimeter ? clients.filter((client) => pointInPerimeter(client, perimeter)).length : 0;
+  const clientCount = clientsInPerimeter(clients, perimeter);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

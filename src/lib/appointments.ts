@@ -32,7 +32,7 @@ export function toAppointment(row: {
   id: string; date: Date; start: string; duration: number; clientId: string | null; clientName: string;
   animalId: string | null; animalName: string; animalSpecies: string | null; animal: { species: string } | null;
   serviceName: string; mode: VisitMode; location: string; price: number; status: DbAppointmentStatus; notes: string;
-  postalCode?: string | null; city?: string | null; latitude?: number | null; longitude?: number | null; visitGroupId?: string | null; completedAutomatically?: boolean;
+  postalCode?: string | null; city?: string | null; latitude?: number | null; longitude?: number | null; interventionId?: string | null; visitGroupId?: string | null; completedAutomatically?: boolean;
   slotOptions?: Array<{ id: string; date: Date; start: string; rank: number }>;
   createdAt?: Date;
   client?: { phone: string } | null;
@@ -58,6 +58,7 @@ export function toAppointment(row: {
     city: row.city ?? undefined,
     latitude: row.latitude ?? undefined,
     longitude: row.longitude ?? undefined,
+    interventionId: row.interventionId ?? undefined,
     visitGroupId: row.visitGroupId ?? undefined,
     completedAutomatically: row.completedAutomatically || undefined,
     // Seulement pour une demande en attente qui en propose plusieurs.

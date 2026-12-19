@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 import { SectorMap } from "@/components/sectors/sector-map";
 import { draftPerimeter, draftToSectorInput, EMPTY_DRAFT, PerimeterPicker, type PerimeterDraft } from "@/components/sectors/perimeter-picker";
-import { pointInPerimeter, type InterventionPolicy, type Point } from "@/lib/interventions";
+import type { InterventionPolicy, Point } from "@/lib/interventions";
 import { saveInterventionAction } from "@/lib/sectors-actions";
-import { hourLabel, longDateLabel, minutesOf, perimeterSentence, RECURRENCE_OPTIONS, TIME_PRESETS, type InterventionView, type SectorMapClient, type SectorView } from "@/lib/sectors-shared";
+import { clientsInPerimeter, hourLabel, longDateLabel, minutesOf, perimeterSentence, RECURRENCE_OPTIONS, TIME_PRESETS, type InterventionView, type SectorMapClient, type SectorView } from "@/lib/sectors-shared";
 import type { TourRecurrence } from "@/data/tours";
 
 export type PlanPrefill = {
@@ -62,7 +62,7 @@ export function PlanInterventionModal({ sectors, clients, cabinet, prefill, dupl
   const perimeter = sectorMode === "saved"
     ? (editing && source && source.sectorId === sectorId ? source.perimeter : savedSector?.perimeter ?? null)
     : draftPerimeter(draft);
-  const clientCount = useMemo(() => (perimeter ? clients.filter((client) => pointInPerimeter(client, perimeter)).length : 0), [clients, perimeter]);
+  const clientCount = useMemo(() => clientsInPerimeter(clients, perimeter), [clients, perimeter]);
   const timesValid = /^\d{2}:\d{2}$/.test(start) && /^\d{2}:\d{2}$/.test(end) && minutesOf(end) > minutesOf(start);
 
   // Un réglage change : les avertissements déjà lus ne valent plus.

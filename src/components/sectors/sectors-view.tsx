@@ -12,10 +12,10 @@ import { useConfirm } from "@/components/ui/confirm-provider";
 import { SectorMap } from "@/components/sectors/sector-map";
 import { PlanInterventionModal, type PlanPrefill } from "@/components/sectors/plan-intervention-modal";
 import { SectorModal } from "@/components/sectors/sector-modal";
-import { pointInPerimeter, type SectorPerimeter } from "@/lib/interventions";
+import type { SectorPerimeter } from "@/lib/interventions";
 import { archiveSectorAction, cancelInterventionAction, setInterventionPublishedAction, skipInterventionDateAction } from "@/lib/sectors-actions";
 import {
-  dateParts, hourLabel, longDateLabel, perimeterSummary, policyLabel,
+  clientListInPerimeter, dateParts, hourLabel, longDateLabel, perimeterSummary, policyLabel,
   type InterventionView, type OccurrenceView, type SectorsPageData, type SectorView,
 } from "@/lib/sectors-shared";
 
@@ -115,12 +115,12 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
     <OccurrenceCard
       intervention={selectedIntervention}
       occurrence={selectedOccurrence}
-      clientCount={data.clients.filter((client) => pointInPerimeter(client, selectedIntervention.perimeter)).length}
+      clients={clientListInPerimeter(data.clients, selectedIntervention.perimeter)}
       onEdit={() => setPlan({ intervention: selectedIntervention })}
       menu={interventionMenu(selectedIntervention, selectedOccurrence.dateId)}
     />
   ) : selectedSector ? (
-    <SectorCard sector={selectedSector} onPlan={() => setPlan({ sectorId: selectedSector.id })} onEdit={() => setSectorEdit(selectedSector)} />
+    <SectorCard sector={selectedSector} clients={clientListInPerimeter(data.clients, selectedSector.perimeter)} onPlan={() => setPlan({ sectorId: selectedSector.id })} onEdit={() => setSectorEdit(selectedSector)} />
   ) : null;
 
   return (
@@ -284,7 +284,7 @@ function OccurrenceRow({ item, occurrence, selected, onSelect }: { item: Interve
   );
 }
 
-function OccurrenceCard({ intervention, occurrence, clientCount, onEdit, menu }: { intervention: InterventionView; occurrence: OccurrenceView; clientCount: number; onEdit: () => void; menu: ActionMenuItem[] }) {
+function OccurrenceCard({ intervention, occurrence, clients, onEdit, menu }: { intervention: InterventionView; occurrence: OccurrenceView; clients: ZoneClient[]; onEdit: () => void; menu: ActionMenuItem[] }) {
   const radiusNote = intervention.perimeter.kind === "RADIUS" ? `${intervention.perimeter.radiusKm} km, à vol d’oiseau` : perimeterSummary(intervention.perimeter);
   return (
     <article className="rounded-2xl border border-animeo-border bg-animeo-surface p-4 shadow-lg" data-testid="intervention-card">
@@ -293,9 +293,10 @@ function OccurrenceCard({ intervention, occurrence, clientCount, onEdit, menu }:
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div><dt className="text-animeo-muted">Périmètre</dt><dd className="font-semibold text-animeo-dark">{radiusNote}</dd></div>
         <div><dt className="text-animeo-muted">Réservation</dt><dd className="font-semibold text-animeo-dark">{intervention.published ? policyLabel[intervention.policy] : "Non publiée"}</dd></div>
-        <div><dt className="text-animeo-muted">Clients dans la zone</dt><dd className="font-semibold tabular-nums text-animeo-dark">{clientCount}</dd></div>
+        <div><dt className="text-animeo-muted">Clients dans la zone</dt><dd className="font-semibold tabular-nums text-animeo-dark">{clients.length}</dd></div>
         <div><dt className="text-animeo-muted">Rendez-vous</dt><dd className="font-semibold tabular-nums text-animeo-dark">{occurrence.confirmed}{occurrence.pending > 0 ? ` + ${occurrence.pending} demande${occurrence.pending > 1 ? "s" : ""}` : ""}</dd></div>
       </dl>
+      <ZoneClientList clients={clients} />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Link href={`/dashboard/agenda?date=${occurrence.dateId}`} className="inline-flex min-h-10 items-center rounded-lg border border-animeo-border-strong px-3 text-sm font-semibold text-animeo-dark transition hover:bg-animeo-surface-alt">Voir dans l’agenda</Link>
         <Button type="button" size="sm" onClick={onEdit}>Modifier</Button>
@@ -325,17 +326,36 @@ function SectorRow({ sector, selected, onSelect, onPlan, onEdit, onArchive }: { 
   );
 }
 
-function SectorCard({ sector, onPlan, onEdit }: { sector: SectorView; onPlan: () => void; onEdit: () => void }) {
+function SectorCard({ sector, clients, onPlan, onEdit }: { sector: SectorView; clients: ZoneClient[]; onPlan: () => void; onEdit: () => void }) {
   return (
     <article className="rounded-2xl border border-animeo-border bg-animeo-surface p-4 shadow-lg">
       <h3 className="text-base font-bold text-animeo-dark">{sector.name}</h3>
       <p className="mt-0.5 text-sm text-animeo-muted">{perimeterSummary(sector.perimeter)}{sector.perimeter.kind === "RADIUS" ? `, autour de ${sector.perimeter.label}` : ""}</p>
-      <p className="mt-2 text-sm text-animeo-dark"><strong className="tabular-nums">{sector.clientCount}</strong> client{sector.clientCount > 1 ? "s" : ""} dans la zone</p>
+      <p className="mt-2 text-sm text-animeo-dark"><strong className="tabular-nums">{clients.length}</strong> client{clients.length > 1 ? "s" : ""} dans la zone</p>
+      <ZoneClientList clients={clients} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={onPlan}>Programmer ici</Button>
         <Button type="button" size="sm" variant="secondary" onClick={onEdit}>Modifier</Button>
       </div>
     </article>
+  );
+}
+
+type ZoneClient = { clientId: string; name: string };
+
+function ZoneClientList({ clients }: { clients: ZoneClient[] }) {
+  if (clients.length === 0) return null;
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="inline-flex min-h-10 cursor-pointer items-center font-semibold text-animeo">Voir les clients</summary>
+      <ul className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-animeo-border">
+        {clients.map((client) => (
+          <li key={client.clientId} className="border-b border-animeo-border last:border-b-0">
+            <Link href={`/dashboard/clients/${client.clientId}`} className="flex min-h-10 items-center px-3 text-animeo-dark transition hover:bg-animeo-surface-alt">{client.name}</Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

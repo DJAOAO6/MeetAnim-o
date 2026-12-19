@@ -5,7 +5,8 @@ import { getDayAvailability } from "@/lib/availability";
 import type { BookingDate } from "@/data/public-booking";
 import { dbForSlug, moduleOpenFor } from "@/lib/organization";
 import { getPlannedInterventions } from "@/lib/interventions-data";
-import type { Point } from "@/lib/interventions";
+import { pointInPerimeter, type Point } from "@/lib/interventions";
+import { parisDateId } from "@/lib/paris-time";
 import {
   BOOKING_WINDOW_DAYS,
   formatBookingDateLabels,
@@ -82,4 +83,21 @@ export async function getPublicScheduleAction(slug: string, mode: "cabinet" | "h
   windowEnd.setDate(windowEnd.getDate() + BOOKING_WINDOW_DAYS - 1);
 
   return { dates, windowStartId: startId, windowEndId: toLocalDateId(windowEnd) };
+}
+
+/**
+ * L'adresse est-elle dans le secteur d'une intervention publiée à venir ?
+ * Alors le professionnel a prévu de s'y déplacer : l'avertissement « au-delà
+ * du secteur habituel » n'a plus lieu d'être. Ne dit rien d'autre (ni quel
+ * secteur, ni quand) : la page connaît déjà les dates par le calendrier.
+ */
+export async function isAddressInPublishedSectorAction(slug: string, address: Point | null): Promise<boolean> {
+  const db = await dbForSlug(slug);
+  if (!db || !address || !Number.isFinite(address.lat) || !Number.isFinite(address.lng) || Math.abs(address.lat) > 90 || Math.abs(address.lng) > 180) return false;
+  if (!(await moduleOpenFor(db, "TOURS"))) return false;
+  const today = parisDateId();
+  const point = { lat: address.lat, lng: address.lng };
+  return (await getPlannedInterventions(db, { publishedOnly: true })).some((item) =>
+    (item.recurrence === "Une seule fois" ? (item.dateId ?? "") >= today : !item.recurrenceUntil || item.recurrenceUntil >= today)
+    && pointInPerimeter(point, item.perimeter));
 }

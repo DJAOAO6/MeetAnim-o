@@ -1,5 +1,5 @@
 import { parseDateIdToLocalNoon, toLocalDateId } from "@/lib/booking-validation";
-import { interventionOccursOn, type InterventionPolicy, type PlannedIntervention, type Point, type SectorPerimeter } from "@/lib/interventions";
+import { interventionOccursOn, pointInPerimeter, type InterventionPolicy, type PlannedIntervention, type Point, type SectorPerimeter } from "@/lib/interventions";
 import { weekdayLabelFor } from "@/lib/tour-schedule";
 import type { TourRecurrence } from "@/data/tours";
 
@@ -49,7 +49,26 @@ export type OccurrenceView = {
   pending: number;
 };
 
-export type SectorMapClient = { id: string; name: string; lat: number; lng: number };
+/**
+ * Un emplacement de client sur la carte : son domicile (adresse de la fiche,
+ * sinon dernier rendez-vous à domicile localisé), ou le lieu de vie d'un
+ * animal. Même règle que la carte des clients.
+ */
+export type SectorMapClient = { id: string; clientId: string; name: string; detail: string; lat: number; lng: number };
+
+/** Clients (et non emplacements) dans le périmètre. */
+export function clientsInPerimeter(clients: SectorMapClient[], perimeter: SectorPerimeter | null): number {
+  if (!perimeter) return 0;
+  return new Set(clients.filter((client) => pointInPerimeter(client, perimeter)).map((client) => client.clientId)).size;
+}
+
+/** Clients distincts situés dans le périmètre, triés par nom. */
+export function clientListInPerimeter(clients: SectorMapClient[], perimeter: SectorPerimeter | null): { clientId: string; name: string }[] {
+  if (!perimeter) return [];
+  const byId = new Map<string, string>();
+  for (const client of clients) if (!byId.has(client.clientId) && pointInPerimeter(client, perimeter)) byId.set(client.clientId, client.name);
+  return [...byId].map(([clientId, name]) => ({ clientId, name })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
 
 export type SectorsPageData = {
   sectors: SectorView[];

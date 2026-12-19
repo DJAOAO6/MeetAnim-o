@@ -11,6 +11,7 @@ import { breedFieldLabel } from "@/data/breeds";
 import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import { computeAgeLabel } from "@/lib/animal-age";
 import { getOccupiedSlotsAction } from "@/lib/appointments-actions";
+import { isAddressInPublishedSectorAction } from "@/lib/public-schedule";
 import { formatBookingDateLabels, isSlotFree, isWithinZoneSector, minutesToTime, timeToMinutes, isPlausiblePhone } from "@/lib/booking-validation";
 import type { AnimalInformation, BookingAddress, BookingMode, OwnerInformation, PublicAnimalType, PublicProfessional, PublicService } from "@/data/public-booking";
 
@@ -48,6 +49,29 @@ function normalizeCity(value: string) {
  * commune, le code postal, ou le secteur d'intervention. Une règle plus
  * large ici proposerait un créneau qui serait ensuite refusé.
  */
+/**
+ * L'adresse localisée est-elle dans le secteur d'une intervention publiée ?
+ * Demandé au serveur seulement quand le professionnel en a une à venir ;
+ * « pending » tant que la réponse n'est pas venue, pour ne pas montrer un
+ * avertissement qui s'effacerait aussitôt.
+ */
+function useInPublishedSector(professional: PublicProfessional, address: BookingAddress | null): boolean | "pending" {
+  const lat = address?.latitude;
+  const lng = address?.longitude;
+  const key = professional.hasInterventions && lat !== undefined && lng !== undefined ? `${lat},${lng}` : null;
+  const [answer, setAnswer] = useState<{ key: string; inside: boolean } | null>(null);
+  useEffect(() => {
+    if (!key || lat === undefined || lng === undefined) return;
+    let cancelled = false;
+    isAddressInPublishedSectorAction(professional.slug, { lat, lng })
+      .then((inside) => { if (!cancelled) setAnswer({ key, inside }); })
+      .catch(() => { if (!cancelled) setAnswer({ key, inside: false }); });
+    return () => { cancelled = true; };
+  }, [professional.slug, key, lat, lng]);
+  if (!key) return false;
+  return answer?.key === key ? answer.inside : "pending";
+}
+
 function findMatchingZone(professional: PublicProfessional, address: BookingAddress) {
   const normalizedCity = normalizeCity(address.city);
   const normalizedPostalCode = address.postalCode.replace(/\s/g, "");
@@ -126,7 +150,10 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
   const zoneRunsOnSelectedDate = mode === "HOME" && Boolean(zone?.tourDays.includes(selectedDateWeekday));
   // Au-delà du secteur d'intervention : on prévient, sans bloquer — le
   // professionnel confirmera s'il peut se déplacer (C4).
-  const outsideKm = mode === "HOME" && address.latitude != null && address.longitude != null
+  // Sauf si l'adresse est dans le secteur d'une intervention publiée : le
+  // déplacement y est prévu.
+  const inPublishedSector = useInPublishedSector(professional, mode === "HOME" ? address : null);
+  const outsideKm = mode === "HOME" && inPublishedSector === false && address.latitude != null && address.longitude != null
     ? outsideServiceArea(professional.serviceArea, { lat: address.latitude, lng: address.longitude })
     : null;
 
