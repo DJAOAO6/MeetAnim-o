@@ -242,8 +242,8 @@ test("supprimer le compte d'un auteur est refusé tant qu'il a des comptes rendu
     await page.goto(`${BASE}/dashboard/parametres/administration`, { waitUntil: "networkidle" });
     const row = page.getByRole("row").filter({ hasText: `audit-author-${suffix}@example.fr` });
     // « Gérer » ouvre le compte (refonte A30), puis Supprimer et la confirmation.
-    await row.getByRole("button", { name: /^Gérer le compte de/ }).click();
-    await page.getByRole("dialog").getByRole("button", { name: /^Supprimer le compte de/ }).click();
+    await row.getByRole("button", { name: /^Gérer le compte (de |d’)/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Supprimer le compte (de |d’)/ }).click();
     await page.getByRole("dialog", { name: "Supprimer ce compte ?" }).getByRole("button", { name: "Supprimer" }).click();
     const refusal = page.getByRole("alert").filter({ hasText: /Désactivez-le plutôt/ });
     await expect(refusal, "le refus est expliqué à l'administrateur").toBeVisible({ timeout: 15000 });
