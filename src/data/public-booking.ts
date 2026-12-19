@@ -49,6 +49,11 @@ export type BookingDate = {
   shortLabel: string;
   fullLabel: string;
   slots: string[];
+  /**
+   * Le professionnel intervient ce jour-là dans un secteur qui contient
+   * l'adresse du visiteur (secteurs d'intervention). Absent sinon.
+   */
+  nearby?: true;
 };
 
 export type PublicProfessional = {

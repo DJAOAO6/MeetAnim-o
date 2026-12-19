@@ -3,7 +3,9 @@
 import { getAvailability } from "@/lib/business-profile-actions";
 import { getDayAvailability } from "@/lib/availability";
 import type { BookingDate } from "@/data/public-booking";
-import { dbForSlug } from "@/lib/organization";
+import { dbForSlug, moduleOpenFor } from "@/lib/organization";
+import { getPlannedInterventions } from "@/lib/interventions-data";
+import type { Point } from "@/lib/interventions";
 import {
   BOOKING_WINDOW_DAYS,
   formatBookingDateLabels,
@@ -44,7 +46,7 @@ export type PublicSchedule = {
  * date n'apparaît que si au moins un horaire de départ permet à la
  * prestation entière de tenir dans une plage ouverte pour ce mode.
  */
-export async function getPublicScheduleAction(slug: string, mode: "cabinet" | "home", durationMinutes: number): Promise<PublicSchedule> {
+export async function getPublicScheduleAction(slug: string, mode: "cabinet" | "home", durationMinutes: number, address?: Point | null): Promise<PublicSchedule> {
   // Le cabinet est celui du lien suivi par le visiteur : jamais un
   // identifiant qu'il aurait pu fournir, qui désignerait peut-être le cabinet
   // d'un autre professionnel.
@@ -52,16 +54,25 @@ export async function getPublicScheduleAction(slug: string, mode: "cabinet" | "h
   if (!db) return { dates: [], windowStartId: "", windowEndId: "" };
   const availability = await getAvailability(db);
   const startId = await getBookingWindowStartId();
+  // Secteurs d'intervention publiés : ils ouvrent le domicile sur leur plage
+  // et ferment le cabinet. Une plage exclusive n'est proposée qu'à une
+  // adresse de son secteur ; sans adresse, elle ne l'est pas.
+  const interventions = (await moduleOpenFor(db, "TOURS")) ? await getPlannedInterventions(db, { publishedOnly: true }) : [];
+  const point = address && Number.isFinite(address.lat) && Number.isFinite(address.lng) && Math.abs(address.lat) <= 90 && Math.abs(address.lng) <= 180
+    ? { lat: address.lat, lng: address.lng }
+    : null;
+  const sectors = { interventions, address: point };
   const cursor = parseDateIdToLocalNoon(startId);
 
   const dates: BookingDate[] = [];
   for (let offset = 0; offset < BOOKING_WINDOW_DAYS; offset++) {
-    const { open, intervals } = getDayAvailability(cursor, availability);
+    const { open, intervals, nearby } = getDayAvailability(cursor, availability, sectors);
     if (open) {
       const slots = generateCandidateStarts(intervals, mode, durationMinutes, availability.slotInterval, availability.breakAfterAppointment);
       if (slots.length > 0) {
         const dateId = toLocalDateId(cursor);
-        dates.push({ id: dateId, ...formatBookingDateLabels(dateId), slots });
+        const isNearby = mode === "home" && (nearby?.length ?? 0) > 0;
+        dates.push({ id: dateId, ...formatBookingDateLabels(dateId), slots, ...(isNearby ? { nearby: true as const } : {}) });
       }
     }
     cursor.setDate(cursor.getDate() + 1);

@@ -11,7 +11,11 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { organizationIdOf, type ScopedPrismaClient } from "@/lib/db";
-import { currentDb, dbForSlug } from "@/lib/organization";
+import { currentDb, dbForSlug, moduleOpenFor } from "@/lib/organization";
+import { getPlannedInterventions } from "@/lib/interventions-data";
+import { interventionForSlot, interventionOccursOn, type Point } from "@/lib/interventions";
+import { weekdayLabelFor } from "@/lib/tour-schedule";
+import { geocodeClientAddress } from "@/lib/maps/geocoding-provider";
 import { foreignReferenceError } from "@/lib/owned-references";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
@@ -1441,19 +1445,42 @@ export async function submitPublicBookingAction(slug: string, input: PublicBooki
   if (multiple && !availability.allowMultipleSlotRequests) {
     return { ok: false, error: "Ce cabinet ne propose pas de réserver sur plusieurs horaires. Merci de n’en choisir qu’un." };
   }
+  const geoFields = sanitizeGeoFields(input);
+  // Secteurs d'intervention publiés : mêmes règles que la page publique
+  // (getPublicScheduleAction), rejouées ici avec l'adresse envoyée.
+  const interventions = core.mode === "home" && (await moduleOpenFor(db, "TOURS")) ? await getPlannedInterventions(db, { publishedOnly: true }) : [];
+  const weekdayOf = (dateId: string) => weekdayLabelFor(parseDateIdToLocalNoon(dateId));
+  let addressPoint: Point | null = geoFields.latitude != null && geoFields.longitude != null ? { lat: geoFields.latitude, lng: geoFields.longitude } : null;
+  const touchesExclusive = interventions.some((item) => item.policy === "EXCLUSIVE" && slots.some((slot) => interventionOccursOn(item, slot.date, weekdayOf(slot.date))));
+  if (touchesExclusive) {
+    // Une plage exclusive ne se fie pas à la position envoyée par le
+    // navigateur, qu'une requête trafiquée pourrait placer dans le secteur :
+    // l'adresse est géocodée ici, et seule une position précise compte.
+    const located = await geocodeClientAddress({ address: core.location, city: geoFields.city ?? "", postalCode: geoFields.postalCode ?? null });
+    addressPoint = located && located.precision !== "CITY" ? { lat: located.latitude, lng: located.longitude } : null;
+  }
+  const sectors = { interventions, address: addressPoint };
   for (const slot of slots) {
-    const { intervals } = getDayAvailability(parseDateIdToLocalNoon(slot.date), availability);
+    const { intervals } = getDayAvailability(parseDateIdToLocalNoon(slot.date), availability, sectors);
     if (!fitsWithinOpenHours(intervals, core.mode, timeToMinutes(slot.start), service.duration)
       || await blockedSlotConflictIn(db, slot.date, slot.start, service.duration)) {
-      return { ok: false, error: unavailable(slot, "Ce créneau n’est pas disponible. Merci d’en choisir un autre.") };
+      const startMinutes = timeToMinutes(slot.start);
+      const exclusiveHere = interventions.some((item) => item.policy === "EXCLUSIVE"
+        && interventionOccursOn(item, slot.date, weekdayOf(slot.date))
+        && timeToMinutes(item.start) < startMinutes + service.duration && startMinutes < timeToMinutes(item.end));
+      return { ok: false, error: unavailable(slot, exclusiveHere
+        ? "Ce créneau est réservé aux adresses d’un secteur précis, et la vôtre n’en fait pas partie. Merci d’en choisir un autre."
+        : "Ce créneau n’est pas disponible. Merci d’en choisir un autre.") };
     }
     if (await hasConflict(db, slot.date, slot.start, service.duration, core.mode)) {
       return { ok: false, error: unavailable(slot, "Ce créneau vient d’être réservé par quelqu’un d’autre. Merci d’en choisir un autre.") };
     }
   }
 
-  const geoFields = sanitizeGeoFields(input);
   const animalFields = sanitizeAnimalFields(input);
+  const intervention = core.mode === "home"
+    ? interventionForSlot(interventions, core.date, weekdayOf(core.date), timeToMinutes(core.start), service.duration, addressPoint)
+    : null;
   const clientAndAnimal = await findOrCreateClientAndAnimal(db, input);
   const { clientId, animalId } = clientAndAnimal;
 
@@ -1496,6 +1523,7 @@ export async function submitPublicBookingAction(slug: string, input: PublicBooki
         price,
         status: "PENDING",
         notes: core.notes,
+        interventionId: intervention?.id ?? null,
       },
       });
       // Les horaires proposés, verrouillés jusqu'au choix du professionnel.

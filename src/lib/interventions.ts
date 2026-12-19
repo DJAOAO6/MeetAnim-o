@@ -206,3 +206,21 @@ export function interventionsClash(first: Pick<PlannedIntervention, "start" | "e
   if (gap < marginMinutes) return "tight";
   return null;
 }
+
+/**
+ * Relit un périmètre enregistré (colonne JSON) sans lui faire confiance :
+ * une valeur incomplète ou invalide donne null, jamais un secteur faux.
+ */
+export function parsePerimeter(value: unknown): SectorPerimeter | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const center = raw.center as Record<string, unknown> | undefined;
+  if (!center || typeof center.lat !== "number" || typeof center.lng !== "number" || typeof raw.label !== "string") return null;
+  const base = { label: raw.label, center: { lat: center.lat, lng: center.lng } };
+  let perimeter: SectorPerimeter;
+  if (raw.kind === "RADIUS" && typeof raw.radiusKm === "number") perimeter = { kind: "RADIUS", ...base, radiusKm: raw.radiusKm };
+  else if ((raw.kind === "COMMUNE" || raw.kind === "DEPARTEMENT" || raw.kind === "REGION") && typeof raw.code === "string") {
+    perimeter = { kind: raw.kind, ...base, code: raw.code, geometry: raw.geometry as TerritoryGeometry };
+  } else return null;
+  return perimeterProblem(perimeter) ? null : perimeter;
+}

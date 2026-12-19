@@ -1,4 +1,5 @@
 import type { AvailabilitySettings } from "@/data/settings";
+import { applyInterventions, type PlannedIntervention, type Point } from "@/lib/interventions";
 
 /** Intervalle [début, fin) en minutes depuis minuit. */
 export type MinuteInterval = [number, number];
@@ -14,6 +15,8 @@ export type DayAvailabilityResult = {
    */
   open: boolean;
   intervals: OpenIntervals;
+  /** Interventions publiées du jour dont le secteur contient l'adresse donnée. */
+  nearby?: PlannedIntervention[];
 };
 
 const weekdayLabels = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
@@ -70,7 +73,40 @@ export function subtractInterval(intervals: MinuteInterval[], [cutStart, cutEnd]
  * exceptionnelles. Les vacances ferment la journée entière, sauf ce qu'une
  * ouverture exceptionnelle rouvre.
  */
-export function getDayAvailability(date: Date, availability: AvailabilitySettings): DayAvailabilityResult {
+export function getDayAvailability(date: Date, availability: AvailabilitySettings, sectors?: SectorContext): DayAvailabilityResult {
+  const day = withOpenings(date, availability);
+  if (!sectors || sectors.interventions.length === 0) return day;
+  const dateId = toDateId(date);
+  const applied = applyInterventions({
+    intervals: day.intervals,
+    homeClosures: homeClosuresOn(dateId, availability),
+    interventions: sectors.interventions,
+    dateId,
+    weekday: weekdayLabels[date.getDay()],
+    address: sectors.address,
+  });
+  const open = day.open || applied.intervals.home.length > 0 || applied.intervals.cabinet.length > 0;
+  return { open, intervals: applied.intervals, nearby: applied.nearby };
+}
+
+/**
+ * Interventions planifiées à prendre en compte (secteurs d'intervention),
+ * et l'adresse du visiteur quand on la connaît.
+ */
+export type SectorContext = { interventions: PlannedIntervention[]; address: Point | null };
+
+/** Plages où le domicile est fermé ce jour-là : vacances et fermetures. */
+function homeClosuresOn(dateId: string, availability: AvailabilitySettings): MinuteInterval[] {
+  if (isWithinVacation(dateId, availability)) return [[0, DAY_END]];
+  return availability.closures
+    .filter((closure) => {
+      const lastDay = closure.endDate && closure.endDate >= closure.date ? closure.endDate : closure.date;
+      return dateId >= closure.date && dateId <= lastDay && (closure.scope === "Tout fermer" || closure.scope === "Domicile uniquement");
+    })
+    .map((closure): MinuteInterval => [timeToMinutes(closure.start), closureEndMinutes(closure.end)]);
+}
+
+function withOpenings(date: Date, availability: AvailabilitySettings): DayAvailabilityResult {
   const dateId = toDateId(date);
   const base = usualAvailability(dateId, date, availability);
 
