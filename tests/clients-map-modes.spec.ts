@@ -139,6 +139,7 @@ test.describe("Carte clients — modes", () => {
 
     await panel.getByRole("button", { name: /Tournée ModesE2E/ }).click();
     await expect(clientRow(page, "ModesDansZoneE2E")).toBeVisible();
-    await expect(panel.getByRole("link", { name: "Organiser dans Tournées" })).toHaveAttribute("href", "/dashboard/tournees");
+    // Les déplacements s'organisent dans Secteurs depuis le 2026-12-19.
+    await expect(panel.getByRole("link", { name: "Organiser dans Secteurs" })).toHaveAttribute("href", "/dashboard/secteurs");
   });
 });

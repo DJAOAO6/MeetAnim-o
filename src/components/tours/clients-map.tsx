@@ -1967,7 +1967,7 @@ function ClientQuickActions({ client, homeVisits }: { client: MapClient; homeVis
   );
 }
 
-function MapClientPopup({ client, location = null, onClose, docked = false, homeVisits = true, practice = null }: {
+export function MapClientPopup({ client, location = null, onClose, docked = false, homeVisits = true, practice = null }: {
   client: MapClient;
   /** Emplacement montré (domicile ou lieu d'un animal) : ville, distance, itinéraire. */
   location?: MapClient["locations"][number] | null;

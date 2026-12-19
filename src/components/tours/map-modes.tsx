@@ -266,8 +266,8 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
         ) : null}
       </section>
 
-      <Link href="/dashboard/tournees" className="inline-flex min-h-9 items-center text-xs font-extrabold text-animeo underline underline-offset-4 transition hover:text-animeo-hover">
-        Organiser dans Tournées
+      <Link href="/dashboard/secteurs" className="inline-flex min-h-9 items-center text-xs font-extrabold text-animeo underline underline-offset-4 transition hover:text-animeo-hover">
+        Organiser dans Secteurs
       </Link>
     </div>
   );

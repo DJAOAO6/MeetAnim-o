@@ -39,12 +39,6 @@ function nextOccurrenceInDays(tour: Tour, clockKnown: boolean): number | null {
   return days === 0 && startHasPassed(tour.startTime, clockKnown) ? 7 : days;
 }
 
-function dateIdIn(days: number): string {
-  const date = referenceDate();
-  date.setDate(date.getDate() + days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
 export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: Tour[]; zones: Zone[]; tourAppointments: Record<string, TourAppointment[]> }) {
   // L'heure du navigateur seulement après l'hydratation : le rendu serveur ne la connaît pas.
   const mounted = useHasMounted();
@@ -60,7 +54,8 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
   const nextTour = next?.tour;
   // La journée elle-même (audit du 2026-12-07, A11) : la liste des tournées
   // seule affichait parfois « Aucune journée à venir ».
-  const nextTourHref = next ? `/dashboard/tournees?date=${dateIdIn(next.daysUntil)}` : "/dashboard/tournees";
+  // Les déplacements se gèrent dans Secteurs (décision du 2026-12-19).
+  const nextTourHref = "/dashboard/secteurs";
 
   const departureDate = next ? referenceDate() : null;
   departureDate?.setDate(departureDate.getDate() + (next?.daysUntil ?? 0));
@@ -88,10 +83,10 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
                 {mapsResult.links.length > 1 ? link.label : "Itinéraire"}
               </a>
             ))}
-            <Link href={nextTourHref} className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir la tournée</Link>
+            <Link href={nextTourHref} className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir dans Secteurs</Link>
           </div>
         ) : (
-          <Link href="/dashboard/tournees" className={dashboardFooterLinkClassName()}><Icon name="tournees" className="h-4 w-4" />Gérer les tournées</Link>
+          <Link href="/dashboard/secteurs" className={dashboardFooterLinkClassName()}><Icon name="tournees" className="h-4 w-4" />Planifier une intervention</Link>
         )
       }
     >

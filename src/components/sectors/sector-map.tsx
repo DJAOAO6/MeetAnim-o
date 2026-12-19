@@ -7,6 +7,10 @@ import { X } from "lucide-react";
 import { circleBounds, geometryBounds } from "@/lib/geo";
 import { pointInPerimeter, type Point, type SectorPerimeter } from "@/lib/interventions";
 import type { SectorMapClient } from "@/lib/sectors-shared";
+import type { MapClientSummary } from "@/data/map-clients";
+import { resolveSpeciesColor, speciesArtFor } from "@/data/species";
+import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
+import { MapClientPopup } from "@/components/tours/clients-map";
 import type { RealMapArea, RealMapPoint, RealMapZoneCircle } from "@/components/tours/real-map";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
@@ -20,6 +24,8 @@ type SectorMapProps = {
   /** Autres secteurs, en pointillés pour le contexte. */
   others?: { id: string; name: string; perimeter: SectorPerimeter }[];
   clients: SectorMapClient[];
+  /** Fiches complètes : la même fenêtre que sur la carte clients. */
+  summaries?: MapClientSummary[];
   cabinet: Point | null;
   heightClassName?: string;
   /** Rayon réglable en faisant glisser la poignée du cercle. */
@@ -33,15 +39,27 @@ type SectorMapProps = {
  * Carte des secteurs : le périmètre choisi en couleur, les clients dedans
  * en avant, les autres atténués. Le cadrage suit le périmètre choisi.
  */
-export function SectorMap({ focus, others = [], clients, cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName }: SectorMapProps) {
+export function SectorMap({ focus, others = [], clients, summaries = [], cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName }: SectorMapProps) {
   // Client choisi sur la carte : son nom, son lieu, et sa fiche.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId ? clients.find((client) => client.id === selectedId) ?? null : null;
+  const { theme } = useDashboardTheme();
+  const summary = selected ? summaries.find((item) => item.id === selected.clientId) ?? null : null;
+  const summaryLocation = summary && selected ? summary.locations.find((location) => location.key === selected.id) ?? null : null;
 
   const points = useMemo<RealMapPoint[]>(() => clients.map((client) => {
     const inside = focus ? pointInPerimeter(client, focus) : true;
-    return { id: client.id, lat: client.lat, lng: client.lng, label: initialsOf(client.name), title: `${client.name}${client.detail ? ` · ${client.detail}` : ""}`, color: inside ? "var(--theme-brand)" : "var(--theme-muted)", dimmed: !inside };
-  }), [clients, focus]);
+    // Même marqueur que la carte clients : silhouette et couleur de l'espèce.
+    const art = client.species ? speciesArtFor(client.species) : null;
+    return {
+      id: client.id, lat: client.lat, lng: client.lng,
+      label: art ? "" : initialsOf(client.name),
+      glyph: art?.src,
+      title: `${client.name}${client.detail ? ` · ${client.detail}` : ""}${inside ? "" : " · hors du périmètre"}`,
+      color: client.species ? resolveSpeciesColor(theme.speciesColors, client.species) : "var(--theme-brand)",
+      dimmed: !inside,
+    };
+  }), [clients, focus, theme.speciesColors]);
 
   const areas = useMemo<RealMapArea[]>(() => [
     ...(focus && focus.kind !== "RADIUS" ? [{ id: "focus", geometry: focus.geometry }] : []),
@@ -81,7 +99,11 @@ export function SectorMap({ focus, others = [], clients, cabinet, heightClassNam
       defaultCenter={cabinet ? [cabinet.lat, cabinet.lng] : null}
       wheelZoom="afterClick"
     />
-    {selected ? (
+    {selected && summary ? (
+      <div className="absolute left-3 right-3 top-3 z-[600] sm:left-16 sm:right-auto sm:w-80" role="dialog" aria-label={`Client : ${selected.name}`}>
+        <MapClientPopup client={summary} location={summaryLocation} onClose={() => setSelectedId(null)} practice={cabinet ? { ...cabinet, from: "du cabinet" } : null} />
+      </div>
+    ) : selected ? (
       <div className="absolute left-3 right-3 top-3 z-[600] rounded-xl border border-animeo-border bg-animeo-surface p-3 shadow-lg sm:left-16 sm:right-auto sm:w-72" role="dialog" aria-label={`Client : ${selected.name}`}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">

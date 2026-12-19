@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Map as MapIcon, List, MapPin, TriangleAlert } from "lucide-react";
+import { CalendarPlus, Map as MapIcon, List, MapPin, Trash2, TriangleAlert } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -105,6 +106,16 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
     return items;
   }
 
+  async function deleteSector(sector: SectorView) {
+    const planned = data.interventions.filter((item) => item.sectorId === sector.id).length;
+    const message = planned > 0
+      ? `Ses ${planned} intervention${planned > 1 ? "s" : ""} programmée${planned > 1 ? "s" : ""} ${planned > 1 ? "sont annulées" : "est annulée"} et ne ${planned > 1 ? "sont" : "est"} plus proposée${planned > 1 ? "s" : ""} en ligne. Les rendez-vous déjà pris sont gardés : prévenez les clients si besoin.`
+      : "Le secteur disparaît de la liste. Les rendez-vous passés gardent leur historique.";
+    if (!(await confirm({ title: `Supprimer « ${sector.name} » ?`, message, confirmLabel: "Supprimer le secteur", cancelLabel: "Garder", destructive: true }))) return;
+    await run(() => archiveSectorAction(sector.id), "Le secteur est supprimé.");
+    if (selection?.type === "sector" && selection.id === sector.id) setSelection(null);
+  }
+
   const occurrences = showPast ? data.past : data.upcoming;
   const tabs = [
     { id: "interventions" as const, label: "Interventions planifiées", shortLabel: "Interventions", count: data.upcoming.length },
@@ -170,11 +181,6 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
               <button type="button" onClick={() => setShowPast((current) => !current)} className="mt-3 min-h-11 text-sm font-semibold text-animeo underline-offset-2 hover:underline">
                 {showPast ? "Revenir aux interventions à venir" : "Voir les interventions passées"}
               </button>
-              {data.legacyTourCount > 0 ? (
-                <p className="mt-3 rounded-lg border border-animeo-border bg-animeo-surface px-3.5 py-2.5 text-sm text-animeo-muted">
-                  {data.legacyTourCount} tournée{data.legacyTourCount > 1 ? "s" : ""} d’avant les secteurs {data.legacyTourCount > 1 ? "restent actives" : "reste active"} : <Link href="/dashboard/tournees" className="font-semibold text-animeo underline-offset-2 hover:underline">les voir</Link>.
-                </p>
-              ) : null}
             </section>
           ) : (
             <section aria-label="Mes secteurs">
@@ -190,10 +196,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
                         onSelect={() => setSelection({ type: "sector", id: sector.id })}
                         onPlan={() => setPlan({ sectorId: sector.id })}
                         onEdit={() => setSectorEdit(sector)}
-                        onArchive={async () => {
-                          if (!(await confirm({ title: `Archiver « ${sector.name} » ?`, message: "Le secteur n’est plus proposé pour une nouvelle intervention. L’historique est gardé.", confirmLabel: "Archiver", destructive: true }))) return;
-                          await run(() => archiveSectorAction(sector.id), "Le secteur est archivé.");
-                        }}
+                        onDelete={() => deleteSector(sector)}
                       />
                     </li>
                   ))}
@@ -205,7 +208,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
 
         <div className={`min-w-0 ${phoneMap ? "" : "max-lg:hidden"}`}>
           <div className="relative h-[55dvh] min-h-[320px] lg:sticky lg:top-4 lg:h-[calc(100dvh-270px)] lg:min-h-[520px]">
-            {wide || phoneMap ? <SectorMap focus={focus} others={others} clients={data.clients} cabinet={data.cabinet} heightClassName="h-full" /> : null}
+            {wide || phoneMap ? <SectorMap focus={focus} others={others} clients={data.clients} summaries={data.summaries} cabinet={data.cabinet} heightClassName="h-full" /> : null}
             {detail && wide ? <div className="absolute bottom-3 right-3 z-[500] w-[360px]">{detail}</div> : null}
           </div>
           {/* Sous l'écran large, la fiche suit la carte au lieu de la couvrir. */}
@@ -306,7 +309,7 @@ function OccurrenceCard({ intervention, occurrence, clients, onEdit, menu }: { i
   );
 }
 
-function SectorRow({ sector, selected, onSelect, onPlan, onEdit, onArchive }: { sector: SectorView; selected: boolean; onSelect: () => void; onPlan: () => void; onEdit: () => void; onArchive: () => void }) {
+function SectorRow({ sector, selected, onSelect, onPlan, onEdit, onDelete }: { sector: SectorView; selected: boolean; onSelect: () => void; onPlan: () => void; onEdit: () => void; onDelete: () => void }) {
   return (
     <div className={`rounded-xl border p-3 transition ${selected ? "border-animeo bg-animeo-surface shadow-sm" : "border-animeo-border bg-animeo-surface"}`}>
       <button type="button" onClick={onSelect} aria-pressed={selected} className="flex w-full items-start gap-3 text-left">
@@ -320,7 +323,9 @@ function SectorRow({ sector, selected, onSelect, onPlan, onEdit, onArchive }: { 
       <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
         <Button type="button" size="sm" onClick={onPlan}>Programmer ici</Button>
         <Button type="button" size="sm" variant="secondary" onClick={onEdit}>Modifier</Button>
-        <ActionMenuButton label={`Autres actions pour ${sector.name}`} items={[{ label: "Archiver", destructive: true, onSelect: onArchive }]} />
+        <IconButton variant="danger" label={`Supprimer ${sector.name}`} onClick={onDelete} className="ml-auto">
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+        </IconButton>
       </div>
     </div>
   );
@@ -372,8 +377,8 @@ function EmptyState({ title, text, action }: { title: string; text: string; acti
 function Legend() {
   return (
     <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-animeo-muted" aria-label="Légende de la carte">
-      <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-animeo-brand" />Clients dans le secteur</li>
-      <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-animeo-muted opacity-60" />Autres clients</li>
+      <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-animeo-brand" />Clients dans le secteur, à la couleur de leur animal</li>
+      <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-animeo-brand opacity-35" />Clients hors du secteur, atténués</li>
       <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-4 rounded-sm border border-dashed border-animeo-muted" />Autres secteurs</li>
     </ul>
   );

@@ -184,10 +184,11 @@ export async function archiveSectorAction(id: string): Promise<SectorActionResul
   const { db } = access;
   const zone = await db.zone.findUnique({ where: { id }, select: { id: true, archivedAt: true } });
   if (!zone || zone.archivedAt) return { ok: false, error: "Ce secteur n’existe plus." };
-  const active = await db.tour.count({ where: { zoneId: id, status: "ACTIVE", zoneVersion: { not: null } } });
-  if (active > 0) return { ok: false, error: `Ce secteur porte encore ${active} intervention${active > 1 ? "s" : ""} programmée${active > 1 ? "s" : ""}. Annulez-les d’abord.` };
+  // Supprimer un secteur annule ses interventions (décision du 2026-12-19) :
+  // elles ne sont plus proposées en ligne, les rendez-vous déjà pris restent.
+  const cancelled = await db.tour.updateMany({ where: { zoneId: id, status: "ACTIVE", zoneVersion: { not: null } }, data: { status: "INACTIVE", published: false } });
   await db.zone.update({ where: { id }, data: { archivedAt: new Date() } });
-  await logSettingsChange("sector-archived");
+  await logSettingsChange("sector-archived", { interventionsCancelled: cancelled.count });
   revalidateSectorPages();
   return { ok: true, id };
 }

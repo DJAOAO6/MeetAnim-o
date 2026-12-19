@@ -118,7 +118,8 @@ test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) =
 
   const journeys: Array<[string, RegExp, RegExp]> = [
     ["block-planning", /ouvrir l’agenda/i, /\/dashboard\/agenda$/],
-    ["block-nextTour", /gérer les tournées|voir la tournée/i, /\/dashboard\/tournees/],
+    // Les déplacements se gèrent dans Secteurs depuis le 2026-12-19.
+    ["block-nextTour", /planifier une intervention|voir dans secteurs/i, /\/dashboard\/secteurs$/],
     ["block-reminders", /voir toutes les relances/i, /\/dashboard\/rappels$/],
   ];
 

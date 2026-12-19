@@ -56,6 +56,7 @@ export async function getSectorsPageData(db: ScopedPrismaClient): Promise<Sector
     detail: location.placeName ? `${location.placeName} · ${location.city}` : [location.postalCode, location.city].filter(Boolean).join(" "),
     lat: location.coordinates.lat,
     lng: location.coordinates.lng,
+    species: (client.animals.find((animal) => location.animalIds.includes(animal.id)) ?? client.animals[0])?.species ?? null,
   })));
   const serviceArea = profile ? serviceAreaOf(profile) : null;
 
@@ -132,5 +133,5 @@ export async function getSectorsPageData(db: ScopedPrismaClient): Promise<Sector
   });
 
   const cabinet = profile?.latitude != null && profile.longitude != null ? { lat: profile.latitude, lng: profile.longitude } : null;
-  return { sectors, interventions, upcoming, past, clients, cabinet, legacyTourCount };
+  return { sectors, interventions, upcoming, past, clients, summaries: clientRows, cabinet, legacyTourCount };
 }

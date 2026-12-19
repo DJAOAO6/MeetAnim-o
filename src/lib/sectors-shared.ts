@@ -1,7 +1,8 @@
 import { parseDateIdToLocalNoon, toLocalDateId } from "@/lib/booking-validation";
 import { interventionOccursOn, pointInPerimeter, type InterventionPolicy, type PlannedIntervention, type Point, type SectorPerimeter } from "@/lib/interventions";
 import { weekdayLabelFor } from "@/lib/tour-schedule";
-import type { TourRecurrence } from "@/data/tours";
+import type { AnimalSpecies, TourRecurrence } from "@/data/tours";
+import type { MapClientSummary } from "@/data/map-clients";
 
 /**
  * Secteurs d'intervention : ce que la page partage entre serveur et
@@ -54,7 +55,8 @@ export type OccurrenceView = {
  * sinon dernier rendez-vous à domicile localisé), ou le lieu de vie d'un
  * animal. Même règle que la carte des clients.
  */
-export type SectorMapClient = { id: string; clientId: string; name: string; detail: string; lat: number; lng: number };
+/** Un emplacement de client sur la carte ; `species` : l'animal mis en avant (silhouette, couleur), comme sur la carte clients. */
+export type SectorMapClient = { id: string; clientId: string; name: string; detail: string; lat: number; lng: number; species?: AnimalSpecies | null };
 
 /** Clients (et non emplacements) dans le périmètre. */
 export function clientsInPerimeter(clients: SectorMapClient[], perimeter: SectorPerimeter | null): number {
@@ -76,6 +78,8 @@ export type SectorsPageData = {
   upcoming: OccurrenceView[];
   past: OccurrenceView[];
   clients: SectorMapClient[];
+  /** Fiches des clients, pour la même fenêtre que la carte clients. */
+  summaries: MapClientSummary[];
   cabinet: Point | null;
   /** Tournées d'avant la refonte, encore actives (gérées sur l'ancienne page). */
   legacyTourCount: number;

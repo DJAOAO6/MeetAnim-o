@@ -585,9 +585,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // journée unifié, qui reste la seule vue/le seul point de suppression
   // d'une tournée désormais.
   function handleSelectTour(tourId: string) {
-    // Une intervention de secteur s'ouvre sur la page des secteurs ; une
-    // tournée d'avant, sur l'écran des journées.
-    router.push(tours.find((tour) => tour.id === tourId)?.intervention ? "/dashboard/secteurs" : "/dashboard/tournees");
+    // Tout déplacement s'ouvre sur la page des secteurs : l'ancien écran
+    // des tournées n'est plus proposé (décision du 2026-12-19).
+    void tourId;
+    router.push("/dashboard/secteurs");
   }
 
   function handleSelectBlockedSlot(id: string, anchorRect: DOMRect) {

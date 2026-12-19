@@ -229,3 +229,17 @@ test("pas d'avertissement « au-delà du secteur habituel » pour une adresse co
     await sql`UPDATE "BusinessProfile" SET "serviceAreaLabel" = ${saved.serviceAreaLabel}, "serviceAreaLatitude" = ${saved.serviceAreaLatitude}, "serviceAreaLongitude" = ${saved.serviceAreaLongitude}, "serviceAreaRadiusKm" = ${saved.serviceAreaRadiusKm} WHERE "organizationId" = ${ORG}`;
   }
 });
+
+test("supprimer un secteur d'un coup annule ses interventions", async ({ page }) => {
+  await login(page);
+  await page.goto("/dashboard/secteurs");
+  await page.getByRole("tab", { name: /Mes secteurs/ }).click();
+  await page.getByRole("button", { name: `Supprimer ${SECTOR}` }).click();
+  const question = page.getByRole("dialog", { name: `Supprimer « ${SECTOR} » ?` });
+  await expect(question).toContainText("annulée");
+  await question.getByRole("button", { name: "Supprimer le secteur" }).click();
+  await expect(page.getByText("Le secteur est supprimé.")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: `Supprimer ${SECTOR}` })).toHaveCount(0);
+  const active = await sql`SELECT count(*)::int AS n FROM "Tour" WHERE "zoneId" = ${`zone-${MARKER}`} AND status = 'ACTIVE'`;
+  expect(active[0].n).toBe(0);
+});
