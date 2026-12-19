@@ -31,7 +31,7 @@ const items: BottomNavItem[] = [
   { label: "Accueil", href: "/dashboard", icon: "dashboard" },
   { label: "Agenda", href: "/dashboard/agenda", icon: "agenda" },
   { label: "Clients", href: "/dashboard/clients", icon: "clients" },
-  { label: "Tournées", href: "/dashboard/tournees", icon: "tournees", module: "TOURS" },
+  { label: "Secteurs", href: "/dashboard/secteurs", icon: "tournees", module: "TOURS" },
   // Sans le module Tournées, la quatrième place revient aux relances
   // (une seule des deux est affichée, voir plus bas).
   { label: "Relances", href: "/dashboard/rappels", icon: "bell", module: "REMINDERS" },

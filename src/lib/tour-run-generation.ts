@@ -39,7 +39,8 @@ export type GenerateTourRunsResult = { created: number };
  */
 export async function generateUpcomingTourRuns(db: ScopedPrismaClient, organizationId: string): Promise<GenerateTourRunsResult> {
   const [tours, adminUsers] = await Promise.all([
-    db.tour.findMany({ where: { status: "ACTIVE" } }),
+    // Les interventions de secteur (zoneVersion renseignée) ne génèrent pas de journée de tournée.
+    db.tour.findMany({ where: { status: "ACTIVE", zoneVersion: null } }),
     // Les comptes ne sont pas cloisonnés d'office (un compte de plateforme
     // n'appartient à aucun cabinet) : le filtre est donc explicite ici.
     db.user.findMany({ where: { role: "ADMIN", active: true, organizationId }, select: { id: true } }),

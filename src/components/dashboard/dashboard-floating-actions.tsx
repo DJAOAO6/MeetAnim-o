@@ -14,7 +14,7 @@ import { tooltipBubbleClassName } from "@/components/ui/tooltip";
 // la configuration initiale aussi : il n'y a encore ni horaires ni
 // prestations, et un rendez-vous n'y aurait pas de sens. Paramètres (lot 1,
 // A06, validé par Loïc) : la barre d'enregistrement y occupe le bas de page.
-const HIDDEN_ON_ROUTES = ["/dashboard/tournees", "/dashboard/bienvenue", "/dashboard/parametres"];
+const HIDDEN_ON_ROUTES = ["/dashboard/tournees", "/dashboard/secteurs", "/dashboard/bienvenue", "/dashboard/parametres"];
 
 /**
  * Action d'ajout demandée depuis le « + » flottant de l'agenda, sur

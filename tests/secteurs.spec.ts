@@ -1,0 +1,160 @@
+import { config } from "dotenv";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
+import { neon } from "./helpers/sql";
+
+config({ path: ".env.local" });
+const sql = neon(process.env.DATABASE_URL!);
+
+/**
+ * Secteurs d'intervention (refonte des Tournées, décembre 2026) : la page,
+ * la fenêtre « Planifier », le bandeau de l'agenda et l'adresse demandée
+ * avant la date sur la page de réservation.
+ *
+ * Un secteur de 15 km autour de Caen et une intervention prioritaire le
+ * soir (20 h – 22 h) dans dix jours, semés en base. Tout porte le marqueur
+ * SECTUI et disparaît à la fin.
+ */
+
+const ORG = "org-1002-pattes";
+const MARKER = "SECTUI";
+const EMAIL = "praticien-test@pf-osteo-animale.fr";
+const PASSWORD = "Praticien-Test-2026!";
+const CAEN = { lat: 49.1829, lng: -0.3707 };
+const CAEN_ADDRESS = { id: "14118_test", label: "1 Rue Écuyère 14000 Caen", houseNumber: "1", street: "Rue Écuyère", postcode: "14000", city: "Caen", citycode: "14118", latitude: 49.1829, longitude: -0.3707 };
+const weekdays = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+function inDays(days: number): { id: string; weekday: string } {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return { id: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`, weekday: weekdays[date.getDay()] };
+}
+
+const seeded = inDays(10);
+const planned = inDays(12);
+const SECTOR = `Caen ${MARKER}`;
+let slug = "";
+let original: { modules: string[]; homeAvailable: boolean; practiceMode: string; permissions: string[] };
+
+async function cleanup() {
+  await sql`DELETE FROM "Tour" WHERE name LIKE ${`%${MARKER}%`}`;
+  await sql`DELETE FROM "Zone" WHERE name LIKE ${`%${MARKER}%`}`;
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  await cleanup();
+  const [profile] = await sql`SELECT slug, "homeAvailable", "practiceMode" FROM "BusinessProfile" WHERE "organizationId" = ${ORG}`;
+  const [organization] = await sql`SELECT modules FROM "Organization" WHERE id = ${ORG}`;
+  const [user] = await sql`SELECT permissions FROM "User" WHERE email = ${EMAIL}`;
+  slug = profile.slug;
+  original = { modules: organization.modules, homeAvailable: profile.homeAvailable, practiceMode: profile.practiceMode, permissions: user.permissions };
+  await sql`UPDATE "Organization" SET modules = array_append(array_remove(modules, 'TOURS'), 'TOURS') WHERE id = ${ORG}`;
+  await sql`UPDATE "BusinessProfile" SET "homeAvailable" = true, "practiceMode" = 'BOTH' WHERE "organizationId" = ${ORG}`;
+  await sql`UPDATE "User" SET permissions = array_append(array_remove(permissions, 'MANAGE_PUBLIC_SETTINGS'), 'MANAGE_PUBLIC_SETTINGS') WHERE email = ${EMAIL}`;
+  const zoneId = `zone-${MARKER}`;
+  await sql`INSERT INTO "Zone" (id, name, "centerLabel", "centerLatitude", "centerLongitude", "radiusKm", kind, "organizationId")
+    VALUES (${zoneId}, ${SECTOR}, 'Caen', ${CAEN.lat}, ${CAEN.lng}, 15, 'RADIUS', ${ORG})`;
+  const perimeter = { kind: "RADIUS", label: "Caen", center: CAEN, radiusKm: 15 };
+  await sql`INSERT INTO "Tour" (id, name, recurrence, day, "dateId", "dateLabel", "startTime", "endTime", "zoneId", published, policy, "perimeterSnapshot", "zoneVersion", "organizationId")
+    VALUES (${`tour-${MARKER}`}, ${SECTOR}, 'Une seule fois', ${seeded.weekday}, ${seeded.id}, ${seeded.id}, '20:00', '22:00', ${zoneId}, true, 'PRIORITY', ${JSON.stringify(perimeter)}::jsonb, 1, ${ORG})`;
+});
+
+test.afterAll(async () => {
+  await cleanup();
+  if (original) {
+    await sql`UPDATE "Organization" SET modules = ${original.modules} WHERE id = ${ORG}`;
+    await sql`UPDATE "BusinessProfile" SET "homeAvailable" = ${original.homeAvailable}, "practiceMode" = ${original.practiceMode}::"PracticeMode" WHERE "organizationId" = ${ORG}`;
+    await sql`UPDATE "User" SET permissions = ${original.permissions} WHERE email = ${EMAIL}`;
+  }
+});
+
+async function login(page: Page) {
+  await sql`DELETE FROM "RateLimitEvent" WHERE key LIKE 'login:%'`;
+  await page.goto("/login");
+  await page.fill('input[type="email"]', EMAIL);
+  await page.fill('input[type="password"]', PASSWORD);
+  await page.click('button[type="submit"]');
+  await page.waitForURL("**/dashboard**", { timeout: 15000 });
+}
+
+test("la page liste l'intervention, sa fiche, et le secteur dans « Mes secteurs »", async ({ page }) => {
+  await login(page);
+  await page.goto("/dashboard/secteurs");
+  await expect(page.getByRole("heading", { level: 1, name: "Secteurs d’intervention" })).toBeVisible();
+
+  const row = page.getByRole("button", { name: new RegExp(SECTOR) }).first();
+  await expect(row).toContainText("20h00 – 22h00 · Rayon de 15 km · Prioritaire");
+  await row.click();
+  const card = page.getByTestId("intervention-card");
+  await expect(card).toContainText(SECTOR);
+  await expect(card.getByRole("link", { name: "Voir dans l’agenda" })).toHaveAttribute("href", `/dashboard/agenda?date=${seeded.id}`);
+
+  // Retirer de la réservation en ligne, puis republier.
+  await card.getByRole("button", { name: "Autres actions" }).click();
+  await page.getByRole("menuitem", { name: "Retirer de la réservation en ligne" }).click();
+  await expect(row).toContainText("Non publiée");
+  await card.getByRole("button", { name: "Autres actions" }).click();
+  await page.getByRole("menuitem", { name: "Publier" }).click();
+  await expect(row).not.toContainText("Non publiée");
+
+  await page.getByRole("tab", { name: /Mes secteurs/ }).click();
+  await expect(page.getByText(SECTOR, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Programmer ici" }).first()).toBeVisible();
+});
+
+test("planifier une intervention dans un secteur enregistré", async ({ page }) => {
+  await login(page);
+  await page.goto("/dashboard/secteurs");
+  await page.getByRole("button", { name: "Planifier une intervention" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Planifier une intervention" });
+  await dialog.getByLabel("Secteur", { exact: true }).selectOption({ label: SECTOR });
+  await dialog.getByLabel("Le", { exact: true }).fill(planned.id);
+  await dialog.getByRole("button", { name: "Matin" }).click();
+  await dialog.getByLabel("Secteur exclusif").check();
+  await expect(dialog.getByText("Récapitulatif")).toBeVisible();
+  await expect(dialog).toContainText("08h30 – 12h00");
+  await expect(dialog).toContainText("15 km autour de Caen");
+
+  await dialog.getByRole("button", { name: /^Enregistrer et publier/ }).click();
+  // Des rendez-vous déjà prévus ce matin-là donnent des avertissements à lire d'abord.
+  const confirmAnyway = dialog.getByRole("button", { name: "Enregistrer et publier quand même" });
+  if (await confirmAnyway.isVisible({ timeout: 3000 }).catch(() => false)) await confirmAnyway.click();
+  await expect(dialog).toBeHidden();
+
+  const [row] = await sql`SELECT policy, published, "startTime", "endTime", "zoneVersion", "perimeterSnapshot" FROM "Tour" WHERE name = ${SECTOR} AND "dateId" = ${planned.id}`;
+  expect(row, "l'intervention est enregistrée").toBeTruthy();
+  expect(row.policy).toBe("EXCLUSIVE");
+  expect(row.published).toBe(true);
+  expect([row.startTime, row.endTime]).toEqual(["08:30", "12:00"]);
+  expect(row.zoneVersion).toBe(1);
+  expect((row.perimeterSnapshot as { radiusKm: number }).radiusKm).toBe(15);
+});
+
+test("l'agenda montre l'intervention sur sa journée", async ({ page }) => {
+  await login(page);
+  await page.goto(`/dashboard/agenda?date=${seeded.id}`);
+  await expect(page.getByText(SECTOR).first()).toBeVisible();
+});
+
+test("réservation à domicile : l'adresse d'abord, puis les dates près de chez soi", async ({ page }) => {
+  await page.route("**/api/address-search**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [CAEN_ADDRESS] }) }));
+  await page.addInitScript(() => sessionStorage.clear());
+  await page.goto(`/reserver/${slug}`);
+  await expect(page.getByText("Quelle consultation souhaitez-vous")).toBeVisible();
+  await page.locator("button[aria-pressed]").first().click();
+  await page.getByRole("button", { name: "Consultation à domicile", exact: true }).click();
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByText("Choisissez votre créneau")).toBeVisible();
+
+  // Pas de calendrier avant l'adresse.
+  const address = page.getByLabel("Adresse de la consultation");
+  await expect(address).toBeVisible();
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(0);
+
+  await address.fill("1 rue ecuyere");
+  await page.getByRole("listbox").getByRole("option").first().click();
+  await expect(page.getByTestId("nearby-banner")).toContainText("bientôt dans votre secteur");
+  await expect(page.getByTestId("nearby-legend")).toBeVisible();
+});

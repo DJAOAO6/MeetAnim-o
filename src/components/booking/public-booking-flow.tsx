@@ -500,6 +500,10 @@ export function PublicBookingFlow({ professional, page = DEFAULT_PUBLIC_PAGE }: 
               // les tournées n'y changent rien.
               tourWeekdays={mode === "HOME" ? scheduleZone?.tourDays ?? [] : []}
               tourZoneName={scheduleZone?.name ?? null}
+              askAddress={professional.hasInterventions ?? false}
+              address={address}
+              onAddressChange={changeAddress}
+              professionalName={professional.firstName || undefined}
               onBack={goToPreviousScreen}
               onNext={() => {
                 // Plusieurs horaires : le premier choix porte la demande.

@@ -4,13 +4,15 @@ import { MAX_SLOT_CHOICES, MIN_SLOT_CHOICES, choiceRankLabel, toggleSlotChoice, 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookingActions, StepHeading, guideTo } from "@/components/booking/booking-ui";
 import { CalendarMonth, type CalendarDayStatus } from "@/components/booking/calendar-month";
-import type { BookingDate, BookingMode, PublicService } from "@/data/public-booking";
+import type { BookingAddress, BookingDate, BookingMode, PublicService } from "@/data/public-booking";
+import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import { getOccupiedSlotsAction, type OccupiedSlots } from "@/lib/appointments-actions";
 import { getPublicScheduleAction } from "@/lib/public-schedule";
 import { formatBookingDateLabels, groupSlotsByPeriod, isSlotFree, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/agenda-selection";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar, Clock, MapPin } from "lucide-react";
 
 type ScheduleStepProps = {
   /** Lien public du cabinet : c'est lui qui désigne de quel agenda il s'agit. */
@@ -40,6 +42,16 @@ type ScheduleStepProps = {
   choices?: SlotChoice[];
   onMultipleChange?: (multiple: boolean) => void;
   onChoicesChange?: (choices: SlotChoice[]) => void;
+  /**
+   * Secteurs d'intervention : à domicile, l'adresse se demande avant la
+   * date, pour proposer les créneaux d'un déplacement prévu près de chez le
+   * visiteur (et ceux d'un secteur exclusif, réservés à ses adresses).
+   */
+  askAddress?: boolean;
+  address?: BookingAddress;
+  onAddressChange?: (address: BookingAddress) => void;
+  /** Prénom ou nom du professionnel, pour le bandeau. */
+  professionalName?: string;
 };
 
 const periodLabels = { morning: "Matin", afternoon: "Après-midi" } as const;
@@ -48,7 +60,30 @@ const SEARCH_DATES_MS = 900;
 const SEARCH_TIMES_MS = 500;
 const NO_OCCUPIED_SLOTS: OccupiedSlots = { buffers: { travelBuffer: 0, breakAfterAppointment: 0 }, byDate: {} };
 
-export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, onTimeChange, tourWeekdays = [], tourZoneName, onBack, onNext, allowMultiple = false, multiple = false, choices = [], onMultipleChange, onChoicesChange }: ScheduleStepProps) {
+export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, onTimeChange, tourWeekdays = [], tourZoneName, onBack, onNext, allowMultiple = false, multiple = false, choices = [], onMultipleChange, onChoicesChange, askAddress = false, address, onAddressChange, professionalName }: ScheduleStepProps) {
+  const wantsAddress = askAddress && mode === "HOME" && Boolean(address && onAddressChange);
+  const addressLat = mode === "HOME" ? address?.latitude : undefined;
+  const addressLng = mode === "HOME" ? address?.longitude : undefined;
+  const located = addressLat !== undefined && addressLng !== undefined;
+  // Sans adresse localisée, on peut quand même voir les créneaux (ceux
+  // d'un secteur exclusif ne sont alors pas proposés).
+  const [withoutAddress, setWithoutAddress] = useState(false);
+  const showSchedule = !wantsAddress || located || withoutAddress;
+
+  function updateAddressQuery(next: string) {
+    if (!address || !onAddressChange) return;
+    const wasLocated = address.latitude !== undefined;
+    onAddressChange(wasLocated ? { ...address, address: next, houseNumber: undefined, street: undefined, citycode: undefined, latitude: undefined, longitude: undefined } : { ...address, address: next });
+    if (wasLocated && dateId) { onDateChange(null); onTimeChange(null); }
+  }
+
+  function applySelectedAddress(result: GeocodedAddress) {
+    if (!address || !onAddressChange) return;
+    onAddressChange({ ...address, address: streetLineOf(result), postalCode: result.postcode, city: result.city, houseNumber: result.houseNumber, street: result.street, citycode: result.citycode, latitude: result.latitude, longitude: result.longitude });
+    // Les créneaux dépendent de l'adresse : un choix fait avant ne vaut plus.
+    if (dateId) { onDateChange(null); onTimeChange(null); }
+  }
+
   const isChosen = (slot: string) => Boolean(dateId) && choices.some((choice) => choice.date === dateId && choice.time === slot);
   const choicesFull = choices.length >= MAX_SLOT_CHOICES;
 
@@ -66,6 +101,8 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   const showsTourDays = tourWeekdaySet.size > 0;
 
   function isTourDay(candidateId: string): boolean {
+    // Un déplacement prévu près de l'adresse l'emporte sur le jour de tournée.
+    if (nearbyIds.size > 0) return nearbyIds.has(candidateId);
     return tourWeekdaySet.has(formatBookingDateLabels(candidateId).weekday.toLocaleLowerCase("fr-FR"));
   }
 
@@ -109,7 +146,8 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
     // (demande de Loïc, lot 4) : le visiteur voit que ses disponibilités
     // sont cherchées pour lui.
     const minimumWait = new Promise((resolve) => setTimeout(resolve, SEARCH_DATES_MS));
-    Promise.all([getPublicScheduleAction(slug, mode === "CABINET" ? "cabinet" : "home", service.duration), minimumWait])
+    const point = addressLat !== undefined && addressLng !== undefined ? { lat: addressLat, lng: addressLng } : null;
+    Promise.all([getPublicScheduleAction(slug, mode === "CABINET" ? "cabinet" : "home", service.duration, point), minimumWait])
       .then(([result]) => {
         if (cancelled) return;
         setBookingDates(result.dates);
@@ -119,7 +157,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
       .catch(() => { if (!cancelled) setBookingDates([]); })
       .finally(() => { if (!cancelled) setLoadingDates(false); });
     return () => { cancelled = true; };
-  }, [slug, mode, service.duration]);
+  }, [slug, mode, service.duration, addressLat, addressLng]);
 
   // Recale le mois affiché dès que la fenêtre change (premier chargement, ou
   // changement de mode/prestation) : le mois de départ de la fenêtre plutôt
@@ -158,6 +196,8 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
   }
 
   const bookingDatesById = new Map(bookingDates.map((date) => [date.id, date]));
+  const nearbyIds = new Set(bookingDates.filter((date) => date.nearby).map((date) => date.id));
+  const marksDays = nearbyIds.size > 0 || showsTourDays;
   const selectedDate = dateId ? bookingDatesById.get(dateId) : undefined;
 
   /**
@@ -276,7 +316,34 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
         <p role="alert" className="mb-4 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-3.5 py-3 text-sm leading-5 text-animeo-dark">Impossible de vérifier les créneaux déjà pris — les jours affichés comme disponibles pourraient en réalité être complets. Une dernière vérification aura lieu avant de continuer.</p>
       ) : null}
 
-      {loadingDates ? (
+      {wantsAddress && address ? (
+        <div className="mb-5 rounded-lg border border-animeo-border p-3.5 sm:p-4">
+          <label htmlFor="booking-schedule-address" className="mb-1.5 block text-sm font-semibold text-animeo-dark">Adresse de la consultation</label>
+          <AddressAutocomplete
+            id="booking-schedule-address"
+            value={address.address}
+            onQueryChange={updateAddressQuery}
+            onSelect={applySelectedAddress}
+            placeholder="Commencez à taper votre adresse"
+            ariaDescribedBy="booking-schedule-address-help"
+          />
+          <p id="booking-schedule-address-help" className="mt-1.5 text-xs leading-5 text-animeo-muted">
+            {located ? `${address.postalCode} ${address.city}`.trim() : "Les créneaux proposés dépendent de votre adresse : certains jours, un déplacement est déjà prévu près de chez vous."}
+          </p>
+          {!located && !withoutAddress ? (
+            <button type="button" onClick={() => setWithoutAddress(true)} className="mt-1 min-h-11 text-sm font-semibold text-animeo underline underline-offset-4">Voir les créneaux sans indiquer mon adresse</button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {showSchedule && !loadingDates && nearbyIds.size > 0 ? (
+        <div role="status" className="mb-5 flex items-start gap-3 rounded-lg border border-animeo-positive bg-animeo-positive-soft px-3.5 py-3 text-sm text-animeo-dark" data-testid="nearby-banner">
+          <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-animeo-positive" />
+          <span><strong className="font-semibold">{professionalName ? `${professionalName} intervient` : "Nous intervenons"} bientôt dans votre secteur !</strong> Les dates marquées d’un point sont celles d’un déplacement prévu près de chez vous.</span>
+        </div>
+      ) : null}
+
+      {!showSchedule ? null : loadingDates ? (
         <p className="flex items-center gap-2 text-sm text-animeo-muted">
           <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-animeo/25 border-t-animeo" />
           Recherche des prochaines disponibilités…
@@ -295,7 +362,7 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
               selectedDateId={dateId}
               onSelectDate={selectDate}
               statusFor={statusFor}
-              isTourDay={showsTourDays ? isTourDay : undefined}
+              isTourDay={marksDays ? isTourDay : undefined}
             />
 
             {allowMultiple ? (
@@ -316,7 +383,12 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
 
             {/* Légende : un repère sans légende laisse deviner. Affichée
                 seulement quand il y a quelque chose à expliquer. */}
-            {showsTourDays ? (
+            {nearbyIds.size > 0 ? (
+              <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-animeo-muted" data-testid="nearby-legend">
+                <span aria-hidden="true" className="mt-1.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-animeo-positive" />
+                <span><strong className="font-semibold text-animeo-dark">Dans votre secteur</strong> : un déplacement est prévu près de chez vous ces jours-là. Vous restez libre de choisir une autre date.</span>
+              </p>
+            ) : showsTourDays ? (
               <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-animeo-muted">
                 <span aria-hidden="true" className="mt-1.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-animeo-positive" />
                 <span>
@@ -336,6 +408,9 @@ export function ScheduleStep({ slug, mode, service, dateId, time, onDateChange, 
                   {formatBookingDateLabels(selectedDate.id).fullLabel}
                 </span>
               </p>
+              {selectedDate.nearby ? (
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-animeo-positive"><MapPin aria-hidden="true" className="h-3.5 w-3.5" />Déplacement prévu près de chez vous</p>
+              ) : null}
 
               {searchingTimes ? (
                 <p role="status" className="flex min-h-24 items-center gap-2 text-sm text-animeo-muted">

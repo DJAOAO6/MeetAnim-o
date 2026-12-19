@@ -292,7 +292,7 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
     await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
     const nav = page.getByRole("navigation", { name: "Navigation principale" }).first();
     await expect(nav.getByRole("link", { name: "Agenda" }).first(), "le socle est là").toBeVisible();
-    await expect(nav.getByRole("link", { name: "Tournées" }), "pas de Tournées sans le module").toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Secteurs" }), "pas de Secteurs sans le module").toHaveCount(0);
     // Et l'adresse tapée à la main n'ouvre rien.
     await page.goto("/dashboard/tournees");
     await expect(page.getByRole("heading", { name: "Tournées et carte" })).toBeVisible();
@@ -307,9 +307,9 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
     await modules.getByRole("button", { name: "Enregistrer les modules" }).click();
     await expect(modules.getByRole("status")).toContainText("Modules enregistrés");
 
-    await page.goto("/dashboard/tournees", { waitUntil: "networkidle" });
+    await page.goto("/dashboard/secteurs", { waitUntil: "networkidle" });
     await expect(page.getByText("n’est pas activé pour votre espace"), "le module s'ouvre à la page suivante").toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Navigation principale" }).first().getByRole("link", { name: "Tournées" }).first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Navigation principale" }).first().getByRole("link", { name: "Secteurs" }).first()).toBeVisible();
 
     const [logged] = await sql`SELECT metadata FROM "AuditLog" WHERE action = 'MODULES_CHANGED' AND "organizationId" = ${owner.organizationId} ORDER BY "createdAt" DESC LIMIT 1`;
     expect(logged, "inscrit au journal de l'espace").toBeTruthy();

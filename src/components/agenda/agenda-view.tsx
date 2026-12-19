@@ -392,7 +392,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     const id = dateId(date);
     const weekday = weekdayLabelFor(date);
     return activeTours
-      .filter((tour) => tourRunsOnDate(tour, id, weekday))
+      .filter((tour) => tourRunsOnDate(tour, id, weekday) && !(tour.intervention?.recurrenceUntil && id > tour.intervention.recurrenceUntil))
       .map((tour) => ({
         id: `tour-${tour.id}-${id}`,
         tourId: tour.id,
@@ -401,7 +401,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         duration: Math.max(minutesBetween(tour.startTime, tour.endTime), 30),
         kind: "tournee" as const,
         title: tour.name,
-        location: `${tour.appointmentCount} rendez-vous`,
+        location: tour.intervention
+          ? `${tour.startTime.replace(":", "h")} – ${tour.endTime.replace(":", "h")}${tour.intervention.exclusive ? " · secteur exclusif" : ""}${tour.intervention.published ? "" : " · non publiée"}`
+          : `${tour.appointmentCount} rendez-vous`,
       }));
   }), [tours, activeDates]);
   const filteredTourEvents = useMemo(
@@ -581,8 +583,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // depuis l'agenda (TourExecution, retiré) — un simple lien vers l'écran de
   // journée unifié, qui reste la seule vue/le seul point de suppression
   // d'une tournée désormais.
-  function handleSelectTour() {
-    router.push("/dashboard/tournees");
+  function handleSelectTour(tourId: string) {
+    // Une intervention de secteur s'ouvre sur la page des secteurs ; une
+    // tournée d'avant, sur l'écran des journées.
+    router.push(tours.find((tour) => tour.id === tourId)?.intervention ? "/dashboard/secteurs" : "/dashboard/tournees");
   }
 
   function handleSelectBlockedSlot(id: string, anchorRect: DOMRect) {

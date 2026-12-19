@@ -6,7 +6,9 @@ import { getAvailability, getBusinessProfile } from "@/lib/business-profile-acti
 import { getPublicServices } from "@/lib/services-actions";
 import { getPublicZones } from "@/lib/tours";
 import { formatPublicOpeningHours } from "@/lib/public-hours";
-import { dbForSlug } from "@/lib/organization";
+import { dbForSlug, moduleOpenFor, readDb } from "@/lib/organization";
+import { getPlannedInterventions } from "@/lib/interventions-data";
+import { parisDateId } from "@/lib/paris-time";
 import { safeHttpUrl } from "@/lib/public-links";
 
 /**
@@ -27,6 +29,13 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
   if (slug !== undefined && profile.slug !== slug) return null;
 
   const [services, zones, availability] = await Promise.all([getPublicServices(db), getPublicZones(db), getAvailability(db)]);
+  // Secteurs d'intervention : une intervention publiée à venir fait
+  // demander l'adresse avant la date, pour proposer les bons créneaux.
+  const sectorDb = db ?? await readDb();
+  const today = parisDateId();
+  const hasInterventions = (await moduleOpenFor(sectorDb, "TOURS"))
+    && (await getPlannedInterventions(sectorDb, { publishedOnly: true })).some((item) =>
+      item.recurrence === "Une seule fois" ? (item.dateId ?? "") >= today : !item.recurrenceUntil || item.recurrenceUntil >= today);
   // Ce que le professionnel a choisi de masquer ne quitte pas le serveur :
   // cacher à l'écran ne suffisait pas, la page reçue par n'importe quel
   // visiteur contenait tout (audit 2026-10, SEC-15). Adresse masquée : il
@@ -81,6 +90,7 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
     openingHours: formatPublicOpeningHours(availability),
     availabilityMessage: availability.publicMessage?.trim() || undefined,
     allowMultipleSlots: availability.allowMultipleSlotRequests ?? false,
+    hasInterventions,
   };
 }
 

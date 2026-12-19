@@ -51,7 +51,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   { label: "Demandes à traiter", keywords: "demandes attente reservation en ligne accepter", icon: Inbox, href: "/dashboard/agenda?demandes=1" },
   { label: "Clients et animaux", keywords: "clients animaux fiches liste", icon: Users, href: "/dashboard/clients" },
   { label: "Relances", keywords: "relances rappels relancer", icon: Send, href: "/dashboard/rappels", module: "REMINDERS" },
-  { label: "Tournées", keywords: "tournees trajet route domicile", icon: Route, href: "/dashboard/tournees", module: "TOURS" },
+  { label: "Secteurs d’intervention", keywords: "secteurs tournees trajet route domicile intervention", icon: Route, href: "/dashboard/secteurs", module: "TOURS" },
   { label: "Disponibilités", keywords: "disponibilites horaires fermeture conges", icon: Clock, href: "/dashboard/parametres?tab=availability" },
   { label: "Paramètres", keywords: "parametres reglages", icon: Settings, href: "/dashboard/parametres" },
   { label: "Mon compte", keywords: "mon compte mot de passe profil", icon: KeyRound, href: "/dashboard/parametres/compte" },

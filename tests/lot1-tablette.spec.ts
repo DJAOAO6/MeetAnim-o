@@ -18,7 +18,7 @@ test("A07 — tablette 820 px : colonne icône + nom, menu complet par-dessus la
   const menu = page.locator("aside.dashboard-sidebar");
   await expect.poll(async () => (await menu.boundingBox())?.width).toBe(88);
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
-  for (const name of ["Accueil", "Agenda", "Clients", "Relances", "Tournées", "Carte"]) {
+  for (const name of ["Accueil", "Agenda", "Clients", "Relances", "Secteurs", "Carte"]) {
     await expect(nav.getByText(name, { exact: true }), `« ${name} » écrit sous son icône`).toBeVisible();
   }
   // Le nom complet reste annoncé.

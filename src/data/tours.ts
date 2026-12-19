@@ -57,6 +57,11 @@ export type Tour = {
    * n'a pas lieu ces jours-là (voir tourRunsOnDate).
    */
   cancelledDates?: string[];
+  /**
+   * Intervention de secteur (refonte de décembre 2026) : absente pour une
+   * tournée d'avant. Ses dates retirées sont déjà dans cancelledDates.
+   */
+  intervention?: { published: boolean; exclusive: boolean; recurrenceUntil: string | null };
   appointmentCount: number;
   consultationHours: string;
   // Calculées depuis les vraies coordonnées des arrêts de la prochaine

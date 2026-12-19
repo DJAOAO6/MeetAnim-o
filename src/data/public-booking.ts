@@ -88,6 +88,8 @@ export type PublicProfessional = {
   homeAvailable: boolean;
   services: PublicService[];
   zones: PublicZone[];
+  /** Une intervention de secteur publiée est à venir : l'adresse se demande avant la date (domicile). */
+  hasInterventions?: boolean;
   // Profil public (refonte 2026-09) — voir ProfileSettings pour le détail
   // de chaque champ. Toujours transmis, la visibilité (show*Publicly) est
   // tranchée côté composants d'affichage, jamais en filtrant ici : la page
