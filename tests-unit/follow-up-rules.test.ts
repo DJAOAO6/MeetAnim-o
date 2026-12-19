@@ -1,32 +1,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fillFollowUpTemplate, followUpMessageFor, followUpMonthsFor, followUpRulesOf, sanitizeFollowUpRules } from "../src/lib/follow-up-rules";
+import { fillFollowUpTemplate, followUpDelaysFor, followUpMessageFor, followUpRulesOf, sanitizeFollowUpRules } from "../src/lib/follow-up-rules";
 import { initialSettings } from "../src/data/settings";
 
 test("l'ancien réglage devient la première relance", () => {
   const rules = followUpRulesOf({ ...initialSettings.reminders, defaultDelay: "12 mois", messageTemplate: "Coucou" });
-  assert.deepEqual(rules, [{ id: "legacy", monthsAfter: 12, message: "Coucou" }]);
+  assert.deepEqual(rules, [{ id: "legacy", amount: 12, unit: "mois", message: "Coucou" }]);
 });
 
-test("relecture : délais connus, trois au plus, triés", () => {
+test("relecture : délai tapé librement, unités mêlées, trois au plus, triés", () => {
   const rules = sanitizeFollowUpRules([
-    { id: "a", monthsAfter: 12, message: "B" }, { id: "b", monthsAfter: 5, message: "x" }, { id: "c", monthsAfter: 6, message: "A" },
-    { id: "d", monthsAfter: 18, message: "C" }, { id: "e", monthsAfter: 24, message: "D" },
+    { id: "a", amount: 12, unit: "mois", message: "B" }, { id: "b", amount: 0, unit: "jours", message: "x" }, { id: "c", amount: 3, unit: "semaines", message: "A" },
+    { id: "d", monthsAfter: 5, message: "ancien" }, { id: "e", amount: 40, unit: "mois", message: "trop loin" },
   ]);
-  assert.deepEqual(rules.map((rule) => rule.monthsAfter), [6, 12, 18]);
+  assert.deepEqual(rules.map((rule) => `${rule.amount} ${rule.unit}`), ["3 semaines", "5 mois", "12 mois"]);
 });
 
 test("la prestation fixe la première échéance ; « Aucun » coupe tout", () => {
-  const rules = [{ id: "a", monthsAfter: 6, message: "" }, { id: "b", monthsAfter: 12, message: "" }];
-  assert.deepEqual(followUpMonthsFor(rules, undefined), [6, 12]);
-  assert.deepEqual(followUpMonthsFor(rules, 3), [3, 12]);
-  assert.deepEqual(followUpMonthsFor(rules, 12), [12]);
-  assert.deepEqual(followUpMonthsFor(rules, null), []);
+  const rules = [{ id: "a", amount: 6, unit: "mois" as const, message: "" }, { id: "b", amount: 12, unit: "mois" as const, message: "" }];
+  const text = (delays: Array<{ amount: number; unit: string }>) => delays.map((delay) => `${delay.amount} ${delay.unit}`);
+  assert.deepEqual(text(followUpDelaysFor(rules, undefined)), ["6 mois", "12 mois"]);
+  assert.deepEqual(text(followUpDelaysFor(rules, 3)), ["3 mois", "12 mois"]);
+  assert.deepEqual(text(followUpDelaysFor(rules, 12)), ["12 mois"]);
+  assert.deepEqual(followUpDelaysFor(rules, null), []);
 });
 
 test("le message suit le délai le plus proche, repères remplis", () => {
-  const rules = [{ id: "a", monthsAfter: 6, message: "six" }, { id: "b", monthsAfter: 12, message: "douze" }];
-  assert.equal(followUpMessageFor(rules, 11, "défaut"), "douze");
+  const rules = [{ id: "a", amount: 6, unit: "mois" as const, message: "six" }, { id: "b", amount: 12, unit: "mois" as const, message: "douze" }];
+  assert.equal(followUpMessageFor(rules, 330, "défaut"), "douze");
   assert.equal(followUpMessageFor([], 6, "défaut"), "défaut");
   assert.equal(fillFollowUpTemplate("[Prénom] / [Animal] / [Durée] / [Lien de réservation]", { firstName: "Marie", animalName: "Luna", delay: "6 mois", bookingUrl: "x/y" }), "Marie / Luna / 6 mois / x/y");
 });

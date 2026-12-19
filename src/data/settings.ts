@@ -201,10 +201,15 @@ export type AppointmentReminderRule = {
 };
 
 /** Une relance après séance (2026-12) : combien de mois après, et quel message. */
+export type FollowUpUnit = "jours" | "semaines" | "mois";
 export type FollowUpRule = {
   id: string;
-  monthsAfter: number;
+  /** Délai tapé par le professionnel : un nombre et son unité. */
+  amount: number;
+  unit: FollowUpUnit;
   message: string;
+  /** Ancienne forme (en mois seulement), relue par normalizeFollowUpRule. */
+  monthsAfter?: number;
 };
 
 export type ReminderSettings = {

@@ -20,18 +20,21 @@ test("les réglages d'avant deviennent un seul rappel au client, sans rien chang
   assert.deepEqual(reminderRulesOf({ ...base, appointmentReminderRules: [] }), []);
 });
 
-test("les règles reçues sont relues : délais permis, destinataire connu, pas de doublon, 5 au plus", () => {
+test("les règles reçues sont relues : délai libre dans ses bornes, destinataire connu, pas de doublon, 5 au plus", () => {
   const rules = sanitizeReminderRules([
     { id: "a", hoursBefore: 24, recipient: "client", message: "  Carnet de santé  " },
     { id: "a", hoursBefore: 48, recipient: "client", message: "" },
+    // Délai tapé librement (2026-12-19) : 5 heures passe, 0 et plus de 30 jours non.
     { id: "b", hoursBefore: 5, recipient: "client", message: "" },
+    { id: "z", hoursBefore: 0, recipient: "client", message: "" },
+    { id: "y", hoursBefore: 31 * 24, recipient: "client", message: "" },
     { id: "c", hoursBefore: 48, recipient: "pirate", message: "" },
     { id: "<x>", hoursBefore: 48, recipient: "client", message: "" },
     { id: "d", hoursBefore: 2, recipient: "professional", message: "x".repeat(2000) },
   ]);
-  assert.deepEqual(rules.map((rule) => rule.id), ["a", "d"]);
+  assert.deepEqual(rules.map((rule) => rule.id), ["a", "b", "d"]);
   assert.equal(rules[0].message, "Carnet de santé");
-  assert.equal(rules[1].message.length, 600);
+  assert.equal(rules[2].message.length, 600);
   const many = sanitizeReminderRules(Array.from({ length: 9 }, (_, index) => ({ id: `r${index}`, hoursBefore: 24, recipient: "client", message: "" })));
   assert.equal(many.length, MAX_REMINDER_RULES);
 });

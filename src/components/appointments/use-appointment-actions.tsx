@@ -74,7 +74,7 @@ export function useAppointmentActions(onDone: () => void) {
       if (!result.ok && !failure) failure = result.error;
     }
     if (failure) notify.error(failure);
-    else notify.success(plan.length > 1 ? `${plan.length} relances programmées.` : `Relance programmée dans ${plan[0].months} mois.`);
+    else notify.success(plan.length > 1 ? `${plan.length} relances programmées.` : `Relance programmée dans ${plan[0].text}.`);
     router.refresh();
     onDone();
   }
@@ -89,7 +89,7 @@ export function useAppointmentActions(onDone: () => void) {
     <ConfirmModal
       title={reminderPrompt.suggestion.plan.length > 1 ? "Programmer les relances ?" : "Programmer une relance ?"}
       message={`Proposer un nouveau rendez-vous à ${reminderPrompt.appointment.clientName} ${followUpWhen(reminderPrompt.suggestion.plan)}, à partir de la séance d'aujourd'hui. Elles s'arrêtent dès qu'un rendez-vous est pris.`}
-      confirmLabel={reminderPrompt.suggestion.plan.length > 1 ? "Programmer les relances" : `Programmer dans ${reminderPrompt.suggestion.plan[0].months} mois`}
+      confirmLabel={reminderPrompt.suggestion.plan.length > 1 ? "Programmer les relances" : `Programmer dans ${reminderPrompt.suggestion.plan[0].text}`}
       cancelLabel="Non merci"
       destructive={false}
       onConfirm={confirmReminder}
@@ -101,6 +101,6 @@ export function useAppointmentActions(onDone: () => void) {
 }
 
 /** « dans 6 mois », « dans 6 mois puis 12 mois ». */
-function followUpWhen(plan: Array<{ months: number }>): string {
-  return `dans ${plan.map((item) => `${item.months} mois`).join(" puis ")}`;
+function followUpWhen(plan: Array<{ text: string }>): string {
+  return `dans ${plan.map((item) => item.text).join(" puis ")}`;
 }

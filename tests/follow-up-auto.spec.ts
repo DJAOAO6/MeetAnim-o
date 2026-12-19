@@ -23,7 +23,7 @@ async function runJobs() {
 test("une relance échue part seule, une fois ; un animal revu n'est plus relancé", async () => {
   const [profile] = await sql`SELECT id, "reminderSettings" FROM "BusinessProfile" WHERE "organizationId" = ${ORG} LIMIT 1`;
   const previous = profile.reminderSettings;
-  const rules = [{ id: "e2e-6", monthsAfter: 6, message: "Bonjour [Prénom], il est temps de revoir [Animal]." }];
+  const rules = [{ id: "e2e-6", amount: 6, unit: "mois", message: "Bonjour [Prénom], il est temps de revoir [Animal]." }];
   await sql`UPDATE "BusinessProfile" SET "reminderSettings" = ${JSON.stringify({ ...(previous ?? {}), followUpRules: rules, followUpAutoSend: true, followUpAutoSince: "2026-01-01T00:00:00.000Z" })}::jsonb WHERE id = ${profile.id}`;
   try {
     await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt", "organizationId") VALUES (${ID}, 'Relance', 'AutoE2E', '0600000000', 'relance-auto-e2e@example.fr', 'Rouen', '1 rue Test', now(), ${ORG})`;

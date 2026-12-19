@@ -21,8 +21,14 @@ export const MAX_REMINDER_MESSAGE_LENGTH = 600;
 /** Identifiant du rappel d'avant la refonte : il garde son suivi d'envoi sur le rendez-vous. */
 export const LEGACY_RULE_ID = "legacy";
 
+/** Délai le plus long qu'on peut régler : 30 jours avant. */
+export const MAX_REMINDER_HOURS = 30 * 24;
+
 export function delayLabel(hours: number): string {
-  return REMINDER_DELAY_OPTIONS.find((option) => option.hours === hours)?.label ?? `${hours} heures avant`;
+  const known = REMINDER_DELAY_OPTIONS.find((option) => option.hours === hours)?.label;
+  if (known) return known;
+  if (hours % 24 === 0) return `${hours / 24} jour${hours / 24 > 1 ? "s" : ""} avant`;
+  return `${hours} heure${hours > 1 ? "s" : ""} avant`;
 }
 
 /**
@@ -40,7 +46,6 @@ export function reminderRulesOf(settings: ReminderSettings): AppointmentReminder
 /** Relecture côté serveur des règles reçues du formulaire. */
 export function sanitizeReminderRules(input: unknown): AppointmentReminderRule[] {
   if (!Array.isArray(input)) return [];
-  const allowedHours = new Set(REMINDER_DELAY_OPTIONS.map((option) => option.hours));
   const seen = new Set<string>();
   const rules: AppointmentReminderRule[] = [];
   for (const raw of input) {
@@ -50,7 +55,7 @@ export function sanitizeReminderRules(input: unknown): AppointmentReminderRule[]
     const id = typeof candidate.id === "string" ? candidate.id.trim().slice(0, 40) : "";
     const hoursBefore = Number(candidate.hoursBefore);
     const recipient = candidate.recipient === "professional" ? "professional" : candidate.recipient === "client" ? "client" : null;
-    if (!/^[\w-]+$/.test(id) || seen.has(id) || !allowedHours.has(hoursBefore) || !recipient) continue;
+    if (!/^[\w-]+$/.test(id) || seen.has(id) || !Number.isInteger(hoursBefore) || hoursBefore < 1 || hoursBefore > MAX_REMINDER_HOURS || !recipient) continue;
     seen.add(id);
     const message = typeof candidate.message === "string" ? candidate.message.trim().slice(0, MAX_REMINDER_MESSAGE_LENGTH) : "";
     rules.push({ id, hoursBefore, recipient, message });

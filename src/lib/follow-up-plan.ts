@@ -1,20 +1,22 @@
 import "server-only";
 import type { ScopedPrismaClient } from "@/lib/db";
 import { reminderSettingsOf } from "@/lib/business-profile-actions";
-import { followUpMonthsFor, followUpRulesOf } from "@/lib/follow-up-rules";
+import { delayText, followUpDelaysFor, followUpRulesOf, type FollowUpDelay } from "@/lib/follow-up-rules";
 import { parseDateIdToLocalNoon } from "@/lib/booking-validation";
 import type { ReminderDelay as DbReminderDelay } from "@/generated/prisma/client";
 
 export type FollowUpLabel = "3 mois" | "6 mois" | "12 mois" | "Date personnalisée";
-export type PlannedFollowUp = { months: number; delay: FollowUpLabel; dueDate: string };
+/** `text` : le délai lisible (« 6 mois », « 3 semaines »). */
+export type PlannedFollowUp = { text: string; delay: FollowUpLabel; dueDate: string };
 
 const SERVICE_MONTHS: Record<string, number | null> = { "3 mois": 3, "6 mois": 6, "12 mois": 12, Aucun: null };
 const LABELS: Record<number, FollowUpLabel> = { 3: "3 mois", 6: "6 mois", 12: "12 mois" };
 const DB_DELAYS: Record<FollowUpLabel, DbReminderDelay> = { "3 mois": "THREE_MONTHS", "6 mois": "SIX_MONTHS", "12 mois": "TWELVE_MONTHS", "Date personnalisée": "CUSTOM" };
 
-function addMonths(date: Date, months: number): string {
+function addDelay(date: Date, delay: FollowUpDelay): string {
   const next = new Date(date);
-  next.setUTCMonth(next.getUTCMonth() + months);
+  if (delay.unit === "mois") next.setUTCMonth(next.getUTCMonth() + delay.amount);
+  else next.setUTCDate(next.getUTCDate() + delay.amount * (delay.unit === "semaines" ? 7 : 1));
   return next.toISOString().slice(0, 10);
 }
 
@@ -29,10 +31,10 @@ export async function followUpPlanFor(db: ScopedPrismaClient, appointment: { dat
     db.service.findFirst({ where: { name: appointment.serviceName }, select: { suggestedReminder: true } }),
   ]);
   const serviceMonths = service ? SERVICE_MONTHS[service.suggestedReminder] : undefined;
-  return followUpMonthsFor(followUpRulesOf(settings), serviceMonths).map((months) => ({
-    months,
-    delay: LABELS[months] ?? "Date personnalisée",
-    dueDate: addMonths(appointment.date, months),
+  return followUpDelaysFor(followUpRulesOf(settings), serviceMonths).map((delay) => ({
+    text: delayText(delay),
+    delay: (delay.unit === "mois" ? LABELS[delay.amount] : undefined) ?? "Date personnalisée",
+    dueDate: addDelay(appointment.date, delay),
   }));
 }
 

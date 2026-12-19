@@ -337,6 +337,12 @@ export async function updateAvailabilityAction(input: AvailabilitySettings, forc
   if (!Number.isInteger(breakAfter) || breakAfter < 0 || breakAfter > 60) {
     return { ok: false, error: "Le temps de pause après un rendez-vous doit être compris entre 0 et 60 minutes." };
   }
+  const minutesProblem = ([
+    [input.defaultAppointmentDuration, 5, 480, "La durée d'une séance doit être comprise entre 5 minutes et 8 heures."],
+    [input.travelBuffer ?? 0, 0, 240, "Le temps de trajet doit être compris entre 0 et 240 minutes."],
+    [input.slotInterval ?? 0, 0, 240, "L'écart entre deux heures de début doit être compris entre 0 et 240 minutes."],
+  ] as const).find(([value, min, max]) => !Number.isInteger(value) || value < min || value > max);
+  if (minutesProblem) return { ok: false, error: minutesProblem[3] };
   input = { ...input, breakAfterAppointment: breakAfter, openings: input.openings ?? [] };
   const practice = await db.businessProfile.findFirst({ select: { practiceMode: true } });
   const openingError = input.openings.map((opening) => openingProblem(opening, practice?.practiceMode ?? "BOTH")).find(Boolean);
@@ -416,7 +422,7 @@ export async function updateReminderSettingsAction(input: ReminderSettings): Pro
   if (input.followUpRules !== undefined) {
     const rules = sanitizeFollowUpRules(input.followUpRules);
     const first = rules[0];
-    const legacyDelay = first && [3, 6, 12].includes(first.monthsAfter) ? (`${first.monthsAfter} mois` as ReminderSettings["defaultDelay"]) : first ? input.defaultDelay : "Aucun";
+    const legacyDelay = first && first.unit === "mois" && [3, 6, 12].includes(first.amount) ? (`${first.amount} mois` as ReminderSettings["defaultDelay"]) : first ? input.defaultDelay : "Aucun";
     input = { ...input, followUpRules: rules, defaultDelay: legacyDelay, messageTemplate: first?.message.trim() ? first.message : input.messageTemplate };
   }
   // La date de mise en service de l'envoi automatique n'est jamais réécrite par le formulaire.

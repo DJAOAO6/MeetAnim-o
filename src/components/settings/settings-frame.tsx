@@ -24,7 +24,8 @@ export type AccountPageId = "compte" | "administration" | "aide";
 
 export type SettingsTarget = { kind: "section"; id: SettingsSection } | { kind: "account"; id: AccountPageId };
 
-type SectionEntry = { id: SettingsSection; label: string; icon: LucideIcon; module?: ModuleKey };
+/** `hidden` : plus dans le menu, mais son adresse (?tab=) répond encore. */
+type SectionEntry = { id: SettingsSection; label: string; icon: LucideIcon; module?: ModuleKey; hidden?: boolean };
 
 const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
   {
@@ -34,7 +35,8 @@ const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
       { id: "services", label: "Prestations", icon: Stethoscope },
       { id: "availability", label: "Disponibilités", icon: Clock },
       { id: "reminders", label: "Rappels", icon: BellRing },
-      { id: "tours", label: "Tournées", icon: Car, module: "TOURS" },
+      // Réglages de l'ancienne page Tournées, retirée du logiciel (2026-12-19).
+      { id: "tours", label: "Tournées", icon: Car, module: "TOURS", hidden: true },
     ],
   },
   {
@@ -87,7 +89,9 @@ const ACCOUNT_PREFIX = "compte:";
 export function SettingsFrame({ active, label, onNavigate, children }: { active: SettingsTarget; label: string; onNavigate?: (target: SettingsTarget) => void; children: ReactNode }) {
   const router = useRouter();
   const currentUser = useCurrentUser();
-  const groups = useVisibleSettingsGroups();
+  const groups = useVisibleSettingsGroups()
+    .map((group) => ({ ...group, sections: group.sections.filter((section) => !section.hidden) }))
+    .filter((group) => group.sections.length > 0);
   const isAdmin = currentUser?.role === "ADMIN";
   const showPlatform = Boolean(currentUser?.platformAdmin && !currentUser.assistance);
   const accounts = accountPages.filter((entry) => !entry.adminOnly || isAdmin);

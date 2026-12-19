@@ -1,19 +1,13 @@
 "use client";
 
 import { CalendarClock, Car, Clock, Coffee } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { SectionTitle, Toggle } from "@/components/settings/settings-fields";
 import type { AvailabilitySettings } from "@/data/settings";
-import { durationOptions } from "@/data/durations";
 import { generateCandidateStarts } from "@/lib/booking-validation";
 
 type Draft = Pick<AvailabilitySettings, "defaultAppointmentDuration" | "breakAfterAppointment" | "travelBuffer" | "slotInterval" | "allowMultipleSlotRequests">;
-
-/** Une valeur déjà enregistrée hors liste reste proposée. */
-function withCurrent(values: number[], current: number): number[] {
-  return [...new Set([...values, current])].sort((first, second) => first - second);
-}
 
 function minutesLabel(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
@@ -35,30 +29,51 @@ function previewStarts(draft: Draft): string[] {
   return generateCandidateStarts({ cabinet: [[9 * 60, 12 * 60]], home: [] }, "cabinet", draft.defaultAppointmentDuration, draft.slotInterval, draft.breakAfterAppointment);
 }
 
-function Choices({ label, icon, values, current, format, onPick }: { label: string; icon: ReactNode; values: number[]; current: number; format: (value: number) => string; onPick: (value: number) => void }) {
+/**
+ * Une durée tapée librement par le pro, en minutes (décembre 2026 : « laisse
+ * le pro choisir lui-même plutôt que d'en suggérer 40 »).
+ */
+function MinutesQuestion({ id, label, icon, value, min, max, prefix, hint, onChange }: { id: string; label: string; icon: ReactNode; value: number; min: number; max: number; prefix?: string; hint?: string; onChange: (value: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+  const shown = focused ? text : String(value);
+  const number = Number(shown);
+  const invalid = shown.trim() === "" || !Number.isInteger(number) || number < min || number > max;
   return (
-    <fieldset>
-      <legend className="mb-2 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
+    <div>
+      <label htmlFor={id} className="mb-2 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
         <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-animeo-soft text-animeo">{icon}</span>
         {label}
-      </legend>
-      <div className="flex flex-wrap gap-2">
-        {values.map((value) => {
-          const selected = value === current;
-          return (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onPick(value)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition ${selected ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-animeo-surface text-animeo-dark hover:border-animeo-border-strong"}`}
-            >
-              {format(value)}
-            </button>
-          );
-        })}
+      </label>
+      <div className="flex items-center gap-2 text-sm text-animeo-dark">
+        {prefix ? <span>{prefix}</span> : null}
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          step={1}
+          value={shown}
+          aria-invalid={invalid}
+          aria-describedby={hint || invalid ? `${id}-hint` : undefined}
+          onFocus={() => { setText(String(value)); setFocused(true); }}
+          onBlur={() => setFocused(false)}
+          onChange={(event) => {
+            setText(event.target.value);
+            const next = Number(event.target.value);
+            if (event.target.value.trim() !== "" && Number.isInteger(next) && next >= min && next <= max) onChange(next);
+          }}
+          className={`min-h-11 w-24 rounded-xl border bg-animeo-surface px-3 text-right text-sm font-medium text-animeo-dark outline-none focus:ring-2 focus:ring-animeo/30 ${invalid ? "border-red-500" : "border-animeo-border focus:border-animeo"}`}
+        />
+        <span>minutes</span>
       </div>
-    </fieldset>
+      {invalid ? (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-red-600">Entre {min} et {max} minutes.</p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-animeo-muted">{hint}</p>
+      ) : null}
+    </div>
   );
 }
 
@@ -77,12 +92,12 @@ export function AppointmentDurationCard({ draft, homeVisits, onChange }: { draft
     <Card className="p-5 sm:p-6" data-testid="appointment-duration-card">
       <SectionTitle title="Durée des rendez-vous" description="Ces choix décident des heures proposées sur votre page de réservation et de la durée d’une nouvelle prestation. Chaque prestation et chaque rendez-vous restent modifiables." />
       <div className="space-y-6">
-        <Choices label="Combien de temps dure une séance, en général ?" icon={<Clock className="h-4 w-4" />} values={durationOptions(duration)} current={duration} format={minutesLabel} onPick={(value) => onChange({ defaultAppointmentDuration: value })} />
-        <Choices label="Une pause après chaque rendez-vous ?" icon={<Coffee className="h-4 w-4" />} values={withCurrent([0, 5, 10, 15, 30], draft.breakAfterAppointment)} current={draft.breakAfterAppointment} format={(value) => (value === 0 ? "Pas de pause" : `${value} min`)} onPick={(value) => onChange({ breakAfterAppointment: value })} />
+        <MinutesQuestion id="duration-session" label="Combien de temps dure une séance, en général ?" icon={<Clock className="h-4 w-4" />} value={duration} min={5} max={480} hint={`Soit ${minutesLabel(duration)}.`} onChange={(value) => onChange({ defaultAppointmentDuration: value })} />
+        <MinutesQuestion id="duration-break" label="Une pause après chaque rendez-vous ?" icon={<Coffee className="h-4 w-4" />} value={draft.breakAfterAppointment} min={0} max={60} hint="0 si vous n’en voulez pas." onChange={(value) => onChange({ breakAfterAppointment: value })} />
         {homeVisits ? (
-          <Choices label="Combien de temps pour aller au rendez-vous suivant, après une visite à domicile ?" icon={<Car className="h-4 w-4" />} values={withCurrent([0, 15, 30, 45, 60], draft.travelBuffer)} current={draft.travelBuffer} format={(value) => (value === 0 ? "Aucun" : `${value} min`)} onPick={(value) => onChange({ travelBuffer: value })} />
+          <MinutesQuestion id="duration-travel" label="Combien de temps pour aller au rendez-vous suivant, après une visite à domicile ?" icon={<Car className="h-4 w-4" />} value={draft.travelBuffer} min={0} max={240} hint="0 si vous n’en voulez pas." onChange={(value) => onChange({ travelBuffer: value })} />
         ) : null}
-        <Choices label="À quelles heures vos clients peuvent-ils commencer ?" icon={<CalendarClock className="h-4 w-4" />} values={withCurrent([0, 15, 30], draft.slotInterval)} current={draft.slotInterval} format={(value) => (value === 0 ? "Juste après le rendez-vous précédent" : `Toutes les ${value} min`)} onPick={(value) => onChange({ slotInterval: value })} />
+        <MinutesQuestion id="duration-interval" label="À quelles heures vos clients peuvent-ils commencer ?" icon={<CalendarClock className="h-4 w-4" />} value={draft.slotInterval} min={0} max={240} prefix="Toutes les" hint="0 : juste après le rendez-vous précédent." onChange={(value) => onChange({ slotInterval: value })} />
 
         <div className="rounded-2xl bg-animeo-bg p-4" aria-live="polite">
           <p className="text-sm font-semibold text-animeo-dark">Un rendez-vous bloque {minutesLabel(total)} dans votre agenda</p>

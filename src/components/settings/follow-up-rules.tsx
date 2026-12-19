@@ -4,8 +4,8 @@ import { MailCheck, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { inputClassName, textareaClassName } from "@/components/settings/settings-fields";
-import { FOLLOW_UP_MONTH_OPTIONS, MAX_FOLLOW_UP_MESSAGE_LENGTH, MAX_FOLLOW_UP_RULES, fillFollowUpTemplate, monthsLabel } from "@/lib/follow-up-rules";
-import type { FollowUpRule } from "@/data/settings";
+import { FOLLOW_UP_MAX, FOLLOW_UP_UNITS, MAX_FOLLOW_UP_MESSAGE_LENGTH, MAX_FOLLOW_UP_RULES, delayText, fillFollowUpTemplate } from "@/lib/follow-up-rules";
+import type { FollowUpRule, FollowUpUnit } from "@/data/settings";
 
 function newRuleId(): string {
   return `f-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -21,9 +21,9 @@ export function FollowUpRules({ rules, bookingOrigin, slug, onChange }: { rules:
   const update = (id: string, patch: Partial<FollowUpRule>) => onChange(rules.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)));
   const remove = (id: string) => onChange(rules.filter((rule) => rule.id !== id));
   const add = () => {
-    const last = Math.max(0, ...rules.map((rule) => rule.monthsAfter));
-    const months = FOLLOW_UP_MONTH_OPTIONS.find((value) => value > last) ?? 24;
-    onChange([...rules, { id: newRuleId(), monthsAfter: months, message: rules[rules.length - 1]?.message || DEFAULT_MESSAGE }]);
+    // Une ligne vide à remplir : le professionnel tape son délai.
+    const last = rules[rules.length - 1];
+    onChange([...rules, { id: newRuleId(), amount: last ? Math.min(FOLLOW_UP_MAX[last.unit], last.amount * 2) : 6, unit: last?.unit ?? "mois", message: last?.message || DEFAULT_MESSAGE }]);
   };
 
   return (
@@ -32,17 +32,20 @@ export function FollowUpRules({ rules, bookingOrigin, slug, onChange }: { rules:
         <p className="rounded-xl border border-dashed border-animeo-border-strong px-4 py-5 text-center text-sm text-animeo-muted">Aucune relance : vos clients ne reçoivent rien après leur séance.</p>
       ) : null}
       {rules.map((rule, index) => {
-        const preview = fillFollowUpTemplate(rule.message, { firstName: "Marie", animalName: "Luna", delay: `${rule.monthsAfter} mois`, bookingUrl: `${bookingOrigin}/reserver/${slug}` });
+        const preview = fillFollowUpTemplate(rule.message, { firstName: "Marie", animalName: "Luna", delay: delayText(rule), bookingUrl: `${bookingOrigin}/reserver/${slug}` });
         return (
           <div key={rule.id} className="rounded-xl border border-animeo-border bg-animeo-surface p-3 sm:p-4" data-testid="follow-up-rule">
             <div className="flex flex-wrap items-end gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-animeo-soft text-animeo" aria-hidden="true"><MailCheck className="h-5 w-5" /></span>
-              <label className="min-w-[200px] flex-1">
-                <span className="mb-1 block text-xs font-semibold text-animeo-muted">Relance {index + 1} : quand</span>
-                <select value={rule.monthsAfter} onChange={(event) => update(rule.id, { monthsAfter: Number(event.target.value) })} className={inputClassName}>
-                  {FOLLOW_UP_MONTH_OPTIONS.map((months) => <option key={months} value={months}>{monthsLabel(months)}</option>)}
-                </select>
-              </label>
+              <fieldset className="min-w-[240px] flex-1">
+                <legend className="mb-1 block text-xs font-semibold text-animeo-muted">Relance {index + 1} : combien de temps après la séance</legend>
+                <div className="flex gap-2">
+                  <input type="number" inputMode="numeric" min={1} max={FOLLOW_UP_MAX[rule.unit]} value={rule.amount} onChange={(event) => { const value = Math.round(Number(event.target.value)); if (value >= 1) update(rule.id, { amount: Math.min(FOLLOW_UP_MAX[rule.unit], value) }); }} aria-label={`Relance ${index + 1} : nombre`} className={`${inputClassName} w-24`} />
+                  <select value={rule.unit} onChange={(event) => { const unit = event.target.value as FollowUpUnit; update(rule.id, { unit, amount: Math.min(FOLLOW_UP_MAX[unit], rule.amount) }); }} aria-label={`Relance ${index + 1} : unité`} className={inputClassName}>
+                    {FOLLOW_UP_UNITS.map((unit) => <option key={unit} value={unit}>{unit} après la séance</option>)}
+                  </select>
+                </div>
+              </fieldset>
               <IconButton label={`Supprimer la relance ${index + 1}`} tooltip="Supprimer" variant="danger" onClick={() => remove(rule.id)}>
                 <Trash2 aria-hidden="true" className="h-5 w-5" />
               </IconButton>

@@ -6,7 +6,7 @@ import { reminderEmailTemplate } from "@/lib/email/templates";
 import { emailIdentityOf } from "@/lib/email/identity";
 import { logAudit } from "@/lib/audit";
 import type { Prisma } from "@/generated/prisma/client";
-import { fillFollowUpTemplate, followUpMessageFor, followUpRulesOf } from "@/lib/follow-up-rules";
+import { elapsedText, fillFollowUpTemplate, followUpMessageFor, followUpRulesOf } from "@/lib/follow-up-rules";
 
 const KIND = "FOLLOW_UP";
 const STALE_CLAIM_MS = 60 * 60 * 1000;
@@ -28,8 +28,8 @@ async function claim(db: ScopedPrismaClient, key: string, now: Date): Promise<bo
   }
 }
 
-function monthsBetween(from: Date, to: Date): number {
-  return Math.max(0, Math.round((to.getTime() - from.getTime()) / (30.44 * 24 * 60 * 60 * 1000)));
+function daysBetween(from: Date, to: Date): number {
+  return Math.max(0, Math.round((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000)));
 }
 
 /**
@@ -89,11 +89,11 @@ export async function sendDueFollowUps(db: ScopedPrismaClient, now: Date = new D
     // Pas d'adresse ou fiche archivée : la relance reste dans « Relances », à traiter à la main.
     if (!reminder.client.email || reminder.client.archivedAt) continue;
     if (!(await claim(db, reminder.id, now))) continue;
-    const months = monthsBetween(reminder.lastConsultation, reminder.dueDate);
-    const message = fillFollowUpTemplate(followUpMessageFor(rules, months, settings.messageTemplate), {
+    const days = daysBetween(reminder.lastConsultation, reminder.dueDate);
+    const message = fillFollowUpTemplate(followUpMessageFor(rules, days, settings.messageTemplate), {
       firstName: reminder.client.firstName,
       animalName: reminder.animal.name,
-      delay: `${months} mois`,
+      delay: elapsedText(days),
       bookingUrl,
     });
     try {

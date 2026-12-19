@@ -43,7 +43,8 @@ test.describe("Réglages — Tournées (favoris et préférences)", () => {
     // sans cette pause, le clic peut arriver avant que le gestionnaire React
     // soit attaché.
     await page.waitForTimeout(600);
-    await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("link", { name: "Tournées", exact: true }).click();
+    // Plus dans le menu depuis le 2026-12-19 : on ouvre la section par son adresse.
+    await page.goto("/dashboard/parametres?tab=tours");
 
     await expect(page.getByText("Lieux favoris")).toBeVisible({ timeout: 10000 });
     await expect(page.getByText("Réglages par défaut des tournées")).toBeVisible();

@@ -5,7 +5,7 @@ import { BellRing, MessageSquareText, Plus, Trash2, User, UserRound } from "luci
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { inputClassName, textareaClassName } from "@/components/settings/settings-fields";
-import { MAX_REMINDER_MESSAGE_LENGTH, MAX_REMINDER_RULES, REMINDER_DELAY_OPTIONS, REMINDER_RECIPIENT_LABELS } from "@/lib/appointment-reminders";
+import { MAX_REMINDER_HOURS, MAX_REMINDER_MESSAGE_LENGTH, MAX_REMINDER_RULES, REMINDER_RECIPIENT_LABELS } from "@/lib/appointment-reminders";
 import type { AppointmentReminderRule, ReminderRecipient } from "@/data/settings";
 
 function newRuleId(): string {
@@ -47,17 +47,29 @@ export function AppointmentReminderRules({ rules, onChange }: { rules: Appointme
 function RuleRow({ rule, index, onChange, onRemove }: { rule: AppointmentReminderRule; index: number; onChange: (patch: Partial<AppointmentReminderRule>) => void; onRemove: () => void }) {
   const id = useId();
   const [showMessage, setShowMessage] = useState(Boolean(rule.message));
+  // Le délai se tape librement : un nombre, en heures ou en jours.
+  const [unit, setUnit] = useState<"heures" | "jours">(rule.hoursBefore % 24 === 0 ? "jours" : "heures");
+  const factor = unit === "jours" ? 24 : 1;
+  const amount = Math.max(1, Math.round(rule.hoursBefore / factor));
+  const setAmount = (value: number, nextFactor = factor) => {
+    if (!Number.isFinite(value) || value < 1) return;
+    onChange({ hoursBefore: Math.min(MAX_REMINDER_HOURS, Math.round(value) * nextFactor) });
+  };
   const RecipientIcon = rule.recipient === "client" ? UserRound : User;
   return (
     <div className="rounded-xl border border-animeo-border bg-animeo-surface p-3 sm:p-4" data-testid="reminder-rule">
       <div className="flex flex-wrap items-end gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-animeo-soft text-animeo" aria-hidden="true"><BellRing className="h-5 w-5" /></span>
-        <label className="min-w-[180px] flex-1">
-          <span className="mb-1 block text-xs font-semibold text-animeo-muted">Rappel {index + 1} : quand</span>
-          <select id={`${id}-delay`} value={rule.hoursBefore} onChange={(event) => onChange({ hoursBefore: Number(event.target.value) })} className={inputClassName}>
-            {REMINDER_DELAY_OPTIONS.map((option) => <option key={option.hours} value={option.hours}>{option.label}</option>)}
-          </select>
-        </label>
+        <fieldset className="min-w-[220px] flex-1">
+          <legend className="mb-1 block text-xs font-semibold text-animeo-muted">Rappel {index + 1} : combien de temps avant</legend>
+          <div className="flex gap-2">
+            <input id={`${id}-delay`} type="number" inputMode="numeric" min={1} max={unit === "jours" ? 30 : MAX_REMINDER_HOURS} value={amount} onChange={(event) => setAmount(Number(event.target.value))} aria-label={`Rappel ${index + 1} : nombre`} className={`${inputClassName} w-24`} />
+            <select value={unit} onChange={(event) => { const next = event.target.value as "heures" | "jours"; setUnit(next); setAmount(amount, next === "jours" ? 24 : 1); }} aria-label={`Rappel ${index + 1} : unité`} className={inputClassName}>
+              <option value="heures">heure(s) avant</option>
+              <option value="jours">jour(s) avant</option>
+            </select>
+          </div>
+        </fieldset>
         <label className="min-w-[180px] flex-1">
           <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-animeo-muted"><RecipientIcon aria-hidden="true" className="h-3.5 w-3.5" />À qui</span>
           <select value={rule.recipient} onChange={(event) => onChange({ recipient: event.target.value as ReminderRecipient })} className={inputClassName}>
