@@ -65,6 +65,24 @@ enum TourStatus {
   INACTIVE
 }
 
+/// Forme d'un secteur d'intervention (refonte Secteurs, 2026-12).
+/// Absent (null) : zone historique décrite par sa liste de communes.
+enum ZoneKind {
+  RADIUS
+  COMMUNE
+  DEPARTEMENT
+  REGION
+}
+
+/// Ce que l'intervention fait des créneaux de sa plage.
+/// PRIORITY : mis en avant dans le secteur, ouverts aux autres adresses
+/// autorisées. EXCLUSIVE : réservés aux adresses du secteur, vérifié côté
+/// serveur.
+enum InterventionPolicy {
+  PRIORITY
+  EXCLUSIVE
+}
+
 enum TourStartType {
   CABINET
   CUSTOM
@@ -715,6 +733,10 @@ model Appointment {
   // tournée (refonte tournées, phase 2) pour l'indicateur de retard et
   // l'heure de fin réelle affichée sous un arrêt terminé.
   completedAt            DateTime?
+  /// Intervention planifiée pendant laquelle ce rendez-vous à domicile a été
+  /// pris (secteurs d'intervention). Facultatif ; jamais supprimé avec elle.
+  interventionId         String?
+  intervention           Tour?                   @relation(fields: [interventionId], references: [id], onDelete: SetNull)
   /// Réalisé par la tâche planifiée, l'heure passée (chantier C7), et non à la main.
   completedAutomatically Boolean                 @default(false)
   // Rappel envoyé au client la veille du rendez-vous. Posé au moment de
@@ -747,6 +769,7 @@ model Appointment {
   @@index([clientId])
   @@index([animalId])
   @@index([date])
+  @@index([interventionId])
   @@index([organizationId, visitGroupId])
   @@index([organizationId])
 }
@@ -889,11 +912,21 @@ model Zone {
    * Rayon en kilomètres autour du centre.
    */
   radiusKm        Int?
+  /// Secteurs d'intervention : forme, code officiel (INSEE commune,
+  /// département ou région), contour simplifié recopié à l'enregistrement
+  /// pour vérifier une adresse sans appel extérieur.
+  kind            ZoneKind?
+  officialCode    String?
+  geometry        Json?
+  /// Incrémentée à chaque changement de périmètre ; une intervention garde
+  /// la version et le périmètre avec lesquels elle a été programmée.
+  version         Int       @default(1)
+  archivedAt      DateTime?
   tours           Tour[]
   // Multi-zone (refonte tournées, formulaire enrichi) : source de vérité
   // pour le nouveau sélecteur multi-zone. `tours` (ci-dessus, relation
   // zoneId simple) reste inchangée pour ne rien casser côté existant.
-  toursInZones    Tour[]  @relation("TourZones")
+  toursInZones    Tour[]    @relation("TourZones")
 
   // Espace professionnel propriétaire (multi-comptes, phase 1).
   organizationId String       @default("org-1002-pattes")
@@ -967,6 +1000,20 @@ model Tour {
   // Limite douce (avertit, ne bloque jamais l'ajout d'un arrêt) — absente = pas de limite.
   maxStops       Int?
   note           String?       @db.Text
+
+  /// Secteurs d'intervention. Les tournées existantes restent publiées et
+  /// prioritaires : elles se comportent comme avant la refonte.
+  published         Boolean            @default(true)
+  policy            InterventionPolicy @default(PRIORITY)
+  /// Dernier jour d'une récurrence (« 2027-06-30 ») ; absent = sans fin.
+  recurrenceUntil   String?
+  /// Occurrences retirées une à une (« 2027-01-14 »).
+  skippedDates      String[]           @default([])
+  /// Périmètre du secteur au moment de la programmation, et sa version :
+  /// modifier le secteur ensuite ne change pas l'historique.
+  zoneVersion       Int?
+  perimeterSnapshot Json?
+  appointments      Appointment[]
 
   // Unification des tournées (2026-09) : journées TourRun générées à
   // l'avance depuis ce motif — voir TourRun.templateId ci-dessous.
