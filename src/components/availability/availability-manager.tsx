@@ -6,7 +6,6 @@ import { IconButton } from "@/components/ui/icon-button";
 import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal, ModalSection, ModalTabsBar } from "@/components/ui/modal";
-import { SplitButton } from "@/components/ui/split-button";
 import { Switch } from "@/components/ui/switch";
 import { notify } from "@/lib/notify";
 import {
@@ -30,7 +29,7 @@ import type { AvailabilitySettings, ClosureScope, DayAvailability, ExceptionalCl
 import { closureHoursLabel, closureScopeLabels } from "@/data/settings";
 import { addSlotForMode, copyModeSlots, isDayOpenFor, openDayForMode, openingModesLabel, removeSlotForMode, setDayModeClosed, upcomingOpenings, updateSlotForMode } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
-import { Check, Copy, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { CalendarX, Check, Copy, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 
 const MESSAGE_MAX = 300;
@@ -66,7 +65,7 @@ function newId(): string {
   return `closure-${Date.now()}-${Math.round(Math.random() * 1000)}`;
 }
 
-function newClosure(mode: AvailabilityMode): ExceptionalClosure {
+export function newClosure(mode: AvailabilityMode): ExceptionalClosure {
   const today = toDateId(new Date());
   return { id: newId(), date: today, endDate: today, start: "00:00", end: "23:59", scope: scopeFor(mode), reason: "Congés" };
 }
@@ -273,18 +272,13 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
               </div>
               <div className="max-sm:w-full max-sm:pl-5">
                 {manuallyOpen ? (
-                  // Les congés, le cas courant, d'un clic ; fermer sans date
-                  // de reprise, plus rare, derrière le chevron.
-                  <SplitButton
-                    variant="secondary"
-                    icon={<Pause aria-hidden="true" className="h-4 w-4" />}
-                    onClick={() => setClosureForm(newClosure(mode))}
-                    menuLabel="Autres façons de fermer"
-                    disabled={saving}
-                    items={[{ label: "Fermer maintenant, sans date de reprise", icon: <Pause aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setConfirmingClose(true) }]}
-                  >
-                    Fermer quelques jours
-                  </SplitButton>
+                  // Deux gestes, tous deux visibles (décembre 2026 : « fermer
+                  // les réservations en ligne, dur à comprendre ») : des jours
+                  // précis, ou tout arrêter jusqu'à ce que l'on rouvre.
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" disabled={saving} onClick={() => setClosureForm(newClosure(mode))} icon={<CalendarX aria-hidden="true" className="h-4 w-4" />}>Programmer une fermeture</Button>
+                    <Button variant="secondary" disabled={saving} onClick={() => setConfirmingClose(true)} icon={<Pause aria-hidden="true" className="h-4 w-4" />}>Fermer jusqu’à nouvel ordre</Button>
+                  </div>
                 ) : (
                   <Button variant="secondary" disabled={saving} onClick={openNow} icon={<Play aria-hidden="true" className="h-4 w-4 text-animeo-positive" />}>
                     Ouvrir maintenant
@@ -409,7 +403,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
 
       {confirmingClose ? (
         <ConfirmModal
-          title={`Fermer le ${modeLabels[mode].toLowerCase()} aux réservations ?`}
+          title={`Fermer le ${modeLabels[mode].toLowerCase()} aux réservations jusqu’à nouvel ordre ?`}
           message={`Les visiteurs de votre page de réservation ne pourront plus prendre de rendez-vous ${place} tant que vous ne le rouvrez pas. Vos rendez-vous déjà prévus ne sont pas annulés, et vous pouvez toujours en créer depuis votre agenda.`}
           confirmLabel="Fermer"
           onConfirm={closeNow}
@@ -420,6 +414,7 @@ export function AvailabilityManager({ initialMode, cabinetAvailable, homeAvailab
       {closureForm ? (
         <ClosureForm
           value={closureForm}
+          modes={modes}
           onClose={() => setClosureForm(null)}
           onSave={(closure) => {
             setDraft((current) => ({
@@ -587,20 +582,31 @@ function nextSlotTimes(lastEnd?: string): [string, string] {
   return [format(start), format(end)];
 }
 
+const longDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+function dayText(dateId: string): string {
+  return longDay.format(new Date(`${dateId}T12:00:00`));
+}
+
 /**
- * Programmation d'une fermeture. Les rendez-vous déjà prévus sur la période
- * sont comptés et annoncés : fermer n'annule rien, mais il y a des personnes
- * à prévenir.
+ * Programmation d'une fermeture, la même partout (fenêtre Disponibilités et
+ * Paramètres). Décembre 2026 : « il n'y a jamais une option pour toute la
+ * journée… le parcours est trop compliqué ». D'abord les jours, du… au…,
+ * toute la journée par défaut ; les heures seulement à la demande ; une
+ * phrase dit ce qui va se passer. Les rendez-vous déjà prévus sont comptés
+ * et annoncés : fermer n'annule rien, mais il y a des personnes à prévenir.
  */
-function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; onSave: (closure: ExceptionalClosure) => void; onClose: () => void }) {
+export function ClosureForm({ value, modes = ["cabinet", "home"], onSave, onClose }: { value: ExceptionalClosure; modes?: AvailabilityMode[]; onSave: (closure: ExceptionalClosure) => void; onClose: () => void }) {
   const [draft, setDraft] = useState(value);
-  const [autoReopen, setAutoReopen] = useState(Boolean(value.endDate) && value.endDate !== "2999-12-31");
+  // Fermeture sans fin : seulement celle déjà enregistrée ainsi (« Fermer
+  // jusqu'à nouvel ordre » la crée). Une nouvelle a toujours un dernier jour.
+  const [openEnded, setOpenEnded] = useState(value.endDate === "2999-12-31");
   const [allDay, setAllDay] = useState(value.start === "00:00" && value.end === "23:59");
   const [appointments, setAppointments] = useState<PeriodAppointment[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const scope: "cabinet" | "home" | "both" = draft.scope === "Tout fermer" ? "both" : draft.scope === "Cabinet uniquement" ? "cabinet" : "home";
-  const lastDay = autoReopen ? (draft.endDate ?? draft.date) : draft.date;
+  const endDate = !draft.endDate || draft.endDate === "2999-12-31" ? draft.date : draft.endDate;
+  const lastDay = openEnded ? draft.date : endDate;
 
   useEffect(() => {
     let cancelled = false;
@@ -609,24 +615,30 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
   }, [draft.date, lastDay, scope]);
 
   function submit() {
-    if (autoReopen && draft.endDate && draft.endDate < draft.date) {
-      setError("La date de fin doit être après la date de début.");
-      return;
-    }
+    if (!draft.date) return setError("Choisissez le premier jour fermé.");
+    if (!openEnded && endDate < draft.date) return setError("Le dernier jour doit venir après le premier.");
     const hours = allDay ? { start: "00:00", end: "23:59" } : { start: draft.start, end: draft.end };
-    if (!allDay && (!hours.start || !hours.end || hours.start >= hours.end)) {
-      setError("L’heure de fin doit suivre l’heure de début.");
-      return;
-    }
-    // Sans réouverture automatique, la fermeture n'a pas de fin : elle dure
-    // jusqu'à ce que le praticien la supprime lui-même.
-    onSave({ ...draft, ...hours, endDate: autoReopen ? (draft.endDate ?? draft.date) : "2999-12-31" });
+    if (!allDay && (!hours.start || !hours.end || hours.start >= hours.end)) return setError("L’heure de fin doit suivre l’heure de début.");
+    const usedScope = modes.length === 1 ? scopeFor(modes[0]) : draft.scope;
+    onSave({ ...draft, ...hours, scope: usedScope, endDate: openEnded ? "2999-12-31" : endDate });
   }
+
+  const place = modes.length === 1 ? "" : draft.scope === "Tout fermer" ? "cabinet et domicile" : draft.scope === "Cabinet uniquement" ? "cabinet seulement" : "domicile seulement";
+  const days = openEnded
+    ? `à partir du ${dayText(draft.date)}, jusqu’à ce que vous rouvriez`
+    : endDate === draft.date ? `le ${dayText(draft.date)}` : `du ${dayText(draft.date)} au ${dayText(endDate)}`;
+  const hoursText = allDay ? "toute la journée" : `de ${draft.start} à ${draft.end}`;
+  const inputClass = "min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark";
+  const scopeChoices: { value: ClosureScope; label: string }[] = [
+    { value: "Tout fermer", label: "Les deux" },
+    { value: "Cabinet uniquement", label: "Cabinet" },
+    { value: "Domicile uniquement", label: "Domicile" },
+  ];
 
   return (
     <Modal
       title="Programmer une fermeture"
-      description="Vos clients ne pourront pas réserver en ligne pendant cette période. Les rendez-vous déjà pris ne sont pas annulés."
+      description="Vos clients ne pourront pas réserver en ligne ces jours-là. Les rendez-vous déjà pris ne sont pas annulés."
       onClose={onClose}
       size="sm"
       footer={
@@ -639,34 +651,32 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
       <div className="space-y-4">
         {error ? <p role="alert" className="rounded-xl bg-animeo-danger-soft px-4 py-3 text-sm font-bold text-animeo-danger">{error}</p> : null}
 
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Du</span>
-          <DateInput
-            value={draft.date}
-            onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
-            className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
-          />
-        </label>
-
-        <label className="flex items-center gap-2.5">
-          <input type="checkbox" checked={autoReopen} onChange={(event) => setAutoReopen(event.target.checked)} className="h-5 w-5 accent-animeo" />
-          <span className="text-sm font-bold text-animeo-dark">Rouvrir automatiquement à une date précise</span>
-        </label>
-
-        {autoReopen ? (
+        <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Au (dernier jour fermé)</span>
+            <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Du</span>
             <DateInput
-              value={draft.endDate ?? draft.date}
-              onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))}
-              className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
+              value={draft.date}
+              onChange={(event) => {
+                const date = event.target.value;
+                // Un seul jour par défaut : le dernier jour suit le premier.
+                setDraft((current) => ({ ...current, date, endDate: !current.endDate || current.endDate === "2999-12-31" || current.endDate <= current.date || current.endDate < date ? date : current.endDate }));
+              }}
+              className={inputClass}
             />
           </label>
-        ) : (
-          <p className="rounded-xl bg-animeo-bg p-3 text-xs text-animeo-muted">
-            Sans date de fin, la fermeture dure jusqu’à ce que vous la supprimiez vous-même.
-          </p>
-        )}
+          {openEnded ? null : (
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Au (dernier jour fermé)</span>
+              <DateInput min={draft.date} value={endDate} onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))} className={inputClass} />
+            </label>
+          )}
+        </div>
+        {value.endDate === "2999-12-31" ? (
+          <label className="flex items-center gap-2.5">
+            <input type="checkbox" checked={openEnded} onChange={(event) => setOpenEnded(event.target.checked)} className="h-5 w-5 accent-animeo" />
+            <span className="text-sm font-bold text-animeo-dark">Sans date de reprise</span>
+          </label>
+        ) : null}
 
         <fieldset className="space-y-3">
           <legend className="sr-only">Heures fermées</legend>
@@ -684,54 +694,49 @@ function ClosureForm({ value, onSave, onClose }: { value: ExceptionalClosure; on
             <span className="text-sm font-bold text-animeo-dark">Toute la journée</span>
           </label>
           {allDay ? null : (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Fermé de</span>
-                  <TimeInput
-                    value={draft.start}
-                    onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))}
-                    className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-medium text-animeo-muted">À</span>
-                  <TimeInput
-                    value={draft.end}
-                    onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))}
-                    className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
-                  />
-                </label>
-              </div>
-              <p className="text-xs text-animeo-muted">Ces heures sont fermées chaque jour de la période ; le reste de la journée reste ouvert.</p>
-            </>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Fermé de</span>
+                <TimeInput value={draft.start} onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))} className={inputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-animeo-muted">À</span>
+                <TimeInput value={draft.end} onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))} className={inputClass} />
+              </label>
+            </div>
           )}
         </fieldset>
 
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Ce qui ferme</span>
-          <select
-            value={draft.scope}
-            onChange={(event) => setDraft((current) => ({ ...current, scope: event.target.value as ClosureScope }))}
-            className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
-          >
-            <option value="Cabinet uniquement">Cabinet uniquement</option>
-            <option value="Domicile uniquement">Domicile uniquement</option>
-            <option value="Tout fermer">Cabinet et domicile</option>
-          </select>
-        </label>
+        {modes.length > 1 ? (
+          <fieldset>
+            <legend className="mb-1.5 block text-xs font-medium text-animeo-muted">Ce qui ferme</legend>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-animeo-bg p-1">
+              {scopeChoices.map((choice) => (
+                <button
+                  key={choice.value}
+                  type="button"
+                  aria-pressed={draft.scope === choice.value}
+                  onClick={() => setDraft((current) => ({ ...current, scope: choice.value }))}
+                  className={`min-h-10 rounded-md text-sm font-semibold transition ${draft.scope === choice.value ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Motif</span>
-          <select
-            value={reasons.includes(draft.reason) ? draft.reason : "Autre"}
-            onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))}
-            className="min-h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3 text-sm text-animeo-dark"
-          >
+          <select value={reasons.includes(draft.reason) ? draft.reason : "Autre"} onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))} className={inputClass}>
             {reasons.map((reason) => <option key={reason} value={reason}>{reason}</option>)}
           </select>
           <span className="mt-1 block text-xs text-animeo-muted">Pour vous : ce motif n’est pas affiché à vos clients.</span>
         </label>
+
+        <p className="rounded-xl bg-animeo-bg p-3 text-sm text-animeo-dark" data-testid="closure-summary">
+          Fermé {days}, {hoursText}{place ? ` (${place})` : ""}.
+        </p>
 
         {appointments.length > 0 ? (
           <div className="rounded-xl bg-animeo-info-soft p-4">

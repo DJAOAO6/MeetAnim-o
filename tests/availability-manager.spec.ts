@@ -46,8 +46,7 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
     // CAS 1 — fermeture immédiate du cabinet, confirmée.
     await page.getByRole("button", { name: "Gérer les disponibilités" }).click();
     await expect(page.getByRole("heading", { name: "Disponibilités", exact: true })).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "Autres façons de fermer" }).click();
-    await page.getByRole("menuitem", { name: /^Fermer maintenant/ }).click();
+    await page.getByRole("button", { name: "Fermer jusqu’à nouvel ordre" }).click();
     await page.getByRole("dialog").filter({ hasText: "Fermer le cabinet aux réservations" }).getByRole("button", { name: "Fermer" }).click();
     await expect(page.getByText(/cabinet fermé aux nouvelles réservations/i)).toBeVisible({ timeout: 15000 });
     expect((await profile()).cabinetAvailable, "la fermeture doit être enregistrée").toBe(false);
@@ -71,10 +70,13 @@ test("fermer, programmer une fermeture, afficher un message, puis rouvrir", asyn
 
     // CAS 3 — fermeture programmée sur plusieurs jours, avec réouverture
     // automatique : elle cesse de s'appliquer passé sa date de fin.
-    await page.getByRole("button", { name: "Fermer quelques jours" }).click();
-    const closureDialog = page.getByRole("dialog").filter({ hasText: "Programmer une fermeture" });
+    await page.getByRole("button", { name: "Programmer une fermeture" }).click();
+    const closureDialog = page.getByRole("dialog", { name: "Programmer une fermeture" });
+    // Toute la journée par défaut, et une phrase qui dit ce qui va se passer.
+    await expect(closureDialog.getByLabel("Toute la journée")).toBeChecked();
     await closureDialog.getByLabel("Du").fill(inDays(7));
     await closureDialog.getByLabel("Au (dernier jour fermé)").fill(inDays(14));
+    await expect(closureDialog.getByTestId("closure-summary")).toContainText("toute la journée");
     await closureDialog.getByRole("button", { name: "Programmer" }).click();
 
     // CAS 13 bis — message affiché aux clients.

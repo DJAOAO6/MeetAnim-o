@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
-import { Field, SectionTitle, Toggle, inputClassName } from "@/components/settings/settings-fields";
-import type { AvailabilitySettings, ExceptionalClosure, TimeSlot, Vacation } from "@/data/settings";
-import { closureScopeLabels } from "@/data/settings";
+import { SectionTitle, Toggle, inputClassName } from "@/components/settings/settings-fields";
+import type { AvailabilitySettings, ExceptionalClosure, TimeSlot } from "@/data/settings";
+import { closureHoursLabel, closureScopeLabels } from "@/data/settings";
+import { ClosureForm, newClosure } from "@/components/availability/availability-manager";
 import { AppointmentDurationCard } from "@/components/settings/appointment-duration-card";
 import { openingModesLabel, upcomingOpenings } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
-import { toDateId } from "@/lib/availability-status";
-import { DateInput, TimeInput } from "@/components/ui/date-time-input";
+import { closureLastDay, formatClosurePeriod, formatDateId, toDateId, type AvailabilityMode } from "@/lib/availability-status";
+import { TimeInput } from "@/components/ui/date-time-input";
 
 type AvailabilitySettingsTabProps = {
   value: AvailabilitySettings;
@@ -22,8 +23,6 @@ type AvailabilitySettingsTabProps = {
   onDirtyChange?: (dirty: boolean) => void;
 };
 
-const emptyClosure: Omit<ExceptionalClosure, "id"> = { date: "", start: "09:00", end: "18:00", scope: "Tout fermer", reason: "" };
-const emptyVacation = { startDate: "", endDate: "" };
 
 export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirtyChange }: AvailabilitySettingsTabProps) {
   const practiced = { cabinet: hasCabinet(practiceMode), home: visitsHomes(practiceMode) };
@@ -31,10 +30,13 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
   const dirty = JSON.stringify(draft) !== JSON.stringify(value);
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-  const [showClosureForm, setShowClosureForm] = useState(false);
-  const [showVacationForm, setShowVacationForm] = useState(false);
-  const [closure, setClosure] = useState(emptyClosure);
-  const [vacation, setVacation] = useState(emptyVacation);
+  // La même fenêtre de fermeture que dans « Disponibilités » (décembre 2026) :
+  // les jours d'abord, toute la journée par défaut.
+  const [closureForm, setClosureForm] = useState<ExceptionalClosure | null>(null);
+  const modes = (["cabinet", "home"] as AvailabilityMode[]).filter((mode) => practiced[mode === "cabinet" ? "cabinet" : "home"]);
+  const todayId = toDateId(new Date());
+  const closuresAhead = [...draft.closures].filter((item) => closureLastDay(item) >= todayId).sort((first, second) => first.date.localeCompare(second.date));
+  const vacationsAhead = draft.vacations.filter((item) => item.endDate >= todayId);
   // Les ouvertures passées ne s'affichent plus.
   const openingsAhead = upcomingOpenings(draft.openings, toDateId(new Date()));
 
@@ -50,20 +52,19 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
     updateDay(dayId, (day) => ({ ...day, enabled: true, slots: [...day.slots, { id: `slot-${Date.now()}`, start: "09:00", end: "12:00", ...practiced }] }));
   }
 
-  function addClosure(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next: ExceptionalClosure = { ...closure, id: `closure-${Date.now()}` };
-    setDraft((current) => ({ ...current, closures: [...current.closures, next] }));
-    setClosure(emptyClosure);
-    setShowClosureForm(false);
+  function newClosureForPractice(): ExceptionalClosure {
+    const closure = newClosure(modes[0] ?? "cabinet");
+    return modes.length > 1 ? { ...closure, scope: "Tout fermer" } : closure;
   }
 
-  function addVacation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next: Vacation = { ...vacation, id: `vacation-${Date.now()}` };
-    setDraft((current) => ({ ...current, vacations: [...current.vacations, next] }));
-    setVacation(emptyVacation);
-    setShowVacationForm(false);
+  function saveClosure(closure: ExceptionalClosure) {
+    setDraft((current) => ({
+      ...current,
+      closures: current.closures.some((item) => item.id === closure.id)
+        ? current.closures.map((item) => (item.id === closure.id ? closure : item))
+        : [...current.closures, closure],
+    }));
+    setClosureForm(null);
   }
 
   return (
@@ -116,37 +117,23 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
 
       <Card className="p-5 sm:p-6">
         <SectionTitle
-          title="Fermetures exceptionnelles"
-          description="Bloquez ponctuellement le Cabinet, le Domicile ou les deux."
-          action={<div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => setShowClosureForm(!showClosureForm)} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>Ajouter une fermeture</Button>
-            <Button type="button" variant="secondary" onClick={() => setShowVacationForm(!showVacationForm)} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>Ajouter des vacances</Button>
-          </div>}
+          title="Fermetures"
+          description="Des jours où vos clients ne peuvent pas réserver en ligne : congés, formation, absence. Les rendez-vous déjà pris restent."
+          action={<Button type="button" variant="secondary" onClick={() => setClosureForm(newClosureForPractice())} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>Programmer une fermeture</Button>}
         />
 
-        {showClosureForm ? (
-          <form onSubmit={addClosure} className="mb-4 grid gap-3 rounded-2xl bg-animeo-bg p-4 md:grid-cols-2 xl:grid-cols-5">
-            <Field label="Date"><DateInput value={closure.date} onChange={(event) => setClosure((current) => ({ ...current, date: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Début"><TimeInput value={closure.start} onChange={(event) => setClosure((current) => ({ ...current, start: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Fin"><TimeInput value={closure.end} onChange={(event) => setClosure((current) => ({ ...current, end: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Portée"><select value={closure.scope} onChange={(event) => setClosure((current) => ({ ...current, scope: event.target.value as ExceptionalClosure["scope"] }))} className={inputClassName}><option value="Cabinet uniquement">Cabinet uniquement</option><option value="Domicile uniquement">Domicile uniquement</option><option value="Tout fermer">Cabinet et domicile</option></select></Field>
-            <Field label="Motif facultatif"><input value={closure.reason} onChange={(event) => setClosure((current) => ({ ...current, reason: event.target.value }))} className={inputClassName} /></Field>
-            <div className="flex gap-2 md:col-span-2 xl:col-span-5"><Button type="submit">Ajouter</Button><Button type="button" variant="secondary" onClick={() => setShowClosureForm(false)}>Annuler</Button></div>
-          </form>
-        ) : null}
-
-        {showVacationForm ? (
-          <form onSubmit={addVacation} className="mb-4 grid gap-3 rounded-2xl bg-animeo-bg p-4 md:grid-cols-2">
-            <Field label="Date de début"><DateInput value={vacation.startDate} onChange={(event) => setVacation((current) => ({ ...current, startDate: event.target.value }))} className={inputClassName} required /></Field>
-            <Field label="Date de fin"><DateInput min={vacation.startDate} value={vacation.endDate} onChange={(event) => setVacation((current) => ({ ...current, endDate: event.target.value }))} className={inputClassName} required /></Field>
-            <div className="flex gap-2 md:col-span-2"><Button type="submit">Ajouter les vacances</Button><Button type="button" variant="secondary" onClick={() => setShowVacationForm(false)}>Annuler</Button></div>
-          </form>
-        ) : null}
-
         <div className="space-y-2">
-          {draft.closures.map((item) => <ClosureRow key={item.id} title={`${item.date} · ${item.start} – ${item.end}`} subtitle={`${closureScopeLabels[item.scope]}${item.reason ? ` · ${item.reason}` : ""}`} onRemove={() => setDraft((current) => ({ ...current, closures: current.closures.filter((closureItem) => closureItem.id !== item.id) }))} />)}
-          {draft.vacations.map((item) => <ClosureRow key={item.id} title={`Vacances · ${item.startDate} au ${item.endDate}`} subtitle="Cabinet et Domicile fermés" onRemove={() => setDraft((current) => ({ ...current, vacations: current.vacations.filter((vacationItem) => vacationItem.id !== item.id) }))} />)}
-          {draft.closures.length === 0 && draft.vacations.length === 0 ? <p className="rounded-2xl bg-animeo-bg p-4 text-sm text-animeo-muted">Aucune fermeture programmée.</p> : null}
+          {closuresAhead.map((item) => (
+            <ClosureRow
+              key={item.id}
+              title={closureLastDay(item) === "2999-12-31" ? `Fermé à partir du ${formatDateId(item.date)}, jusqu’à nouvel ordre` : `Fermé ${formatClosurePeriod(item)}`}
+              subtitle={`${item.reason || "Fermeture"} · ${modes.length > 1 ? `${closureScopeLabels[item.scope]}, ` : ""}${closureHoursLabel(item)}`}
+              onEdit={() => setClosureForm(item)}
+              onRemove={() => setDraft((current) => ({ ...current, closures: current.closures.filter((closureItem) => closureItem.id !== item.id) }))}
+            />
+          ))}
+          {vacationsAhead.map((item) => <ClosureRow key={item.id} title={`Vacances · ${item.startDate} au ${item.endDate}`} subtitle="Cabinet et domicile fermés" onRemove={() => setDraft((current) => ({ ...current, vacations: current.vacations.filter((vacationItem) => vacationItem.id !== item.id) }))} />)}
+          {closuresAhead.length === 0 && vacationsAhead.length === 0 ? <p className="rounded-2xl bg-animeo-bg p-4 text-sm text-animeo-muted">Aucune fermeture programmée.</p> : null}
         </div>
       </Card>
 
@@ -157,6 +144,8 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
           {openingsAhead.length === 0 ? <p className="rounded-2xl bg-animeo-bg p-4 text-sm text-animeo-muted">Aucune ouverture prévue. Dans l’agenda, sélectionnez un créneau fermé puis « Ouvrir exceptionnellement ».</p> : null}
         </div>
       </Card>
+
+      {closureForm ? <ClosureForm value={closureForm} modes={modes} onSave={saveClosure} onClose={() => setClosureForm(null)} /> : null}
 
       {/* Toujours à portée (audit du 2026-12-07, A18) : le bouton était
           2 400 px sous les horaires. Collé au bas de l'écran, au-dessus de
@@ -169,6 +158,14 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
   );
 }
 
-function ClosureRow({ title, subtitle, onRemove }: { title: string; subtitle: string; onRemove: () => void }) {
-  return <div className="flex items-center justify-between gap-4 rounded-2xl border border-animeo-border p-4"><div><p className="font-extrabold text-animeo-dark">{title}</p><p className="text-xs text-animeo-muted">{subtitle}</p></div><IconButton variant="danger" label={`Supprimer : ${title}`} onClick={onRemove} tooltipAlign="end"><Trash2 aria-hidden="true" className="h-5 w-5" /></IconButton></div>;
+function ClosureRow({ title, subtitle, onEdit, onRemove }: { title: string; subtitle: string; onEdit?: () => void; onRemove: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-animeo-border p-4">
+      <div className="min-w-0"><p className="font-extrabold text-animeo-dark">{title}</p><p className="text-xs text-animeo-muted">{subtitle}</p></div>
+      <div className="flex shrink-0 gap-1">
+        {onEdit ? <IconButton variant="quiet" label={`Modifier : ${title}`} tooltip="Modifier" onClick={onEdit}><Pencil aria-hidden="true" className="h-5 w-5" /></IconButton> : null}
+        <IconButton variant="danger" label={`Supprimer : ${title}`} onClick={onRemove} tooltipAlign="end"><Trash2 aria-hidden="true" className="h-5 w-5" /></IconButton>
+      </div>
+    </div>
+  );
 }
