@@ -65,11 +65,16 @@ export function useAppointmentActions(onDone: () => void) {
 
   async function confirmReminder() {
     if (!reminderPrompt) return;
-    const { clientId, animalId, delay, dueDate } = reminderPrompt.suggestion;
+    const { clientId, animalId, plan } = reminderPrompt.suggestion;
     setReminderPrompt(null);
-    const result = await saveReminderAction({ clientId, animalId, dueDate, delay, note: "" });
-    if (!result.ok) notify.error(result.error);
-    else notify.success(`Rappel programmé dans ${delay}.`);
+    // Une relance par délai réglé ; la première erreur s'affiche, les autres suivent.
+    let failure: string | null = null;
+    for (const item of plan) {
+      const result = await saveReminderAction({ clientId, animalId, dueDate: item.dueDate, delay: item.delay, note: "" });
+      if (!result.ok && !failure) failure = result.error;
+    }
+    if (failure) notify.error(failure);
+    else notify.success(plan.length > 1 ? `${plan.length} relances programmées.` : `Relance programmée dans ${plan[0].months} mois.`);
     router.refresh();
     onDone();
   }
@@ -82,9 +87,9 @@ export function useAppointmentActions(onDone: () => void) {
 
   const reminderDialog = reminderPrompt ? (
     <ConfirmModal
-      title="Programmer un rappel ?"
-      message={`Proposer un nouveau rendez-vous à ${reminderPrompt.appointment.clientName} dans ${reminderPrompt.suggestion.delay}, à partir de la prestation d'aujourd'hui.`}
-      confirmLabel={`Programmer dans ${reminderPrompt.suggestion.delay}`}
+      title={reminderPrompt.suggestion.plan.length > 1 ? "Programmer les relances ?" : "Programmer une relance ?"}
+      message={`Proposer un nouveau rendez-vous à ${reminderPrompt.appointment.clientName} ${followUpWhen(reminderPrompt.suggestion.plan)}, à partir de la séance d'aujourd'hui. Elles s'arrêtent dès qu'un rendez-vous est pris.`}
+      confirmLabel={reminderPrompt.suggestion.plan.length > 1 ? "Programmer les relances" : `Programmer dans ${reminderPrompt.suggestion.plan[0].months} mois`}
       cancelLabel="Non merci"
       destructive={false}
       onConfirm={confirmReminder}
@@ -93,4 +98,9 @@ export function useAppointmentActions(onDone: () => void) {
   ) : null;
 
   return { complete, completing, reminderDialog };
+}
+
+/** « dans 6 mois », « dans 6 mois puis 12 mois ». */
+function followUpWhen(plan: Array<{ months: number }>): string {
+  return `dans ${plan.map((item) => `${item.months} mois`).join(" puis ")}`;
 }

@@ -8,6 +8,7 @@ import { hasModule } from "@/lib/modules";
 import { generateUpcomingTourRuns } from "@/lib/tour-run-generation";
 import { sendDueAppointmentReminders } from "@/lib/scheduler/appointment-reminders";
 import { sendDailyDigest } from "@/lib/scheduler/daily-digest";
+import { sendDueFollowUps } from "@/lib/scheduler/follow-ups";
 import { completePastAppointments } from "@/lib/scheduler/auto-complete";
 import { expireUnansweredRequests } from "@/lib/scheduler/expire-requests";
 import { purgeExpiredRecords, purgeUnacceptedRequestClients } from "@/lib/scheduler/retention";
@@ -52,6 +53,7 @@ export async function runScheduledJobs(now: Date = new Date(), options: { organi
   });
   const errors: string[] = [];
   let followUpsDue = 0;
+  let followUpsSent = 0;
   let tourRunsGenerated = 0;
   let appointmentReminders: Awaited<ReturnType<typeof sendDueAppointmentReminders>> | null = null;
   // Rendez-vous passés marqués « réalisés » (chantier C7), tous espaces confondus.
@@ -68,10 +70,11 @@ export async function runScheduledJobs(now: Date = new Date(), options: { organi
     // Les relances et les journées de tournée n'ont lieu que si l'espace a
     // le module ; le rappel de rendez-vous fait partie du socle.
     const [followUps, tourRuns, reminders, completions, expirations, unaccepted, digest] = await Promise.allSettled([
-      hasModule(organization.modules, "REMINDERS") ? markDueFollowUps(db, now) : Promise.resolve(0),
+      // Échues d'abord, puis envoyées seules (relances après séance, 2026-12).
+      hasModule(organization.modules, "REMINDERS") ? markDueFollowUps(db, now).then(async (due) => ({ due, sent: (await sendDueFollowUps(db, now)).sent })) : Promise.resolve({ due: 0, sent: 0 }),
       hasModule(organization.modules, "TOURS") ? generateUpcomingTourRuns(db, organization.id) : Promise.resolve({ created: 0 }),
       sendDueAppointmentReminders(db, now),
-      completePastAppointments(db, now),
+      completePastAppointments(db, now, { followUps: hasModule(organization.modules, "REMINDERS") }),
       expireUnansweredRequests(db, now),
       purgeUnacceptedRequestClients(db, now),
       sendDailyDigest(db, now),
@@ -82,7 +85,10 @@ export async function runScheduledJobs(now: Date = new Date(), options: { organi
     for (const result of [followUps, tourRuns, reminders, completions, expirations, unaccepted, digest]) {
       if (result.status === "rejected") errors.push(`${organization.id} : ${redactEmails(String(result.reason))}`);
     }
-    if (followUps.status === "fulfilled") followUpsDue += followUps.value;
+    if (followUps.status === "fulfilled") {
+      followUpsDue += followUps.value.due;
+      followUpsSent += followUps.value.sent;
+    }
     if (tourRuns.status === "fulfilled") tourRunsGenerated += tourRuns.value.created;
     if (expirations.status === "fulfilled") {
       requestsExpired.expired += expirations.value.expired;
@@ -113,6 +119,7 @@ export async function runScheduledJobs(now: Date = new Date(), options: { organi
     organizationsPurged: deletions.purged,
     organizations: organizations.length,
     followUpsDue,
+    followUpsSent,
     tourRunsGenerated,
     appointmentReminders,
     autoCompleted,

@@ -1,5 +1,6 @@
 "use server";
 
+import { followUpPlanFor, type PlannedFollowUp } from "@/lib/follow-up-plan";
 import { parisWallTimeToDate } from "@/lib/paris-time";
 import { randomUUID } from "node:crypto";
 import { MAX_VISIT_ANIMALS, visitSummary } from "@/lib/visit-group";
@@ -73,7 +74,8 @@ import {
 import { Prisma } from "@/generated/prisma/client";
 import { getGoogleBusyPeriods, mapBusyPeriodsToOccupiedIntervals } from "@/lib/calendar/calendar-freebusy";
 import { syncAppointmentToCalendars } from "@/lib/calendar/calendar-sync";
-import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+
 import { deNom } from "@/lib/format";
 
 const dbMode: Record<AppointmentMode, VisitMode> = { cabinet: "CABINET", home: "DOMICILE" };
@@ -932,15 +934,14 @@ export async function updateAppointmentStatusAction(id: string, status: Appointm
 export type SuggestedReminder = {
   clientId: string;
   animalId: string;
-  delay: "3 mois" | "6 mois" | "12 mois";
-  dueDate: string;
+  /** Les relances réglées (2026-12), de la plus proche à la plus lointaine. */
+  plan: PlannedFollowUp[];
 };
 
 export type CompleteAppointmentResult =
   | { ok: true; appointment: Appointment; suggestedReminder: SuggestedReminder | null }
   | { ok: false; error: string };
 
-const reminderMonths: Record<"3 mois" | "6 mois" | "12 mois", number> = { "3 mois": 3, "6 mois": 6, "12 mois": 12 };
 
 /**
  * "Terminer un rendez-vous" ≠ "rédiger un compte rendu" (décision assumée,
@@ -984,13 +985,9 @@ export async function completeAppointmentAction(id: string): Promise<CompleteApp
     // Correspondance best-effort par nom : serviceName reste un texte libre
     // dans le formulaire interne (item 16 de l'audit, pas encore un
     // `<select>` relié au catalogue), donc pas de FK stricte vers Service.
-    const service = await db.service.findFirst({ where: { name: current.serviceName }, select: { suggestedReminder: true } });
-    const delay = service?.suggestedReminder;
-    if (delay === "3 mois" || delay === "6 mois" || delay === "12 mois") {
-      const dueDate = new Date(current.date);
-      dueDate.setMonth(dueDate.getMonth() + reminderMonths[delay]);
-      suggestedReminder = { clientId: current.clientId, animalId: current.animalId, delay, dueDate: dueDate.toISOString().slice(0, 10) };
-    }
+    // Relances réglées dans les paramètres ; la première suit la prestation.
+    const plan = await followUpPlanFor(db, { date: current.date, serviceName: current.serviceName });
+    if (plan.length > 0) suggestedReminder = { clientId: current.clientId, animalId: current.animalId, plan };
   }
 
   return { ok: true, appointment: toAppointment(row), suggestedReminder };

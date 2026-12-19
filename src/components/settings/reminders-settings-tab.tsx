@@ -2,11 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/card";
-import { Field, SectionTitle, Toggle, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
+import { Field, SectionTitle, Toggle, inputClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import type { ReminderSettings } from "@/data/settings";
 import { AppointmentReminderRules } from "@/components/settings/appointment-reminder-rules";
 import { reminderRulesOf } from "@/lib/appointment-reminders";
+import { FollowUpRules } from "@/components/settings/follow-up-rules";
+import { followUpRulesOf } from "@/lib/follow-up-rules";
 
 // Aperçu illustratif (comme "Marie"/"Luna" ci-dessous) : dérivé de
 // NEXT_PUBLIC_APP_URL plutôt qu'un domaine fictif, pour rester cohérent avec
@@ -15,11 +17,6 @@ const previewAppOrigin = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3
 
 export function RemindersSettingsTab({ value, slug, onSave }: { value: ReminderSettings; slug: string; onSave: (value: ReminderSettings) => void }) {
   const [draft, setDraft] = useState(value);
-  const preview = draft.messageTemplate
-    .replaceAll("[Prénom]", "Marie")
-    .replaceAll("[Durée]", draft.defaultDelay === "Aucun" ? "quelques mois" : draft.defaultDelay)
-    .replaceAll("[Animal]", "Luna")
-    .replaceAll("[Lien de réservation]", `${previewAppOrigin}/reserver/${slug}`);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,13 +26,12 @@ export function RemindersSettingsTab({ value, slug, onSave }: { value: ReminderS
   return (
     <form onSubmit={submit} className="space-y-6">
       <Card className="p-5 sm:p-6">
-        <SectionTitle title="Relances après séance" description="Le délai choisi ici sert de valeur générale ; chaque prestation peut conserver son propre délai." />
-        <div className="max-w-md"><Field label="Rappel proposé par défaut"><select value={draft.defaultDelay} onChange={(event) => setDraft((current) => ({ ...current, defaultDelay: event.target.value as ReminderSettings["defaultDelay"] }))} className={inputClassName}><option>3 mois</option><option>6 mois</option><option>12 mois</option><option>Aucun</option></select></Field></div>
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <Field label="Modèle de message éditable"><textarea value={draft.messageTemplate} onChange={(event) => setDraft((current) => ({ ...current, messageTemplate: event.target.value }))} className={`${textareaClassName} min-h-64`} /></Field>
-          <div><p className="mb-2 text-sm font-bold text-animeo-dark">Aperçu du message</p><div className="min-h-64 whitespace-pre-wrap rounded-2xl bg-animeo-soft p-5 text-sm leading-6 text-animeo-dark">{preview}</div></div>
+        <SectionTitle title="Relances après séance" description="Des e-mails pour proposer un nouveau rendez-vous quelques mois après une séance, par exemple à 6 mois puis à 12 mois. Elles s’arrêtent dès que le client reprend rendez-vous pour son animal." />
+        <div className="mb-4">
+          <Toggle checked={draft.followUpAutoSend !== false} onChange={(checked) => setDraft((current) => ({ ...current, followUpAutoSend: checked }))} label={draft.followUpAutoSend !== false ? "Envoi automatique activé" : "Envoi automatique désactivé : vous envoyez depuis Relances"} />
         </div>
-        <p className="mt-4 text-xs text-animeo-muted">Ce modèle pré-remplit le message proposé lors de l’envoi d’un rappel depuis la page Relances — vous pourrez toujours l’ajuster avant chaque envoi.</p>
+        <FollowUpRules rules={draft.followUpRules ?? followUpRulesOf(draft)} bookingOrigin={previewAppOrigin} slug={slug} onChange={(rules) => setDraft((current) => ({ ...current, followUpRules: rules }))} />
+        <p className="mt-3 text-xs text-animeo-muted">La première relance suit le délai conseillé de la prestation quand elle en a un (Prestations › Rappel conseillé). Celles qui attendaient déjà dans Relances restent à envoyer vous-même.</p>
       </Card>
 
       <Card className="p-5 sm:p-6">

@@ -2,6 +2,7 @@ import "server-only";
 import { organizationIdOf, type ScopedPrismaClient } from "@/lib/db";
 import { reminderSettingsOf } from "@/lib/business-profile-actions";
 import { markAppointmentCompleted } from "@/lib/appointment-completion";
+import { scheduleFollowUps } from "@/lib/follow-up-plan";
 import { logAudit } from "@/lib/audit";
 import { parisDateId } from "@/lib/paris-time";
 import { shouldAutoComplete } from "@/lib/auto-complete";
@@ -20,7 +21,7 @@ export type AutoCompleteResult = { enabled: boolean; completed: number; failed: 
  * à part (un échec n'arrête pas les autres), et une seconde réalisation
  * n'est jamais possible (markAppointmentCompleted).
  */
-export async function completePastAppointments(db: ScopedPrismaClient, now: Date = new Date()): Promise<AutoCompleteResult> {
+export async function completePastAppointments(db: ScopedPrismaClient, now: Date = new Date(), options: { followUps?: boolean } = {}): Promise<AutoCompleteResult> {
   const settings = await reminderSettingsOf(db);
   const result: AutoCompleteResult = { enabled: settings.autoCompleteAppointments, completed: 0, failed: 0 };
   if (!settings.autoCompleteAppointments) return result;
@@ -39,7 +40,7 @@ export async function completePastAppointments(db: ScopedPrismaClient, now: Date
       status: "CONFIRMED",
       date: { gte: new Date(`${parisDateId(since, -1)}T00:00:00.000Z`), lte: new Date(`${parisDateId(now)}T00:00:00.000Z`) },
     },
-    select: { id: true, date: true, start: true, duration: true },
+    select: { id: true, date: true, start: true, duration: true, clientId: true, animalId: true, serviceName: true },
   });
 
   const organizationId = organizationIdOf(db);
@@ -49,6 +50,10 @@ export async function completePastAppointments(db: ScopedPrismaClient, now: Date
       if (await markAppointmentCompleted(db, appointment.id, { completedAt: now, automatic: true })) {
         result.completed += 1;
         await logAudit({ userId: null, impersonatorId: null, organizationId, action: "APPOINTMENT_STATUS_CHANGED", entityType: "Appointment", entityId: appointment.id, metadata: { status: "completed", automatic: true } });
+        // Séance faite sans personne pour cliquer : ses relances se programment seules.
+        if (options.followUps && appointment.clientId && appointment.animalId) {
+          await scheduleFollowUps(db, { clientId: appointment.clientId, animalId: appointment.animalId, date: appointment.date, serviceName: appointment.serviceName });
+        }
       }
     } catch (error) {
       result.failed += 1;

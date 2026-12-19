@@ -200,9 +200,25 @@ export type AppointmentReminderRule = {
   message: string;
 };
 
+/** Une relance après séance (2026-12) : combien de mois après, et quel message. */
+export type FollowUpRule = {
+  id: string;
+  monthsAfter: number;
+  message: string;
+};
+
 export type ReminderSettings = {
   defaultDelay: "3 mois" | "6 mois" | "12 mois" | "Aucun";
   messageTemplate: string;
+  /**
+   * Relances multiples (2026-12). Absent : une seule relance, décrite par
+   * defaultDelay et messageTemplate (voir followUpRulesOf).
+   */
+  followUpRules?: FollowUpRule[];
+  /** Les relances échues partent seules par e-mail (absent : oui). */
+  followUpAutoSend?: boolean;
+  /** Mise en service de l'envoi automatique : seules les relances créées depuis partent seules. */
+  followUpAutoSince?: string | null;
   appointmentReminderEnabled: boolean;
   appointmentReminderDelay: "24 heures avant" | "48 heures avant";
   /**

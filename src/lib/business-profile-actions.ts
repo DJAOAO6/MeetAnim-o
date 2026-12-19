@@ -14,6 +14,7 @@ import { openingProblem } from "@/lib/availability-editing";
 import { fitsWithinOpenHours, parseDateIdToLocalNoon, timeToMinutes } from "@/lib/booking-validation";
 import { geocodeAddress } from "@/lib/geocoding";
 import { sanitizeReminderRules } from "@/lib/appointment-reminders";
+import { sanitizeFollowUpRules } from "@/lib/follow-up-rules";
 import { initialSettings, type AvailabilitySettings, type ProfileSettings, type ReminderSettings } from "@/data/settings";
 import type { Prisma } from "@/generated/prisma/client";
 import { blankProfile } from "@/lib/blank-profile";
@@ -410,6 +411,16 @@ export async function updateReminderSettingsAction(input: ReminderSettings): Pro
     const rules = sanitizeReminderRules(input.appointmentReminderRules);
     input = { ...input, appointmentReminderRules: rules, appointmentReminderEnabled: rules.some((rule) => rule.recipient === "client") };
   }
+  // Relances après séance : relues ici ; la première garde aussi les anciens
+  // champs (modèle de l'envoi à la main depuis Relances).
+  if (input.followUpRules !== undefined) {
+    const rules = sanitizeFollowUpRules(input.followUpRules);
+    const first = rules[0];
+    const legacyDelay = first && [3, 6, 12].includes(first.monthsAfter) ? (`${first.monthsAfter} mois` as ReminderSettings["defaultDelay"]) : first ? input.defaultDelay : "Aucun";
+    input = { ...input, followUpRules: rules, defaultDelay: legacyDelay, messageTemplate: first?.message.trim() ? first.message : input.messageTemplate };
+  }
+  // La date de mise en service de l'envoi automatique n'est jamais réécrite par le formulaire.
+  input = { ...input, followUpAutoSend: input.followUpAutoSend !== false, followUpAutoSince: previous.followUpAutoSince ?? null };
   const reactivated = input.autoCompleteAppointments && !previous.autoCompleteAppointments;
   input = { ...input, autoCompleteSince: reactivated ? new Date().toISOString() : previous.autoCompleteSince ?? null };
 
