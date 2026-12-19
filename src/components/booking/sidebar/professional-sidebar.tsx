@@ -135,9 +135,9 @@ function AddressPart({ professional, section }: { professional: PublicProfession
         {professional.accessibilityInformation?.trim() ? <p className="mt-1 text-sm leading-5 text-animeo-muted"><span className="font-semibold text-animeo-dark">Accessibilité : </span>{professional.accessibilityInformation}</p> : null}
 
         <div className="mt-4 flex gap-2">
-          {coordinates ? (
+          {coordinates || fullAddress ? (
             <a
-              href={buildSingleStopMapsUrl(coordinates)}
+              href={buildSingleStopMapsUrl(coordinates ?? fullAddress)}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Voir l’itinéraire"

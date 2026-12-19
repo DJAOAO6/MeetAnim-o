@@ -22,10 +22,10 @@ function buildSingleMapsUrl(origin: Coordinates, destination: Coordinates, waypo
 }
 
 /** Lien Google Maps vers un seul arrêt — l'origine est laissée à Maps (position actuelle sur mobile). */
-export function buildSingleStopMapsUrl(destination: Coordinates): string {
+export function buildSingleStopMapsUrl(destination: Coordinates | string): string {
   const url = new URL("https://www.google.com/maps/dir/");
   url.searchParams.set("api", "1");
-  url.searchParams.set("destination", coordinatesToParam(destination));
+  url.searchParams.set("destination", typeof destination === "string" ? destination : coordinatesToParam(destination));
   url.searchParams.set("travelmode", "driving");
   return url.toString();
 }

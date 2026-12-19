@@ -10,6 +10,39 @@ import { dbForSlug, moduleOpenFor, readDb } from "@/lib/organization";
 import { getPlannedInterventions } from "@/lib/interventions-data";
 import { parisDateId } from "@/lib/paris-time";
 import { safeHttpUrl } from "@/lib/public-links";
+import { geocodeAddress } from "@/lib/geocoding";
+
+// Adresses du cabinet que le géocodeur n'a pas su placer : on ne le
+// réinterroge pas à chaque visite de la page publique.
+const unlocatedAddresses = new Map<string, number>();
+const RETRY_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Un cabinet enregistré sans coordonnées (profil antérieur au géocodage, ou
+ * service de géocodage indisponible ce jour-là) n'avait ni carte ni
+ * itinéraire sur sa page publique. On le localise à la première visite et on
+ * garde le résultat.
+ */
+async function locateCabinet(
+  db: Awaited<ReturnType<typeof dbForSlug>> | undefined,
+  profile: { address: string; postalCode: string; city: string; latitude: number | null; longitude: number | null },
+): Promise<{ latitude: number | null; longitude: number | null }> {
+  if (profile.latitude != null && profile.longitude != null) return profile;
+  const query = `${profile.address} ${profile.postalCode} ${profile.city}`.trim();
+  if (!profile.address.trim() || !query) return profile;
+  const failedAt = unlocatedAddresses.get(query);
+  if (failedAt && Date.now() - failedAt < RETRY_AFTER_MS) return profile;
+  const geocoded = await geocodeAddress(query);
+  if (!geocoded) {
+    unlocatedAddresses.set(query, Date.now());
+    return profile;
+  }
+  unlocatedAddresses.delete(query);
+  if (db) {
+    await db.businessProfile.updateMany({ data: { latitude: geocoded.latitude, longitude: geocoded.longitude } }).catch(() => undefined);
+  }
+  return { latitude: geocoded.latitude, longitude: geocoded.longitude };
+}
 
 /**
  * Données publiques du professionnel, partagées par la page de réservation et
@@ -42,6 +75,7 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
   // reste la ville, assez pour choisir « au cabinet » ; la rue arrive au
   // client par l'e-mail de confirmation.
   const showAddress = profile.showAddressPublicly;
+  const cabinet = showAddress ? await locateCabinet(db, profile) : { latitude: null, longitude: null };
   // Réseaux masqués : rien ne part. Affichés : seulement des liens http(s),
   // relus ici aussi car des valeurs antérieures à cette règle sont en base.
   const socialLink = (value: string | null) => (profile.showSocialsPublicly ? safeHttpUrl(value) : null);
@@ -57,8 +91,8 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
     cabinetAddress: showAddress ? profile.address : "",
     cabinetPostalCode: showAddress ? profile.postalCode : "",
     cabinetCity: profile.city,
-    cabinetLatitude: showAddress ? profile.latitude : null,
-    cabinetLongitude: showAddress ? profile.longitude : null,
+    cabinetLatitude: cabinet.latitude,
+    cabinetLongitude: cabinet.longitude,
     color: profile.publicColor,
     logo: profile.logo,
     photo: profile.photo,
