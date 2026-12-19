@@ -580,6 +580,25 @@ model Consultation {
 ///
 /// Supprimer un animal ou une séance les laisse sur la fiche du client.
 /// Supprimer le client les conserve aussi (décision de Loïc, 2026-12-06 :
+/// E-mail automatique déjà parti (ou en cours d'envoi) : récap du lendemain
+/// au professionnel, rappels de rendez-vous réglables. La clé unique
+/// empêche un second envoi, même avec deux serveurs actifs au déploiement.
+/// `kind` : DAILY_DIGEST (key = jour) ou APPOINTMENT_REMINDER
+/// (key = règle:rendez-vous).
+model SentNotification {
+  id        String    @id @default(cuid())
+  kind      String
+  key       String
+  claimedAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  organizationId String       @default("org-1002-pattes")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, kind, key])
+  @@index([organizationId])
+}
+
 /// une facture se garde 10 ans) : `clientId` devient vide, et le nom de
 /// l'ancien client est recopié dans `formerClientName` pour les retrouver
 /// sous « Documents conservés ».
@@ -1441,6 +1460,7 @@ model Organization {
   studioDocumentTemplates   StudioDocumentTemplate[]
   auditLogs                 AuditLog[]
   invitations               Invitation[]
+  sentNotifications         SentNotification[]
 
   /// Fin de la configuration initiale (onboarding). Tant qu'elle est vide,
   /// la page de réservation du cabinet n'est pas ouverte au public.

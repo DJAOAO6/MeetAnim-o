@@ -806,3 +806,73 @@ export function requestExpiredProfessionalTemplate(params: { professionalFirstNa
     }),
   };
 }
+
+export type DailyDigestVisit = {
+  start: string;
+  end: string;
+  clientName: string;
+  clientPhone: string;
+  /** « Rex (chien), Mina (chat) » */
+  animals: string;
+  services: string;
+  modeLabel: string;
+  place: string;
+};
+
+/**
+ * Récap du lendemain, envoyé le soir au professionnel (2026-12) : ses
+ * séances confirmées, dans l'ordre, avec le lieu de chacune, pour ne rien
+ * oublier en partant le matin.
+ */
+export function dailyDigestProfessionalTemplate(params: { professionalFirstName: string; dateLabel: string; dateId: string; visits: DailyDigestVisit[]; pendingCount: number }): EmailContent {
+  const { professionalFirstName, dateLabel, dateId, visits, pendingCount } = params;
+  const agendaUrl = `${appUrl()}/dashboard/agenda?date=${dateId}`;
+  const count = `${visits.length} séance${visits.length > 1 ? "s" : ""}`;
+  const lowerDate = dateLabel.charAt(0).toLocaleLowerCase("fr-FR") + dateLabel.slice(1);
+  const pendingLine = pendingCount > 0
+    ? `${pendingCount} demande${pendingCount > 1 ? "s" : ""} en attente pour ce jour, à traiter dans votre agenda.`
+    : "";
+  const theme = PLATFORM_THEME;
+
+  const visitBlocks = visits.map((visit, index) => {
+    const lines = [
+      `<div style="font-size:16px;line-height:1.4;font-weight:700;color:${theme.ink};">${escapeHtml(timeLabel(visit.start))} à ${escapeHtml(timeLabel(visit.end))} · ${escapeHtml(visit.clientName)}</div>`,
+      `<div style="margin-top:3px;font-size:15px;line-height:1.45;">${escapeHtml(visit.animals)} · ${escapeHtml(visit.services)}</div>`,
+      `<div style="margin-top:3px;font-size:15px;line-height:1.45;">${escapeHtml(visit.modeLabel)} : ${visit.place ? `<a href="${escapeHtml(directionsUrl(visit.place))}" style="color:${theme.primary};">${escapeHtml(visit.place)}</a>` : "adresse non renseignée"}</div>`,
+      visit.clientPhone ? `<div style="margin-top:3px;font-size:14px;line-height:1.45;">Téléphone : <a href="tel:${escapeHtml(visit.clientPhone.replace(/\s+/g, ""))}" style="color:${theme.primary};">${escapeHtml(visit.clientPhone)}</a></div>` : "",
+    ].join("");
+    return `<tr><td style="padding:12px 16px;${index === 0 ? "" : `border-top:1px solid ${theme.line};`}font-family:Inter,Arial,sans-serif;">${lines}</td></tr>`;
+  }).join("");
+
+  return {
+    subject: `Votre journée de demain : ${count}, ${lowerDate}`,
+    text: [
+      `Bonjour ${professionalFirstName},`,
+      "",
+      `Voici vos rendez-vous confirmés pour ${lowerDate} (${count}) :`,
+      "",
+      ...visits.flatMap((visit) => [
+        `${timeLabel(visit.start)} à ${timeLabel(visit.end)} : ${visit.clientName}`,
+        `  ${visit.animals} · ${visit.services}`,
+        `  ${visit.modeLabel} : ${visit.place || "adresse non renseignée"}`,
+        ...(visit.clientPhone ? [`  Téléphone : ${visit.clientPhone}`] : []),
+        "",
+      ]),
+      ...(pendingLine ? [pendingLine, ""] : []),
+      `Votre agenda : ${agendaUrl}`,
+    ].join("\n"),
+    html: layout({
+      preheader: `${count} demain, la première à ${timeLabel(visits[0]?.start ?? "")}.`,
+      title: `Demain : ${count}`,
+      body: [
+        paragraph(`Bonjour ${escapeHtml(professionalFirstName)},`),
+        paragraph(`Voici vos rendez-vous confirmés pour <strong>${escapeHtml(lowerDate)}</strong>.`),
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:separate;border-spacing:0;width:100%;margin:4px 0 18px;background:${theme.tint};border-radius:14px;overflow:hidden;">${visitBlocks}</table>`,
+        pendingLine ? mutedParagraph(escapeHtml(pendingLine)) : "",
+        button(theme, agendaUrl, "Ouvrir mon agenda"),
+        mutedParagraph("Vous recevez ce récapitulatif la veille de chaque journée où des séances sont prévues. Vous pouvez le désactiver ou changer son heure dans Paramètres, Rappels."),
+      ].join(""),
+      footer: platformFooter(),
+    }),
+  };
+}

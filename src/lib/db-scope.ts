@@ -42,6 +42,7 @@ export const TENANT_MODELS = new Set([
   "Animal",
   "Consultation",
   "ClientDocument",
+  "SentNotification",
   "StudioDocument",
   "Appointment",
   "AppointmentSlotOption",

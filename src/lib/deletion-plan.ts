@@ -17,6 +17,7 @@ import { pseudonymize } from "@/lib/privacy";
  */
 export const ORGANIZATION_TABLES = [
   "AppointmentCalendarEvent",
+  "SentNotification",
   "TourStop",
   "TourRun",
   "Reminder",

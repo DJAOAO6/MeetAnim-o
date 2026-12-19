@@ -23,6 +23,7 @@ type Reader = { findMany(args: { where: { organizationId: string } }): Promise<R
 function readers(): Record<(typeof ORGANIZATION_TABLES)[number], Reader> {
   return {
     AppointmentCalendarEvent: prisma.appointmentCalendarEvent as unknown as Reader,
+    SentNotification: prisma.sentNotification as unknown as Reader,
     TourStop: prisma.tourStop as unknown as Reader,
     TourRun: prisma.tourRun as unknown as Reader,
     Reminder: prisma.reminder as unknown as Reader,

@@ -394,6 +394,9 @@ export async function updateReminderSettingsAction(input: ReminderSettings): Pro
   // réactive (ce qui s'est terminé pendant qu'elle était coupée n'est pas
   // rattrapé d'un coup).
   const previous = await reminderSettingsOf(db);
+  // Récap du soir : heure bornée côté serveur, quelle que soit la valeur reçue.
+  const digestHour = Math.round(Number(input.dailyDigestHour));
+  input = { ...input, dailyDigestEnabled: input.dailyDigestEnabled !== false, dailyDigestHour: Number.isFinite(digestHour) ? Math.min(22, Math.max(17, digestHour)) : 19 };
   const reactivated = input.autoCompleteAppointments && !previous.autoCompleteAppointments;
   input = { ...input, autoCompleteSince: reactivated ? new Date().toISOString() : previous.autoCompleteSince ?? null };
 

@@ -7,6 +7,7 @@ import { OPEN_ORGANIZATION_WHERE } from "@/lib/organization-status";
 import { hasModule } from "@/lib/modules";
 import { generateUpcomingTourRuns } from "@/lib/tour-run-generation";
 import { sendDueAppointmentReminders } from "@/lib/scheduler/appointment-reminders";
+import { sendDailyDigest } from "@/lib/scheduler/daily-digest";
 import { completePastAppointments } from "@/lib/scheduler/auto-complete";
 import { expireUnansweredRequests } from "@/lib/scheduler/expire-requests";
 import { purgeExpiredRecords, purgeUnacceptedRequestClients } from "@/lib/scheduler/retention";
@@ -59,22 +60,26 @@ export async function runScheduledJobs(now: Date = new Date(), options: { organi
   const requestsExpired = { expired: 0, failed: 0 };
   // Fiches de demandes en ligne jamais acceptées, effacées après six mois (RGPD-06).
   let unacceptedRequestClientsErased = 0;
+  // Récaps du lendemain envoyés aux professionnels.
+  let dailyDigestsSent = 0;
 
   for (const organization of organizations) {
     const db = dbFor(organization.id);
     // Les relances et les journées de tournée n'ont lieu que si l'espace a
     // le module ; le rappel de rendez-vous fait partie du socle.
-    const [followUps, tourRuns, reminders, completions, expirations, unaccepted] = await Promise.allSettled([
+    const [followUps, tourRuns, reminders, completions, expirations, unaccepted, digest] = await Promise.allSettled([
       hasModule(organization.modules, "REMINDERS") ? markDueFollowUps(db, now) : Promise.resolve(0),
       hasModule(organization.modules, "TOURS") ? generateUpcomingTourRuns(db, organization.id) : Promise.resolve({ created: 0 }),
       sendDueAppointmentReminders(db, now),
       completePastAppointments(db, now),
       expireUnansweredRequests(db, now),
       purgeUnacceptedRequestClients(db, now),
+      sendDailyDigest(db, now),
     ]);
+    if (digest.status === "fulfilled" && digest.value === "sent") dailyDigestsSent += 1;
     if (unaccepted.status === "fulfilled") unacceptedRequestClientsErased += unaccepted.value;
 
-    for (const result of [followUps, tourRuns, reminders, completions, expirations, unaccepted]) {
+    for (const result of [followUps, tourRuns, reminders, completions, expirations, unaccepted, digest]) {
       if (result.status === "rejected") errors.push(`${organization.id} : ${redactEmails(String(result.reason))}`);
     }
     if (followUps.status === "fulfilled") followUpsDue += followUps.value;
@@ -104,6 +109,7 @@ export async function runScheduledJobs(now: Date = new Date(), options: { organi
     ok: errors.length === 0 && securityPurge && retention !== null && deletions.failed === 0,
     retention,
     unacceptedRequestClientsErased,
+    dailyDigestsSent,
     organizationsPurged: deletions.purged,
     organizations: organizations.length,
     followUpsDue,

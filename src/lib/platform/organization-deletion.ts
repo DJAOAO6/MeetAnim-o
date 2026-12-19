@@ -68,6 +68,7 @@ export async function purgeOrganization(organizationId: string, options: { reque
     const where = { organizationId };
 
     counts.AppointmentCalendarEvent = (await tx.appointmentCalendarEvent.deleteMany({ where })).count;
+    counts.SentNotification = (await tx.sentNotification.deleteMany({ where })).count;
     counts.TourStop = (await tx.tourStop.deleteMany({ where })).count;
     counts.TourRun = (await tx.tourRun.deleteMany({ where })).count;
     counts.Reminder = (await tx.reminder.deleteMany({ where })).count;

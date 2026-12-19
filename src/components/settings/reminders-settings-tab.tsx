@@ -45,6 +45,23 @@ export function RemindersSettingsTab({ value, slug, onSave }: { value: ReminderS
       </Card>
 
       <Card className="p-5 sm:p-6">
+        <SectionTitle title="Récap de votre journée du lendemain" description="La veille au soir, vous recevez par e-mail la liste de vos séances confirmées du lendemain, dans l’ordre, avec le lieu et le téléphone de chaque client. Rien n’est envoyé les soirs sans séance le lendemain." />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <Toggle checked={draft.dailyDigestEnabled} onChange={(checked) => setDraft((current) => ({ ...current, dailyDigestEnabled: checked }))} label={draft.dailyDigestEnabled ? "Récap du soir activé" : "Récap du soir désactivé"} />
+          {draft.dailyDigestEnabled ? (
+            <div className="w-full sm:max-w-xs">
+              <Field label="Heure d’envoi">
+                <select value={draft.dailyDigestHour} onChange={(event) => setDraft((current) => ({ ...current, dailyDigestHour: Number(event.target.value) }))} className={inputClassName}>
+                  {[17, 18, 19, 20, 21, 22].map((hour) => <option key={hour} value={hour}>{hour} h</option>)}
+                </select>
+              </Field>
+            </div>
+          ) : null}
+        </div>
+        <p className="mt-3 text-xs text-animeo-muted">Envoyé à l’adresse e-mail de votre profil professionnel.</p>
+      </Card>
+
+      <Card className="p-5 sm:p-6">
         <SectionTitle title="Rendez-vous passés" description="Une fois l’heure de fin passée, un rendez-vous confirmé devient « réalisé », et sa consultation est ajoutée au dossier de l’animal — comme avec le bouton « Consultation réalisée »." />
         <Toggle
           checked={draft.autoCompleteAppointments}

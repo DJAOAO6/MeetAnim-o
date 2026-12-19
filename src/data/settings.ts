@@ -200,6 +200,10 @@ export type ReminderSettings = {
    * ou quand on le réactive : rien de terminé avant n'est touché.
    */
   autoCompleteSince?: string | null;
+  /** Récap du lendemain envoyé le soir au professionnel (2026-12). */
+  dailyDigestEnabled: boolean;
+  /** Heure d'envoi du récap, heure de Paris (17 à 22). */
+  dailyDigestHour: number;
 };
 
 export type SettingsState = {
@@ -349,6 +353,8 @@ export const initialSettings: SettingsState = {
     appointmentReminderEnabled: true,
     appointmentReminderDelay: "24 heures avant",
     autoCompleteAppointments: true,
+    dailyDigestEnabled: true,
+    dailyDigestHour: 19,
   },
   publicColor: "#2F7A6E",
   kilometricFeesEnabled: false,
