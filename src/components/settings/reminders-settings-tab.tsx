@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Field, SectionTitle, Toggle, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import type { ReminderSettings } from "@/data/settings";
+import { AppointmentReminderRules } from "@/components/settings/appointment-reminder-rules";
+import { reminderRulesOf } from "@/lib/appointment-reminders";
 
 // Aperçu illustratif (comme "Marie"/"Luna" ci-dessous) : dérivé de
 // NEXT_PUBLIC_APP_URL plutôt qu'un domaine fictif, pour rester cohérent avec
@@ -37,11 +39,9 @@ export function RemindersSettingsTab({ value, slug, onSave }: { value: ReminderS
       </Card>
 
       <Card className="p-5 sm:p-6">
-        <SectionTitle title="Rappel avant rendez-vous" description="Un e-mail rappelle au client son rendez-vous confirmé, au délai choisi." />
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <Toggle checked={draft.appointmentReminderEnabled} onChange={(checked) => setDraft((current) => ({ ...current, appointmentReminderEnabled: checked }))} label={draft.appointmentReminderEnabled ? "Rappel automatique activé" : "Rappel automatique désactivé"} />
-          {draft.appointmentReminderEnabled ? <div className="w-full sm:max-w-xs"><Field label="Délai"><select value={draft.appointmentReminderDelay} onChange={(event) => setDraft((current) => ({ ...current, appointmentReminderDelay: event.target.value as ReminderSettings["appointmentReminderDelay"] }))} className={inputClassName}><option>24 heures avant</option><option>48 heures avant</option></select></Field></div> : null}
-        </div>
+        <SectionTitle title="Rappels avant rendez-vous" description="Des e-mails envoyés automatiquement avant chaque rendez-vous confirmé. Ajoutez-en plusieurs (par exemple 2 jours avant puis la veille), au client ou à vous-même, avec un mot si vous le souhaitez." />
+        <AppointmentReminderRules rules={draft.appointmentReminderRules ?? reminderRulesOf(draft)} onChange={(rules) => setDraft((current) => ({ ...current, appointmentReminderRules: rules }))} />
+        <p className="mt-3 text-xs text-animeo-muted">Si un rendez-vous est pris trop tard pour un rappel lointain, seul le plus proche part : pas deux rappels d’un coup.</p>
       </Card>
 
       <Card className="p-5 sm:p-6">

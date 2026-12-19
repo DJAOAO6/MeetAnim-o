@@ -188,11 +188,28 @@ export type AvailabilitySettings = {
   slotInterval: number;
 };
 
+export type ReminderRecipient = "client" | "professional";
+
+/** Un rappel automatique avant rendez-vous (rappels multiples, 2026-12). */
+export type AppointmentReminderRule = {
+  id: string;
+  /** Délai avant le début du rendez-vous, en heures. */
+  hoursBefore: number;
+  recipient: ReminderRecipient;
+  /** Mot personnel ajouté au rappel (vide : le message habituel seul). */
+  message: string;
+};
+
 export type ReminderSettings = {
   defaultDelay: "3 mois" | "6 mois" | "12 mois" | "Aucun";
   messageTemplate: string;
   appointmentReminderEnabled: boolean;
   appointmentReminderDelay: "24 heures avant" | "48 heures avant";
+  /**
+   * Rappels multiples (2026-12). Absent : réglages d'avant, décrits par les
+   * deux champs ci-dessus (voir reminderRulesOf).
+   */
+  appointmentReminderRules?: AppointmentReminderRule[];
   /** Rendez-vous confirmés passés marqués « réalisés » automatiquement (chantier C7). */
   autoCompleteAppointments: boolean;
   /**

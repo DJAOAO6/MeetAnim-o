@@ -13,6 +13,7 @@ import { getDayAvailability } from "@/lib/availability";
 import { openingProblem } from "@/lib/availability-editing";
 import { fitsWithinOpenHours, parseDateIdToLocalNoon, timeToMinutes } from "@/lib/booking-validation";
 import { geocodeAddress } from "@/lib/geocoding";
+import { sanitizeReminderRules } from "@/lib/appointment-reminders";
 import { initialSettings, type AvailabilitySettings, type ProfileSettings, type ReminderSettings } from "@/data/settings";
 import type { Prisma } from "@/generated/prisma/client";
 import { blankProfile } from "@/lib/blank-profile";
@@ -397,6 +398,11 @@ export async function updateReminderSettingsAction(input: ReminderSettings): Pro
   // Récap du soir : heure bornée côté serveur, quelle que soit la valeur reçue.
   const digestHour = Math.round(Number(input.dailyDigestHour));
   input = { ...input, dailyDigestEnabled: input.dailyDigestEnabled !== false, dailyDigestHour: Number.isFinite(digestHour) ? Math.min(22, Math.max(17, digestHour)) : 19 };
+  // Rappels multiples : relus ici (délais permis, destinataire, longueur du mot).
+  if (input.appointmentReminderRules !== undefined) {
+    const rules = sanitizeReminderRules(input.appointmentReminderRules);
+    input = { ...input, appointmentReminderRules: rules, appointmentReminderEnabled: rules.some((rule) => rule.recipient === "client") };
+  }
   const reactivated = input.autoCompleteAppointments && !previous.autoCompleteAppointments;
   input = { ...input, autoCompleteSince: reactivated ? new Date().toISOString() : previous.autoCompleteSince ?? null };
 

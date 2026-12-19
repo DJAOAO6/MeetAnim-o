@@ -134,6 +134,7 @@ export async function notifyAppointmentRescheduled(db: ScopedPrismaClient, clien
 }
 
 /** Rappel avant le rendez-vous, avec l'événement en pièce jointe. */
-export function sendAppointmentReminder(db: ScopedPrismaClient, clientId: string | null, appointment: AppointmentEmailSnapshot): Promise<AppointmentEmailOutcome> {
-  return sendAppointmentEmail(db, clientId, appointment, appointmentReminderClientTemplate, true);
+export function sendAppointmentReminder(db: ScopedPrismaClient, clientId: string | null, appointment: AppointmentEmailSnapshot, personalMessage = ""): Promise<AppointmentEmailOutcome> {
+  const build: TemplateBuilder = (params) => appointmentReminderClientTemplate({ ...params, personalMessage });
+  return sendAppointmentEmail(db, clientId, appointment, build, true);
 }

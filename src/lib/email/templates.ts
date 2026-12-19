@@ -440,6 +440,8 @@ export type AppointmentEmailParams = {
   professionalCompany: string;
   professionalPhone: string;
   bookingUrl: string;
+  /** Mot du professionnel ajouté à un rappel (Paramètres, Rappels). */
+  personalMessage?: string;
 };
 
 export function appointmentConfirmedClientTemplate(params: AppointmentEmailParams): EmailContent {
@@ -500,6 +502,7 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
       `Date : ${dateLabel} à ${timeLabel(time)}`,
       `Mode : ${modeValue(modeLabel, locationLabel)}`,
       "",
+      ...(params.personalMessage?.trim() ? [params.personalMessage.trim(), ""] : []),
       "En cas d’empêchement, merci de prévenir au plus tôt pour libérer le créneau.",
       contact.text,
       "",
@@ -515,6 +518,7 @@ export function appointmentReminderClientTemplate(params: AppointmentEmailParams
         paragraph(`Petit rappel : <strong>${escapeHtml(animalName)}</strong> ${verb} rendez-vous avec ${escapeHtml(professionalFirstName)} (${escapeHtml(professionalCompany)}).`),
         dateCard(theme, { dateLabel, time, lines: [serviceName, placeLine(modeLabel, locationLabel)] }),
         placeButton(theme, modeLabel, locationLabel),
+        params.personalMessage?.trim() ? paragraph(escapeHtml(params.personalMessage.trim()).replace(/\n/g, "<br>")) : "",
         paragraph("En cas d’empêchement, merci de prévenir au plus tôt pour libérer le créneau."),
         paragraph(contact.html),
         callButton(theme, professionalFirstName, professionalPhone),
@@ -871,6 +875,46 @@ export function dailyDigestProfessionalTemplate(params: { professionalFirstName:
         pendingLine ? mutedParagraph(escapeHtml(pendingLine)) : "",
         button(theme, agendaUrl, "Ouvrir mon agenda"),
         mutedParagraph("Vous recevez ce récapitulatif la veille de chaque journée où des séances sont prévues. Vous pouvez le désactiver ou changer son heure dans Paramètres, Rappels."),
+      ].join(""),
+      footer: platformFooter(),
+    }),
+  };
+}
+
+/**
+ * Rappel d'un rendez-vous adressé au professionnel lui-même (rappels
+ * multiples, 2026-12) : qui, quoi, où, et un mot qu'il s'est laissé.
+ */
+export function appointmentReminderProfessionalTemplate(params: { professionalFirstName: string; delayLabel: string; dateLabel: string; dateId: string; time: string; clientName: string; clientPhone: string; animalName: string; serviceName: string; modeLabel: string; place: string; personalMessage?: string }): EmailContent {
+  const { professionalFirstName, delayLabel, dateLabel, dateId, time, clientName, clientPhone, animalName, serviceName, modeLabel, place } = params;
+  const agendaUrl = `${appUrl()}/dashboard/agenda?date=${dateId}`;
+  const note = params.personalMessage?.trim() ?? "";
+  const theme = PLATFORM_THEME;
+  return {
+    subject: `Rappel : ${clientName} (${animalName}), le ${inSentence(dateLabel)} à ${timeLabel(time)}`,
+    text: [
+      `Bonjour ${professionalFirstName},`,
+      "",
+      `Rendez-vous ${delayLabel.toLocaleLowerCase("fr-FR")} :`,
+      `${dateLabel} à ${timeLabel(time)}`,
+      `Client : ${clientName}${clientPhone ? ` (${clientPhone})` : ""}`,
+      `Animal : ${animalName}`,
+      `Prestation : ${serviceName}`,
+      `${modeLabel} : ${place || "adresse non renseignée"}`,
+      ...(note ? ["", note] : []),
+      "",
+      `Votre agenda : ${agendaUrl}`,
+    ].join("\n"),
+    html: layout({
+      preheader: `${clientName} (${animalName}), le ${inSentence(dateLabel)} à ${timeLabel(time)}.`,
+      title: "Rappel de rendez-vous",
+      status: { tone: "info", label: "Rappel" },
+      body: [
+        paragraph(`Bonjour ${escapeHtml(professionalFirstName)},`),
+        dateCard(theme, { dateLabel, time, lines: [`${clientName} · ${animalName}`, serviceName] }),
+        detailsTable(theme, [["Téléphone", clientPhone], [modeLabel, place || "adresse non renseignée"]]),
+        note ? paragraph(escapeHtml(note).replace(/\n/g, "<br>")) : "",
+        button(theme, agendaUrl, "Ouvrir mon agenda"),
       ].join(""),
       footer: platformFooter(),
     }),
