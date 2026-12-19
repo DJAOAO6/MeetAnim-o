@@ -48,6 +48,8 @@
     "src/lib/anatomy",
     "src/lib/documents-actions.ts",
     "src/data/documents.ts",
-    "prisma/seed-document-templates.ts"
+    "prisma/seed-document-templates.ts",
+    "src/components/appointments/appointment-filters.tsx",
+    "src/components/appointments/appointment-list.tsx"
   ]
 }
