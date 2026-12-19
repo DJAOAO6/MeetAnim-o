@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Map as MapIcon, List, MapPin, Trash2, TriangleAlert } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
+import { CloseButton } from "@/components/ui/close-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -47,7 +48,16 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
 
   const interventionsById = useMemo(() => new Map(data.interventions.map((item) => [item.id, item])), [data.interventions]);
   const firstOccurrence = data.upcoming[0];
-  const [selection, setSelection] = useState<Selection>(firstOccurrence ? { type: "occurrence", interventionId: firstOccurrence.interventionId, dateId: firstOccurrence.dateId } : data.sectors[0] ? { type: "sector", id: data.sectors[0].id } : null);
+  // La fiche posée sur la carte se ferme (croix, clic sur la carte, Échap)
+  // sans perdre la sélection ; choisir une ligne la rouvre.
+  const [cardClosed, setCardClosed] = useState(false);
+  const [selection, setSelectionState] = useState<Selection>(firstOccurrence ? { type: "occurrence", interventionId: firstOccurrence.interventionId, dateId: firstOccurrence.dateId } : data.sectors[0] ? { type: "sector", id: data.sectors[0].id } : null);
+  const setSelection = (next: Selection) => { setSelectionState(next); setCardClosed(false); };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) setCardClosed(true); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   const selectedOccurrence = selection?.type === "occurrence"
     ? [...data.upcoming, ...data.past].find((item) => item.interventionId === selection.interventionId && item.dateId === selection.dateId) ?? null
@@ -129,9 +139,10 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
       clients={clientListInPerimeter(data.clients, selectedIntervention.perimeter)}
       onEdit={() => setPlan({ intervention: selectedIntervention })}
       menu={interventionMenu(selectedIntervention, selectedOccurrence.dateId)}
+      onClose={wide ? () => setCardClosed(true) : undefined}
     />
   ) : selectedSector ? (
-    <SectorCard sector={selectedSector} clients={clientListInPerimeter(data.clients, selectedSector.perimeter)} onPlan={() => setPlan({ sectorId: selectedSector.id })} onEdit={() => setSectorEdit(selectedSector)} />
+    <SectorCard sector={selectedSector} clients={clientListInPerimeter(data.clients, selectedSector.perimeter)} onPlan={() => setPlan({ sectorId: selectedSector.id })} onEdit={() => setSectorEdit(selectedSector)} onClose={wide ? () => setCardClosed(true) : undefined} />
   ) : null;
 
   return (
@@ -208,8 +219,8 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
 
         <div className={`min-w-0 ${phoneMap ? "" : "max-lg:hidden"}`}>
           <div className="relative h-[55dvh] min-h-[320px] lg:sticky lg:top-4 lg:h-[calc(100dvh-270px)] lg:min-h-[520px]">
-            {wide || phoneMap ? <SectorMap focus={focus} others={others} clients={data.clients} summaries={data.summaries} cabinet={data.cabinet} heightClassName="h-full" /> : null}
-            {detail && wide ? <div className="absolute bottom-3 right-3 z-[500] w-[360px]">{detail}</div> : null}
+            {wide || phoneMap ? <SectorMap focus={focus} others={others} clients={data.clients} summaries={data.summaries} cabinet={data.cabinet} heightClassName="h-full" onBackgroundClick={() => setCardClosed(true)} onClientOpen={() => setCardClosed(true)} /> : null}
+            {detail && wide && !cardClosed ? <div className="absolute bottom-3 right-3 z-[500] w-[320px]">{detail}</div> : null}
           </div>
           {/* Sous l'écran large, la fiche suit la carte au lieu de la couvrir. */}
           {detail && !wide ? <div className="mt-3">{detail}</div> : null}
@@ -287,12 +298,17 @@ function OccurrenceRow({ item, occurrence, selected, onSelect }: { item: Interve
   );
 }
 
-function OccurrenceCard({ intervention, occurrence, clients, onEdit, menu }: { intervention: InterventionView; occurrence: OccurrenceView; clients: ZoneClient[]; onEdit: () => void; menu: ActionMenuItem[] }) {
+function OccurrenceCard({ intervention, occurrence, clients, onEdit, menu, onClose }: { intervention: InterventionView; occurrence: OccurrenceView; clients: ZoneClient[]; onEdit: () => void; menu: ActionMenuItem[]; onClose?: () => void }) {
   const radiusNote = intervention.perimeter.kind === "RADIUS" ? `${intervention.perimeter.radiusKm} km, à vol d’oiseau` : perimeterSummary(intervention.perimeter);
   return (
     <article className="rounded-2xl border border-animeo-border bg-animeo-surface p-4 shadow-lg" data-testid="intervention-card">
-      <p className="text-xs font-semibold text-animeo-muted">{longDateLabel(occurrence.dateId, false)} · {hourLabel(intervention.start)} – {hourLabel(intervention.end)}</p>
-      <h3 className="mt-0.5 text-base font-bold text-animeo-dark">{intervention.name}</h3>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-animeo-muted">{longDateLabel(occurrence.dateId, false)} · {hourLabel(intervention.start)} – {hourLabel(intervention.end)}</p>
+          <h3 className="mt-0.5 text-base font-bold text-animeo-dark [overflow-wrap:anywhere]">{intervention.name}</h3>
+        </div>
+        {onClose ? <CloseButton onClick={onClose} label={`Fermer la fiche ${intervention.name}`} className="-mr-1.5 -mt-1.5" /> : null}
+      </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div><dt className="text-animeo-muted">Périmètre</dt><dd className="font-semibold text-animeo-dark">{radiusNote}</dd></div>
         <div><dt className="text-animeo-muted">Réservation</dt><dd className="font-semibold text-animeo-dark">{intervention.published ? policyLabel[intervention.policy] : "Non publiée"}</dd></div>
@@ -331,10 +347,13 @@ function SectorRow({ sector, selected, onSelect, onPlan, onEdit, onDelete }: { s
   );
 }
 
-function SectorCard({ sector, clients, onPlan, onEdit }: { sector: SectorView; clients: ZoneClient[]; onPlan: () => void; onEdit: () => void }) {
+function SectorCard({ sector, clients, onPlan, onEdit, onClose }: { sector: SectorView; clients: ZoneClient[]; onPlan: () => void; onEdit: () => void; onClose?: () => void }) {
   return (
     <article className="rounded-2xl border border-animeo-border bg-animeo-surface p-4 shadow-lg">
-      <h3 className="text-base font-bold text-animeo-dark">{sector.name}</h3>
+      <div className="flex items-start gap-2">
+        <h3 className="min-w-0 flex-1 text-base font-bold text-animeo-dark [overflow-wrap:anywhere]">{sector.name}</h3>
+        {onClose ? <CloseButton onClick={onClose} label={`Fermer la fiche ${sector.name}`} className="-mr-1.5 -mt-1.5" /> : null}
+      </div>
       <p className="mt-0.5 text-sm text-animeo-muted">{perimeterSummary(sector.perimeter)}{sector.perimeter.kind === "RADIUS" ? `, autour de ${sector.perimeter.label}` : ""}</p>
       <p className="mt-2 text-sm text-animeo-dark"><strong className="tabular-nums">{clients.length}</strong> client{clients.length > 1 ? "s" : ""} dans la zone</p>
       <ZoneClientList clients={clients} />

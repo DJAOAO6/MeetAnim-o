@@ -104,6 +104,34 @@ test("la page liste l'intervention, sa fiche, et le secteur dans « Mes secteurs
   await expect(page.getByRole("button", { name: "Programmer ici" }).first()).toBeVisible();
 });
 
+test("la fiche posée sur la carte se ferme : croix, Échap, clic sur la carte", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page);
+  await page.goto("/dashboard/secteurs");
+  const row = page.getByRole("button", { name: new RegExp(SECTOR) }).first();
+  const card = page.getByTestId("intervention-card");
+
+  await row.click();
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: new RegExp(`^Fermer la fiche ${SECTOR}`) }).click();
+  await expect(card).toBeHidden();
+
+  // Choisir la ligne rouvre la fiche ; Échap la referme.
+  await row.click();
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+
+  // Un clic sur le fond de carte la referme aussi.
+  await row.click();
+  await expect(card).toBeVisible();
+  const map = page.locator(".leaflet-container").first();
+  const box = await map.boundingBox();
+  if (!box) throw new Error("carte absente");
+  await page.mouse.click(box.x + 30, box.y + box.height - 40);
+  await expect(card).toBeHidden();
+});
+
 test("planifier une intervention dans un secteur enregistré", async ({ page }) => {
   await login(page);
   await page.goto("/dashboard/secteurs");

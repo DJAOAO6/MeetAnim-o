@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { circleBounds, geometryBounds } from "@/lib/geo";
 import { pointInPerimeter, type Point, type SectorPerimeter } from "@/lib/interventions";
@@ -33,19 +33,30 @@ type SectorMapProps = {
   /** Change quand le centre change : la poignée se replace. */
   handleKey?: number;
   frameClassName?: string;
+  /** Clic sur le fond de carte : la fiche de l'intervention se ferme aussi. */
+  onBackgroundClick?: () => void;
+  /** Une fiche client s'ouvre : une seule fiche à la fois sur la carte. */
+  onClientOpen?: () => void;
 };
 
 /**
  * Carte des secteurs : le périmètre choisi en couleur, les clients dedans
  * en avant, les autres atténués. Le cadrage suit le périmètre choisi.
  */
-export function SectorMap({ focus, others = [], clients, summaries = [], cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName }: SectorMapProps) {
+export function SectorMap({ focus, others = [], clients, summaries = [], cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName, onBackgroundClick, onClientOpen }: SectorMapProps) {
   // Client choisi sur la carte : son nom, son lieu, et sa fiche.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId ? clients.find((client) => client.id === selectedId) ?? null : null;
   const { theme } = useDashboardTheme();
   const summary = selected ? summaries.find((item) => item.id === selected.clientId) ?? null : null;
   const summaryLocation = summary && selected ? summary.locations.find((location) => location.key === selected.id) ?? null : null;
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setSelectedId(null); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [selectedId]);
 
   const points = useMemo<RealMapPoint[]>(() => clients.map((client) => {
     const inside = focus ? pointInPerimeter(client, focus) : true;
@@ -82,8 +93,12 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
     <RealMap
       points={points}
       selectedId={selected?.id}
-      onSelect={(id) => setSelectedId((current) => (current === id ? null : id))}
-      onBackgroundClick={() => setSelectedId(null)}
+      onSelect={(id) => {
+        const next = selectedId === id ? null : id;
+        setSelectedId(next);
+        if (next) onClientOpen?.();
+      }}
+      onBackgroundClick={() => { setSelectedId(null); onBackgroundClick?.(); }}
       heightClassName={heightClassName}
       frameClassName={frameClassName}
       circle={focus?.kind === "RADIUS" ? { lat: focus.center.lat, lng: focus.center.lng, radiusKm: focus.radiusKm } : null}
@@ -100,7 +115,7 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
       wheelZoom="afterClick"
     />
     {selected && summary ? (
-      <div className="absolute left-3 right-3 top-3 z-[600] sm:left-16 sm:right-auto sm:w-80" role="dialog" aria-label={`Client : ${selected.name}`}>
+      <div className="absolute left-3 right-3 top-3 z-[600] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl sm:left-16 sm:right-auto sm:w-80" role="dialog" aria-label={`Client : ${selected.name}`}>
         <MapClientPopup client={summary} location={summaryLocation} onClose={() => setSelectedId(null)} practice={cabinet ? { ...cabinet, from: "du cabinet" } : null} />
       </div>
     ) : selected ? (
