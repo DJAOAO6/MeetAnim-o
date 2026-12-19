@@ -101,35 +101,25 @@ test("la page liste l'intervention, sa fiche, et le secteur dans « Mes secteurs
 
   await page.getByRole("tab", { name: /Mes secteurs/ }).click();
   await expect(page.getByText(SECTOR, { exact: true }).first()).toBeVisible();
+  // Le secteur choisi s'ouvre sur place, avec « Programmer ici ».
+  await page.getByRole("button", { name: new RegExp(`^${SECTOR}`) }).click();
   await expect(page.getByRole("button", { name: "Programmer ici" }).first()).toBeVisible();
 });
 
-test("la fiche posée sur la carte se ferme : croix, Échap, clic sur la carte", async ({ page }) => {
+test("la fiche s'ouvre dans la liste, à côté de la carte, et se referme sur la ligne", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
   await page.goto("/dashboard/secteurs");
-  const row = page.getByRole("button", { name: new RegExp(SECTOR) }).first();
+  const list = page.getByRole("complementary", { name: "Interventions" });
+  const row = list.getByRole("button", { name: new RegExp(SECTOR) }).first();
   const card = page.getByTestId("intervention-card");
 
+  await expect(card).toHaveCount(0);
   await row.click();
-  await expect(card).toBeVisible();
-  await card.getByRole("button", { name: new RegExp(`^Fermer la fiche ${SECTOR}`) }).click();
-  await expect(card).toBeHidden();
-
-  // Choisir la ligne rouvre la fiche ; Échap la referme.
+  await expect(list.getByTestId("intervention-card")).toBeVisible();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
   await row.click();
-  await expect(card).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(card).toBeHidden();
-
-  // Un clic sur le fond de carte la referme aussi.
-  await row.click();
-  await expect(card).toBeVisible();
-  const map = page.locator(".leaflet-container").first();
-  const box = await map.boundingBox();
-  if (!box) throw new Error("carte absente");
-  await page.mouse.click(box.x + 30, box.y + box.height - 40);
-  await expect(card).toBeHidden();
+  await expect(card).toHaveCount(0);
 });
 
 test("planifier une intervention dans un secteur enregistré", async ({ page }) => {
@@ -262,12 +252,13 @@ test("supprimer un secteur d'un coup annule ses interventions", async ({ page })
   await login(page);
   await page.goto("/dashboard/secteurs");
   await page.getByRole("tab", { name: /Mes secteurs/ }).click();
-  await page.getByRole("button", { name: `Supprimer ${SECTOR}` }).click();
+  await page.getByRole("button", { name: `Actions pour ${SECTOR}` }).click();
+  await page.getByRole("menuitem", { name: "Supprimer le secteur" }).click();
   const question = page.getByRole("dialog", { name: `Supprimer « ${SECTOR} » ?` });
   await expect(question).toContainText("annulée");
   await question.getByRole("button", { name: "Supprimer le secteur" }).click();
   await expect(page.getByText("Le secteur est supprimé.")).toBeVisible({ timeout: 10000 });
-  await expect(page.getByRole("button", { name: `Supprimer ${SECTOR}` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Actions pour ${SECTOR}` })).toHaveCount(0);
   const active = await sql`SELECT count(*)::int AS n FROM "Tour" WHERE "zoneId" = ${`zone-${MARKER}`} AND status = 'ACTIVE'`;
   expect(active[0].n).toBe(0);
 });

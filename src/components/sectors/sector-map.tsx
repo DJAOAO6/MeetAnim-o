@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { circleBounds, geometryBounds } from "@/lib/geo";
 import { pointInPerimeter, type Point, type SectorPerimeter } from "@/lib/interventions";
@@ -33,17 +33,19 @@ type SectorMapProps = {
   /** Change quand le centre change : la poignée se replace. */
   handleKey?: number;
   frameClassName?: string;
-  /** Clic sur le fond de carte : la fiche de l'intervention se ferme aussi. */
-  onBackgroundClick?: () => void;
-  /** Une fiche client s'ouvre : une seule fiche à la fois sur la carte. */
-  onClientOpen?: () => void;
+  /** Commandes posées sur la carte (recentrer, plein écran). */
+  controls?: ReactNode;
+  /** Bas à gauche : la légende. */
+  bottomOverlay?: ReactNode;
+  /** Change à chaque « Recentrer » : la carte se recadre sur le périmètre. */
+  recenterKey?: number;
 };
 
 /**
  * Carte des secteurs : le périmètre choisi en couleur, les clients dedans
  * en avant, les autres atténués. Le cadrage suit le périmètre choisi.
  */
-export function SectorMap({ focus, others = [], clients, summaries = [], cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName, onBackgroundClick, onClientOpen }: SectorMapProps) {
+export function SectorMap({ focus, others = [], clients, summaries = [], cabinet, heightClassName = "h-full min-h-[280px]", onRadiusChange, handleKey = 0, frameClassName, controls, bottomOverlay, recenterKey = 0 }: SectorMapProps) {
   // Client choisi sur la carte : son nom, son lieu, et sa fiche.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId ? clients.find((client) => client.id === selectedId) ?? null : null;
@@ -85,20 +87,18 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
     if (!focus) return null;
     const bounds = focus.kind === "RADIUS" ? circleBounds(focus.center, focus.radiusKm) : geometryBounds(focus.geometry);
     const token = focus.kind === "RADIUS" ? `${focus.center.lat},${focus.center.lng},${focus.radiusKm}` : `${focus.kind}-${focus.code}`;
-    return { ...bounds, token };
-  }, [focus]);
+    return { ...bounds, token: `${token}#${recenterKey}` };
+  }, [focus, recenterKey]);
 
   return (
     <div className="relative h-full">
     <RealMap
       points={points}
       selectedId={selected?.id}
-      onSelect={(id) => {
-        const next = selectedId === id ? null : id;
-        setSelectedId(next);
-        if (next) onClientOpen?.();
-      }}
-      onBackgroundClick={() => { setSelectedId(null); onBackgroundClick?.(); }}
+      onSelect={(id) => setSelectedId((current) => (current === id ? null : id))}
+      onBackgroundClick={() => setSelectedId(null)}
+      controls={controls}
+      bottomOverlay={bottomOverlay}
       heightClassName={heightClassName}
       frameClassName={frameClassName}
       circle={focus?.kind === "RADIUS" ? { lat: focus.center.lat, lng: focus.center.lng, radiusKm: focus.radiusKm } : null}
