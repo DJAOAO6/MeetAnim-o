@@ -8,7 +8,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Field, SectionTitle, Toggle, inputClassName } from "@/components/settings/settings-fields";
 import type { AvailabilitySettings, ExceptionalClosure, TimeSlot, Vacation } from "@/data/settings";
 import { closureScopeLabels } from "@/data/settings";
-import { durationOptions } from "@/data/durations";
+import { AppointmentDurationCard } from "@/components/settings/appointment-duration-card";
 import { openingModesLabel, upcomingOpenings } from "@/lib/availability-editing";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { toDateId } from "@/lib/availability-status";
@@ -24,11 +24,6 @@ type AvailabilitySettingsTabProps = {
 
 const emptyClosure: Omit<ExceptionalClosure, "id"> = { date: "", start: "09:00", end: "18:00", scope: "Tout fermer", reason: "" };
 const emptyVacation = { startDate: "", endDate: "" };
-
-/** Pauses proposées ; une valeur déjà enregistrée hors liste reste affichée. */
-function breakOptions(current: number): number[] {
-  return [...new Set([0, 5, 10, 15, current])].sort((first, second) => first - second);
-}
 
 export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirtyChange }: AvailabilitySettingsTabProps) {
   const practiced = { cabinet: hasCabinet(practiceMode), home: visitsHomes(practiceMode) };
@@ -117,45 +112,7 @@ export function AvailabilitySettingsTab({ value, practiceMode, onChange, onDirty
         </div>
       </Card>
 
-      <Card className="p-5 sm:p-6">
-        <SectionTitle title="Temps de déplacement" description="Après un rendez-vous à domicile, ce temps reste bloqué dans l’agenda avant le rendez-vous suivant, au cabinet comme à domicile. La pause après un rendez-vous s’y ajoute." />
-        <div className="max-w-sm"><Field label="Temps de trajet après un rendez-vous à domicile"><select value={draft.travelBuffer} onChange={(event) => setDraft((current) => ({ ...current, travelBuffer: Number(event.target.value) }))} className={inputClassName}>{[0, 15, 30, 45, 60].map((minutes) => <option key={minutes} value={minutes}>{minutes} minute{minutes > 1 ? "s" : ""}</option>)}</select></Field></div>
-      </Card>
-
-      <Card className="p-5 sm:p-6">
-        <SectionTitle title="Durée des rendez-vous" description="Ces réglages pilotent la prise de rendez-vous en ligne et le formulaire de création de prestation — chaque rendez-vous ou prestation reste ensuite librement modifiable." />
-        <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
-          <Field label="Durée par défaut d’une prestation">
-            <select value={draft.defaultAppointmentDuration} onChange={(event) => setDraft((current) => ({ ...current, defaultAppointmentDuration: Number(event.target.value) }))} className={inputClassName}>
-              {/* Même liste que les prestations ; une durée par défaut déjà
-                  réglée hors liste (15 min) reste affichée et gardée. */}
-              {durationOptions(draft.defaultAppointmentDuration).map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
-            </select>
-          </Field>
-          <Field label="Proposer un rendez-vous toutes les…" hint="Détermine les heures de début proposées à vos clients : 9 h 00, 9 h 15, 9 h 30…">
-            <select value={draft.slotInterval} onChange={(event) => setDraft((current) => ({ ...current, slotInterval: Number(event.target.value) }))} className={inputClassName}>
-              <option value={0}>À la suite (durée de la prestation + pause)</option>
-              {[10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
-            </select>
-          </Field>
-          <Field label="Temps de pause après un rendez-vous" hint="Bloqué après chaque rendez-vous, au cabinet comme à domicile. À domicile, il s’ajoute au temps de trajet.">
-            <select value={draft.breakAfterAppointment} onChange={(event) => setDraft((current) => ({ ...current, breakAfterAppointment: Number(event.target.value) }))} className={inputClassName}>
-              {breakOptions(draft.breakAfterAppointment).map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "Aucune" : `${minutes} minutes`}</option>)}
-            </select>
-          </Field>
-        </div>
-        {/* Réservation en ligne à plusieurs horaires (chantier C8). */}
-        <div className="mt-5 border-t border-animeo-border-soft pt-5">
-          <Toggle
-            checked={draft.allowMultipleSlotRequests ?? false}
-            onChange={(checked) => setDraft((current) => ({ ...current, allowMultipleSlotRequests: checked }))}
-            label="Le client peut proposer plusieurs horaires"
-          />
-          <p className="mt-2 max-w-2xl text-xs text-animeo-muted">
-            Sur votre page de réservation, le client peut cocher « Je suis disponible à plusieurs horaires » et en proposer jusqu’à 3. Ils restent réservés jusqu’à ce que vous reteniez l’un d’eux ; sans réponse, la demande expire après 72 h (ou 24 h avant le premier horaire).
-          </p>
-        </div>
-      </Card>
+      <AppointmentDurationCard draft={draft} homeVisits={practiced.home} onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))} />
 
       <Card className="p-5 sm:p-6">
         <SectionTitle

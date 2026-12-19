@@ -31,7 +31,7 @@ let originalBio: string | null = null;
 
 test.afterEach(async () => {
   const sql = neon(process.env.DATABASE_URL!);
-  await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL`;
+  await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL, "showAddressPublicly" = true, "showHoursPublicly" = true`;
   if (originalBio !== null) await sql`UPDATE "BusinessProfile" SET bio = ${originalBio}`;
 });
 
@@ -48,7 +48,7 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   // Même préparation que les autres specs de réglages publics : le compte de
   // test est praticien, la permission lui est accordée explicitement.
   await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
-  await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL`;
+  await sql`UPDATE "BusinessProfile" SET "publicPageDraft" = NULL, "publicPagePublished" = NULL, "publicPagePublishedAt" = NULL, "showAddressPublicly" = true, "showHoursPublicly" = true`;
   // Une bio de 140 caractères au plus devient la phrase de l'en-tête et la
   // carte « À propos » disparaît (refonte « couverture ») : il en faut une
   // longue pour voir son titre renommé.

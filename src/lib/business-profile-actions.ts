@@ -5,7 +5,7 @@ import { SLUG_QUARANTINE_ERROR, registrationNumberTaken, slugInQuarantine } from
 import { REGISTRATION_NUMBER_TAKEN_ERROR, professionChangeProblem, registrationNumberProblem } from "@/lib/registration-number";
 import { revalidatePath } from "next/cache";
 import type { ScopedPrismaClient } from "@/lib/db";
-import { currentDb, currentOrganization, readDb } from "@/lib/organization";
+import { currentDb, currentOrganization, moduleOpenFor, readDb } from "@/lib/organization";
 import { logSettingsChange } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/dal";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -119,6 +119,13 @@ export async function updateBusinessProfileAction(input: BusinessProfileData): P
   const { cabinetAvailable, homeAvailable } = input;
   const profileFields = Object.fromEntries(PROFILE_FIELDS.map((key) => [key, input[key]])) as Pick<BusinessProfileData, (typeof PROFILE_FIELDS)[number]>;
   const data: Prisma.BusinessProfileUpdateInput = { ...profileFields, slug, registrationNumber };
+  // Avec l'éditeur de page, l'œil des sections Adresse et Horaires décide
+  // seul (publication, public-page-actions.ts) : un formulaire ouvert avant
+  // la publication ne le rétablit pas.
+  if (await moduleOpenFor(db, "PUBLIC_PAGE")) {
+    delete data.showAddressPublicly;
+    delete data.showHoursPublicly;
+  }
 
   // Site et réseaux deviennent des liens sur la page de réservation : seules
   // les adresses web passent, complétées de https:// au besoin.

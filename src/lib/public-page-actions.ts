@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/dal";
 import { hasPermission } from "@/lib/auth/permissions";
 import { DEFAULT_PUBLIC_PAGE, normalizePublicPage, type PublicPageConfig } from "@/data/public-page";
 import { publishedPublicPageOf } from "@/lib/public-page-published";
+import { flagsOf, withFlags, type SectionFlags } from "@/lib/public-page-flags";
 
 export type PublicPageState = {
   draft: PublicPageConfig;
@@ -30,13 +31,14 @@ function sameConfig(a: PublicPageConfig, b: PublicPageConfig | null): boolean {
 export async function getPublicPageState(): Promise<PublicPageState> {
   const db = await currentDb();
   const profile = await db.businessProfile.findFirst({
-    select: { publicPageDraft: true, publicPagePublished: true, publicPagePublishedAt: true },
+    select: { publicPageDraft: true, publicPagePublished: true, publicPagePublishedAt: true, showAddressPublicly: true, showHoursPublicly: true },
   });
 
-  const published = profile?.publicPagePublished ? normalizePublicPage(profile.publicPagePublished) : null;
-  const draft = profile?.publicPageDraft
+  const flags: SectionFlags = { showAddressPublicly: profile?.showAddressPublicly ?? true, showHoursPublicly: profile?.showHoursPublicly ?? true };
+  const published = profile?.publicPagePublished ? withFlags(normalizePublicPage(profile.publicPagePublished), flags) : null;
+  const draft = withFlags(profile?.publicPageDraft
     ? normalizePublicPage(profile.publicPageDraft)
-    : published ?? DEFAULT_PUBLIC_PAGE;
+    : published ?? DEFAULT_PUBLIC_PAGE, flags);
 
   return {
     draft,
@@ -106,7 +108,7 @@ export async function publishPublicPageAction(config: PublicPageConfig): Promise
   try {
     await db.businessProfile.update({
       where: { id: access.profileId },
-      data: { publicPageDraft: normalized, publicPagePublished: normalized, publicPagePublishedAt: new Date() },
+      data: { publicPageDraft: normalized, publicPagePublished: normalized, publicPagePublishedAt: new Date(), ...flagsOf(normalized) },
     });
   } catch (error) {
     console.error("[page publique] Échec de la publication", error);
@@ -158,7 +160,9 @@ export async function resetPublicPageAction(): Promise<PublicPageActionResult> {
   try {
     await db.businessProfile.update({
       where: { id: access.profileId },
-      data: { publicPageDraft: Prisma.DbNull, publicPagePublished: Prisma.DbNull, publicPagePublishedAt: null },
+      // La page d'origine montre l'adresse et les horaires : leur œil est
+      // le seul interrupteur, il revient à « visible » avec le reste.
+      data: { publicPageDraft: Prisma.DbNull, publicPagePublished: Prisma.DbNull, publicPagePublishedAt: null, showAddressPublicly: true, showHoursPublicly: true },
     });
   } catch (error) {
     console.error("[page publique] Échec du rétablissement de la page d'origine", error);

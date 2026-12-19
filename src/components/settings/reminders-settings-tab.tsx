@@ -29,7 +29,7 @@ export function RemindersSettingsTab({ value, slug, onSave }: { value: ReminderS
   return (
     <form onSubmit={submit} className="space-y-6">
       <Card className="p-5 sm:p-6">
-        <SectionTitle title="Rappels après consultation" description="Le délai choisi ici sert de valeur générale ; chaque prestation peut conserver son propre délai." />
+        <SectionTitle title="Relances après séance" description="Le délai choisi ici sert de valeur générale ; chaque prestation peut conserver son propre délai." />
         <div className="max-w-md"><Field label="Rappel proposé par défaut"><select value={draft.defaultDelay} onChange={(event) => setDraft((current) => ({ ...current, defaultDelay: event.target.value as ReminderSettings["defaultDelay"] }))} className={inputClassName}><option>3 mois</option><option>6 mois</option><option>12 mois</option><option>Aucun</option></select></Field></div>
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           <Field label="Modèle de message éditable"><textarea value={draft.messageTemplate} onChange={(event) => setDraft((current) => ({ ...current, messageTemplate: event.target.value }))} className={`${textareaClassName} min-h-64`} /></Field>

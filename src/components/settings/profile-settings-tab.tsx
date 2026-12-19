@@ -149,7 +149,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
             inputClassName={inputClassName}
             labelClassName={fieldLabelClassName}
           />
-          <div className="md:col-span-2"><Field label="Nom de l’entreprise" hint="Facultatif : s’affiche à côté de votre nom."><input value={draft.company} onChange={(event) => update("company", event.target.value)} className={`${inputClassName} md:max-w-md`} autoComplete="organization" /></Field></div>
+          <div className="md:col-span-2"><Field label="Nom de l’entreprise" hint="Facultatif : affiché à côté de votre nom, en haut de votre page."><input value={draft.company} onChange={(event) => update("company", event.target.value)} className={`${inputClassName} md:max-w-md`} autoComplete="organization" /></Field></div>
         </div>
       </CabinetSection>
 

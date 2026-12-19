@@ -243,7 +243,7 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
       ) : null}
       {activeTab === "public" ? (
         <section data-testid="settings-public-profile">
-          <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Profil public enregistré et visible sur votre page de réservation")} />
+          <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} sectionsInEditor={hasModule(currentUser?.modules, "PUBLIC_PAGE")} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Profil public enregistré et visible sur votre page de réservation")} />
         </section>
       ) : null}
       {activeTab === "availability" ? (

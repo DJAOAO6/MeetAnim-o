@@ -46,7 +46,7 @@ test.describe("Réglages — Tournées (favoris et préférences)", () => {
     await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("link", { name: "Tournées", exact: true }).click();
 
     await expect(page.getByText("Lieux favoris")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("Éditeur de tournées — réglages par défaut")).toBeVisible();
+    await expect(page.getByText("Réglages par défaut des tournées")).toBeVisible();
 
     // Ajout d'un lieu favori.
     await page.getByRole("button", { name: "Ajouter un lieu" }).click();
@@ -62,8 +62,12 @@ test.describe("Réglages — Tournées (favoris et préférences)", () => {
     await expect(page.getByText(testPlaceLabel)).toBeVisible({ timeout: 10000 });
 
     // Bascule d'un réglage (pause déjeuner) — vérifie juste l'absence d'erreur.
-    await page.getByRole("switch", { name: "Pause déjeuner" }).click();
-    await expect(page.locator('input[type="time"]').first()).toBeVisible({ timeout: 5000 });
+    // Les horaires de travail viennent désormais des Disponibilités : plus de
+    // champ d'heure toujours affiché, on vérifie que l'interrupteur bascule.
+    const lunchBreak = page.getByRole("switch", { name: "Pause déjeuner" });
+    const lunchBefore = await lunchBreak.getAttribute("aria-checked");
+    await lunchBreak.click();
+    await expect(lunchBreak).toHaveAttribute("aria-checked", lunchBefore === "true" ? "false" : "true", { timeout: 5000 });
 
     // Suppression du lieu ajouté.
     await page.getByText(testPlaceLabel).locator("..").locator("..").getByRole("button", { name: "Supprimer" }).click();

@@ -332,7 +332,7 @@ function TourPreferencesSection({ initialPreferences, savedPlaces, departureKnow
 
   return (
     <div>
-      <SectionTitle title="Éditeur de tournées — réglages par défaut" description="Valeurs de départ pour chaque nouvelle tournée — chaque tournée peut ensuite les modifier ponctuellement sans toucher à ces réglages." />
+      <SectionTitle title="Réglages par défaut des tournées" description="Valeurs de départ de chaque nouvelle tournée ; chaque tournée peut ensuite les changer sans toucher à ces réglages. Les horaires viennent de vos Disponibilités, et la pause entre deux arrêts de la pause après un rendez-vous." />
       <Card className="space-y-5 p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Départ par défaut">
@@ -351,16 +351,6 @@ function TourPreferencesSection({ initialPreferences, savedPlaces, departureKnow
         </div>
 
         <Toggle checked={prefs.returnToStart} onChange={(checked) => save({ ...prefs, returnToStart: checked })} label="Retour automatique au départ" disabled={saving} />
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Temps de sécurité entre RDV">
-            <select value={prefs.safetyBufferMinutes} disabled={saving} onChange={(event) => save({ ...prefs, safetyBufferMinutes: Number(event.target.value) })} className={inputClassName}>
-              {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "Aucun" : `${minutes} min`}</option>)}
-            </select>
-          </Field>
-          <Field label="Horaires de travail — début"><TimeInput value={prefs.workHoursStart} disabled={saving} onChange={(event) => save({ ...prefs, workHoursStart: event.target.value })} className={inputClassName} /></Field>
-          <Field label="Horaires de travail — fin"><TimeInput value={prefs.workHoursEnd} disabled={saving} onChange={(event) => save({ ...prefs, workHoursEnd: event.target.value })} className={inputClassName} /></Field>
-        </div>
 
         <div>
           <Toggle checked={prefs.lunchBreakEnabled} onChange={(checked) => save({ ...prefs, lunchBreakEnabled: checked })} label="Pause déjeuner" disabled={saving} />

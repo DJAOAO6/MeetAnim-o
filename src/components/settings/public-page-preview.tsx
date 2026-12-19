@@ -25,7 +25,10 @@ const ignore = () => {};
  * rupture sont des requêtes de conteneur : ils suivent la largeur simulée,
  * pas celle de la fenêtre de l'éditeur.
  */
-function PreviewPage({ config, professional }: { config: PublicPageConfig; professional: PublicProfessional }) {
+function PreviewPage({ config, professional: saved }: { config: PublicPageConfig; professional: PublicProfessional }) {
+  // L'œil des sections Adresse et Horaires décide seul : la publication
+  // reporte son choix sur la fiche (public-page-actions.ts).
+  const professional = { ...saved, showAddressPublicly: true, showHoursPublicly: true };
   return (
     <div style={publicThemeStyle(config.theme) as CSSProperties} className="min-h-full bg-animeo-surface-alt text-animeo-dark">
       <BookingLayout

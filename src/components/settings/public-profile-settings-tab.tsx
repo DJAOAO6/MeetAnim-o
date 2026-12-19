@@ -11,6 +11,8 @@ type PublicProfileSettingsTabProps = {
   value: ProfileSettings;
   saving?: boolean;
   canEdit?: boolean;
+  /** Éditeur de page ouvert : l'adresse et les horaires s'y affichent ou s'y masquent. */
+  sectionsInEditor?: boolean;
   onSave: (value: ProfileSettings) => void;
 };
 
@@ -31,7 +33,7 @@ export function publicProfileFieldsOf(profile: ProfileSettings): PublicProfileFi
   return Object.fromEntries(PUBLIC_PROFILE_FIELDS.map((key) => [key, profile[key]])) as PublicProfileFields;
 }
 
-export function PublicProfileSettingsTab({ value, saving = false, canEdit = true, onSave }: PublicProfileSettingsTabProps) {
+export function PublicProfileSettingsTab({ value, saving = false, canEdit = true, sectionsInEditor = false, onSave }: PublicProfileSettingsTabProps) {
   const [draft, setDraft] = useState(value);
 
   function update<K extends keyof ProfileSettings>(key: K, next: ProfileSettings[K]) {
@@ -55,7 +57,7 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
       <fieldset disabled={!canEdit} className="space-y-6 disabled:opacity-60">
         <BookingLinkCard slug={draft.slug} savedSlug={value.slug} onSlugChange={(next) => update("slug", next)} />
         <Card className="p-5 sm:p-6">
-          <SectionTitle title="Profil public" description="Ce qui apparaît en haut de votre page de réservation — en plus de votre photo, nom et bio déjà réglés dans « Mon cabinet »." />
+          <SectionTitle title="Profil public" description="Ce qui apparaît en haut de votre page de réservation, en plus de votre photo, de votre nom et de votre présentation, réglés dans « Mon cabinet »." />
           <div className="mb-6">
             <ImagePicker label="Photo de couverture" value={draft.coverPicture ?? ""} onChange={(next) => update("coverPicture", next || null)} />
           </div>
@@ -66,7 +68,7 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
               </Field>
             </div>
             <div className="md:col-span-2">
-              <Field label="Nom du cabinet" hint="Distinct du nom de l’entreprise si besoin, ex. « Centre Rivada ».">
+              <Field label="Nom du cabinet" hint="Affiché au-dessus de l’adresse, ex. « Centre Rivada ». Laissez vide s’il n’y en a pas.">
                 <input value={draft.cabinetName ?? ""} onChange={(event) => updateText("cabinetName", event.target.value)} className={inputClassName} />
               </Field>
             </div>
@@ -94,11 +96,13 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <SectionTitle title="Ce qui est visible publiquement" description="Une information reste masquée si elle n’est pas renseignée, même si l’affichage est activé ici." />
+          <SectionTitle title="Ce qui est visible publiquement" description={sectionsInEditor ? "Une information reste masquée si elle n’est pas renseignée. L’adresse et les horaires s’affichent ou se masquent dans « Mise en page », avec l’œil de leur section." : "Une information reste masquée si elle n’est pas renseignée, même si l’affichage est activé ici."} />
           <div className="flex flex-wrap gap-3">
             <Toggle checked={draft.showPhonePublicly} onChange={(checked) => update("showPhonePublicly", checked)} label="Afficher mon téléphone" />
-            <Toggle checked={draft.showAddressPublicly} onChange={(checked) => update("showAddressPublicly", checked)} label="Afficher mon adresse" />
-            <Toggle checked={draft.showHoursPublicly} onChange={(checked) => update("showHoursPublicly", checked)} label="Afficher mes horaires" />
+            {sectionsInEditor ? null : <>
+              <Toggle checked={draft.showAddressPublicly} onChange={(checked) => update("showAddressPublicly", checked)} label="Afficher mon adresse" />
+              <Toggle checked={draft.showHoursPublicly} onChange={(checked) => update("showHoursPublicly", checked)} label="Afficher mes horaires" />
+            </>}
             <Toggle checked={draft.showSocialsPublicly} onChange={(checked) => update("showSocialsPublicly", checked)} label="Afficher mes réseaux" />
             <Toggle checked={draft.showPaymentsPublicly} onChange={(checked) => update("showPaymentsPublicly", checked)} label="Afficher mes moyens de paiement" />
           </div>

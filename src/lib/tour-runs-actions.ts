@@ -15,6 +15,7 @@ import { reverseGeocode } from "@/lib/maps/geocoding-provider";
 import { haversineDistanceKm } from "@/lib/geo";
 import { timeToMinutes } from "@/lib/booking-validation";
 import { chainStopTimings, type StopTimingResult } from "@/lib/tour-timing";
+import { getAvailability } from "@/lib/business-profile-actions";
 import { Prisma } from "@/generated/prisma/client";
 import type { TourEndpointType, TourStopType, TourRun as DbTourRun, TourStop as DbTourStop, Appointment as DbAppointment } from "@/generated/prisma/client";
 
@@ -150,6 +151,30 @@ async function recomputeAndPersistRoute(tourRunId: string): Promise<{ ok: boolea
  * d'arrivée plutôt que de la recalculer — le décalage éventuel se répercute
  * sur les arrêts suivants, jamais en remontant en arrière.
  */
+const WEEKDAY_IDS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+
+/**
+ * Les horaires d'une journée de tournée : ceux des Disponibilités pour ce
+ * jour de la semaine (début de la première plage, fin de la dernière). Les
+ * anciens horaires des réglages de tournée ne servent plus que pour un jour
+ * sans plage.
+ */
+async function workHoursOn(db: Awaited<ReturnType<typeof currentDb>>, date: Date, fallback: { workHoursStart: string; workHoursEnd: string }): Promise<{ start: string; end: string }> {
+  const availability = await getAvailability(db);
+  const day = availability.days.find((entry) => entry.id === WEEKDAY_IDS[date.getUTCDay()]);
+  const slots = day?.enabled ? day.slots.filter((slot) => slot.start && slot.end) : [];
+  if (slots.length === 0) return { start: fallback.workHoursStart, end: fallback.workHoursEnd };
+  const starts = slots.map((slot) => slot.start).sort();
+  const ends = slots.map((slot) => slot.end).sort();
+  return { start: starts[0], end: ends[ends.length - 1] };
+}
+
+/** Pause entre deux arrêts d'une nouvelle tournée : celle des Disponibilités. */
+async function defaultSafetyBuffer(db: Awaited<ReturnType<typeof currentDb>>): Promise<number> {
+  const minutes = (await getAvailability(db)).breakAfterAppointment;
+  return Number.isInteger(minutes) && minutes >= 0 && minutes <= 120 ? minutes : 10;
+}
+
 async function recomputeStopTimings(tourRunId: string): Promise<void> {
   const db = await currentDb();
   const tourRun = await db.tourRun.findUnique({
@@ -159,7 +184,7 @@ async function recomputeStopTimings(tourRunId: string): Promise<void> {
   if (!tourRun) return;
 
   const preferences = await getOrCreateTourPreferences(tourRun.userId);
-  const startMinutes = timeToMinutes(tourRun.departureTime ?? preferences.workHoursStart);
+  const startMinutes = timeToMinutes(tourRun.departureTime ?? (await workHoursOn(db, tourRun.date, preferences)).start);
 
   // Un rendez-vous confirmé doit toujours viser SON horaire réel
   // (Appointment.start), jamais une valeur déjà recalculée à une passe
@@ -239,7 +264,7 @@ async function computeTimingsForOrder(
   }
 
   const preferences = await getOrCreateTourPreferences(tourRun.userId);
-  const startMinutes = timeToMinutes(tourRun.departureTime ?? preferences.workHoursStart);
+  const startMinutes = timeToMinutes(tourRun.departureTime ?? (await workHoursOn(await currentDb(), tourRun.date, preferences)).start);
 
   const timings = chainStopTimings(
     startMinutes,
@@ -308,6 +333,7 @@ export async function createTourRunAction(input: z.infer<typeof createTourRunSch
       name: data.name,
       date: new Date(`${data.dateId}T00:00:00.000Z`),
       departureTime: data.departureTime ?? null,
+      safetyBufferMinutes: await defaultSafetyBuffer(db),
       startType: data.start.type as TourEndpointType,
       startSavedPlaceId: data.start.savedPlaceId ?? null,
       startAddress: data.start.address ?? null,
@@ -398,6 +424,7 @@ export async function createTourFromClientsAction(input: z.infer<typeof createTo
       name: data.name,
       date,
       departureTime: data.departureTime,
+      safetyBufferMinutes: await defaultSafetyBuffer(db),
       startType: "CABINET",
       endType: "SAME_AS_START",
     },
@@ -1069,8 +1096,9 @@ export async function optimizeTourRunAction(tourRunId: string): Promise<Optimize
   }
 
   const preferences = await getOrCreateTourPreferences(user.id);
-  const dayStartMinutes = timeToMinutes(tourRun.departureTime ?? preferences.workHoursStart);
-  const dayEndMinutes = timeToMinutes(preferences.workHoursEnd);
+  const workHours = await workHoursOn(db, tourRun.date, preferences);
+  const dayStartMinutes = timeToMinutes(tourRun.departureTime ?? workHours.start);
+  const dayEndMinutes = timeToMinutes(workHours.end);
   const dayBase = new Date(tourRun.date);
   dayBase.setUTCHours(0, 0, 0, 0);
   const epochOfMinutes = (minutes: number) => Math.floor(dayBase.getTime() / 1000) + minutes * 60;
