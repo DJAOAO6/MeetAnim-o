@@ -158,3 +158,31 @@ test("réservation à domicile : l'adresse d'abord, puis les dates près de chez
   await expect(page.getByTestId("nearby-banner")).toContainText("bientôt dans votre secteur");
   await expect(page.getByTestId("nearby-legend")).toBeVisible();
 });
+
+test("à l'étape des coordonnées, les créneaux d'une intervention qui couvre l'adresse sont suggérés", async ({ page }) => {
+  await page.route("**/api/address-search**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [CAEN_ADDRESS] }) }));
+  await page.addInitScript(() => sessionStorage.clear());
+  await page.goto(`/reserver/${slug}`);
+  await page.locator("button[aria-pressed]").first().click();
+  await page.getByRole("button", { name: "Consultation à domicile", exact: true }).click();
+  await page.locator('button[type="submit"]').click();
+  await page.getByLabel("Adresse de la consultation").fill("1 rue ecuyere");
+  await page.getByRole("listbox").getByRole("option").first().click();
+  await expect(page.getByTestId("nearby-banner")).toBeVisible();
+
+  // Un jour sans intervention (le premier proposé), puis l'étape suivante.
+  await page.locator('[role="gridcell"][aria-disabled="false"]').first().click();
+  await page.locator('button:has-text(":")').first().click();
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByText("Quelques informations")).toBeVisible();
+
+  const panel = page.getByRole("region", { name: "Un passage est prévu près de chez vous" });
+  await expect(panel).toBeVisible({ timeout: 15000 });
+  await expect(panel.getByText(SECTOR).first()).toBeVisible();
+  await expect(panel.getByText("Secteur : 15 km autour de Caen").first()).toBeVisible();
+  const slots = await panel.getByRole("button", { name: /^\d{2}:\d{2}$/ }).allTextContents();
+  expect(slots.length).toBeGreaterThan(0);
+  for (const slot of slots) {
+    expect((slot >= "20:00" && slot < "22:00") || (slot >= "08:30" && slot < "12:00"), `le créneau ${slot} sort des interventions`).toBe(true);
+  }
+});

@@ -24,13 +24,15 @@ type Chosen = { tourId: string; dateId: string; time: string } | null;
  * Rien n'est imposé : la suggestion s'ignore, et le créneau déjà choisi reste
  * valable. C'est une recommandation, pas une condition.
  */
-export function TourSuggestionPanel({ slug, professionalFirstName, zoneId, durationMinutes, dateId, time, onPick, onDismiss, onCountChange }: {
+export function TourSuggestionPanel({ slug, professionalFirstName, zoneId, point = null, durationMinutes, dateId, time, onPick, onDismiss, onCountChange }: {
   /** Lien public du cabinet, qui désigne les tournées concernées. */
   slug: string;
   /** « Pauline sera déjà dans votre secteur » plutôt que « Le professionnel ». */
   professionalFirstName: string;
   /** Zone déduite de l'adresse ; null tant qu'aucune zone ne correspond. */
   zoneId: string | null;
+  /** Position de l'adresse choisie : les interventions de secteur qui la couvrent. */
+  point?: { lat: number; lng: number } | null;
   durationMinutes: number;
   /** Créneau actuellement retenu, pour marquer celui qui vient d'une tournée. */
   dateId: string | null;
@@ -51,9 +53,12 @@ export function TourSuggestionPanel({ slug, professionalFirstName, zoneId, durat
 
   // Nouvelle adresse : la recherche repart, et les propositions précédentes
   // — qui décrivaient un autre secteur — disparaissent aussitôt (§10).
-  const [lookedUpZone, setLookedUpZone] = useState<string | null>(zoneId);
-  if (lookedUpZone !== zoneId) {
-    setLookedUpZone(zoneId);
+  const lat = point?.lat;
+  const lng = point?.lng;
+  const lookupKey = zoneId || lat !== undefined ? `${zoneId ?? ""}|${lat ?? ""},${lng ?? ""}` : null;
+  const [lookedUpZone, setLookedUpZone] = useState<string | null>(lookupKey);
+  if (lookedUpZone !== lookupKey) {
+    setLookedUpZone(lookupKey);
     setSuggestions(null);
     onCountChange(0);
     setExpanded(false);
@@ -61,11 +66,11 @@ export function TourSuggestionPanel({ slug, professionalFirstName, zoneId, durat
   }
 
   useEffect(() => {
-    if (!zoneId) return;
+    if (!zoneId && lat === undefined) return;
 
     let cancelled = false;
     const timeout = setTimeout(() => {
-      getSuggestedToursForAddressAction(slug, { zoneId, durationMinutes })
+      getSuggestedToursForAddressAction(slug, { zoneId, durationMinutes, point: lat !== undefined && lng !== undefined ? { lat, lng } : null })
         .then((result) => { if (!cancelled) { setSuggestions(result); onCountChange(result.length); } })
         // Une panne réseau ne doit jamais gêner la réservation : la suggestion
         // est un bonus, son absence se traduit par un silence (§12).
@@ -73,9 +78,9 @@ export function TourSuggestionPanel({ slug, professionalFirstName, zoneId, durat
     }, LOOKUP_DEBOUNCE_MS);
 
     return () => { cancelled = true; clearTimeout(timeout); };
-  }, [slug, zoneId, durationMinutes, onCountChange]);
+  }, [slug, zoneId, lat, lng, durationMinutes, onCountChange]);
 
-  if (!zoneId || dismissed) return null;
+  if (!lookupKey || dismissed) return null;
 
   // « En cours » se déduit de l'état plutôt que de se stocker : une zone
   // connue dont on n'a pas encore la réponse, c'est une recherche en cours.

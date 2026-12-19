@@ -103,6 +103,9 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
    * faut le dire plutôt que de laisser un créneau incohérent.
    */
   const [pickedTour, setPickedTour] = useState<{ tourName: string; dateLabel: string; time: string; zoneId: string } | null>(null);
+  // Ce qui situe l'adresse pour les suggestions : la zone d'une ancienne
+  // tournée, ou sinon la position (secteurs d'intervention).
+  const suggestionKey = zoneId ?? (address.latitude !== undefined ? `pt:${address.latitude},${address.longitude}` : "");
   const [suggestionCount, setSuggestionCount] = useState(0);
   const [touched, setTouched] = useState<Set<FieldKey>>(new Set());
   const [submitted, setSubmitted] = useState(false);
@@ -616,7 +619,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
           la section ouverte, juste au-dessus des boutons d'étape. */}
           {/* Le rendez-vous a été déplacé sur un passage, puis l'adresse a
               quitté ce secteur : le créneau ne correspond plus à rien. */}
-          {pickedTour && zoneId !== pickedTour.zoneId ? (
+          {pickedTour && suggestionKey !== pickedTour.zoneId ? (
             <p role="alert" className="mt-4 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-3.5 py-3 text-sm text-animeo-dark">
               Votre nouvelle adresse n’est plus dans le secteur de « {pickedTour.tourName} ». Choisissez un autre
               créneau ci-dessous, ou revenez à l’étape précédente pour reprendre une date.
@@ -628,13 +631,14 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
               slug={professional.slug}
               professionalFirstName={professional.firstName}
               zoneId={zoneId}
+              point={address.latitude !== undefined && address.longitude !== undefined ? { lat: address.latitude, lng: address.longitude } : null}
               durationMinutes={service.duration}
               dateId={dateId}
               time={time}
               onCountChange={setSuggestionCount}
               onPick={(choice) => {
                 onSlotChange(choice.dateId, choice.time);
-                setPickedTour({ tourName: choice.tourName, dateLabel: choice.dateLabel, time: choice.time, zoneId: zoneId ?? "" });
+                setPickedTour({ tourName: choice.tourName, dateLabel: choice.dateLabel, time: choice.time, zoneId: suggestionKey });
               }}
               onDismiss={() => setPickedTour(null)}
             />
@@ -642,7 +646,7 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
 
           {/* Confirmation légère : le déplacement doit se voir, sans
               interrompre la saisie en cours. */}
-          {pickedTour && zoneId === pickedTour.zoneId ? (
+          {pickedTour && suggestionKey === pickedTour.zoneId ? (
             <p role="status" className="mt-3 rounded-lg border border-animeo-positive/30 bg-animeo-positive-soft px-3.5 py-3 text-sm font-semibold text-animeo-positive">
               Votre rendez-vous a été déplacé au {pickedTour.dateLabel.toLocaleLowerCase("fr-FR")} à {pickedTour.time},
               pendant le passage du professionnel dans votre secteur.
