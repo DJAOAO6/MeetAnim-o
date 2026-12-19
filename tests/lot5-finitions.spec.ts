@@ -112,7 +112,7 @@ test("A22 — Mon cabinet : sections, sommaire et barre d’enregistrement", asy
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/parametres?tab=cabinet", { waitUntil: "networkidle" });
   const profile = page.getByTestId("settings-profile");
-  for (const title of ["Vous", "Secteur et mode d’exercice", "Présentation"]) {
+  for (const title of ["Vous", "Secteur et mode d’exercice"]) {
     await expect(profile.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
   const toc = profile.getByRole("navigation", { name: "Sur cette page" });
@@ -125,7 +125,7 @@ test("A22 — Mon cabinet : sections, sommaire et barre d’enregistrement", asy
   const firstName = profile.getByLabel("Prénom");
   const before = await firstName.inputValue();
   await firstName.fill(`${before}x`);
-  await profile.getByLabel("Bio courte").fill("Une bio de test");
+  await profile.getByLabel("Nom de l’entreprise").fill("Entreprise de test");
   await expect(status).toHaveText("2 modifications non enregistrées");
   await page.screenshot(shot("a22-cabinet-modifie"));
 
@@ -133,8 +133,9 @@ test("A22 — Mon cabinet : sections, sommaire et barre d’enregistrement", asy
   await expect(firstName).toHaveValue(before);
   await expect(status).toHaveText("");
 
-  await toc.getByRole("link", { name: "Présentation" }).click();
-  await expect(profile.getByLabel("Bio courte")).toBeInViewport();
+  // La présentation est passée dans « Présentation et lien » (2026-12-19).
+  await toc.getByRole("link", { name: "Secteur et mode d’exercice" }).click();
+  await expect(profile.getByRole("heading", { name: "Secteur et mode d’exercice", exact: true })).toBeInViewport();
 });
 
 test("A22 — Mon cabinet sur téléphone : la barre reste au-dessus de la barre du bas", async ({ page }) => {

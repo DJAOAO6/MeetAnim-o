@@ -184,7 +184,8 @@ test("une photo de téléphone de plusieurs Mo s'enregistre, réduite, et survit
   const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
   const page = await context.newPage();
   try {
-    await page.goto(`${BASE}/dashboard/parametres?tab=cabinet`, { waitUntil: "networkidle" });
+    // La photo se règle dans « Présentation et lien » depuis le 2026-12-19.
+    await page.goto(`${BASE}/dashboard/parametres?tab=public`, { waitUntil: "networkidle" });
     const picker = page.locator("div", { has: page.getByText("Photo", { exact: true }) }).locator('input[type="file"]').first();
     await picker.setInputFiles({ name: "photo-telephone.jpg", mimeType: "image/jpeg", buffer: photo });
     // L'aperçu ne change qu'une fois la réduction terminée : c'est lui qu'on
@@ -194,7 +195,7 @@ test("une photo de téléphone de plusieurs Mo s'enregistre, réduite, et survit
     await page.getByRole("button", { name: /enregistrer les modifications/i }).first().click();
     // Le message de réussite, pas n'importe quel « enregistr… » : le bouton
     // lui-même en contient un, et la base était lue avant l'écriture.
-    await expect(page.getByText("Profil enregistré", { exact: false }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Profil( public)? enregistré/).first()).toBeVisible({ timeout: 15000 });
 
     const [after] = await sql`SELECT photo FROM "BusinessProfile" WHERE id = ${before.id}`;
     const stored = String(after.photo ?? "");

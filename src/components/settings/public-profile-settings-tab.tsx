@@ -22,8 +22,7 @@ type PublicProfileSettingsTabProps = {
  * rétablir ce que l'autre vient d'enregistrer.
  */
 export const PUBLIC_PROFILE_FIELDS = [
-  "slug", "coverPicture", "tagline", "cabinetName", "acceptedPayments", "website", "facebook", "instagram", "linkedin",
-  "cabinetInstructions", "parkingInformation", "accessibilityInformation",
+  "slug", "photo", "logo", "coverPicture", "tagline", "bio", "acceptedPayments", "website", "facebook", "instagram", "linkedin",
   "showPhonePublicly", "showAddressPublicly", "showHoursPublicly", "showSocialsPublicly", "showPaymentsPublicly",
 ] as const satisfies readonly (keyof ProfileSettings)[];
 
@@ -57,22 +56,20 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
       <fieldset disabled={!canEdit} className="space-y-6 disabled:opacity-60">
         <BookingLinkCard slug={draft.slug} savedSlug={value.slug} onSlugChange={(next) => update("slug", next)} />
         <Card className="p-5 sm:p-6">
-          <SectionTitle title="Profil public" description="Ce qui apparaît en haut de votre page de réservation, en plus de votre photo, de votre nom et de votre présentation, réglés dans « Mon cabinet »." />
-          <div className="mb-6">
+          <SectionTitle title="Votre présentation" description="Ce que vos clients voient en haut de votre page de réservation. Votre nom, votre métier et votre adresse viennent de « Mon cabinet »." />
+          <div className="mb-6 grid gap-4 sm:grid-cols-3">
+            <ImagePicker label="Photo" value={draft.photo} onChange={(next) => update("photo", next)} />
+            <ImagePicker label="Logo (facultatif)" value={draft.logo} onChange={(next) => update("logo", next)} shape="square" />
             <ImagePicker label="Photo de couverture" value={draft.coverPicture ?? ""} onChange={(next) => update("coverPicture", next || null)} />
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <Field label="Phrase d’accroche" hint="Très courte, affichée juste sous votre nom (ex. « Ostéopathe animalier diplômée et certifiée »).">
-                <input value={draft.tagline ?? ""} onChange={(event) => updateText("tagline", event.target.value)} className={inputClassName} maxLength={140} />
-              </Field>
-            </div>
-            <div className="md:col-span-2">
-              <Field label="Nom du cabinet" hint="Affiché au-dessus de l’adresse, ex. « Centre Rivada ». Laissez vide s’il n’y en a pas.">
-                <input value={draft.cabinetName ?? ""} onChange={(event) => updateText("cabinetName", event.target.value)} className={inputClassName} />
-              </Field>
-            </div>
-            <Field label="Moyens de paiement acceptés"><input value={draft.acceptedPayments ?? ""} onChange={(event) => updateText("acceptedPayments", event.target.value)} className={inputClassName} placeholder="Ex. Chèque, espèces ou virement" /></Field>
+          <div className="grid gap-4">
+            <Field label="Phrase d’accroche" hint="Très courte, affichée juste sous votre nom (ex. « Ostéopathe animalier diplômée et certifiée »).">
+              <input value={draft.tagline ?? ""} onChange={(event) => updateText("tagline", event.target.value)} className={inputClassName} maxLength={140} />
+            </Field>
+            <Field label="Présentation" hint="Quelques lignes sur votre approche, dans la partie « À propos » de votre page.">
+              <textarea value={draft.bio} onChange={(event) => update("bio", event.target.value)} className={textareaClassName} />
+            </Field>
+            <Field label="Moyens de paiement acceptés"><input value={draft.acceptedPayments ?? ""} onChange={(event) => updateText("acceptedPayments", event.target.value)} className={`${inputClassName} md:max-w-md`} placeholder="Ex. Chèque, espèces ou virement" /></Field>
           </div>
         </Card>
 
@@ -83,15 +80,6 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
             <Field label="Facebook"><input type="text" inputMode="url" autoComplete="url" value={draft.facebook ?? ""} onChange={(event) => updateText("facebook", event.target.value)} className={inputClassName} placeholder="https://facebook.com/…" /></Field>
             <Field label="Instagram"><input type="text" inputMode="url" autoComplete="url" value={draft.instagram ?? ""} onChange={(event) => updateText("instagram", event.target.value)} className={inputClassName} placeholder="https://instagram.com/…" /></Field>
             <Field label="LinkedIn"><input type="text" inputMode="url" autoComplete="url" value={draft.linkedin ?? ""} onChange={(event) => updateText("linkedin", event.target.value)} className={inputClassName} placeholder="https://linkedin.com/in/…" /></Field>
-          </div>
-        </Card>
-
-        <Card className="p-5 sm:p-6">
-          <SectionTitle title="Informations pratiques du cabinet" description="Affichées sous l’adresse, uniquement si renseignées." />
-          <div className="grid gap-4">
-            <Field label="Instructions d’accès"><textarea value={draft.cabinetInstructions ?? ""} onChange={(event) => updateText("cabinetInstructions", event.target.value)} className={textareaClassName} placeholder="Ex. 2e étage, interphone au nom de…" /></Field>
-            <Field label="Stationnement"><textarea value={draft.parkingInformation ?? ""} onChange={(event) => updateText("parkingInformation", event.target.value)} className={textareaClassName} placeholder="Ex. Parking gratuit devant le cabinet" /></Field>
-            <Field label="Accessibilité"><textarea value={draft.accessibilityInformation ?? ""} onChange={(event) => updateText("accessibilityInformation", event.target.value)} className={textareaClassName} placeholder="Ex. Accès de plain-pied, PMR" /></Field>
           </div>
         </Card>
 

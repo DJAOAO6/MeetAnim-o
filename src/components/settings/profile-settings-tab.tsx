@@ -5,7 +5,7 @@ import { registrationNumberState, requiresRna, type VerificationStatus } from "@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
-import { Field, ImagePicker, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
+import { Field, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Button } from "@/components/ui/button";
 import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import type { ProfileSettings } from "@/data/settings";
@@ -27,8 +27,9 @@ type ProfileSettingsTabProps = {
 
 /** Les champs que ce formulaire modifie, comptés dans « N modifications ». */
 const TRACKED_FIELDS = [
-  "photo", "logo", "firstName", "lastName", "profession", "company", "registrationNumber",
-  "phone", "email", "address", "postalCode", "city", "location", "bio",
+  "firstName", "lastName", "profession", "company", "registrationNumber",
+  "phone", "email", "address", "postalCode", "city", "location",
+  "cabinetName", "cabinetInstructions", "parkingInformation", "accessibilityInformation",
   "practiceMode", "departureLabel", "departureAddress",
 ] as const satisfies readonly (keyof ProfileSettings)[];
 
@@ -44,7 +45,6 @@ const SECTIONS = [
   { id: "cabinet-vous", label: "Vous" },
   { id: "cabinet-contact", label: "Contact et cabinet" },
   { id: "cabinet-secteur", label: "Secteur et mode d’exercice" },
-  { id: "cabinet-presentation", label: "Présentation" },
 ] as const;
 
 /** Une section de la page : carte titrée, repérée par le sommaire. */
@@ -130,11 +130,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
         <div role="status" className="rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft px-4 py-3 text-sm font-bold text-animeo-warning">Vous n’avez pas la permission de modifier les paramètres publics. Contactez un administrateur.</div>
       ) : null}
       <fieldset disabled={!canEdit} className="min-w-0 space-y-4 disabled:opacity-60">
-      <CabinetSection id="cabinet-vous" title="Vous" description="Sur votre espace et votre page de réservation.">
-        <div className="mb-5 grid gap-4 sm:grid-cols-2">
-          <ImagePicker label="Photo" value={draft.photo} onChange={(next) => update("photo", next)} />
-          <ImagePicker label="Logo (facultatif)" value={draft.logo} onChange={(next) => update("logo", next)} shape="square" />
-        </div>
+      <CabinetSection id="cabinet-vous" title="Vous" description="Qui vous êtes : votre nom, votre métier, votre entreprise. Votre photo et votre présentation se règlent dans « Présentation et lien ».">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Prénom"><input value={draft.firstName} onChange={(event) => update("firstName", event.target.value)} className={inputClassName} autoComplete="given-name" required /></Field>
           <Field label="Nom"><input value={draft.lastName} onChange={(event) => update("lastName", event.target.value)} className={inputClassName} autoComplete="family-name" required /></Field>
@@ -165,6 +161,16 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
             </Field>
             <Field label="Code postal"><input value={draft.postalCode} onChange={(event) => update("postalCode", event.target.value)} className={inputClassName} inputMode="numeric" autoComplete="postal-code" /></Field>
             <Field label="Ville"><input value={draft.city} onChange={(event) => update("city", event.target.value)} className={inputClassName} autoComplete="address-level2" /></Field>
+          </div>
+        ) : null}
+        {hasCabinet(draft.practiceMode) ? (
+          <div className="mt-4 grid gap-4">
+            <Field label="Nom du cabinet" hint="Facultatif : affiché au-dessus de l’adresse, ex. « Centre Rivada »."><input value={draft.cabinetName ?? ""} onChange={(event) => update("cabinetName", event.target.value || null)} className={`${inputClassName} md:max-w-md`} /></Field>
+            <Field label="Instructions d’accès"><textarea value={draft.cabinetInstructions ?? ""} onChange={(event) => update("cabinetInstructions", event.target.value || null)} className={textareaClassName} placeholder="Ex. 2e étage, interphone au nom de…" /></Field>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Stationnement"><textarea value={draft.parkingInformation ?? ""} onChange={(event) => update("parkingInformation", event.target.value || null)} className={textareaClassName} placeholder="Ex. Parking gratuit devant le cabinet" /></Field>
+              <Field label="Accessibilité"><textarea value={draft.accessibilityInformation ?? ""} onChange={(event) => update("accessibilityInformation", event.target.value || null)} className={textareaClassName} placeholder="Ex. Accès de plain-pied, PMR" /></Field>
+            </div>
           </div>
         ) : null}
       </CabinetSection>
@@ -216,10 +222,6 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
             </Field>
           </div>
         )}
-      </CabinetSection>
-
-      <CabinetSection id="cabinet-presentation" title="Présentation" description="Quelques lignes sur votre approche, affichées sur votre page de réservation.">
-        <Field label="Bio courte"><textarea value={draft.bio} onChange={(event) => update("bio", event.target.value)} className={textareaClassName} /></Field>
       </CabinetSection>
 
       {/* Toujours à portée, collée au bas de l'écran (au-dessus de la barre

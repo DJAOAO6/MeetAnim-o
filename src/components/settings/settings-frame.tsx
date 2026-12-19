@@ -40,7 +40,7 @@ const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
   {
     label: "Page de réservation",
     sections: [
-      { id: "public", label: "Lien et infos publiques", icon: Globe },
+      { id: "public", label: "Présentation et lien", icon: Globe },
       { id: "booking-page", label: "Mise en page", icon: PanelsTopLeft, module: "PUBLIC_PAGE" },
     ],
   },
