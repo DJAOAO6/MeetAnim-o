@@ -590,6 +590,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     // Tout déplacement s'ouvre sur la page des secteurs : l'ancien écran
     // des tournées n'est plus proposé (décision du 2026-12-19).
     void tourId;
+    if (!canCloseSlots) {
+      notify.info("Les secteurs d’intervention sont gérés par le titulaire du compte.");
+      return;
+    }
     router.push("/dashboard/secteurs");
   }
 

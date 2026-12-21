@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
 import { chooseMapMode, closeMapFilters, mapFilter } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
+import { withSectorRight } from "./helpers/sector-right";
 
 config({ path: ".env.local" });
 
@@ -63,7 +64,7 @@ test.describe("Carte clients — informations d'un secteur", () => {
   test.beforeAll(async () => { await cleanup(); await seed(); });
   test.afterAll(cleanup);
 
-  test("comptes expliqués, actions, et suggestion de tournée", async ({ page }) => {
+  test("comptes expliqués, actions, et suggestion de tournée", async ({ page }) => withSectorRight(async () => {
     await login(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(secteur, { waitUntil: "networkidle" });
@@ -88,7 +89,7 @@ test.describe("Carte clients — informations d'un secteur", () => {
     await page.getByTestId("map-insights").getByRole("button", { name: "Voir les 3" }).click();
     await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Relances");
     await expect(await mapFilter(page, "Suivi des visites", "Plus de 12 mois ou jamais")).toBeChecked();
-  });
+  }));
 
   test("les groupes de points disent ce qu'ils contiennent, selon le mode", async ({ page }) => {
     await login(page);

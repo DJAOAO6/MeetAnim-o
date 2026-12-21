@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { hasPermission } from "@/lib/auth/permissions";
 import { Building2, CalendarClock, Check, ChevronDown, House, Navigation, Route, UserRound } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
@@ -210,6 +212,7 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
   filter: ZoneFilter | null;
   onFilter: (filter: ZoneFilter | null) => void;
 }) {
+  const canManageSectors = hasPermission(useCurrentUser(), "MANAGE_PUBLIC_SETTINGS");
   const chip = (active: boolean) => `inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${active ? "bg-animeo-dark text-white" : "bg-animeo-bg text-animeo-muted hover:text-animeo-dark"}`;
   const zoneNames = (ids: string[]) => ids.map((id) => zones.find((zone) => zone.id === id)?.name).filter(Boolean).join(", ");
   return (
@@ -266,9 +269,11 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
         ) : null}
       </section>
 
-      <Link href="/dashboard/secteurs" className="inline-flex min-h-9 items-center text-xs font-extrabold text-animeo underline underline-offset-4 transition hover:text-animeo-hover">
-        Organiser dans Secteurs
-      </Link>
+      {canManageSectors ? (
+        <Link href="/dashboard/secteurs" className="inline-flex min-h-9 items-center text-xs font-extrabold text-animeo underline underline-offset-4 transition hover:text-animeo-hover">
+          Organiser dans Secteurs
+        </Link>
+      ) : null}
     </div>
   );
 }

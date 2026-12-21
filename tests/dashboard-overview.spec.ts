@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { withSectorRight } from "./helpers/sector-right";
 
 config({ path: ".env.local" });
 
@@ -113,7 +114,7 @@ test("les demandes en attente sont à côté du planning, chaque ligne s'ouvre d
   }
 });
 
-test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) => {
+test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) => withSectorRight(async () => {
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   const journeys: Array<[string, RegExp, RegExp]> = [
@@ -128,7 +129,7 @@ test("les liens du tableau de bord mènent aux bonnes pages", async ({ page }) =
     await page.getByTestId(block).getByRole("link", { name: linkName }).first().click();
     await expect(page, `« ${linkName.source} » doit mener à ${destination.source}`).toHaveURL(destination);
   }
-});
+}));
 
 test("« Nouveau rendez-vous » ouvre le formulaire de création existant", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { hasPermission, type PermissionKey } from "@/lib/auth/permissions";
 import { hasModule, type ModuleKey } from "@/lib/modules";
 
 /**
@@ -15,7 +16,7 @@ import { hasModule, type ModuleKey } from "@/lib/modules";
  */
 export const OPEN_MENU_EVENT = "dashboard:open-menu";
 
-type BottomNavItem = { label: string; href: string; icon: IconName; module?: ModuleKey };
+type BottomNavItem = { label: string; href: string; icon: IconName; module?: ModuleKey; permission?: PermissionKey };
 
 /**
  * Les quatre destinations les plus utilisées au quotidien — le reste (carte,
@@ -31,8 +32,8 @@ const items: BottomNavItem[] = [
   { label: "Accueil", href: "/dashboard", icon: "dashboard" },
   { label: "Agenda", href: "/dashboard/agenda", icon: "agenda" },
   { label: "Clients", href: "/dashboard/clients", icon: "clients" },
-  { label: "Secteurs", href: "/dashboard/secteurs", icon: "tournees", module: "TOURS" },
-  // Sans le module Tournées, la quatrième place revient aux relances
+  { label: "Secteurs", href: "/dashboard/secteurs", icon: "tournees", module: "TOURS", permission: "MANAGE_PUBLIC_SETTINGS" },
+  // Sans le module Secteurs, ou sans le droit de les gérer, la quatrième place revient aux relances
   // (une seule des deux est affichée, voir plus bas).
   { label: "Relances", href: "/dashboard/rappels", icon: "bell", module: "REMINDERS" },
 ];
@@ -44,8 +45,9 @@ function isActive(pathname: string, href: string) {
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const modules = useCurrentUser()?.modules ?? [];
-  const visibleItems = items.filter((item) => !item.module || hasModule(modules, item.module)).slice(0, 4);
+  const user = useCurrentUser();
+  const modules = user?.modules ?? [];
+  const visibleItems = items.filter((item) => (!item.module || hasModule(modules, item.module)) && (!item.permission || hasPermission(user, item.permission))).slice(0, 4);
 
   return (
     <nav

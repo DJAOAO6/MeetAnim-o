@@ -1,4 +1,5 @@
 import type { NavigationAssetKey } from "@/data/dashboard-theme";
+import type { PermissionKey } from "@/lib/auth/permissions";
 import type { ModuleKey } from "@/lib/modules";
 
 /**
@@ -26,6 +27,8 @@ export type NavigationEntry = {
   requiresFinances?: boolean;
   /** Module dont la page dépend (src/lib/modules.ts) ; absent : socle. */
   module?: ModuleKey;
+  /** Droit sans lequel la page se refuse : le lien ne s'affiche pas. */
+  permission?: PermissionKey;
 };
 
 export type NavigationIconName =
@@ -81,7 +84,7 @@ export const navigationGroups: NavigationGroup[] = [
     icon: "car",
     label: "Déplacements",
     items: [
-      { label: "Secteurs", href: "/dashboard/secteurs", icon: "route", assetKey: "tournees", module: "TOURS" },
+      { label: "Secteurs", href: "/dashboard/secteurs", icon: "route", assetKey: "tournees", module: "TOURS", permission: "MANAGE_PUBLIC_SETTINGS" },
       { label: "Carte des clients", shortLabel: "Carte", href: "/dashboard/carte", icon: "mapPinned", assetKey: "map", module: "TOURS" },
     ],
   },

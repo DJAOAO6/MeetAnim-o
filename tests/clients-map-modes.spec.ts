@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
 import { clickMapFilter, closeMapFilters } from "./helpers/map-filters";
 import { neon } from "./helpers/sql";
+import { withSectorRight } from "./helpers/sector-right";
 
 config({ path: ".env.local" });
 
@@ -124,7 +125,7 @@ test.describe("Carte clients — modes", () => {
     await expect.poll(() => page.url()).toContain("suivi=recent");
   });
 
-  test("Tournées : zones, tournée prévue, clients rattachés ou non", async ({ page }) => {
+  test("Tournées : zones, tournée prévue, clients rattachés ou non", async ({ page }) => withSectorRight(async () => {
     await page.goto("/dashboard/carte?mode=tournees", { waitUntil: "networkidle" });
     const panel = page.getByTestId("map-tours-panel");
     await expect(panel.getByRole("button", { name: /Tournée ModesE2E/ })).toBeVisible();
@@ -141,5 +142,5 @@ test.describe("Carte clients — modes", () => {
     await expect(clientRow(page, "ModesDansZoneE2E")).toBeVisible();
     // Les déplacements s'organisent dans Secteurs depuis le 2026-12-19.
     await expect(panel.getByRole("link", { name: "Organiser dans Secteurs" })).toHaveAttribute("href", "/dashboard/secteurs");
-  });
+  }));
 });

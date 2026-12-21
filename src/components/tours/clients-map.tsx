@@ -19,6 +19,7 @@ import { sendRemindersBulkAction } from "@/lib/reminders-actions";
 import { hasModule } from "@/lib/modules";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { hasPermission } from "@/lib/auth/permissions";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal } from "@/components/ui/modal";
@@ -306,6 +307,7 @@ function subscribePhone(onChange: () => void) {
 }
 
 export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = "BOTH", zones = [], plannedTours = [], appointments = [], todayId: todayIdProp, savedViews = [] }: ClientsMapProps) {
+  const canManageSectors = hasPermission(useCurrentUser(), "MANAGE_PUBLIC_SETTINGS");
   const { theme } = useDashboardTheme();
   const router = useRouter();
   const pathname = usePathname();
@@ -1513,7 +1515,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
               {tourSuggestion.length > 0 ? (
                 <InsightLine icon={<Route aria-hidden="true" className="h-4 w-4" />}>
                   <p className="min-w-0 flex-1">{tourSuggestion.length} clients à relancer sont regroupés dans cette zone.</p>
-                  <Link href="/dashboard/secteurs" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md} shrink-0`}>Planifier une intervention</Link>
+                  {canManageSectors ? <Link href="/dashboard/secteurs" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md} shrink-0`}>Planifier une intervention</Link> : null}
                 </InsightLine>
               ) : null}
             </ul>

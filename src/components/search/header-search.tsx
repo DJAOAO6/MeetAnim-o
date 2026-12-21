@@ -13,6 +13,7 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { useReminders } from "@/components/dashboard/reminders-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
+import { hasPermission, type PermissionKey } from "@/lib/auth/permissions";
 import { hasModule, type ModuleKey } from "@/lib/modules";
 
 /**
@@ -43,7 +44,7 @@ type Option = Choice & {
   label: string;
 };
 
-type QuickAction = { label: string; keywords: string; icon: LucideIcon; href?: string; run?: "new-appointment"; module?: ModuleKey };
+type QuickAction = { label: string; keywords: string; icon: LucideIcon; href?: string; run?: "new-appointment"; module?: ModuleKey; permission?: PermissionKey };
 
 const QUICK_ACTIONS: QuickAction[] = [
   { label: "Nouveau rendez-vous", keywords: "nouveau rendez-vous rdv creer ajouter consultation", icon: CalendarPlus, run: "new-appointment" },
@@ -51,7 +52,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   { label: "Demandes à traiter", keywords: "demandes attente reservation en ligne accepter", icon: Inbox, href: "/dashboard/agenda?demandes=1" },
   { label: "Clients et animaux", keywords: "clients animaux fiches liste", icon: Users, href: "/dashboard/clients" },
   { label: "Relances", keywords: "relances rappels relancer", icon: Send, href: "/dashboard/rappels", module: "REMINDERS" },
-  { label: "Secteurs d’intervention", keywords: "secteurs tournees trajet route domicile intervention", icon: Route, href: "/dashboard/secteurs", module: "TOURS" },
+  { label: "Secteurs d’intervention", keywords: "secteurs tournees trajet route domicile intervention", icon: Route, href: "/dashboard/secteurs", module: "TOURS", permission: "MANAGE_PUBLIC_SETTINGS" },
   { label: "Disponibilités", keywords: "disponibilites horaires fermeture conges", icon: Clock, href: "/dashboard/parametres?tab=availability" },
   { label: "Paramètres", keywords: "parametres reglages", icon: Settings, href: "/dashboard/parametres" },
   { label: "Mon compte", keywords: "mon compte mot de passe profil", icon: KeyRound, href: "/dashboard/parametres/compte" },
@@ -206,6 +207,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
     const words = normalized.split(/\s+/).filter(Boolean);
     for (const action of QUICK_ACTIONS) {
       if (action.module && !hasModule(currentUser?.modules, action.module)) continue;
+      if (action.permission && !hasPermission(currentUser, action.permission)) continue;
       const haystack = normalizeForSearch(`${action.label} ${action.keywords}`).split(/[\s’'-]+/);
       if (!words.every((word) => haystack.some((token) => token.startsWith(word)))) continue;
       actions.push({
@@ -218,7 +220,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
     }
 
     return { people, approximate, appointments: appointmentOptions, actions: actions.slice(0, 4) };
-  }, [searchable, results, normalized, appointments, reminders, currentUser?.modules, openManager, openNewAppointment]);
+  }, [searchable, results, normalized, appointments, reminders, currentUser, openManager, openNewAppointment]);
 
   const sections: Array<{ label: string; list: Option[] }> = [
     { label: "Animaux et clients", list: groups.people },

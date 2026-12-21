@@ -331,6 +331,39 @@ test("pas d'avertissement « au-delà du secteur habituel » pour une adresse co
   }
 });
 
+test("sans le droit de gérer les secteurs, aucun menu n'y mène", async ({ page }) => {
+  const [account] = await sql`SELECT permissions FROM "User" WHERE email = ${EMAIL}`;
+  await sql`UPDATE "User" SET permissions = array_remove(permissions, 'MANAGE_PUBLIC_SETTINGS') WHERE email = ${EMAIL}`;
+  try {
+    await login(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard/carte");
+    await expect(page.getByRole("link", { name: "Carte des clients" }).first()).toBeVisible();
+    await expect(page.locator('a[href="/dashboard/secteurs"]')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+    const bar = page.getByRole("navigation", { name: "Navigation principale (mobile)" });
+    await expect(bar.getByRole("link", { name: "Clients" })).toBeVisible();
+    await expect(page.locator('a[href="/dashboard/secteurs"]')).toHaveCount(0);
+  } finally {
+    await sql`UPDATE "User" SET permissions = ${account.permissions}::text[] WHERE email = ${EMAIL}`;
+  }
+});
+
+test("dans « Planifier », le nombre de clients ne couvre pas les boutons de zoom", async ({ page }) => {
+  await login(page);
+  await page.goto("/dashboard/secteurs");
+  await page.getByRole("button", { name: "Planifier une intervention" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Planifier une intervention" });
+  await dialog.getByLabel("Secteur", { exact: true }).selectOption({ label: SECTOR });
+  const badge = dialog.locator("p").filter({ hasText: "dans ce secteur" });
+  await expect(badge).toBeVisible();
+  const zoom = (await dialog.locator(".leaflet-control-zoom").boundingBox())!;
+  const box = (await badge.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(zoom.y + zoom.height);
+  if (process.env.SHOTS) await dialog.screenshot({ path: `${process.env.SHOTS}/planifier.png` });
+});
+
 test("supprimer un secteur d'un coup annule ses interventions", async ({ page }) => {
   await login(page);
   await page.goto("/dashboard/secteurs");

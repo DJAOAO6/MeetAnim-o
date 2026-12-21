@@ -241,15 +241,15 @@ export function PlanInterventionModal({ sectors, clients, cabinet, prefill, dupl
               clients={clients}
               cabinet={cabinet}
               heightClassName="h-full"
+              bottomOverlay={perimeter ? (
+                <p className="rounded-lg bg-animeo-surface/95 px-3 py-2 text-sm shadow-sm">
+                  <strong className="tabular-nums text-animeo-dark">{clientCount} client{clientCount > 1 ? "s" : ""}</strong>
+                  <span className="text-animeo-muted"> dans ce secteur</span>
+                </p>
+              ) : null}
               onRadiusChange={sectorMode === "new" && draft.shape === "radius" ? (km, phase) => { if (phase === "commit") setDraft((current) => ({ ...current, radiusKm: Math.max(1, Math.min(150, Math.round(km))) })); } : undefined}
               handleKey={draft.place?.center ? Math.round(draft.place.center.lat * 1e5) : 0}
             />
-            {perimeter ? (
-              <p className="pointer-events-none absolute left-3 top-3 z-[500] rounded-lg bg-animeo-surface/95 px-3 py-2 text-sm shadow-sm">
-                <strong className="tabular-nums text-animeo-dark">{clientCount} client{clientCount > 1 ? "s" : ""}</strong>
-                <span className="text-animeo-muted"> dans ce secteur</span>
-              </p>
-            ) : null}
           </div>
 
           <section aria-labelledby="plan-recap" className="rounded-xl border border-animeo-border bg-animeo-surface-alt p-4">

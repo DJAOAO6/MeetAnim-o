@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/test";
+import { withSectorRight } from "./helpers/sector-right";
 
 /**
  * Lot 1 du cahier des charges V3 (maquette validée par Loïc le 7 décembre
@@ -11,7 +12,7 @@ import { expect, test } from "./helpers/test";
 
 const shot = (name: string) => ({ path: `test-results/lot1/${name}.png` });
 
-test("A07 — tablette 820 px : colonne icône + nom, menu complet par-dessus la page", async ({ page }) => {
+test("A07 — tablette 820 px : colonne icône + nom, menu complet par-dessus la page", async ({ page }) => withSectorRight(async () => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto("/dashboard", { waitUntil: "networkidle" });
 
@@ -47,7 +48,7 @@ test("A07 — tablette 820 px : colonne icône + nom, menu complet par-dessus la
   // La souris quitte le menu : sinon il se déplierait au survol, à raison.
   await page.mouse.move(600, 600);
   await expect.poll(async () => (await menu.boundingBox())?.width).toBe(88);
-});
+}));
 
 test("A07 — à 1440 px, le réglage de l'ordinateur reste maître", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

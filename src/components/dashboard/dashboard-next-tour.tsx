@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { hasPermission } from "@/lib/auth/permissions";
 import { useMemo } from "react";
 import { DashboardCard, DashboardEmptyState, dashboardFooterLinkClassName } from "@/components/dashboard/dashboard-card";
 import { Icon } from "@/components/ui/icon";
@@ -40,6 +42,8 @@ function nextOccurrenceInDays(tour: Tour, clockKnown: boolean): number | null {
 }
 
 export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: Tour[]; zones: Zone[]; tourAppointments: Record<string, TourAppointment[]> }) {
+  // Sans le droit de gérer les secteurs, leur page se refuse : pas de lien.
+  const canManageSectors = hasPermission(useCurrentUser(), "MANAGE_PUBLIC_SETTINGS");
   // L'heure du navigateur seulement après l'hydratation : le rendu serveur ne la connaît pas.
   const mounted = useHasMounted();
   const next = useMemo(() => {
@@ -75,7 +79,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
       title={nextTour ? nextTour.name : "Aucune intervention programmée"}
       subtitle={nextTour ? (zone?.name ?? "Secteur non défini") : undefined}
       footer={
-        nextTour ? (
+        nextTour ? (canManageSectors || mapsResult.links.length > 0) && (
           <div className="flex flex-wrap gap-2">
             {mapsResult.links.map((link) => (
               <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-animeo px-4 text-sm font-semibold text-white transition hover:bg-animeo-hover lg:min-h-10">
@@ -83,9 +87,9 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
                 {mapsResult.links.length > 1 ? link.label : "Itinéraire"}
               </a>
             ))}
-            <Link href={nextTourHref} className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir dans Secteurs</Link>
+            {canManageSectors ? <Link href={nextTourHref} className={`flex-1 ${dashboardFooterLinkClassName()}`}><Icon name="tournees" className="h-4 w-4" />Voir dans Secteurs</Link> : null}
           </div>
-        ) : (
+        ) : canManageSectors && (
           <Link href="/dashboard/secteurs" className={dashboardFooterLinkClassName()}><Icon name="tournees" className="h-4 w-4" />Planifier une intervention</Link>
         )
       }
@@ -107,7 +111,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
           ) : (
             <div data-testid="tour-empty" className="rounded-lg border border-dashed border-animeo-border-strong px-4 py-3 text-center text-sm text-animeo-muted">
               Aucun rendez-vous pris pour cette intervention.{" "}
-              <Link href={nextTourHref} className="font-semibold text-animeo-dark underline-offset-2 hover:underline">Ajouter des rendez-vous</Link>
+              {canManageSectors ? <Link href={nextTourHref} className="font-semibold text-animeo-dark underline-offset-2 hover:underline">Ajouter des rendez-vous</Link> : null}
             </div>
           )}
         </>
