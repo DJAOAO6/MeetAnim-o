@@ -9,7 +9,7 @@ import { SectorMap } from "@/components/sectors/sector-map";
 import { draftPerimeter, draftToSectorInput, EMPTY_DRAFT, PerimeterPicker, type PerimeterDraft } from "@/components/sectors/perimeter-picker";
 import type { InterventionPolicy, Point } from "@/lib/interventions";
 import { saveInterventionAction } from "@/lib/sectors-actions";
-import { clientsInPerimeter, hourLabel, longDateLabel, minutesOf, perimeterSentence, RECURRENCE_OPTIONS, TIME_PRESETS, type InterventionView, type SectorMapClient, type SectorView } from "@/lib/sectors-shared";
+import { clientsInPerimeter, hourLabel, longDateLabel, minutesOf, perimeterSentence, policyHint, RECURRENCE_OPTIONS, TIME_PRESETS, type InterventionView, type SectorMapClient, type SectorView } from "@/lib/sectors-shared";
 import type { TourRecurrence } from "@/data/tours";
 
 export type PlanPrefill = {
@@ -222,13 +222,13 @@ export function PlanInterventionModal({ sectors, clients, cabinet, prefill, dupl
                 checked={policy === "PRIORITY"}
                 onSelect={() => changed(setPolicy)("PRIORITY")}
                 title="Secteur prioritaire"
-                text="Mis en avant pour les clients du secteur ; les autres peuvent aussi réserver."
+                text={policyHint.PRIORITY}
               />
               <PolicyOption
                 checked={policy === "EXCLUSIVE"}
                 onSelect={() => changed(setPolicy)("EXCLUSIVE")}
                 title="Secteur exclusif"
-                text="Seulement les consultations à domicile dans le secteur."
+                text={policyHint.EXCLUSIVE}
               />
             </div>
           </ModalSection>

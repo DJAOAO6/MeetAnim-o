@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Crosshair, List, Map as MapIcon, MapPin, Maximize2, Minimize2, Plus, TriangleAlert } from "lucide-react";
+import { CalendarPlus, ChevronDown, Crosshair, EyeOff, List, Lock, Map as MapIcon, MapPin, Maximize2, Minimize2, Plus, Repeat, Star, TriangleAlert } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { SectorModal } from "@/components/sectors/sector-modal";
 import type { SectorPerimeter } from "@/lib/interventions";
 import { archiveSectorAction, cancelInterventionAction, setInterventionPublishedAction, skipInterventionDateAction } from "@/lib/sectors-actions";
 import {
-  clientListInPerimeter, dateParts, hourLabel, longDateLabel, perimeterSummary, policyLabel,
+  clientListInPerimeter, dateParts, groupByIntervention, hourLabel, longDateLabel, perimeterSummary, policyHint, policyLabel, recurrenceSentence,
   type InterventionView, type OccurrenceView, type SectorsPageData, type SectorView,
 } from "@/lib/sectors-shared";
 
@@ -50,8 +50,14 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
   // montre d'abord tous les secteurs ; une ligne s'ouvre à un geste.
   const [selection, setSelection] = useState<Selection>(null);
 
-  const selectedOccurrence = selection?.type === "occurrence"
-    ? [...data.upcoming, ...data.past].find((item) => item.interventionId === selection.interventionId && item.dateId === selection.dateId) ?? null
+  const upcomingGroups = useMemo(() => groupByIntervention(data.upcoming, data.interventions), [data.upcoming, data.interventions]);
+  const pastGroups = useMemo(() => groupByIntervention(data.past, data.interventions), [data.past, data.interventions]);
+  const groups = showPast ? pastGroups : upcomingGroups;
+
+  const selectedGroup = selection?.type === "occurrence" ? groups.find((group) => group.item.id === selection.interventionId) ?? null : null;
+  // La date choisie vient d'être retirée : la fiche reste ouverte sur la suivante.
+  const selectedOccurrence = selection?.type === "occurrence" && selectedGroup
+    ? selectedGroup.occurrences.find((occurrence) => occurrence.dateId === selection.dateId) ?? selectedGroup.occurrences[0]
     : null;
   const selectedIntervention = selectedOccurrence ? interventionsById.get(selectedOccurrence.interventionId) ?? null : null;
   const selectedSector = selection?.type === "sector" ? data.sectors.find((sector) => sector.id === selection.id) ?? null : null;
@@ -117,10 +123,9 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
     if (selection?.type === "sector" && selection.id === sector.id) setSelection(null);
   }
 
-  const occurrences = showPast ? data.past : data.upcoming;
   const tabs = [
-    { id: "interventions" as const, label: "Interventions planifiées", shortLabel: "Interventions", count: data.upcoming.length },
-    { id: "sectors" as const, label: "Mes secteurs", shortLabel: "Secteurs", count: data.sectors.length },
+    { id: "interventions" as const, label: "Interventions", count: upcomingGroups.length },
+    { id: "sectors" as const, label: "Mes secteurs", count: data.sectors.length },
   ];
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -155,10 +160,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
         title="Secteurs d’intervention"
         description="Où vous allez, quand, et ce que vos clients peuvent réserver."
         toolbar={(
-          <>
-            <Tabs tabs={tabs} value={tab} onChange={(next) => { setTab(next); setPhoneMap(false); }} label="Secteurs d’intervention" idPrefix="secteurs" />
-            <Button type="button" className="max-lg:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier une intervention</Button>
-          </>
+          <Button type="button" className="max-lg:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier une intervention</Button>
         )}
       />
 
@@ -168,14 +170,16 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
 
       {/* Carte et liste dans un seul espace, comme la Carte des clients
           (maquette validée le 2026-12-19) : la fiche choisie s'ouvre dans la
-          liste, jamais par-dessus la carte. */}
+          liste, jamais par-dessus la carte. Les onglets coiffent la liste
+          qu'ils changent (maquette du 2026-12-22) ; sous 1024 px, ils passent
+          au-dessus de la carte. */}
       <section
         ref={sectionRef}
         aria-label={tab === "interventions" ? "Carte et liste des interventions" : "Carte et liste des secteurs"}
-        className={`flex flex-col overflow-hidden lg:flex-row lg:rounded-2xl lg:border lg:border-animeo-border lg:bg-animeo-surface lg:shadow-raised ${fullscreen ? "h-dvh bg-animeo-surface" : "lg:h-[max(34rem,calc(100dvh-var(--content-top)-6.25rem))]"}`}
+        className={`flex flex-col overflow-hidden max-lg:-mt-4 lg:flex-row lg:rounded-2xl lg:border lg:border-animeo-border lg:bg-animeo-surface lg:shadow-raised ${fullscreen ? "h-dvh bg-animeo-surface" : "lg:h-[max(34rem,calc(100dvh-var(--content-top)-6.25rem))]"}`}
       >
-        <div className={`relative min-h-0 min-w-0 flex-1 ${phoneMap || fullscreen ? "" : "max-lg:hidden"}`}>
-          <div className="h-[60dvh] min-h-[320px] lg:h-full">
+        <div className={`relative min-h-0 min-w-0 flex-1 max-lg:order-2 ${phoneMap || fullscreen ? "max-lg:mt-3" : "max-lg:hidden"}`}>
+          <div className={`min-h-[320px] lg:h-full ${focus ? "h-[50dvh]" : "h-[calc(100dvh-19.5rem)]"}`}>
             {wide || phoneMap ? (
               <SectorMap
                 focus={focus}
@@ -195,39 +199,43 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
 
         <aside
           aria-label={tab === "interventions" ? "Interventions" : "Mes secteurs"}
-          className={`flex min-h-0 flex-col lg:w-[360px] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-animeo-border ${phoneMap ? "max-lg:mt-3" : ""}`}
+          className="flex min-h-0 flex-col max-lg:contents lg:w-[360px] lg:shrink-0 lg:border-l lg:border-animeo-border"
         >
-          <div role="tabpanel" id={`secteurs-panel-${tab}`} aria-labelledby={`secteurs-tab-${tab}`} className="lg:px-3 lg:pb-24">
+          <div className="shrink-0 border-b border-animeo-border max-lg:order-1">
+            <Tabs tabs={tabs} value={tab} onChange={(next) => { setTab(next); setPhoneMap(false); }} label="Secteurs d’intervention" idPrefix="secteurs" variant="underline" stretch />
+          </div>
+          {/* Carte seule sur téléphone : la liste ne dépasse pas derrière les boutons du bas. */}
+          <div role="tabpanel" id={`secteurs-panel-${tab}`} aria-labelledby={`secteurs-tab-${tab}`} className={`max-lg:order-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3 lg:pb-24 ${phoneMap && !focus ? "max-lg:hidden" : ""}`}>
             {tab === "interventions" ? (
               <section aria-label={showPast ? "Interventions passées" : "Interventions à venir"}>
                 <div className="flex min-h-12 items-center justify-between gap-2 lg:px-1">
                   <h2 className="text-sm font-bold text-animeo-dark">{showPast ? "Passées" : "À venir"}</h2>
-                  <button type="button" onClick={() => setShowPast((current) => !current)} className="min-h-11 text-sm font-semibold text-animeo underline-offset-2 hover:underline">
-                    {showPast ? "Revenir aux interventions à venir" : "Voir les interventions passées"}
+                  <button type="button" onClick={() => { setShowPast((current) => !current); setSelection(null); }} className="min-h-11 text-sm font-semibold text-animeo underline-offset-2 hover:underline">
+                    {showPast ? "Revenir à venir" : "Voir les passées"}
                   </button>
                 </div>
-                {occurrences.length === 0 ? (
+                {groups.length === 0 ? (
                   <EmptyState
                     title={showPast ? "Aucune intervention ces deux derniers mois" : "Aucune intervention planifiée"}
                     text={showPast ? "Les interventions passées apparaissent ici." : "Planifiez un déplacement dans un secteur : ses créneaux s’ouvrent à domicile sur votre page de réservation."}
-                    action={showPast ? null : <Button type="button" onClick={() => setPlan({})}>Planifier une intervention</Button>}
+                    action={null}
                   />
                 ) : (
                   <ul className="space-y-2">
-                    {(phoneMap && selectedOccurrence ? occurrences.filter((occurrence) => occurrence === selectedOccurrence) : occurrences).map((occurrence) => {
-                      const item = interventionsById.get(occurrence.interventionId);
-                      if (!item) return null;
-                      const selected = selection?.type === "occurrence" && selection.interventionId === item.id && selection.dateId === occurrence.dateId;
+                    {(phoneMap && selectedIntervention ? groups.filter((group) => group.item === selectedIntervention) : groups).map(({ item, occurrences }) => {
+                      const chosen = item === selectedIntervention ? selectedOccurrence : null;
                       return (
-                        <li key={`${item.id}-${occurrence.dateId}`}>
-                          <OccurrenceItem
+                        <li key={item.id}>
+                          <InterventionItem
                             item={item}
-                            occurrence={occurrence}
-                            selected={selected}
-                            onSelect={() => setSelection(selected ? null : { type: "occurrence", interventionId: item.id, dateId: occurrence.dateId })}
-                            clients={selected ? clientListInPerimeter(data.clients, item.perimeter) : []}
+                            occurrences={occurrences}
+                            chosen={chosen}
+                            past={showPast}
+                            onSelect={() => setSelection(chosen ? null : { type: "occurrence", interventionId: item.id, dateId: occurrences[0].dateId })}
+                            onPick={(dateId) => setSelection({ type: "occurrence", interventionId: item.id, dateId })}
+                            clients={chosen ? clientListInPerimeter(data.clients, item.perimeter) : []}
                             onEdit={() => setPlan({ intervention: item })}
-                            menu={selected ? interventionMenu(item, occurrence.dateId) : []}
+                            menu={chosen ? interventionMenu(item, chosen.dateId) : []}
                           />
                         </li>
                       );
@@ -237,15 +245,13 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
               </section>
             ) : (
               <section aria-label="Mes secteurs">
-                <div className="flex min-h-12 items-center justify-between gap-2 lg:px-1">
-                  <h2 className="text-sm font-bold text-animeo-dark">Mes secteurs</h2>
-                  {data.sectors.length > 0 ? <Button type="button" size="sm" variant="secondary" icon={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={() => setSectorEdit("new")}>Nouveau secteur</Button> : null}
-                </div>
+                <h2 className="sr-only">Mes secteurs</h2>
+                {data.sectors.length > 0 ? <Button type="button" variant="secondary" className="my-3 w-full" icon={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={() => setSectorEdit("new")}>Nouveau secteur</Button> : <div className="h-3" />}
                 {data.sectors.length === 0 ? (
                   <EmptyState title="Aucun secteur enregistré" text="Un secteur est un lieu et un rayon, ou les limites d’une commune, d’un département ou d’une région." action={<Button type="button" onClick={() => setSectorEdit("new")}>Nouveau secteur</Button>} />
                 ) : (
                   <ul className="space-y-2">
-                    {data.sectors.map((sector) => {
+                    {(phoneMap && selectedSector ? [selectedSector] : data.sectors).map((sector) => {
                       const selected = selection?.type === "sector" && selection.id === sector.id;
                       return (
                         <li key={sector.id}>
@@ -273,7 +279,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
       </section>
 
       {/* Téléphone : la carte et la planification sous le pouce. */}
-      <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+72px)] z-30 flex gap-2 px-4 md:bottom-4 md:left-[120px] lg:hidden">
+      <div className="fixed inset-x-0 z-30 flex gap-2 px-4 md:bottom-4 md:left-[120px] lg:hidden max-md:bottom-[calc(env(safe-area-inset-bottom)+57px)] max-md:border-t max-md:border-animeo-border max-md:bg-animeo-bg max-md:py-3">
         <Button type="button" variant="secondary" className="flex-1 shadow-md" icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
           {phoneMap ? "Voir la liste" : "Voir la carte"}
         </Button>
@@ -308,46 +314,93 @@ function DatePill({ dateId }: { dateId: string }) {
   );
 }
 
-function countText(occurrence: OccurrenceView): string {
-  if (occurrence.confirmed === 0 && occurrence.pending === 0) return "Aucun rendez-vous pour l’instant";
+function countText(confirmed: number, pending: number): string {
+  if (confirmed === 0 && pending === 0) return "Aucun rendez-vous pour l’instant";
   const parts = [];
-  if (occurrence.confirmed > 0) parts.push(`${occurrence.confirmed} rendez-vous`);
-  if (occurrence.pending > 0) parts.push(`${occurrence.pending} demande${occurrence.pending > 1 ? "s" : ""} en attente`);
+  if (confirmed > 0) parts.push(`${confirmed} rendez-vous`);
+  if (pending > 0) parts.push(confirmed > 0 ? `${pending} en attente` : `${pending} demande${pending > 1 ? "s" : ""} en attente`);
   return parts.join(" · ");
 }
 
 const itemFrame = (selected: boolean) => `rounded-xl border bg-animeo-surface transition ${selected ? "border-animeo shadow-sm" : "border-animeo-border hover:border-animeo-border-strong"}`;
 
-/** Une intervention de la liste ; choisie, elle s'ouvre sur place. */
-function OccurrenceItem({ item, occurrence, selected, onSelect, clients, onEdit, menu }: { item: InterventionView; occurrence: OccurrenceView; selected: boolean; onSelect: () => void; clients: ZoneClient[]; onEdit: () => void; menu: ActionMenuItem[] }) {
+/** Qui peut réserver : l'information la plus utile de la fiche, jamais dans la ligne grise. */
+function BookingBadge({ item }: { item: InterventionView }) {
+  const base = "inline-flex min-h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold";
+  if (!item.published) return <span className={`${base} border-transparent bg-animeo-soft text-animeo-dark`}><EyeOff aria-hidden="true" className="h-3.5 w-3.5" />Non publiée</span>;
+  if (item.policy === "EXCLUSIVE") return <span className={`${base} border-transparent bg-place-sector-soft text-place-sector-text`}><Lock aria-hidden="true" className="h-3.5 w-3.5" />{policyLabel.EXCLUSIVE}</span>;
+  return <span className={`${base} border-place-sector/50 text-place-sector-text`}><Star aria-hidden="true" className="h-3.5 w-3.5" />{policyLabel.PRIORITY}</span>;
+}
+
+/** Au-delà, les dates suivantes attendent derrière « + N dates ». */
+const DATES_SHOWN = 6;
+
+/** Les dates d'une intervention répétée ; les actions de la fiche portent sur la date choisie. */
+function DateGrid({ occurrences, chosen, past, onPick }: { occurrences: OccurrenceView[]; chosen: OccurrenceView; past: boolean; onPick: (dateId: string) => void }) {
+  const [all, setAll] = useState(false);
+  const cut = !all && occurrences.length > DATES_SHOWN;
+  const shown = cut ? occurrences.slice(0, DATES_SHOWN - 1) : occurrences;
+  return (
+    <div className="mt-3">
+      <h3 className="text-sm font-bold text-animeo-dark">{past ? "Dates passées" : "Prochaines dates"}</h3>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {shown.map((occurrence) => {
+          const active = occurrence.dateId === chosen.dateId;
+          const busy = occurrence.confirmed + occurrence.pending > 0;
+          const parts = dateParts(occurrence.dateId);
+          return (
+            <button
+              key={occurrence.dateId}
+              type="button"
+              aria-pressed={active}
+              aria-label={`${longDateLabel(occurrence.dateId, false)}, ${countText(occurrence.confirmed, occurrence.pending).toLowerCase()}`}
+              onClick={() => onPick(occurrence.dateId)}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-1 text-[13px] font-semibold tabular-nums text-animeo-dark transition ${active ? "border-animeo bg-animeo-brand/15" : "border-animeo-border hover:bg-animeo-surface-alt"}`}
+            >
+              {parts.day} {parts.month}
+              {busy ? <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-animeo-brand" /> : null}
+            </button>
+          );
+        })}
+        {cut ? <button type="button" onClick={() => setAll(true)} className="min-h-11 rounded-lg text-[13px] font-semibold text-animeo transition hover:bg-animeo-surface-alt">+ {occurrences.length - shown.length} dates</button> : null}
+      </div>
+      <p className="mt-2 text-sm text-animeo-dark" aria-live="polite"><strong className="font-semibold">{longDateLabel(chosen.dateId, false)}</strong> : {countText(chosen.confirmed, chosen.pending).toLowerCase()}</p>
+    </div>
+  );
+}
+
+/** Une intervention de la liste, une seule fiche même répétée ; choisie, elle s'ouvre sur place. */
+function InterventionItem({ item, occurrences, chosen, past, onSelect, onPick, clients, onEdit, menu }: { item: InterventionView; occurrences: OccurrenceView[]; chosen: OccurrenceView | null; past: boolean; onSelect: () => void; onPick: (dateId: string) => void; clients: ZoneClient[]; onEdit: () => void; menu: ActionMenuItem[] }) {
+  const selected = chosen !== null;
+  const recurrence = recurrenceSentence(item);
+  const confirmed = occurrences.reduce((sum, occurrence) => sum + occurrence.confirmed, 0);
+  const pending = occurrences.reduce((sum, occurrence) => sum + occurrence.pending, 0);
   return (
     <article className={itemFrame(selected)} data-testid={selected ? "intervention-card" : undefined}>
-      <button type="button" onClick={onSelect} aria-pressed={selected} aria-expanded={selected} className="flex w-full gap-3 rounded-xl p-3 text-left">
-        <DatePill dateId={occurrence.dateId} />
+      <button type="button" onClick={onSelect} aria-expanded={selected} className="flex w-full items-start gap-3 rounded-xl p-3 text-left">
+        <DatePill dateId={occurrences[0].dateId} />
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-bold text-animeo-dark">{item.name}</span>
-            {!item.published ? <span className="rounded-full bg-animeo-surface-alt px-2 py-0.5 text-xs font-semibold text-animeo-muted">Non publiée</span> : null}
-          </span>
-          <span className="mt-0.5 block text-sm text-animeo-muted">
-            {hourLabel(item.start)} – {hourLabel(item.end)} · {perimeterSummary(item.perimeter)} · {policyLabel[item.policy]}
-          </span>
-          {item.outsideUsualArea ? (
-            <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-animeo-warning"><TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />Hors de votre zone habituelle</span>
+          <span className="block text-sm font-bold text-animeo-dark">{item.name}</span>
+          <span className="mt-0.5 block text-sm text-animeo-muted">{hourLabel(item.start)} – {hourLabel(item.end)} · {perimeterSummary(item.perimeter)}</span>
+          <span className="mt-1.5 flex"><BookingBadge item={item} /></span>
+          {recurrence ? (
+            <span className="mt-1.5 flex items-center gap-1.5 text-sm text-animeo-dark"><Repeat aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{recurrence} · {occurrences.length} date{occurrences.length > 1 ? "s" : ""}</span>
           ) : null}
-          <span className="mt-1 block text-xs text-animeo-dark">{countText(occurrence)}</span>
+          {item.outsideUsualArea ? (
+            <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-animeo-warning"><TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />Hors de votre zone habituelle</span>
+          ) : null}
+          <span className={`mt-1 block text-[13px] ${confirmed + pending > 0 ? "font-semibold text-animeo-dark" : "text-animeo-muted"}`}>{countText(confirmed, pending)}</span>
         </span>
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-animeo-muted transition-transform ${selected ? "rotate-180" : ""}`} />
       </button>
-      {selected ? (
-        <div className="anim-fold border-t border-animeo-border-soft px-3 pb-3 pt-2">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-            <div><dt className="text-animeo-muted">Réservation</dt><dd className="font-semibold text-animeo-dark">{item.published ? policyLabel[item.policy] : "Non publiée"}</dd></div>
-            <div><dt className="text-animeo-muted">Clients dans la zone</dt><dd className="font-semibold tabular-nums text-animeo-dark">{clients.length}</dd></div>
-          </dl>
+      {chosen ? (
+        <div className="anim-fold border-t border-animeo-border-soft px-3 pb-3 pt-3">
+          <p className="text-sm text-animeo-muted">{item.published ? policyHint[item.policy] : "Cette intervention n’est pas proposée en ligne."}</p>
+          {occurrences.length > 1 ? <DateGrid occurrences={occurrences} chosen={chosen} past={past} onPick={onPick} /> : null}
           <ZoneClientList clients={clients} />
-          <div className="mt-2 flex items-center gap-2">
-            <Link href={`/dashboard/agenda?date=${occurrence.dateId}`} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-animeo-border-strong px-3 text-sm font-semibold text-animeo-dark transition hover:bg-animeo-surface-alt">Voir dans l’agenda</Link>
-            <Button type="button" size="sm" className="flex-1" onClick={onEdit}>Modifier</Button>
+          <div className="mt-3 flex items-center gap-2">
+            <Link href={`/dashboard/agenda?date=${chosen.dateId}`} className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg border border-animeo-border-strong px-3 text-sm font-semibold text-animeo-dark transition hover:bg-animeo-surface-alt">Voir l’agenda</Link>
+            <Button type="button" variant="secondary" className="flex-1" onClick={onEdit}>Modifier</Button>
             <ActionMenuButton label="Autres actions" items={menu} sheetTitle={item.name} />
           </div>
         </div>
@@ -358,24 +411,22 @@ function OccurrenceItem({ item, occurrence, selected, onSelect, clients, onEdit,
 
 /** Un secteur de la liste ; choisi, il s'ouvre sur place. */
 function SectorItem({ sector, selected, nextDateId, clients, onSelect, onPlan, menu }: { sector: SectorView; selected: boolean; nextDateId: string | null; clients: ZoneClient[]; onSelect: () => void; onPlan: () => void; menu: ActionMenuItem[] }) {
+  const next = nextDateId ? dateParts(nextDateId) : null;
   return (
     <article className={itemFrame(selected)}>
       <div className="flex items-start gap-1 pr-1.5">
         <button type="button" onClick={onSelect} aria-pressed={selected} aria-expanded={selected} className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 text-left">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-animeo-soft text-animeo"><MapPin aria-hidden="true" className="h-4 w-4" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-animeo-dark">{sector.name}</span>
+            <span className="block text-sm font-bold text-animeo-dark">{sector.name}</span>
             <span className="block text-sm text-animeo-muted">{perimeterSummary(sector.perimeter)} · {sector.clientCount} client{sector.clientCount > 1 ? "s" : ""}</span>
+            <span className="mt-0.5 block text-[13px] text-animeo-dark">{next ? `Prochaine : ${next.weekday.toLowerCase()} ${next.day} ${next.month}` : "Aucune intervention à venir"}{sector.upcomingCount > 1 ? <span className="text-animeo-muted"> · {sector.upcomingCount} dates</span> : null}</span>
           </span>
         </button>
         <ActionMenuButton label={`Actions pour ${sector.name}`} items={menu} sheetTitle={sector.name} className="mt-1.5" />
       </div>
       {selected ? (
         <div className="anim-fold border-t border-animeo-border-soft px-3 pb-3 pt-2">
-          <p className="text-sm text-animeo-dark">
-            {nextDateId ? <>Prochaine intervention : <strong className="font-semibold">{longDateLabel(nextDateId, false).toLowerCase()}</strong></> : "Aucune intervention à venir"}
-            {sector.upcomingCount > 1 ? <span className="text-animeo-muted"> · {sector.upcomingCount} à venir</span> : null}
-          </p>
           <ZoneClientList clients={clients} />
           <div className="mt-2 flex">
             <Button type="button" size="sm" className="flex-1" onClick={onPlan}>Programmer ici</Button>
@@ -392,7 +443,7 @@ function ZoneClientList({ clients }: { clients: ZoneClient[] }) {
   if (clients.length === 0) return null;
   return (
     <details className="mt-2 text-sm">
-      <summary className="inline-flex min-h-10 cursor-pointer items-center font-semibold text-animeo">Voir les clients</summary>
+      <summary className="inline-flex min-h-10 cursor-pointer items-center font-semibold text-animeo">{clients.length > 1 ? `Voir les ${clients.length} clients du secteur` : "Voir le client du secteur"}</summary>
       <ul className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-animeo-border">
         {clients.map((client) => (
           <li key={client.clientId} className="border-b border-animeo-border last:border-b-0">

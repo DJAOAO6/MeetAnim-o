@@ -10,6 +10,14 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-secteurs",
+    items: [
+      "Secteurs : une intervention répétée tient sur une seule fiche, avec toutes ses dates.",
+      "Secteurs : « Prioritaire » et « Secteur exclusif » se voient d’un coup d’œil, et la carte s’ouvre sur tous vos secteurs.",
+      "Menu : Secteurs et Carte des clients sont rangés dans « Déplacements ».",
+    ],
+  },
+  {
     id: "2026-12-21-agenda-telephone",
     items: [
       "Agenda sur téléphone et tablette : la semaine entière tient à l’écran, le mois s’affiche en couleurs.",

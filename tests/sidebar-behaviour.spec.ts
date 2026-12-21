@@ -110,7 +110,7 @@ test("une seule catégorie ouverte à la fois, au clic comme au survol", async (
 
   // « Tournées » d'abord : « Clientèle », première catégorie, est ouverte
   // d'office sur l'accueil ; ouvrir « Tournées » la referme.
-  const planning = page.getByRole("button", { name: "Secteurs", exact: true });
+  const planning = page.getByRole("button", { name: "Déplacements", exact: true });
   const clientele = page.getByRole("button", { name: "Clientèle", exact: true });
 
   await planning.hover();
@@ -129,11 +129,11 @@ test("une seule catégorie ouverte à la fois, au clic comme au survol", async (
   await setBehaviours(page, "Manuelle au clic", "Automatique au survol");
   await page.goto("/dashboard", { waitUntil: "networkidle" });
 
-  await page.getByRole("button", { name: "Secteurs", exact: true }).hover();
-  await expect(page.getByRole("button", { name: "Secteurs", exact: true })).toHaveAttribute("aria-expanded", "true", { timeout: 3000 });
+  await page.getByRole("button", { name: "Déplacements", exact: true }).hover();
+  await expect(page.getByRole("button", { name: "Déplacements", exact: true })).toHaveAttribute("aria-expanded", "true", { timeout: 3000 });
   await clientele.hover();
   await expect(clientele).toHaveAttribute("aria-expanded", "true", { timeout: 3000 });
-  await expect(page.getByRole("button", { name: "Secteurs", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Déplacements", exact: true })).toHaveAttribute("aria-expanded", "false");
 
   // Descendre vers les sous-pages de la catégorie ouverte ne la referme pas.
   await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Relances", exact: true }).hover();
@@ -146,7 +146,7 @@ test("la catégorie de la page affichée est ouverte, et peut être refermée", 
   await setBehaviours(page, "Automatique au survol", "Manuelle au clic");
   await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
 
-  const planning = page.getByRole("button", { name: "Secteurs", exact: true });
+  const planning = page.getByRole("button", { name: "Déplacements", exact: true });
   await expect(planning, "l’entrée active ne doit pas être cachée dans un accordéon fermé").toHaveAttribute("aria-expanded", "true");
   await planning.click();
   await expect(planning, "la catégorie active doit pouvoir se refermer").toHaveAttribute("aria-expanded", "false");

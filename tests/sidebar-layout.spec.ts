@@ -109,7 +109,7 @@ test("catégories repliables, état actif unique et navigation au clavier", asyn
   await expect(current).toHaveText(/Clients et animaux/);
 
   // Les catégories s'ouvrent et se ferment.
-  const tours = page.getByRole("button", { name: "Secteurs", exact: true });
+  const tours = page.getByRole("button", { name: "Déplacements", exact: true });
   await expect(tours).toHaveAttribute("aria-expanded", "false");
   await tours.click();
   await expect(tours).toHaveAttribute("aria-expanded", "true");
@@ -125,7 +125,7 @@ test("catégories repliables, état actif unique et navigation au clavier", asyn
   await page.getByRole("link", { name: "Accueil", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/dashboard$/);
-  await expect(page.getByRole("button", { name: "Secteurs", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Déplacements", exact: true })).toHaveAttribute("aria-expanded", "true");
 
   // Barre réduite : les libellés disparaissent, les noms restent accessibles.
   await page.getByRole("button", { name: "Réduire le menu" }).click();

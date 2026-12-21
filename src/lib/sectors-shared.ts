@@ -114,6 +114,37 @@ export function deLieu(label: string): string {
 
 export const policyLabel: Record<InterventionPolicy, string> = { PRIORITY: "Prioritaire", EXCLUSIVE: "Secteur exclusif" };
 
+/** Ce que la règle change pour les clients, dans la fenêtre « Planifier » et sur la fiche. */
+export const policyHint: Record<InterventionPolicy, string> = {
+  PRIORITY: "Mis en avant pour les clients du secteur ; les autres peuvent aussi réserver.",
+  EXCLUSIVE: "Seulement les consultations à domicile dans le secteur.",
+};
+
+/** « Tous les dimanches », « Un dimanche sur deux » ; rien pour une intervention unique. */
+export function recurrenceSentence(item: Pick<InterventionView, "recurrence" | "day">): string | null {
+  const day = item.day.toLowerCase();
+  switch (item.recurrence) {
+    case "Toutes les semaines": return `Tous les ${day}s`;
+    case "Toutes les deux semaines": return `Un ${day} sur deux`;
+    case "Tous les mois": return "Tous les mois";
+    default: return null;
+  }
+}
+
+/** Une entrée par intervention avec toutes ses dates, dans l'ordre de la première de la liste. */
+export function groupByIntervention(occurrences: OccurrenceView[], interventions: InterventionView[]): { item: InterventionView; occurrences: OccurrenceView[] }[] {
+  const byId = new Map(interventions.map((item) => [item.id, item]));
+  const groups = new Map<string, { item: InterventionView; occurrences: OccurrenceView[] }>();
+  for (const occurrence of occurrences) {
+    const item = byId.get(occurrence.interventionId);
+    if (!item) continue;
+    const group = groups.get(item.id);
+    if (group) group.occurrences.push(occurrence);
+    else groups.set(item.id, { item, occurrences: [occurrence] });
+  }
+  return [...groups.values()];
+}
+
 /** « 09h00 ». */
 export function hourLabel(value: string): string {
   return value.replace(":", "h");

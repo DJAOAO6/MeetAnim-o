@@ -79,7 +79,7 @@ export const navigationGroups: NavigationGroup[] = [
   {
     id: "tournees",
     icon: "car",
-    label: "Secteurs",
+    label: "Déplacements",
     items: [
       { label: "Secteurs", href: "/dashboard/secteurs", icon: "route", assetKey: "tournees", module: "TOURS" },
       { label: "Carte des clients", shortLabel: "Carte", href: "/dashboard/carte", icon: "mapPinned", assetKey: "map", module: "TOURS" },

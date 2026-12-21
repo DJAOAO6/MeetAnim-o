@@ -86,11 +86,12 @@ test("la page liste l'intervention, sa fiche, et le secteur dans « Mes secteurs
   await expect(page.getByRole("heading", { level: 1, name: "Secteurs d’intervention" })).toBeVisible();
 
   const row = page.getByRole("button", { name: new RegExp(SECTOR) }).first();
-  await expect(row).toContainText("20h00 – 22h00 · Rayon de 15 km · Prioritaire");
+  await expect(row).toContainText("20h00 – 22h00 · Rayon de 15 km");
+  await expect(row).toContainText("Prioritaire");
   await row.click();
   const card = page.getByTestId("intervention-card");
   await expect(card).toContainText(SECTOR);
-  await expect(card.getByRole("link", { name: "Voir dans l’agenda" })).toHaveAttribute("href", `/dashboard/agenda?date=${seeded.id}`);
+  await expect(card.getByRole("link", { name: "Voir l’agenda" })).toHaveAttribute("href", `/dashboard/agenda?date=${seeded.id}`);
 
   // Retirer de la réservation en ligne, puis republier.
   await card.getByRole("button", { name: "Autres actions" }).click();
@@ -121,6 +122,41 @@ test("la fiche s'ouvre dans la liste, à côté de la carte, et se referme sur l
   await expect(row).toHaveAttribute("aria-expanded", "true");
   await row.click();
   await expect(card).toHaveCount(0);
+});
+
+test("une intervention répétée tient sur une seule fiche, et ses actions suivent la date choisie", async ({ page }) => {
+  const name = `Bayeux répété ${MARKER}`;
+  const perimeter = { kind: "RADIUS", label: "Caen", center: CAEN, radiusKm: 15 };
+  await sql`INSERT INTO "Tour" (id, name, recurrence, day, "dateId", "dateLabel", "startTime", "endTime", "zoneId", published, policy, "perimeterSnapshot", "zoneVersion", "organizationId")
+    VALUES (${`tour-${MARKER}-repete`}, ${name}, 'Toutes les semaines', ${seeded.weekday}, ${seeded.id}, ${seeded.id}, '18:00', '19:00', ${`zone-${MARKER}`}, true, 'EXCLUSIVE', ${JSON.stringify(perimeter)}::jsonb, 1, ${ORG})`;
+  try {
+    await login(page);
+    await page.goto("/dashboard/secteurs");
+    const row = page.getByRole("complementary", { name: "Interventions" }).getByRole("button", { name: new RegExp(name) });
+    await expect(row, "une fiche, pas une par semaine").toHaveCount(1);
+    await expect(row).toContainText(`Tous les ${seeded.weekday.toLowerCase()}s · 8 dates`);
+    await expect(row).toContainText("Secteur exclusif");
+    await row.click();
+    const card = page.getByTestId("intervention-card");
+    const dates = card.locator("button[aria-pressed]");
+    await expect(dates).toHaveCount(5);
+    await card.getByRole("button", { name: "+ 3 dates" }).click();
+    await expect(dates).toHaveCount(8);
+
+    // Choisir la deuxième date : l'agenda et « Retirer cette date » la suivent.
+    const second = inDays(17).id;
+    await dates.nth(1).click();
+    await expect(card.getByRole("link", { name: "Voir l’agenda" })).toHaveAttribute("href", `/dashboard/agenda?date=${second}`);
+    await card.getByRole("button", { name: "Autres actions" }).click();
+    await page.getByRole("menuitem", { name: "Retirer cette date" }).click();
+    await page.getByRole("dialog", { name: "Retirer cette date ?" }).getByRole("button", { name: "Retirer la date" }).click();
+    await expect(row).toContainText("7 dates");
+    await expect(card, "la fiche reste ouverte").toBeVisible();
+    const [saved] = await sql`SELECT "skippedDates" FROM "Tour" WHERE id = ${`tour-${MARKER}-repete`}`;
+    expect(saved.skippedDates).toEqual([second]);
+  } finally {
+    await sql`DELETE FROM "Tour" WHERE id = ${`tour-${MARKER}-repete`}`;
+  }
 });
 
 test("à l'ouverture, la carte montre tous les secteurs, même aux limites d'une commune", async ({ page }) => {
