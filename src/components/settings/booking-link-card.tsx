@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Check, Copy, ExternalLink, Link2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, SectionTitle } from "@/components/settings/settings-fields";
+import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button-styles";
+import { Field } from "@/components/settings/settings-fields";
+import { InfoNote, SettingsBlock } from "@/components/settings/settings-blocks";
+import { notify } from "@/lib/notify";
 
 export function cleanSlug(value: string) {
   return value.toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -19,49 +21,69 @@ const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").repl
 const appOrigin = appUrl.replace(/^https?:\/\//, "");
 
 /**
- * Le lien de la page de réservation : la fin de l'adresse, le bouton de
- * copie et l'aperçu. Rangé avec les infos publiques depuis la refonte de
- * décembre 2026 : tout ce qui concerne la page de réservation se règle au
- * même endroit. Enregistré par le formulaire qui l'englobe.
+ * Le lien de la page de réservation. « Copier » et « Ouvrir » portent
+ * toujours sur le lien enregistré, celui qui répond : pendant une saisie,
+ * l'ancien bouton copiait une adresse qui ne menait encore nulle part.
  */
-export function BookingLinkCard({ slug, savedSlug, onSlugChange }: { slug: string; savedSlug: string; onSlugChange: (slug: string) => void }) {
+export function BookingLinkCard({ slug, savedSlug, editing, error, onEdit, onSlugChange }: {
+  slug: string;
+  savedSlug: string;
+  editing: boolean;
+  error?: string | null;
+  onEdit: (open: boolean) => void;
+  onSlugChange: (slug: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
   const publicLinkPrefix = `${appOrigin}/reserver/`;
-  const publicUrl = `${appUrl}/reserver/${slug || "votre-nom"}`;
+  const savedUrl = savedSlug ? `${appUrl}/reserver/${savedSlug}` : "";
+  const changed = slug !== savedSlug;
 
   async function copyLink() {
-    await navigator.clipboard.writeText(publicUrl);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(savedUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      notify.error("Le lien n’a pas pu être copié. Sélectionnez-le pour le copier vous-même.");
+    }
   }
 
   return (
-    <Card className="p-5 sm:p-6">
-      <SectionTitle title="Votre lien de réservation" description="Partagez ce lien avec vos clients pour recevoir leurs demandes de rendez-vous." />
-      {/* grid-cols-1 : sans colonne déclarée, la grille prend la largeur
-          minimale de son contenu — ici le domaine, insécable — et la ligne
-          dépassait de l'écran sur téléphone. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <Field label="Fin de l’adresse de votre page" hint="Lettres minuscules, chiffres et tirets uniquement.">
-          <div className="flex overflow-hidden rounded-xl border border-animeo-border bg-white focus-within:border-animeo">
-            {/* Le domaine est une chaîne insécable : sans troncature, sa
-                largeur minimale imposait 421 px au formulaire entier et
-                faisait déborder la page sur les petits écrans. */}
-            <span className="flex max-w-[55%] items-center truncate border-r border-animeo-border bg-animeo-bg px-3 text-sm font-bold text-animeo-muted" title={publicLinkPrefix}>{publicLinkPrefix}</span>
-            <input value={slug} onChange={(event) => onSlugChange(cleanSlug(event.target.value))} className="h-11 min-w-0 flex-1 px-3 text-sm font-bold text-animeo-dark outline-none" required />
-          </div>
-        </Field>
-        <Button type="button" variant="secondary" onClick={copyLink} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : undefined} className="self-end">{copied ? "Lien copié" : "Copier le lien"}</Button>
+    <SettingsBlock id="public-link" icon={Link2} title="Votre lien de réservation" description="L’adresse à donner à vos clients pour qu’ils prennent rendez-vous.">
+      <div className="rounded-xl bg-animeo-bg p-4">
+        <p className="text-xs font-medium text-animeo-muted">Lien actuel</p>
+        <p data-testid="saved-booking-link" className="mt-1 select-all break-all text-base font-semibold text-animeo-dark">{savedUrl || "Pas encore de lien"}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button type="button" onClick={copyLink} disabled={!savedUrl} icon={copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}>{copied ? "Lien copié" : "Copier le lien"}</Button>
+          {savedUrl ? (
+            <a href={savedUrl} target="_blank" rel="noopener noreferrer" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md}`}>
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              Ouvrir la page<span className="sr-only"> (nouvel onglet)</span>
+            </a>
+          ) : null}
+          {editing ? null : <Button type="button" variant="secondary" onClick={() => onEdit(true)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>Modifier le lien</Button>}
+        </div>
       </div>
-      <div className="mt-5 rounded-2xl bg-animeo-bg p-4">
-        <p className="text-sm font-bold text-animeo-dark">Aperçu du lien public</p>
-        {/* Le lien enregistré s'ouvre ; un nom pas encore enregistré mènerait
-            à une page qui n'existe pas encore. */}
-        {slug && slug === savedSlug ? (
-          <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block break-all text-base font-black text-animeo underline-offset-4 hover:underline">{publicUrl}</a>
-        ) : (
-          <p className="mt-2 break-all text-base font-black text-animeo">{publicUrl}</p>
-        )}
-      </div>
-    </Card>
+
+      {editing ? (
+        <div className="mt-4 space-y-3">
+          <Field id="public-slug" label="Fin de l’adresse de votre page" hint="Lettres minuscules, chiffres et tirets uniquement.">
+            <div className="flex overflow-hidden rounded-xl border border-animeo-border-strong bg-animeo-surface focus-within:border-animeo">
+              {/* Le domaine est une chaîne insécable : sans troncature, sa
+                  largeur minimale faisait déborder la page sur les petits écrans. */}
+              <span className="flex max-w-[55%] items-center truncate border-r border-animeo-border bg-animeo-bg px-3 text-sm font-bold text-animeo-muted" title={publicLinkPrefix}>{publicLinkPrefix}</span>
+              <input id="public-slug" value={slug} onChange={(event) => onSlugChange(cleanSlug(event.target.value))} aria-invalid={Boolean(error)} aria-describedby={error ? "public-slug-error" : "public-slug-hint"} className="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-bold text-animeo-dark outline-none" />
+            </div>
+          </Field>
+          {error ? <p id="public-slug-error" role="alert" className="text-sm font-semibold text-animeo-danger">{error}</p> : null}
+          <InfoNote>
+            {changed
+              ? "Le nouveau lien marchera une fois les informations enregistrées. L’ancien cessera alors de répondre : pensez à le remplacer partout où vous l’avez partagé."
+              : "Changer de lien coupe l’ancien : il faudra le remplacer partout où vous l’avez partagé."}
+          </InfoNote>
+          <Button type="button" variant="secondary" onClick={() => { onSlugChange(savedSlug); onEdit(false); }} icon={null}>Garder le lien actuel</Button>
+        </div>
+      ) : null}
+    </SettingsBlock>
   );
 }

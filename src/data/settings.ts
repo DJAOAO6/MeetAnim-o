@@ -69,7 +69,8 @@ export type ServiceSettings = {
   fixedTravelFee: number;
   zoneFees: Record<string, number>;
   kilometricRate: number;
-  suggestedReminder: "3 mois" | "6 mois" | "12 mois" | "Aucun";
+  /** « Délai général » : suit les Paramètres › Rappels. « Aucun » : pas de relance. */
+  suggestedReminder: "Délai général" | "3 mois" | "6 mois" | "12 mois" | "Aucun";
   active: boolean;
   // Photo uploadée par le professionnel (data URI) ; absente si aucune photo
   // n'a encore été choisie, auquel cas une photo générique par espèce est
@@ -252,7 +253,6 @@ export type SettingsState = {
   availability: AvailabilitySettings;
   reminders: ReminderSettings;
   publicColor: string;
-  kilometricFeesEnabled: boolean;
 };
 
 // Plus de valeurs par défaut par nom de zone : les zones réelles sont
@@ -398,5 +398,4 @@ export const initialSettings: SettingsState = {
     dailyDigestHour: 19,
   },
   publicColor: "#2F7A6E",
-  kilometricFeesEnabled: false,
 };

@@ -84,7 +84,8 @@ test("le logiciel garde le curseur du système, jusqu'à ce que le professionnel
   // La traînée seule : elle s'ajoute à la page sans rien retirer. La flèche
   // du système reste — c'est tout l'intérêt de deux réglages séparés.
   await trainee.click();
-  await page.getByRole("button", { name: /enregistrer les modifications/i }).click();
+  await page.getByRole("button", { name: "Enregistrer l’apparence du logiciel" }).click();
+  await expect(page.getByText("Apparence du logiciel enregistrée")).toBeVisible();
   await page.goto("/dashboard", { waitUntil: "networkidle" });
   await page.mouse.move(300, 300);
   await page.mouse.move(700, 450, { steps: 12 });
@@ -97,7 +98,8 @@ test("le logiciel garde le curseur du système, jusqu'à ce que le professionnel
   await page.goto("/dashboard/parametres?tab=customization");
   await page.getByRole("switch", { name: /^Remplacer le curseur/ }).click();
   await page.getByLabel("Couleur des pattes").fill("#b3245c");
-  await page.getByRole("button", { name: /enregistrer les modifications/i }).click();
+  await page.getByRole("button", { name: "Enregistrer l’apparence du logiciel" }).click();
+  await expect(page.getByText("Apparence du logiciel enregistrée")).toBeVisible();
 
   // Le réglage suit d'un écran à l'autre.
   await page.goto("/dashboard", { waitUntil: "networkidle" });
@@ -128,7 +130,8 @@ test("le logiciel garde le curseur du système, jusqu'à ce que le professionnel
   await page.goto("/dashboard/parametres?tab=customization");
   await page.getByRole("switch", { name: /^Remplacer le curseur/ }).click();
   await page.getByRole("switch", { name: /^Traînée de pattes/ }).click();
-  await page.getByRole("button", { name: /enregistrer les modifications/i }).click();
+  await page.getByRole("button", { name: "Enregistrer l’apparence du logiciel" }).click();
+  await expect(page.getByText("Apparence du logiciel enregistrée")).toBeVisible();
   await page.goto("/dashboard", { waitUntil: "networkidle" });
   await page.mouse.move(300, 300);
   await page.mouse.move(700, 450, { steps: 12 });
@@ -153,6 +156,7 @@ test("sur la page de réservation, c'est le professionnel qui décide — pas le
   // Paramètres › Mise en page › Couleurs et style.
   await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
+  await page.getByText("Effets visuels", { exact: true }).click();
   const reglage = page.getByRole("checkbox", { name: /remplacer le curseur/i });
   await expect(reglage).not.toBeChecked();
   await expect(page.getByRole("checkbox", { name: /traînée de pattes/i })).not.toBeChecked();
@@ -164,7 +168,7 @@ test("sur la page de réservation, c'est le professionnel qui décide — pas le
   await vue.reload({ waitUntil: "networkidle" });
   await expect(vue.locator(".paw-cursor-pointer"), "le brouillon reste invisible des clients").toHaveCount(0);
 
-  await page.getByRole("button", { name: "Publier", exact: true }).click();
+  await page.getByRole("button", { name: "Publier la mise en page", exact: true }).click();
   await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
 
   await vue.reload({ waitUntil: "networkidle" });

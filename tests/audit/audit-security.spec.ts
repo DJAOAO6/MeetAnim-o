@@ -192,10 +192,10 @@ test("une photo de téléphone de plusieurs Mo s'enregistre, réduite, et survit
     // attend, pas la disparition d'un libellé qui n'est peut-être pas encore
     // apparu.
     await expect(page.locator('img[alt="Aperçu local"][src^="data:image/jpeg"]').first()).toBeVisible({ timeout: 30000 });
-    await page.getByRole("button", { name: /enregistrer les modifications/i }).first().click();
+    await page.getByRole("button", { name: "Enregistrer les informations publiques" }).click();
     // Le message de réussite, pas n'importe quel « enregistr… » : le bouton
     // lui-même en contient un, et la base était lue avant l'écriture.
-    await expect(page.getByText(/Profil( public)? enregistré/).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Informations publiques enregistrées/).first()).toBeVisible({ timeout: 15000 });
 
     const [after] = await sql`SELECT photo FROM "BusinessProfile" WHERE id = ${before.id}`;
     const stored = String(after.photo ?? "");

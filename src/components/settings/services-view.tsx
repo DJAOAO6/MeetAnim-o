@@ -4,10 +4,8 @@ import { useState } from "react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { PageHeader } from "@/components/layout/page-header";
 import { ServicesSettingsTab } from "@/components/settings/services-settings-tab";
-import { Toggle } from "@/components/settings/settings-fields";
-import { Card } from "@/components/ui/card";
-import { initialSettings, type ServiceSettings } from "@/data/settings";
-import { visitsHomes, type PracticeMode } from "@/lib/practice-mode";
+import type { ServiceSettings } from "@/data/settings";
+import type { PracticeMode } from "@/lib/practice-mode";
 import { hasPermission } from "@/lib/auth/permissions";
 import { deleteServiceAction, saveServiceAction } from "@/lib/services-actions";
 import { notify } from "@/lib/notify";
@@ -15,66 +13,64 @@ import { notify } from "@/lib/notify";
 type ServicesViewProps = {
   initialServices: ServiceSettings[];
   zoneNames: string[];
+  /** Délai général des relances, en clair. */
+  generalDelay: string;
+  /** Garde la liste à jour quand on change de rubrique. */
+  onServicesChange?: (services: ServiceSettings[]) => void;
   defaultDuration: number;
   practiceMode: PracticeMode;
   /** Dans les Paramètres : leur titre de page suffit, pas de second en-tête. */
   embedded?: boolean;
 };
 
-// Le calcul kilométrique reste une préférence d'affichage locale (pas encore
-// persistée en base) : elle ne détermine que quelles options sont proposées
-// dans le formulaire d'une prestation, jamais les prix enregistrés.
-let sessionKilometricFeesEnabled = initialSettings.kilometricFeesEnabled;
+const UNREACHABLE = "Connexion impossible. Votre saisie est gardée : réessayez dans un instant.";
 
-export function ServicesView({ initialServices, zoneNames, defaultDuration, practiceMode, embedded = false }: ServicesViewProps) {
+export function ServicesView({ initialServices, zoneNames, generalDelay, defaultDuration, practiceMode, onServicesChange, embedded = false }: ServicesViewProps) {
   const currentUser = useCurrentUser();
   const canManagePublicSettings = hasPermission(currentUser, "MANAGE_PUBLIC_SETTINGS");
-  const [services, setServices] = useState<ServiceSettings[]>(initialServices);
-  const [kilometricFeesEnabled, setKilometricFeesEnabled] = useState(() => sessionKilometricFeesEnabled);
+  const [services, setLocalServices] = useState<ServiceSettings[]>(initialServices);
   const [saving, setSaving] = useState(false);
 
-  async function saveService(service: ServiceSettings) {
+  function setServices(next: ServiceSettings[]) {
+    setLocalServices(next);
+    onServicesChange?.(next);
+  }
+
+  async function saveService(service: ServiceSettings): Promise<boolean> {
     const isNew = !service.id;
     setSaving(true);
-    const result = await saveServiceAction(service);
+    const result = await saveServiceAction(service).catch(() => ({ ok: false as const, error: UNREACHABLE }));
     setSaving(false);
 
     if (!result.ok) {
       notify.error(result.error);
-      return;
+      return false;
     }
 
-    setServices((current) => {
-      const exists = current.some((item) => item.id === result.service.id);
-      return exists ? current.map((item) => (item.id === result.service.id ? result.service : item)) : [result.service, ...current];
-    });
+    const exists = services.some((item) => item.id === result.service.id);
+    setServices(exists ? services.map((item) => (item.id === result.service.id ? result.service : item)) : [result.service, ...services]);
     notify.success(isNew ? "Prestation créée" : "Prestation modifiée");
+    return true;
   }
 
   async function toggleService(service: ServiceSettings) {
-    const result = await saveServiceAction({ ...service, active: !service.active });
+    const result = await saveServiceAction({ ...service, active: !service.active }).catch(() => ({ ok: false as const, error: UNREACHABLE }));
     if (!result.ok) {
       notify.error(result.error);
       return;
     }
-    setServices((current) => current.map((item) => (item.id === result.service.id ? result.service : item)));
+    setServices(services.map((item) => (item.id === result.service.id ? result.service : item)));
     notify.success(service.active ? "Prestation désactivée" : "Prestation activée");
   }
 
   async function removeService(service: ServiceSettings) {
-    const result = await deleteServiceAction(service.id);
+    const result = await deleteServiceAction(service.id).catch(() => ({ ok: false as const, error: UNREACHABLE }));
     if (!result.ok) {
       notify.error(result.error);
       return;
     }
-    setServices((current) => current.filter((item) => item.id !== service.id));
+    setServices(services.filter((item) => item.id !== service.id));
     notify.success("Prestation supprimée");
-  }
-
-  function updateKilometricFeesEnabled(value: boolean) {
-    sessionKilometricFeesEnabled = value;
-    setKilometricFeesEnabled(value);
-    notify.success(value ? "Frais kilométriques activés" : "Frais kilométriques désactivés");
   }
 
   return (
@@ -86,18 +82,7 @@ export function ServicesView({ initialServices, zoneNames, defaultDuration, prac
         />
       )}
 
-      <ServicesSettingsTab services={services} practiceMode={practiceMode} zoneNames={zoneNames} kilometricFeesEnabled={kilometricFeesEnabled} defaultDuration={defaultDuration} saving={saving} canEdit={canManagePublicSettings} onSave={saveService} onToggle={toggleService} onDelete={removeService} />
-
-      {/* Options rares, sous le tableau (lot 5, A23). Sans domicile, pas de déplacement à facturer. */}
-      {visitsHomes(practiceMode) ? (
-        <Card className="mt-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-animeo-dark">Options</h3>
-            <p className="mt-1 max-w-2xl text-sm text-animeo-muted">Frais au kilomètre : facturer le déplacement selon la distance plutôt qu’un montant fixe. Une fois activés, ils se choisissent dans chaque prestation.</p>
-          </div>
-          <Toggle checked={kilometricFeesEnabled} onChange={updateKilometricFeesEnabled} label={kilometricFeesEnabled ? "Activés" : "Désactivés"} ariaLabel="Frais kilométriques" disabled={!canManagePublicSettings} />
-        </Card>
-      ) : null}
+      <ServicesSettingsTab services={services} practiceMode={practiceMode} zoneNames={zoneNames} generalDelay={generalDelay} defaultDuration={defaultDuration} saving={saving} canEdit={canManagePublicSettings} onSave={saveService} onToggle={toggleService} onDelete={removeService} />
     </>
   );
 }

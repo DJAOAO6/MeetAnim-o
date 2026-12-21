@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
@@ -15,11 +15,15 @@ import { AvailabilitySettingsTab } from "@/components/settings/availability-sett
 import { RemindersSettingsTab } from "@/components/settings/reminders-settings-tab";
 import { AppearanceSettings, BookingPageSettings, MenuAndHomeSettings } from "@/components/settings/personalization-view";
 import { IntegrationsSettingsTab } from "@/components/settings/integrations-settings-tab";
+import type { EditorTarget } from "@/components/settings/public-page-editor";
 import type { ThemeDraft } from "@/components/settings/theme-colors-panel";
 import { initialSettings, type AvailabilitySettings, type ProfileSettings, type ReminderSettings, type ServiceSettings, type SettingsState } from "@/data/settings";
 import { updateAvailabilityAction, updateBusinessProfileAction, updateReminderSettingsAction, type BusinessProfileData } from "@/lib/business-profile-actions";
 import { hasPermission } from "@/lib/auth/permissions";
 import { hasModule } from "@/lib/modules";
+import { DEFAULT_PUBLIC_PAGE } from "@/data/public-page";
+import { delayText, followUpRulesOf } from "@/lib/follow-up-rules";
+import { flagsOf } from "@/lib/public-page-flags";
 import type { PublicPageState } from "@/lib/public-page-actions";
 import type { PublicProfessional } from "@/data/public-booking";
 import { notify } from "@/lib/notify";
@@ -63,7 +67,14 @@ const googleOAuthErrorMessages: Record<string, string> = {
 
 let sessionSettings = initialSettings;
 
-export function SettingsView({ verificationStatus, professionLocked, zones, businessProfile, availability, reminders, services, google, icsFeed, publicPage, publicProfessional }: SettingsViewProps) {
+const UNREACHABLE = "Connexion impossible. Votre saisie est gardée : réessayez dans un instant.";
+const unreachable = () => ({ ok: false as const, error: UNREACHABLE });
+
+function requestedSection(raw: string | null): string {
+  return legacySections[raw ?? ""] ?? raw ?? "";
+}
+
+export function SettingsView({ verificationStatus, professionLocked, zones, businessProfile, availability, reminders, services, google, icsFeed, publicPage: initialPublicPage, publicProfessional }: SettingsViewProps) {
   const currentUser = useCurrentUser();
   const visibleGroups = useVisibleSettingsGroups();
   const visibleSections = visibleGroups.flatMap((group) => group.sections);
@@ -74,8 +85,7 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
   // ?tab= : utilisé par le retour du callback Google (integrations) et par
   // les liens qui mènent droit à un réglage précis.
   const [activeTab, setActiveTabState] = useState<SettingsSection>(() => {
-    const raw = searchParams.get("tab") ?? "";
-    const requested = legacySections[raw] ?? raw;
+    const requested = requestedSection(searchParams.get("tab"));
     return visibleSections.some((section) => section.id === requested) ? (requested as SettingsSection) : "cabinet";
   });
   const activeLabel = visibleSections.find((section) => section.id === activeTab)?.label ?? "";
@@ -87,11 +97,11 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
     window.history.replaceState(null, "", `/dashboard/parametres?tab=${next}`);
   }
 
-  // Changer de section avec des disponibilités non enregistrées : on
-  // demande avant de les perdre (audit du 2026-12-07, A18).
-  const [availabilityDirty, setAvailabilityDirty] = useState(false);
-  const [profileDirty, setProfileDirty] = useState(false);
-  const { guard: guardUnsaved } = useUnsavedChangesWarning(availabilityDirty || profileDirty);
+  // Changer de section avec une saisie non enregistrée : on demande avant de
+  // la perdre (audit du 2026-12-07, A18). Une seule rubrique est ouverte à la
+  // fois, donc un seul état ; la mise en page garde seule son brouillon.
+  const [formDirty, setFormDirty] = useState(false);
+  const { guard: guardUnsaved } = useUnsavedChangesWarning(formDirty);
   function setActiveTab(next: SettingsSection) {
     if (next === activeTab) return;
     guardUnsaved(() => applyActiveTab(next));
@@ -101,6 +111,22 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
   function navigate(target: SettingsTarget) {
     if (target.kind === "section") setActiveTab(target.id);
     else guardUnsaved(() => router.push(settingsHref(target)));
+  }
+
+  // Un lien « ?tab=… » ouvert depuis les Paramètres (recherche, liste à
+  // compléter) change l'adresse sans recharger la page : on suit l'adresse.
+  const tabInAddress = searchParams.get("tab");
+  const followedTab = useRef(tabInAddress);
+  useEffect(() => {
+    if (tabInAddress === followedTab.current) return;
+    followedTab.current = tabInAddress;
+    const target = visibleSections.find((section) => section.id === requestedSection(tabInAddress))?.id;
+    if (target && target !== activeTab) guardUnsaved(() => setActiveTabState(target));
+  }, [tabInAddress, visibleSections, activeTab, guardUnsaved]);
+
+  function openTarget(target: EditorTarget) {
+    if (target === "dashboard") guardUnsaved(() => router.push("/dashboard"));
+    else setActiveTab(target);
   }
 
   // Retour du callback OAuth Google (?tab=integrations&connected=google ou
@@ -142,6 +168,20 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
     departureLongitude: businessProfile.departureLongitude,
   };
   const [saving, setSaving] = useState(false);
+  // Gardés ici : une rubrique refermée puis rouverte retrouve ce qui vient
+  // d'être enregistré, pas l'état du chargement de la page.
+  const [publicPage, setPublicPage] = useState(initialPublicPage);
+  const [serviceList, setServiceList] = useState(services);
+  const onlinePage = publicPage.published ?? DEFAULT_PUBLIC_PAGE;
+  const generalDelay = followUpRulesOf(settings.reminders).map(delayText).join(" puis ") || "aucune relance";
+
+  /** Publier la mise en page règle aussi l'affichage de l'adresse et des horaires. */
+  function changePublicPage(next: PublicPageState) {
+    const published = next.published;
+    setPublicPage(next);
+    if (!published || next.publishedAt === publicPage.publishedAt) return;
+    setSettings((current) => ({ ...current, profile: { ...current.profile, ...flagsOf(published) } }));
+  }
   const [availabilityConflict, setAvailabilityConflict] = useState<{ value: AvailabilitySettings; message: string; question: string } | null>(null);
 
   function updateSettings<K extends keyof SettingsState>(key: K, value: SettingsState[K], message = "Modifications enregistrées") {
@@ -153,14 +193,14 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
     notify.success(message);
   }
 
-  async function saveProfile(profile: ProfileSettings, publicColor: string, message: string) {
+  async function saveProfile(profile: ProfileSettings, publicColor: string, message: string): Promise<boolean> {
     setSaving(true);
-    const result = await updateBusinessProfileAction({ ...profile, publicColor, ...profileMeta });
+    const result = await updateBusinessProfileAction({ ...profile, publicColor, ...profileMeta }).catch(unreachable);
     setSaving(false);
 
     if (!result.ok) {
       notify.error(result.error);
-      return;
+      return false;
     }
 
     setSettings((current) => {
@@ -170,16 +210,17 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
     });
     notify.success(message);
     if (result.warning) notify.info(result.warning);
+    return true;
   }
 
   async function saveTheme(draft: ThemeDraft) {
-    updateTheme(draft);
-    await saveProfile(settings.profile, draft.primaryColor, "Apparence enregistrée");
+    // Appliquée une fois enregistrée : un échec ne change pas l'écran.
+    if (await saveProfile(settings.profile, draft.primaryColor, "Apparence du logiciel enregistrée")) updateTheme(draft);
   }
 
   async function saveAvailability(value: AvailabilitySettings, message: string, force = false) {
     setSaving(true);
-    const result = force ? await updateAvailabilityAction(value, true) : await updateAvailabilityAction(value);
+    const result = await (force ? updateAvailabilityAction(value, true) : updateAvailabilityAction(value)).catch(() => ({ ...unreachable(), conflicts: undefined }));
     setSaving(false);
 
     // Des rendez-vous tombent hors des nouveaux horaires : la question est
@@ -201,7 +242,7 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
 
   async function saveReminders(value: ReminderSettings) {
     setSaving(true);
-    const result = await updateReminderSettingsAction(value);
+    const result = await updateReminderSettingsAction(value).catch(unreachable);
     setSaving(false);
 
     if (!result.ok) {
@@ -230,33 +271,33 @@ export function SettingsView({ verificationStatus, professionLocked, zones, busi
         // n'envoie que ses propres champs : enregistrer l'un ne rétablit pas
         // ce que l'autre vient d'enregistrer.
         <section data-testid="settings-profile">
-          <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onDirtyChange={setProfileDirty} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
+          <ProfileSettingsTab value={settings.profile} verificationStatus={verificationStatus} professionLocked={professionLocked} saving={saving} canEdit={canManagePublicSettings} onDirtyChange={setFormDirty} onSave={(value) => saveProfile({ ...value, ...publicProfileFieldsOf(settings.profile) }, settings.publicColor, "Profil enregistré et visible sur votre page publique")} />
         </section>
       ) : null}
       {activeTab === "services" ? (
-        <ServicesView initialServices={services} zoneNames={zones.map((zone) => zone.name)} defaultDuration={settings.availability.defaultAppointmentDuration} practiceMode={settings.profile.practiceMode} embedded />
+        <ServicesView initialServices={serviceList} onServicesChange={setServiceList} generalDelay={generalDelay} zoneNames={zones.map((zone) => zone.name)} defaultDuration={settings.availability.defaultAppointmentDuration} practiceMode={settings.profile.practiceMode} embedded />
       ) : null}
       {activeTab === "public" ? (
         <section data-testid="settings-public-profile">
-          <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} sectionsInEditor={hasModule(currentUser?.modules, "PUBLIC_PAGE")} onOpenCabinet={() => setActiveTab("cabinet")} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Profil public enregistré et visible sur votre page de réservation")} />
+          <PublicProfileSettingsTab value={settings.profile} saving={saving} canEdit={canManagePublicSettings} sectionsInEditor={hasModule(currentUser?.modules, "PUBLIC_PAGE")} page={onlinePage} cabinetAvailable={businessProfile.cabinetAvailable} homeAvailable={businessProfile.homeAvailable} hasOpeningHours={settings.availability.days.some((day) => day.enabled && day.slots.length > 0)} onOpen={openTarget} onDirtyChange={setFormDirty} onSave={(value) => saveProfile({ ...settings.profile, ...publicProfileFieldsOf(value) }, settings.publicColor, "Informations publiques enregistrées et visibles sur votre page de réservation")} />
         </section>
       ) : null}
       {activeTab === "availability" ? (
         <section data-testid="settings-availability">
-          <AvailabilitySettingsTab value={settings.availability} practiceMode={settings.profile.practiceMode} onChange={saveAvailability} onDirtyChange={setAvailabilityDirty} />
+          <AvailabilitySettingsTab value={settings.availability} practiceMode={settings.profile.practiceMode} onChange={saveAvailability} saving={saving} onDirtyChange={setFormDirty} />
         </section>
       ) : null}
       {activeTab === "reminders" ? (
         <section data-testid="settings-reminders">
-          <RemindersSettingsTab value={settings.reminders} slug={settings.profile.slug} onSave={saveReminders} />
+          <RemindersSettingsTab value={settings.reminders} slug={settings.profile.slug} services={serviceList} saving={saving} onOpenServices={() => setActiveTab("services")} onDirtyChange={setFormDirty} onSave={saveReminders} />
         </section>
       ) : null}
       {activeTab === "appearance" ? (
-        <AppearanceSettings profile={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSaveTheme={saveTheme} />
+        <AppearanceSettings profile={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSaveTheme={saveTheme} onDirtyChange={setFormDirty} />
       ) : null}
       {activeTab === "navigation" ? <MenuAndHomeSettings /> : null}
       {activeTab === "booking-page" && hasModule(currentUser?.modules, "PUBLIC_PAGE") ? (
-        <BookingPageSettings canEdit={canManagePublicSettings} publicPage={publicPage} publicProfessional={publicProfessional} />
+        <BookingPageSettings canEdit={canManagePublicSettings} publicPage={publicPage} publicProfessional={publicProfessional} profile={settings.profile} onStateChange={changePublicPage} onOpen={openTarget} />
       ) : null}
       {activeTab === "integrations" && hasModule(currentUser?.modules, "CALENDAR_SYNC") ? <IntegrationsSettingsTab google={google} icsFeed={icsFeed} /> : null}
       </SettingsFrame>

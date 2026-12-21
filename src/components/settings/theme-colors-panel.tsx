@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import type { IconName } from "@/components/ui/icon";
 import { Switch } from "@/components/ui/switch";
 import { Field, inputClassName } from "@/components/settings/settings-fields";
-import { Button } from "@/components/ui/button";
+import { InfoNote, IconTile, SaveBar } from "@/components/settings/settings-blocks";
 import { fontChoices, type DashboardDisplayOptions, type DashboardThemeMode, type DisplayDensity, type FontChoice, type ThemePalette } from "@/data/dashboard-theme";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, MonitorSmartphone, Moon, Palette, PanelLeft, PawPrint, SlidersHorizontal, Sun, SunMoon, type LucideIcon } from "lucide-react";
 
 export type ThemeDraft = {
   mode: DashboardThemeMode;
@@ -32,10 +31,10 @@ const primarySwatches = ["#A9531C", "#2F7A6E", "#3B82F6", "#8B5CF6", "#EC4899", 
 const secondarySwatches = ["#3E4A56","#7FD1C3", "#2F7A6E", "#7FB3F5", "#B79EF0", "#C4CCCF"];
 const accentSwatches = ["#E7A64A", "#F4B860", "#E4574C", "#4FAF9F", "#5B8DEF", "#9AA6AA"];
 
-const styleOptions: Array<{ mode: DashboardThemeMode; label: string; icon: IconName }> = [
-  { mode: "light", label: "Clair", icon: "sun" },
-  { mode: "dark", label: "Sombre", icon: "moon" },
-  { mode: "auto", label: "Automatique", icon: "monitor" },
+const styleOptions: Array<{ mode: DashboardThemeMode; label: string; icon: LucideIcon }> = [
+  { mode: "light", label: "Clair", icon: Sun },
+  { mode: "dark", label: "Sombre", icon: Moon },
+  { mode: "auto", label: "Automatique", icon: SunMoon },
 ];
 
 const densityOptions: Array<{ value: DisplayDensity; label: string }> = [
@@ -75,7 +74,9 @@ export function ThemeColorsPanel({ draft, onChange, saving = false, canEdit = tr
         </div>
       ) : null}
 
-      <Group title="Couleurs">
+      <InfoNote icon={MonitorSmartphone}>Ces réglages changent votre logiciel, sur cet appareil seulement. Votre page de réservation se règle dans « Mise en page ».</InfoNote>
+
+      <Group title="Couleurs" icon={Palette}>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label="Thèmes prédéfinis">
           {themePresets.map((preset) => {
             const active = draft.palette === preset.palette
@@ -120,11 +121,11 @@ export function ThemeColorsPanel({ draft, onChange, saving = false, canEdit = tr
         </details>
       </Group>
 
-      <Group title="Affichage">
+      <Group title="Affichage" icon={SlidersHorizontal}>
         <Line label="Mode">
-          <SegmentedChoice label="Mode" options={styleOptions.map((option) => ({ value: option.mode, label: option.label }))} value={draft.mode} onChange={(mode) => onChange({ ...draft, mode })} />
+          <SegmentedChoice label="Mode" options={styleOptions.map((option) => ({ value: option.mode, label: option.label, icon: option.icon }))} value={draft.mode} onChange={(mode) => onChange({ ...draft, mode })} />
         </Line>
-        <Line label="Taille des éléments">
+        <Line label="Taille des éléments" hint="Plus compacte, l’écran en montre davantage. Au doigt, les boutons gardent leur taille.">
           <SegmentedChoice label="Taille des éléments" options={densityOptions} value={options.density} onChange={(density) => updateDisplayOptions({ density })} />
         </Line>
         <Line label="Police d’écriture" htmlFor="appearance-font">
@@ -136,15 +137,13 @@ export function ThemeColorsPanel({ draft, onChange, saving = false, canEdit = tr
         <SwitchLine label="Animations douces" hint="Coupées si votre appareil demande moins de mouvement." checked={options.smoothAnimations} onChange={(smoothAnimations) => updateDisplayOptions({ smoothAnimations })} />
       </Group>
 
-      <Group title="Navigation">
-        <SwitchLine label="Menu compact" hint="Un menu latéral plus étroit." checked={options.compactMenu} onChange={(compactMenu) => updateDisplayOptions({ compactMenu })} />
-        <SwitchLine label="Icônes seules dans le menu" checked={options.iconsOnly} onChange={(iconsOnly) => updateDisplayOptions({ iconsOnly })} />
-        <p className="mt-2 text-xs text-animeo-muted">
-          L’ordre du menu et les blocs de l’accueil se règlent dans <Link href="/dashboard/parametres?tab=navigation" className="font-medium text-animeo underline-offset-2 hover:underline">Menu et accueil</Link>.
+      <Group title="Navigation" icon={PanelLeft}>
+        <p className="text-sm text-animeo-text">
+          Menu ouvert ou réduit aux icônes, ouverture au survol ou au clic, blocs de l’accueil : tout se règle dans <Link href="/dashboard/parametres?tab=navigation" className="font-medium text-animeo underline underline-offset-2">Menu et accueil</Link>.
         </p>
       </Group>
 
-      <Group title="Effets">
+      <Group title="Effets" icon={PawPrint}>
         <SwitchLine label="Traînée de pattes derrière la souris" checked={options.pawTrail} onChange={(pawTrail) => updateDisplayOptions({ pawTrail })} />
         <SwitchLine label="Remplacer le curseur par une patte" hint="Le curseur de saisie reste visible dans les champs." checked={options.pawCursor} onChange={(pawCursor) => updateDisplayOptions({ pawCursor })} />
         <Line label="Couleur des pattes">
@@ -168,37 +167,28 @@ export function ThemeColorsPanel({ draft, onChange, saving = false, canEdit = tr
             />
           </span>
         </Line>
-        <p className="mt-2 text-xs text-animeo-muted">Propre à cet appareil : à la souris seulement, jamais sur écran tactile.</p>
+        <p className="mt-2 text-xs text-animeo-muted">À la souris seulement, jamais sur écran tactile.</p>
       </Group>
 
-      {/* Toujours à portée, collée au bas de l'écran (au-dessus de la barre du téléphone). */}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
-        <p role="status" className="flex w-full items-center gap-2 text-sm font-medium text-animeo-dark empty:hidden sm:mr-auto sm:w-auto">
-          {dirty ? <><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-animeo-warning" />Modifications non enregistrées</> : null}
-        </p>
-        <div className="ml-auto flex gap-2">
-          {dirty && onCancel ? <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>Annuler</Button> : null}
-          <Button type="button" disabled={saving} onClick={onSave} aria-label={saving ? undefined : "Enregistrer les modifications"}>{saving ? "Enregistrement…" : "Enregistrer"}</Button>
-        </div>
-      </div>
+      <SaveBar dirty={dirty} saving={saving} type="button" label="Enregistrer l’apparence du logiciel" hint="Appliquée aussitôt, sur cet appareil." onCancel={() => onCancel?.()} onSave={onSave} />
     </fieldset>
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
   const id = useId();
   return (
     <Card className="p-5" role="region" aria-labelledby={id}>
-      <h2 id={id} className="mb-3 text-base font-semibold text-animeo-dark">{title}</h2>
+      <div className="mb-4 flex items-center gap-3"><IconTile icon={icon} /><h2 id={id} className="text-base font-semibold text-animeo-dark">{title}</h2></div>
       {children}
     </Card>
   );
 }
 
 /** Une ligne de réglage : libellé à gauche, contrôle à droite. */
-function Line({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: string; children: ReactNode }) {
+function Line({ label, htmlFor, hint, inline = false, children }: { label: string; htmlFor?: string; hint?: string; /** Un interrupteur reste à droite, même avec une longue précision. */ inline?: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-animeo-border-soft py-2 first-of-type:border-t-0">
+    <div className={`flex ${inline ? "" : "flex-wrap"} items-center justify-between gap-x-4 gap-y-2 border-t border-animeo-border-soft py-2 first-of-type:border-t-0`}>
       <div className="min-w-0">
         {htmlFor ? <label htmlFor={htmlFor} className="text-sm text-animeo-dark">{label}</label> : <p className="text-sm text-animeo-dark">{label}</p>}
         {hint ? <p className="text-xs text-animeo-muted">{hint}</p> : null}
@@ -210,13 +200,13 @@ function Line({ label, htmlFor, hint, children }: { label: string; htmlFor?: str
 
 function SwitchLine({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <Line label={label} hint={hint}>
+    <Line inline label={label} hint={hint}>
       <Switch checked={checked} onChange={onChange} label={label} />
     </Line>
   );
 }
 
-function SegmentedChoice<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ value: T; label: string }>; value: T; onChange: (value: T) => void }) {
+function SegmentedChoice<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ value: T; label: string; icon?: LucideIcon }>; value: T; onChange: (value: T) => void }) {
   return (
     <div role="group" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-lg bg-animeo-surface-alt p-0.5">
       {options.map((option) => {
@@ -227,8 +217,9 @@ function SegmentedChoice<T extends string>({ label, options, value, onChange }: 
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`min-h-11 rounded-md px-3 text-sm transition sm:min-h-9 ${active ? "bg-animeo-surface font-semibold text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition sm:min-h-9 ${active ? "bg-animeo-surface font-semibold text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
           >
+            {option.icon ? <option.icon aria-hidden="true" className="h-4 w-4" /> : null}
             {option.label}
           </button>
         );

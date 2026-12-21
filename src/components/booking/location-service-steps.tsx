@@ -119,7 +119,7 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               type="button"
               onClick={() => selectService(item.id)}
               aria-pressed={selected}
-              className="flex w-full items-center gap-2.5 rounded-lg p-2.5 pr-3 text-left sm:gap-3 sm:pr-4 outline-none touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 sm:gap-4"
+              className="flex w-full items-center gap-2.5 rounded-lg p-2.5 pr-3 text-left @min-[40rem]/page:gap-3 @min-[40rem]/page:pr-4 outline-none touch-manipulation focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2 @min-[40rem]/page:gap-4"
             >
               <span aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 rounded-full border-2 transition-[border-width,border-color] ${selected ? "border-[6px] border-animeo" : "border-animeo-border-strong bg-white"}`} />
               {/* La photo du praticien si elle existe, sinon la silhouette de
@@ -133,10 +133,10 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
                   priority={index < 3}
                   width={56}
                   height={56}
-                  className="h-10 w-10 shrink-0 rounded-md bg-animeo-soft object-cover @max-[23rem]:hidden sm:h-14 sm:w-14"
+                  className="h-10 w-10 shrink-0 rounded-md bg-animeo-soft object-cover @max-[23rem]:hidden @min-[40rem]/page:h-14 @min-[40rem]/page:w-14"
                 />
               ) : (
-                <span aria-hidden="true" data-testid="service-species-art" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md @max-[23rem]:hidden sm:h-14 sm:w-14" style={{ backgroundColor: speciesArtFor(item.animalTypes[0])?.tint ?? "var(--theme-surface-alt)" }}>
+                <span aria-hidden="true" data-testid="service-species-art" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md @max-[23rem]:hidden @min-[40rem]/page:h-14 @min-[40rem]/page:w-14" style={{ backgroundColor: speciesArtFor(item.animalTypes[0])?.tint ?? "var(--theme-surface-alt)" }}>
                   <SpeciesGlyph species={item.animalTypes[0]} className="h-[70%] w-[70%]" color={SPECIES_INK} />
                 </span>
               )}
@@ -156,9 +156,9 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               <span className="shrink-0 self-start pt-1 text-right text-base font-semibold tabular-nums text-animeo-dark @max-[23rem]:hidden">{fromPrice(item, professional.practiceMode)}</span>
             </button>
             {selected && service ? (
-        <div className="animate-gentle-reveal px-2.5 pb-3 sm:pl-[3.4rem] sm:pr-4">
+        <div className="animate-gentle-reveal px-2.5 pb-3 @min-[40rem]/page:pl-[3.4rem] @min-[40rem]/page:pr-4">
           {singleMode ? null : <p className="mb-2 text-sm font-semibold text-animeo-dark">Où ?</p>}
-          <div className={singleMode ? "hidden" : "grid gap-2 sm:grid-cols-2"}>
+          <div className={singleMode ? "hidden" : "grid gap-2 @min-[40rem]/page:grid-cols-2"}>
             {offersCabinet ? (
             <ModeCard
               place="CABINET"
@@ -286,7 +286,7 @@ function PlaceIcons({ places }: { places: Place[] }) {
   // Un seul bloc insécable : sur téléphone, il passe entier à la ligne.
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span aria-hidden="true" className="max-sm:hidden">·</span>
+      <span aria-hidden="true" className="@max-[40rem]/page:hidden">·</span>
       {places.map((place) => {
         const Icon = PLACE_ICON[place];
         return (

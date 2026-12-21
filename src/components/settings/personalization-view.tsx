@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { Dog, LayoutDashboard, UserRound } from "lucide-react";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { Card } from "@/components/ui/card";
 import { NavigationBehaviourPanel } from "@/components/settings/navigation-behaviour-panel";
 import { PersonalizationPreview } from "@/components/settings/personalization-preview";
-import { PublicPageEditor } from "@/components/settings/public-page-editor";
+import { InfoNote, SettingsBlock } from "@/components/settings/settings-blocks";
+import { PublicPageEditor, type EditorTarget } from "@/components/settings/public-page-editor";
 import { ThemeColorsPanel, type ThemeDraft } from "@/components/settings/theme-colors-panel";
 import type { DashboardThemeSettings } from "@/data/dashboard-theme";
 import type { ProfileSettings } from "@/data/settings";
@@ -40,11 +42,13 @@ function draftFromTheme(theme: DashboardThemeSettings): ThemeDraft {
   };
 }
 
-export function AppearanceSettings({ profile, saving = false, canEdit = true, onSaveTheme }: {
+export function AppearanceSettings({ profile, saving = false, canEdit = true, onSaveTheme, onDirtyChange }: {
   profile: ProfileSettings;
   saving?: boolean;
   canEdit?: boolean;
   onSaveTheme: (draft: ThemeDraft) => void;
+  /** Prévient la page : changer de rubrique demande alors confirmation. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { theme } = useDashboardTheme();
   const [draft, setDraft] = useState<ThemeDraft>(() => draftFromTheme(theme));
@@ -64,6 +68,8 @@ export function AppearanceSettings({ profile, saving = false, canEdit = true, on
   }
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftFromTheme(theme));
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   return (
     // grid-cols-1 : sans colonne déclarée sur téléphone, l'aperçu élargissait
@@ -98,13 +104,16 @@ export function MenuAndHomeSettings() {
   );
 }
 
-export function BookingPageSettings({ canEdit, publicPage, publicProfessional }: {
+export function BookingPageSettings({ canEdit, publicPage, publicProfessional, profile, onStateChange, onOpen }: {
   canEdit: boolean;
   publicPage: PublicPageState;
   publicProfessional: PublicProfessional | null;
+  profile: ProfileSettings;
+  onStateChange: (state: PublicPageState) => void;
+  onOpen: (target: EditorTarget) => void;
 }) {
   return canEdit && publicProfessional
-    ? <PublicPageEditor initialState={publicPage} professional={publicProfessional} />
+    ? <PublicPageEditor initialState={publicPage} professional={publicProfessional} profile={profile} onStateChange={onStateChange} onOpen={onOpen} />
     : <Card className="p-5 text-sm font-bold text-animeo-dark">Vous n’avez pas la permission de modifier la page publique.</Card>;
 }
 
@@ -116,12 +125,8 @@ export function BookingPageSettings({ canEdit, publicPage, publicProfessional }:
  */
 function DashboardLayoutPanel() {
   return (
-    <Card className="p-6">
-      <h2 className="text-lg font-black text-animeo-dark">Blocs de l’accueil</h2>
-      <p className="mt-2 max-w-xl text-sm leading-6 text-animeo-muted">
-        Choisissez les blocs affichés sur votre accueil, leur ordre et leur largeur. La disposition est
-        enregistrée pour votre compte : chaque professionnel du cabinet garde la sienne.
-      </p>
+    <SettingsBlock icon={LayoutDashboard} title="Blocs de l’accueil" description="Les blocs affichés sur votre accueil, leur ordre et leur largeur.">
+      <InfoNote icon={UserRound}>Enregistré pour votre compte, sur tous vos appareils : chaque professionnel du cabinet garde sa disposition.</InfoNote>
       <ul className="mt-4 space-y-1.5 text-sm text-animeo-muted">
         <li>• Déplacez un bloc par sa poignée, à la souris, au doigt ou au clavier.</li>
         <li>• Réglez sa largeur de 1 à 4 colonnes, ou masquez-le.</li>
@@ -134,7 +139,7 @@ function DashboardLayoutPanel() {
       >
         Personnaliser mon accueil
       </Link>
-    </Card>
+    </SettingsBlock>
   );
 }
 
@@ -162,15 +167,12 @@ function NewRequestAnimationPanel() {
   }
 
   return (
-    <Card className="p-6">
-      <h2 id="new-request-animation-title" className="text-lg font-black text-animeo-dark">Annonce des nouvelles demandes</h2>
-      <p className="mt-2 max-w-xl text-sm leading-6 text-animeo-muted">
-        Quand un client demande un rendez-vous depuis votre page de réservation, le teckel 1002 Pattes traverse le haut de l’écran avec la demande. Un clic sur sa banderole l’ouvre. Éteint, la demande arrive toujours dans la cloche, sans animation. Réglage propre à votre compte.
-      </p>
+    <SettingsBlock id="new-request-animation" icon={Dog} title="Annonce des nouvelles demandes" description="Quand un client demande un rendez-vous, le teckel 1002 Pattes traverse le haut de l’écran ; un clic sur sa banderole ouvre la demande. Éteint, elle arrive toujours dans la cloche.">
+      <InfoNote icon={UserRound}>Réglage propre à votre compte, appliqué tout de suite.</InfoNote>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Toggle checked={enabled} onChange={change} disabled={pending} label={enabled ? "Animation activée" : "Animation désactivée"} labelledBy="new-request-animation-title" />
         <Button type="button" variant="secondary" onClick={() => window.dispatchEvent(new Event(DOG_PREVIEW_EVENT))}>Voir l’animation</Button>
       </div>
-    </Card>
+    </SettingsBlock>
   );
 }

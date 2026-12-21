@@ -153,3 +153,31 @@ export function trimClosure(closure: ExceptionalClosure, start: string, end: str
 export function openingModesLabel(opening: ExceptionalOpening): string {
   return opening.cabinet && opening.home ? "Cabinet et domicile" : opening.cabinet ? "Cabinet" : "Domicile";
 }
+
+/** Une plage lisible du résumé de la semaine : « 09:00 – 12:00 » et où. */
+export type DaySummaryLine = { id: string; hours: string; place: string };
+
+/**
+ * Le résumé d'une journée, dans l'ordre des heures. Vide : jour fermé. Le
+ * lieu n'est nommé que pour qui pratique les deux.
+ */
+export function daySummary(day: DayAvailability, practiceMode: PracticeMode): DaySummaryLine[] {
+  const both = hasCabinet(practiceMode) && visitsHomes(practiceMode);
+  return liveSlots(day)
+    .filter((slot) => (slot.cabinet && hasCabinet(practiceMode)) || (slot.home && visitsHomes(practiceMode)))
+    .sort((first, second) => first.start.localeCompare(second.start))
+    .map((slot) => ({
+      id: slot.id,
+      hours: `${slot.start} – ${slot.end}`,
+      place: both ? (slot.cabinet && slot.home ? "Cabinet et domicile" : slot.cabinet ? "Cabinet" : "Domicile") : "",
+    }));
+}
+
+/** Recopie une journée entière (plages, lieux, ouvert ou fermé) sur les jours choisis. */
+export function copyDaySlots(days: DayAvailability[], sourceId: string, targetIds: string[], makeId: () => string = defaultSlotId): DayAvailability[] {
+  const source = days.find((day) => day.id === sourceId);
+  if (!source) return days;
+  return days.map((day) => (day.id !== sourceId && targetIds.includes(day.id)
+    ? { ...day, enabled: source.enabled, slots: source.slots.map((slot) => ({ ...slot, id: makeId() })) }
+    : day));
+}

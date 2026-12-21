@@ -6,6 +6,7 @@ import {
   defaultDashboardTheme,
   defaultDisplayOptions,
   defaultPalette,
+  densitySpacing,
   fontChoices,
   fontFamilyVars,
   presetForMode,
@@ -216,6 +217,19 @@ export function DashboardThemeProvider({ children, placeColors: initialPlaceColo
       },
     };
   }, [theme, systemPrefersDark]);
+
+  // Posée sur <html> : les fenêtres et menus s'ouvrent hors de ce bloc. Sur un
+  // écran tactile, « compacte » rapetisserait les cibles sous 44 px : elle n'y
+  // change rien.
+  const density = theme.displayOptions.density;
+  useEffect(() => {
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const applied = density === "compact" && coarse ? "normal" : density;
+    const root = document.documentElement;
+    if (applied === "normal") root.style.removeProperty("--spacing");
+    else root.style.setProperty("--spacing", densitySpacing[applied]);
+    return () => { root.style.removeProperty("--spacing"); };
+  }, [density]);
 
   const { effectiveMode } = value;
   const dark = effectiveMode === "dark";

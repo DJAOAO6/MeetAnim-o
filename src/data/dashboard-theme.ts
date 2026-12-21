@@ -31,8 +31,6 @@ export type NavigationAssetKey =
   | "places";
 
 export type DashboardDisplayOptions = {
-  compactMenu: boolean;
-  iconsOnly: boolean;
   density: DisplayDensity;
   roundedCards: boolean;
   smoothAnimations: boolean;
@@ -49,9 +47,18 @@ export type DashboardDisplayOptions = {
   pawColor: string;
 };
 
+/**
+ * Échelle des espacements (Tailwind : `--spacing`) pour « Taille des
+ * éléments ». Marges, hauteurs de lignes et de boutons la suivent partout ;
+ * le texte garde sa taille.
+ */
+export const densitySpacing: Record<DisplayDensity, string> = {
+  compact: "0.2325rem",
+  normal: "0.25rem",
+  comfortable: "0.2675rem",
+};
+
 export const defaultDisplayOptions: DashboardDisplayOptions = {
-  compactMenu: false,
-  iconsOnly: false,
   density: "normal",
   roundedCards: true,
   smoothAnimations: true,

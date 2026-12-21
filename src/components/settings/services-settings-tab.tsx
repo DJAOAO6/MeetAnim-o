@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, Copy, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { Building2, Car, ChevronRight, Clock, Copy, Globe, House, MailCheck, PawPrint, Pencil, Plus, Power, Stethoscope, Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -16,12 +16,13 @@ import type { ServiceSettings } from "@/data/settings";
 type ServicesSettingsTabProps = {
   services: ServiceSettings[];
   zoneNames: string[];
-  kilometricFeesEnabled: boolean;
+  generalDelay: string;
   practiceMode: PracticeMode;
   defaultDuration: number;
   saving: boolean;
   canEdit?: boolean;
-  onSave: (service: ServiceSettings) => Promise<void>;
+  /** Rend vrai si l'enregistrement a réussi ; sinon la fenêtre garde la saisie. */
+  onSave: (service: ServiceSettings) => Promise<boolean>;
   onToggle: (service: ServiceSettings) => void;
   onDelete: (service: ServiceSettings) => void;
 };
@@ -34,7 +35,7 @@ type ModalState = { kind: "edit"; service: ServiceSettings } | { kind: "new"; te
  * déplacement, rappel, réservable en ligne. « — » : pas proposée à cet
  * endroit. Sur téléphone, une ligne par prestation.
  */
-export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled, practiceMode, defaultDuration, saving, canEdit = true, onSave, onToggle, onDelete }: ServicesSettingsTabProps) {
+export function ServicesSettingsTab({ services, zoneNames, generalDelay, practiceMode, defaultDuration, saving, canEdit = true, onSave, onToggle, onDelete }: ServicesSettingsTabProps) {
   const [modal, setModal] = useState<ModalState>(null);
   const [deleting, setDeleting] = useState<ServiceSettings | null>(null);
   const showCabinet = hasCabinet(practiceMode);
@@ -45,8 +46,7 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
       : `${services.length}, dont ${online} en ligne`;
 
   async function saveService(service: ServiceSettings) {
-    await onSave(service);
-    setModal(null);
+    if (await onSave(service)) setModal(null);
   }
 
   function menuItems(service: ServiceSettings, withToggle: boolean): ActionMenuItem[] {
@@ -61,6 +61,7 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
   return (
     <>
       <SectionTitle
+        icon={Stethoscope}
         title={`Prestations · ${summary}`}
         description="Un nouveau tarif vaut pour les prochaines réservations ; les rendez-vous passés gardent le leur."
         action={canEdit ? <Button type="button" onClick={() => setModal({ kind: "new" })} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}>Nouvelle prestation</Button> : null}
@@ -80,15 +81,13 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-animeo-border text-left text-xs font-medium text-animeo-muted">
-                    <th scope="col" className="px-4 py-3 font-medium">Prestation</th>
-                    <th scope="col" className="px-3 py-3 font-medium">Animaux</th>
-                    <th scope="col" className="px-3 py-3 text-right font-medium">Durée</th>
-                    {showCabinet ? <th scope="col" className="px-3 py-3 text-right font-medium">Cabinet</th> : null}
-                    {showHome ? <th scope="col" className="px-3 py-3 text-right font-medium">Domicile</th> : null}
-                    {showHome ? <th scope="col" className="px-3 py-3 font-medium">Déplacement</th> : null}
-                    <th scope="col" className="px-3 py-3 text-right font-medium">Rappel</th>
-                    <th scope="col" className="px-3 py-3 font-medium">En ligne</th>
-                    <th scope="col" className="w-14 px-2 py-3"><span className="sr-only">Actions</span></th>
+                    <th scope="col" className="px-4 py-3 font-medium"><HeadLabel icon={Stethoscope}>Prestation</HeadLabel></th>
+                    {showCabinet ? <th scope="col" className="px-2 py-3 text-right font-medium"><HeadLabel icon={Building2}>Cabinet</HeadLabel></th> : null}
+                    {showHome ? <th scope="col" className="px-2 py-3 text-right font-medium"><HeadLabel icon={House}>Domicile</HeadLabel></th> : null}
+                    {showHome ? <th scope="col" className="px-2 py-3 font-medium"><HeadLabel icon={Car}>Déplacement</HeadLabel></th> : null}
+                    <th scope="col" className="px-2 py-3 font-medium"><HeadLabel icon={MailCheck}>Relance</HeadLabel></th>
+                    <th scope="col" className="px-2 py-3 font-medium"><HeadLabel icon={Globe}>En ligne</HeadLabel></th>
+                    <th scope="col" className="px-2 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -96,26 +95,29 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
                     <tr key={service.id} className="border-b border-animeo-border-soft last:border-0 hover:bg-animeo-surface-alt">
                       <th scope="row" className="px-4 py-2 text-left font-semibold">
                         {/* Le nom ouvre la prestation : toute la ligne n'est pas un bouton, pour que l'interrupteur et « ⋯ » restent distincts. */}
-                        <button type="button" onClick={() => setModal({ kind: "edit", service })} className={`min-h-11 text-left hover:underline ${service.active ? "text-animeo-dark" : "text-animeo-muted"}`}>
+                        <button type="button" onClick={() => setModal({ kind: "edit", service })} className={`flex min-h-9 items-end text-left hover:underline ${service.active ? "text-animeo-dark" : "text-animeo-muted"}`}>
                           {service.name}
                         </button>
-                      </th>
-                      <td className="px-3 py-2">
-                        <span className="flex flex-wrap gap-1">
-                          {service.animals.map((animal) => <span key={animal} className="rounded-md bg-animeo-surface-alt px-2 py-0.5 text-xs text-animeo-dark">{animal}</span>)}
+                        <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-normal text-animeo-muted">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap"><Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{service.duration} min</span>
+                          <span className="inline-flex items-start gap-1"><PawPrint aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0" />{service.animals.join(", ")}</span>
                         </span>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-animeo-dark">{service.duration} min</td>
+                      </th>
                       {showCabinet ? <PriceCell enabled={service.cabinetEnabled} price={service.cabinetPrice} /> : null}
                       {showHome ? <PriceCell enabled={service.homeEnabled} price={service.homePrice} /> : null}
-                      {showHome ? <td className={`px-3 py-2 ${service.homeEnabled && service.travelFeesEnabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{service.homeEnabled ? travelFeeLabel(service) : "—"}</td> : null}
-                      <td className="px-3 py-2 text-right text-animeo-dark">{service.suggestedReminder}</td>
-                      <td className="px-3 py-1">
+                      {showHome ? <td className={`px-2 py-2 ${service.homeEnabled && service.travelFeesEnabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{service.homeEnabled ? travelFeeLabel(service) : "—"}</td> : null}
+                      <td className="px-2 py-2 text-animeo-dark">{reminderLabel(service)}</td>
+                      <td className="px-2 py-1">
                         {/* Un état qu'on allume ou éteint : un interrupteur qui agit tout de suite. */}
                         <Switch checked={service.active} onChange={() => onToggle(service)} label={`Prestation ${service.name} active`} />
                       </td>
-                      <td className="px-2 py-1 text-right">
-                        <ActionMenuButton label={`Actions : ${service.name}`} items={menuItems(service, false)} />
+                      <td className="px-2 py-1">
+                        <div className="flex items-center justify-end gap-1">
+                          <button type="button" aria-label={`Modifier : ${service.name}`} onClick={() => setModal({ kind: "edit", service })} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft">
+                            <Pencil aria-hidden="true" className="h-4 w-4 text-animeo max-2xl:hidden" />Modifier
+                          </button>
+                          <ActionMenuButton label={`Actions : ${service.name}`} items={menuItems(service, false)} />
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -133,7 +135,7 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
                         <span className={`font-semibold ${service.active ? "text-animeo-dark" : "text-animeo-muted"}`}>{service.name}</span>
                         {service.active ? null : <span className="rounded-md bg-animeo-surface-alt px-1.5 py-0.5 text-xs text-animeo-muted">Pas en ligne</span>}
                       </span>
-                      <span className="mt-0.5 block text-xs text-animeo-muted">{[service.animals.join(", "), `${service.duration} min`, service.suggestedReminder === "Aucun" ? null : `rappel ${service.suggestedReminder}`].filter(Boolean).join(" · ")}</span>
+                      <span className="mt-0.5 block text-xs text-animeo-muted">{[service.animals.join(", "), `${service.duration} min`, service.suggestedReminder === "Aucun" ? "sans relance" : service.suggestedReminder === "Délai général" ? null : `relance ${service.suggestedReminder}`].filter(Boolean).join(" · ")}</span>
                       <span className="mt-0.5 block text-sm text-animeo-dark">{phonePrices(service, showCabinet, showHome)}</span>
                     </span>
                     <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-subtle" />
@@ -162,7 +164,7 @@ export function ServicesSettingsTab({ services, zoneNames, kilometricFeesEnabled
           template={modal.kind === "new" ? modal.template : undefined}
           practiceMode={practiceMode}
           zoneNames={zoneNames}
-          kilometricFeesEnabled={kilometricFeesEnabled}
+          generalDelay={generalDelay}
           defaultDuration={defaultDuration}
           saving={saving}
           onClose={() => setModal(null)}
@@ -190,15 +192,23 @@ export function ServicesSettingsShortcut() {
   );
 }
 
+function HeadLabel({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Icon aria-hidden="true" className="h-3.5 w-3.5 text-animeo" />{children}</span>;
+}
+
+function reminderLabel(service: ServiceSettings) {
+  return service.suggestedReminder === "Aucun" ? "Aucune" : service.suggestedReminder;
+}
+
 function PriceCell({ enabled, price }: { enabled: boolean; price: number }) {
-  return <td className={`px-3 py-2 text-right tabular-nums ${enabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{enabled ? `${formatNumber(price, 2)} €` : <><span aria-hidden="true">—</span><span className="sr-only">Non proposée</span></>}</td>;
+  return <td className={`px-2 py-2 text-right tabular-nums ${enabled ? "text-animeo-dark" : "text-animeo-muted"}`}>{enabled ? `${formatNumber(price, 2)} €` : <><span aria-hidden="true">—</span><span className="sr-only">Non proposée</span></>}</td>;
 }
 
 function phonePrices(service: ServiceSettings, showCabinet: boolean, showHome: boolean) {
   const parts: string[] = [];
   if (showCabinet && service.cabinetEnabled) parts.push(`Cabinet ${formatNumber(service.cabinetPrice, 2)} €`);
   if (showHome && service.homeEnabled) {
-    const fee = !service.travelFeesEnabled ? "" : service.travelFeeMode === "zone" ? " + déplacement selon la zone" : ` + ${travelFeeLabel(service).replace(" fixes", "")}`;
+    const fee = !service.travelFeesEnabled ? "" : service.travelFeeMode === "zone" ? " + déplacement selon le secteur" : ` + ${travelFeeLabel(service).replace(" fixes", "")}`;
     parts.push(`Domicile ${formatNumber(service.homePrice, 2)} €${fee}`);
   }
   return parts.join(" · ") || "Aucun lieu proposé";
@@ -207,8 +217,9 @@ function phonePrices(service: ServiceSettings, showCabinet: boolean, showHome: b
 function travelFeeLabel(service: ServiceSettings) {
   if (!service.travelFeesEnabled) return "Aucun";
   if (service.travelFeeMode === "fixed") return `${formatNumber(service.fixedTravelFee)} € fixes`;
-  if (service.travelFeeMode === "zone") return "Selon la zone";
-  return `${formatNumber(service.kilometricRate, 2)} €/km`;
+  if (service.travelFeeMode === "zone") return "Selon le secteur";
+  // Indicatif : ni affiché au client, ni ajouté au prix.
+  return `${formatNumber(service.kilometricRate, 2)} €/km, non affiché`;
 }
 
 function formatNumber(value: number, digits = 0) {

@@ -1,8 +1,8 @@
 "use client";
 
-import { PanelLeft } from "lucide-react";
+import { MonitorSmartphone, PanelLeft } from "lucide-react";
 import { useSidebar, type OpenBehavior, type SidebarDefaultState } from "@/components/layout/sidebar-provider";
-import { Card } from "@/components/ui/card";
+import { InfoNote, SettingsBlock } from "@/components/settings/settings-blocks";
 
 type Choice<T extends string> = { value: T; label: string };
 
@@ -28,16 +28,8 @@ export function NavigationBehaviourPanel() {
   const { preferences, updatePreferences, pointerFine } = useSidebar();
 
   return (
-    <Card className="p-6">
-      <h2 className="flex items-center gap-2 text-lg font-black text-animeo-dark">
-        <PanelLeft aria-hidden="true" className="h-5 w-5 text-animeo" />
-        Comportement de la navigation
-      </h2>
-      <p className="mt-2 max-w-xl text-sm leading-6 text-animeo-muted">
-        Ces réglages s’appliquent tout de suite, et sont propres à cet appareil : vous pouvez préférer une barre
-        réduite sur un portable et déployée sur un grand écran.
-      </p>
-
+    <SettingsBlock icon={PanelLeft} title="Comportement de la navigation" description="Comment s’ouvre le menu à gauche de l’écran. Chaque choix s’applique tout de suite.">
+      <InfoNote icon={MonitorSmartphone}>Réglé pour cet appareil seulement. Sur un écran de moins de 1280 px de large, le menu reste réduit ; sur téléphone, il s’ouvre avec le bouton Menu.</InfoNote>
       <div className="mt-6 space-y-6">
         {/* Les deux réglages de survol ne sont proposés que là où la souris
             existe. Au doigt, la navigation n'obéit qu'à l'appui : les afficher
@@ -83,7 +75,7 @@ export function NavigationBehaviourPanel() {
           onChange={(defaultState) => updatePreferences({ defaultState })}
         />
       </div>
-    </Card>
+    </SettingsBlock>
   );
 }
 

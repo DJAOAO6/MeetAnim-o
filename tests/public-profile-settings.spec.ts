@@ -60,10 +60,13 @@ test.describe("Paramètres — onglet Profil public", () => {
     // « Mon cabinet » en décembre 2026), repéré par sa section.
     const section = page.getByTestId("settings-public-profile");
 
+    // Textes et paiements : un résumé, ouvert à la demande (2026-12-21).
+    await section.getByRole("button", { name: "Modifier les textes" }).click();
     await page.getByLabel("Phrase d’accroche").fill(testTagline);
     // Le nom du cabinet est passé dans « Mon cabinet », la présentation ici (2026-12-19).
     await section.getByRole("textbox", { name: /^Présentation/ }).fill("Présentation E2E");
     // Cases à cocher et phrase libre (2026-12-21) : une case est décochée puis recochée.
+    await section.getByRole("button", { name: "Choisir les moyens de paiement" }).click();
     const payments = section.getByRole("group", { name: "Moyens de paiement acceptés" });
     for (const box of await payments.getByRole("checkbox").all()) await box.uncheck({ force: true });
     await payments.getByRole("checkbox", { name: "Chèque" }).check({ force: true });
@@ -71,8 +74,8 @@ test.describe("Paramètres — onglet Profil public", () => {
     await section.getByLabel("Votre précision sur le paiement").fill("Je n’accepte pas la carte bancaire");
     await page.getByRole("switch", { name: "Afficher mon téléphone" }).click();
 
-    await section.getByRole("button", { name: "Enregistrer les modifications" }).click();
-    await expect(page.getByText("Profil public enregistré et visible sur votre page de réservation")).toBeVisible({ timeout: 10000 });
+    await section.getByRole("button", { name: "Enregistrer les informations publiques" }).click();
+    await expect(page.getByText("Informations publiques enregistrées et visibles sur votre page de réservation")).toBeVisible({ timeout: 10000 });
 
     const sql = neon(process.env.DATABASE_URL!);
     const [row] = await sql`SELECT slug, tagline, bio, "acceptedPayments", "paymentMethods", "showPhonePublicly" FROM "BusinessProfile" WHERE id = ${originalProfile!.id}`;

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type CSSProperties } from "react";
 import { CalendarDays, Home, Users } from "lucide-react";
-import { fontFamilyVars, type DashboardDisplayOptions, type DashboardThemeMode, type ThemePalette } from "@/data/dashboard-theme";
+import { densitySpacing, fontFamilyVars, type DashboardDisplayOptions, type DashboardThemeMode, type ThemePalette } from "@/data/dashboard-theme";
 
 type PersonalizationPreviewProps = {
   firstName: string;
@@ -29,14 +29,14 @@ function subscribeToScheme(onChange: () => void) {
 export function PersonalizationPreview({ firstName, mode, palette, primaryColor, secondaryColor, accentColor, displayOptions }: PersonalizationPreviewProps) {
   const prefersDark = useSyncExternalStore(subscribeToScheme, () => window.matchMedia("(prefers-color-scheme: dark)").matches, () => false);
   const dark = mode === "dark" || (mode === "auto" && prefersDark);
-  const iconsOnly = displayOptions.iconsOnly;
-  const narrow = iconsOnly || displayOptions.compactMenu;
   const style = {
     "--theme-primary": primaryColor,
     "--theme-secondary": secondaryColor,
     "--theme-accent": accentColor,
     "--theme-soft": "color-mix(in srgb, var(--theme-primary) 13%, var(--theme-surface))",
     "--theme-card-radius": displayOptions.roundedCards ? "8px" : "4px",
+    // La même échelle que le vrai logiciel (dashboard-theme-provider).
+    "--spacing": densitySpacing[displayOptions.density],
     fontFamily: fontFamilyVars[displayOptions.fontFamily],
   } as unknown as CSSProperties;
 
@@ -57,12 +57,12 @@ export function PersonalizationPreview({ firstName, mode, palette, primaryColor,
         aria-hidden="true"
         className="flex h-64 overflow-hidden rounded-lg border border-animeo-border bg-animeo-bg text-animeo-text"
       >
-        <div className={`shrink-0 border-r border-animeo-border bg-animeo-sidebar p-2 text-[11px] transition-[width] ${narrow ? "w-12" : "w-24"}`}>
-          <p className="mb-3 truncate px-1 text-[11px] font-bold text-animeo">{narrow ? "1002" : "1002 pattes"}</p>
+        <div className="w-24 shrink-0 border-r border-animeo-border bg-animeo-sidebar p-2 text-[11px]">
+          <p className="mb-3 truncate px-1 text-[11px] font-bold text-animeo">1002 pattes</p>
           {items.map((item) => (
             <div key={item.label} className={`mb-1 flex items-center gap-1.5 rounded-md px-1.5 py-1.5 ${item.active ? "bg-animeo-soft font-semibold text-animeo" : "text-animeo-text"}`}>
               <item.icon className="h-3.5 w-3.5 shrink-0" />
-              {iconsOnly ? null : <span className="truncate">{item.label}</span>}
+              <span className="truncate">{item.label}</span>
             </div>
           ))}
         </div>

@@ -72,7 +72,7 @@ export function BookingLayout({ professional, page, flow, showSteps = true }: { 
   // (pas un vide de 340 px à droite), centré.
   const withInfo = hasInfoColumn(professional, page.sections);
   return (
-    <div className="@container">
+    <div className="@container/page">
       <BookingHeader professional={professional} font={page.theme.font} showRegistration={!practicalVisible} infoLink={withInfo} />
 
       {/* Message du praticien, affiché avant le parcours : c'est souvent une

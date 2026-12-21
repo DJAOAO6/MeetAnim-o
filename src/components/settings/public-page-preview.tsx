@@ -36,7 +36,7 @@ function PreviewPage({ config, professional: saved }: { config: PublicPageConfig
         page={config}
         flow={<>
           <BookingProgress current={1} />
-          <section className="rounded-xl border border-animeo-border bg-white p-4 sm:p-8">
+          <section className="rounded-xl border border-animeo-border bg-white p-4 @min-[40rem]/page:p-8">
             <ConsultationStep
               professional={professional}
               serviceId={null}
@@ -61,13 +61,15 @@ function PreviewPage({ config, professional: saved }: { config: PublicPageConfig
  * - `frame` : un cadre dans l'éditeur sur grand écran. La page est rendue à
  *   la vraie largeur de l'appareil puis réduite, pour que les points de
  *   rupture réagissent comme sur l'appareil visé. On y fait défiler la page.
- * - `full` : plein écran sur téléphone, à la taille réelle.
+ * - `full` : en grand, à la taille réelle.
  *
  * Dans les deux cas l'aperçu est inerte : ses boutons ne se cliquent pas, les
  * réglages sont à côté.
  */
 export function PublicPagePreview({ config, professional, device, fit = "frame" }: { config: PublicPageConfig; professional: PublicProfessional; device: PreviewDevice; fit?: "frame" | "full" }) {
-  const width = deviceWidth[device];
+  // En grand, un écran d'ordinateur garde sa vraie largeur s'il est plus
+  // large que l'écran simulé ; plus étroit (tablette), la page est réduite.
+  const fullDesktop = fit === "full" && device === "desktop";
   const containerRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
   useEffect(() => {
@@ -79,9 +81,11 @@ export function PublicPagePreview({ config, professional, device, fit = "frame" 
     return () => observer.disconnect();
   }, []);
 
-  if (fit === "full") {
+  const width = fullDesktop ? Math.max(deviceWidth.desktop, available) : deviceWidth[device];
+
+  if (fit === "full" && (!fullDesktop || available >= deviceWidth.desktop || available === 0)) {
     return (
-      <div className="mx-auto w-full" style={{ maxWidth: width }} data-testid="public-page-preview">
+      <div ref={containerRef} className="mx-auto w-full" style={fullDesktop ? undefined : { maxWidth: width }} data-testid="public-page-preview">
         <div inert>
           <PreviewPage config={config} professional={professional} />
         </div>

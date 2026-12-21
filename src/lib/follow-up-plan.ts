@@ -9,6 +9,7 @@ export type FollowUpLabel = "3 mois" | "6 mois" | "12 mois" | "Date personnalis�
 /** `text` : le délai lisible (« 6 mois », « 3 semaines »). */
 export type PlannedFollowUp = { text: string; delay: FollowUpLabel; dueDate: string };
 
+// « Délai général » n'y figure pas : la prestation suit alors les réglages.
 const SERVICE_MONTHS: Record<string, number | null> = { "3 mois": 3, "6 mois": 6, "12 mois": 12, Aucun: null };
 const LABELS: Record<number, FollowUpLabel> = { 3: "3 mois", 6: "6 mois", 12: "12 mois" };
 const DB_DELAYS: Record<FollowUpLabel, DbReminderDelay> = { "3 mois": "THREE_MONTHS", "6 mois": "SIX_MONTHS", "12 mois": "TWELVE_MONTHS", "Date personnalisée": "CUSTOM" };

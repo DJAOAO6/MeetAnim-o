@@ -59,9 +59,10 @@ test("un espace vérifié sans numéro le saisit une fois, puis il est figé", a
   // renvoyer l'ancien numéro (vide), ni rien d'autre que ses propres champs.
   await page.getByRole("navigation", { name: "Sections des paramètres" }).getByRole("link", { name: "Présentation et lien" }).click();
   const publicProfile = page.getByTestId("settings-public-profile");
+  await publicProfile.getByRole("button", { name: "Modifier les textes" }).click();
   await publicProfile.getByLabel("Phrase d’accroche").fill(TAGLINE);
-  await publicProfile.getByRole("button", { name: "Enregistrer les modifications" }).click();
-  await expect(page.getByText("Profil public enregistré et visible sur votre page de réservation")).toBeVisible({ timeout: 10000 });
+  await publicProfile.getByRole("button", { name: "Enregistrer les informations publiques" }).click();
+  await expect(page.getByText("Informations publiques enregistrées et visibles sur votre page de réservation")).toBeVisible({ timeout: 10000 });
 
   const [row] = await sql`SELECT "registrationNumber", tagline FROM "BusinessProfile" WHERE "organizationId" = ${ORGANIZATION}`;
   expect([row.registrationNumber, row.tagline]).toEqual([NUMBER, TAGLINE]);

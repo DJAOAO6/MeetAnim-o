@@ -69,7 +69,7 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   const sauge = page.getByRole("button", { name: "Sauge" });
   await sauge.click();
   await expect(sauge).toHaveAttribute("aria-pressed", "true");
-  await page.getByText("Personnaliser les couleurs").click();
+  await page.getByText("Personnaliser les couleurs, la police et les coins").click();
   await page.getByLabel("Couleur principale").fill("#2f7a6e");
 
   // Aperçu : ordinateur et téléphone, et le contenu suit.
@@ -95,7 +95,7 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
   // Paramètres › Mise en page.
   await page.goto("/dashboard/parametres?tab=booking-page");
   await expect(page.getByTestId("public-page-preview")).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: "Publier", exact: true }).click();
+  await page.getByRole("button", { name: "Publier la mise en page", exact: true }).click();
   await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
 
   const afterPublish = await storedPages();
@@ -113,7 +113,7 @@ test("composer la page, enregistrer un brouillon invisible des clients, puis pub
  * Filet de sécurité : après avoir tout personnalisé et publié, on doit pouvoir
  * revenir à la présentation d'origine — sinon on n'ose pas essayer.
  */
-test("tout remettre d'origine efface le brouillon comme la version publiée", async ({ page }) => {
+test("remettre la présentation d'origine passe par le brouillon, puis la publication", async ({ page }) => {
   const sql = neon(process.env.DATABASE_URL!);
   await sql`UPDATE "User" SET permissions = ARRAY['MANAGE_PUBLIC_SETTINGS'] WHERE email = ${EMAIL}`;
   const slug = await professionalSlug();
@@ -123,17 +123,25 @@ test("tout remettre d'origine efface le brouillon comme la version publiée", as
 
   // Une personnalisation publiée, puis on la regrette.
   await page.getByTestId("section-hours").getByRole("button", { name: /^Masquer/ }).click();
-  await page.getByRole("button", { name: "Publier", exact: true }).click();
+  await page.getByRole("button", { name: "Publier la mise en page", exact: true }).click();
   await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
   expect((await storedPages()).published).not.toBeNull();
 
-  await page.getByRole("button", { name: /tout remettre d’origine/i }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /tout remettre d’origine/i }).click();
-  await expect(page.getByText(/rétablie dans sa présentation d’origine/i)).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: "Remettre la présentation d’origine" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remettre dans le brouillon" }).click();
+  await expect(page.getByText(/présentation d’origine remise dans le brouillon/i)).toBeVisible({ timeout: 15000 });
 
-  const after = await storedPages();
-  expect(after.draft, "le brouillon doit être effacé").toBeNull();
-  expect(after.published, "la version publiée doit être effacée").toBeNull();
+  await expect(page.getByTestId("editor-status")).toHaveText(/brouillon enregistré/i, { timeout: 15000 });
+
+  // Dans le brouillon seulement : les clients gardent la version publiée.
+  const hoursVisible = (stored: StoredPage | null) => stored?.sections.find((section) => section.id === "hours")?.visible ?? true;
+  const draftReset = await storedPages();
+  expect(hoursVisible(draftReset.draft), "le brouillon est revenu à l'origine").toBe(true);
+  expect(hoursVisible(draftReset.published), "rien ne change pour les clients avant la publication").toBe(false);
+
+  await page.getByRole("button", { name: "Publier la mise en page", exact: true }).click();
+  await expect(page.getByTestId("editor-status")).toHaveText(/en ligne · publiée/i, { timeout: 15000 });
+  expect(hoursVisible((await storedPages()).published)).toBe(true);
 
   // La page publique retrouve sa présentation d'origine : les horaires sont de retour.
   await page.goto(`/reserver/${slug}`);

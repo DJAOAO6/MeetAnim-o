@@ -2,8 +2,8 @@
 
 import { CalendarClock, Car, Clock, Coffee } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Card } from "@/components/ui/card";
-import { SectionTitle, Toggle } from "@/components/settings/settings-fields";
+import { Toggle } from "@/components/settings/settings-fields";
+import { SettingsBlock } from "@/components/settings/settings-blocks";
 import type { AvailabilitySettings } from "@/data/settings";
 import { generateCandidateStarts } from "@/lib/booking-validation";
 
@@ -42,7 +42,7 @@ function MinutesQuestion({ id, label, icon, value, min, max, prefix, hint, onCha
   return (
     <div>
       <label htmlFor={id} className="mb-2 flex items-center gap-2 text-sm font-semibold text-animeo-dark">
-        <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-animeo-soft text-animeo">{icon}</span>
+        <span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-animeo-soft text-animeo">{icon}</span>
         {label}
       </label>
       <div className="flex items-center gap-2 text-sm text-animeo-dark">
@@ -89,21 +89,20 @@ export function AppointmentDurationCard({ draft, homeVisits, onChange }: { draft
   const share = (minutes: number) => `${Math.max(4, (minutes / total) * 100)}%`;
 
   return (
-    <Card className="p-5 sm:p-6" data-testid="appointment-duration-card">
-      <SectionTitle title="Durée des rendez-vous" description="Ces choix décident des heures proposées sur votre page de réservation et de la durée d’une nouvelle prestation. Chaque prestation et chaque rendez-vous restent modifiables." />
+    <SettingsBlock icon={Clock} title="Durée des rendez-vous" description="Ces choix décident des heures proposées à vos clients. Quatre réglages différents : la séance, la pause, le trajet et l’heure de départ." testId="appointment-duration-card">
       <div className="space-y-6">
-        <MinutesQuestion id="duration-session" label="Combien de temps dure une séance, en général ?" icon={<Clock className="h-4 w-4" />} value={duration} min={5} max={480} hint={`Soit ${minutesLabel(duration)}.`} onChange={(value) => onChange({ defaultAppointmentDuration: value })} />
-        <MinutesQuestion id="duration-break" label="Une pause après chaque rendez-vous ?" icon={<Coffee className="h-4 w-4" />} value={draft.breakAfterAppointment} min={0} max={60} hint="0 si vous n’en voulez pas." onChange={(value) => onChange({ breakAfterAppointment: value })} />
+        <MinutesQuestion id="duration-session" label="Combien de temps dure une séance, en général ?" icon={<Clock className="h-4 w-4" />} value={duration} min={5} max={480} hint={`Soit ${minutesLabel(duration)}. C’est la durée d’une nouvelle prestation ; chaque prestation garde ensuite la sienne.`} onChange={(value) => onChange({ defaultAppointmentDuration: value })} />
+        <MinutesQuestion id="duration-break" label="Une pause après chaque rendez-vous ?" icon={<Coffee className="h-4 w-4" />} value={draft.breakAfterAppointment} min={0} max={60} hint="Temps bloqué après la séance, au cabinet comme à domicile. 0 si vous n’en voulez pas." onChange={(value) => onChange({ breakAfterAppointment: value })} />
         {homeVisits ? (
-          <MinutesQuestion id="duration-travel" label="Combien de temps pour aller au rendez-vous suivant, après une visite à domicile ?" icon={<Car className="h-4 w-4" />} value={draft.travelBuffer} min={0} max={240} hint="0 si vous n’en voulez pas." onChange={(value) => onChange({ travelBuffer: value })} />
+          <MinutesQuestion id="duration-travel" label="Combien de temps pour aller au rendez-vous suivant, après une visite à domicile ?" icon={<Car className="h-4 w-4" />} value={draft.travelBuffer} min={0} max={240} hint="S’ajoute à la pause, après une visite à domicile seulement. 0 si vous n’en voulez pas." onChange={(value) => onChange({ travelBuffer: value })} />
         ) : null}
-        <MinutesQuestion id="duration-interval" label="À quelles heures vos clients peuvent-ils commencer ?" icon={<CalendarClock className="h-4 w-4" />} value={draft.slotInterval} min={0} max={240} prefix="Toutes les" hint="0 : juste après le rendez-vous précédent." onChange={(value) => onChange({ slotInterval: value })} />
+        <MinutesQuestion id="duration-interval" label="À quelles heures vos clients peuvent-ils commencer ?" icon={<CalendarClock className="h-4 w-4" />} value={draft.slotInterval} min={0} max={240} prefix="Toutes les" hint="L’écart entre deux heures proposées, pas la durée de la séance. 0 : juste après le rendez-vous précédent." onChange={(value) => onChange({ slotInterval: value })} />
 
         <div className="rounded-2xl bg-animeo-bg p-4" aria-live="polite">
           <p className="text-sm font-semibold text-animeo-dark">Un rendez-vous bloque {minutesLabel(total)} dans votre agenda</p>
           <div className="mt-2 flex h-8 overflow-hidden rounded-lg text-xs font-semibold" aria-hidden="true">
             <span className="flex items-center justify-center bg-animeo text-white" style={{ width: share(duration) }}>Séance {minutesLabel(duration)}</span>
-            {draft.breakAfterAppointment > 0 ? <span className="flex items-center justify-center bg-animeo-soft text-animeo-dark" style={{ width: share(draft.breakAfterAppointment) }}>Pause</span> : null}
+            {draft.breakAfterAppointment > 0 ? <span className="flex min-w-12 items-center justify-center bg-animeo-soft text-animeo-dark" style={{ width: share(draft.breakAfterAppointment) }}>Pause</span> : null}
             {homeVisits && draft.travelBuffer > 0 ? <span className="flex items-center justify-center bg-animeo-border text-animeo-dark" style={{ width: share(draft.travelBuffer) }}>Trajet</span> : null}
           </div>
           {homeVisits && draft.travelBuffer > 0 ? <p className="mt-1 text-xs text-animeo-muted">Le trajet ne compte qu’après une visite à domicile.</p> : null}
@@ -120,6 +119,6 @@ export function AppointmentDurationCard({ draft, homeVisits, onChange }: { draft
           </p>
         </div>
       </div>
-    </Card>
+    </SettingsBlock>
   );
 }

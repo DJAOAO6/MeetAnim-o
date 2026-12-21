@@ -71,7 +71,7 @@ export function newClosure(mode: AvailabilityMode): ExceptionalClosure {
 }
 
 /** Éléments ajoutés, retirés ou modifiés entre deux listes repérées par id. */
-function newOpening(mode: AvailabilityMode): ExceptionalOpening {
+export function newOpening(mode: AvailabilityMode): ExceptionalOpening {
   return { id: newId(), date: toDateId(new Date()), start: "09:00", end: "12:00", cabinet: mode === "cabinet", home: mode === "home", reason: "" };
 }
 
@@ -757,7 +757,7 @@ export function ClosureForm({ value, modes = ["cabinet", "home"], onSave, onClos
   );
 }
 
-function OpeningForm({ value, practiceMode, onSave, onClose }: { value: ExceptionalOpening; practiceMode: PracticeMode; onSave: (opening: ExceptionalOpening) => void; onClose: () => void }) {
+export function OpeningForm({ value, practiceMode, onSave, onClose }: { value: ExceptionalOpening; practiceMode: PracticeMode; onSave: (opening: ExceptionalOpening) => void; onClose: () => void }) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const practiced = { cabinet: hasCabinet(practiceMode), home: visitsHomes(practiceMode) };

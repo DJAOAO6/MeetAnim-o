@@ -20,6 +20,21 @@ export function withFlags(config: PublicPageConfig, flags: SectionFlags): Public
   };
 }
 
+/**
+ * Brouillon tel qu'il est écrit en base. L'éditeur montre toujours l'état
+ * réel de l'adresse et des horaires : un brouillon qu'il enregistre dit donc
+ * ce que veut le professionnel, y compris « les réafficher ». Les brouillons
+ * plus anciens n'ont pas cette marque : pour eux, rien de masqué ne revient.
+ */
+export function storedDraft(config: PublicPageConfig): PublicPageConfig & { flagsKnown: true } {
+  return { ...config, flagsKnown: true };
+}
+
+export function draftWithFlags(raw: unknown, config: PublicPageConfig, flags: SectionFlags): PublicPageConfig {
+  const known = typeof raw === "object" && raw !== null && "flagsKnown" in raw;
+  return known ? config : withFlags(config, flags);
+}
+
 export function flagsOf(config: PublicPageConfig): SectionFlags {
   const visible = (id: string) => config.sections.find((section) => section.id === id)?.visible ?? true;
   return { showAddressPublicly: visible("address"), showHoursPublicly: visible("hours") };

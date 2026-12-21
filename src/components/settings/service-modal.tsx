@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check } from "lucide-react";
-import { Field, ImagePicker, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
+import { Check, Info } from "lucide-react";
+import { Field, ImagePicker, fieldDescribedBy, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalMoreOptions, ModalSection } from "@/components/ui/modal";
@@ -19,7 +19,8 @@ type ServiceModalProps = {
   /** Nouvelle prestation pré-remplie (« Dupliquer ») : créée, jamais modifiée. */
   template?: ServiceSettings;
   zoneNames: string[];
-  kilometricFeesEnabled: boolean;
+  /** Délai général des relances, en clair (« 6 mois puis 12 mois »). */
+  generalDelay: string;
   practiceMode: PracticeMode;
   defaultDuration: number;
   saving: boolean;
@@ -44,14 +45,22 @@ const emptyServiceBase: Omit<ServiceSettings, "duration"> = {
   travelFeesEnabled: false,
   travelFeeMode: "fixed",
   fixedTravelFee: 10,
-  zoneFees: { Rouen: 0, "Le Havre": 10, Dieppe: 15 },
+  zoneFees: {},
   kilometricRate: 0.6,
-  suggestedReminder: "6 mois",
+  suggestedReminder: "Délai général",
   active: true,
   photoUrl: null,
 };
 
-export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabled, practiceMode, defaultDuration, saving, onClose, onSave }: ServiceModalProps) {
+/** Ce que chaque choix change vraiment pour le client. */
+const FEE_EFFECT: Record<"none" | ServiceSettings["travelFeeMode"], string> = {
+  none: "Le client voit le prix à domicile, sans supplément.",
+  fixed: "Ajouté au tarif de la séance sur votre page de réservation.",
+  zone: "Le montant du secteur du client est ajouté au prix. Hors de vos secteurs, rien n’est ajouté.",
+  kilometric: "Pour votre information : ce tarif n’est ni affiché au client ni ajouté au prix. À vous de l’ajouter selon la distance.",
+};
+
+export function ServiceModal({ service, template, zoneNames, generalDelay, practiceMode, defaultDuration, saving, onClose, onSave }: ServiceModalProps) {
   // Une prestation ne peut être proposée que là où le professionnel exerce :
   // sans cabinet, pas de tarif cabinet à régler ni d'interrupteur à laisser
   // traîner. Le mode non pratiqué est forcé à « non proposé ».
@@ -66,10 +75,6 @@ export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabl
     guard(onClose);
   }
   const feeSelection = draft.travelFeesEnabled ? draft.travelFeeMode : "none";
-  // On garde l'option visible si une prestation existante l'utilise déjà,
-  // même si le réglage global a été désactivé depuis — pour ne pas afficher
-  // un mode sélectionné qui n'existe plus dans la liste.
-  const showKilometricOption = kilometricFeesEnabled || draft.travelFeeMode === "kilometric";
 
   function update<K extends keyof ServiceSettings>(key: K, value: ServiceSettings[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -103,7 +108,7 @@ export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabl
   if (offersHome && draft.homeEnabled && !Number.isNaN(draft.homePrice)) {
     prices.push(
       feeSelection === "fixed" ? `Domicile ${formatEuro(draft.homePrice + draft.fixedTravelFee)}, déplacement compris`
-        : feeSelection === "zone" ? `Domicile ${formatEuro(draft.homePrice)} + selon la zone`
+        : feeSelection === "zone" ? `Domicile ${formatEuro(draft.homePrice)} + selon le secteur`
           : feeSelection === "kilometric" ? `Domicile ${formatEuro(draft.homePrice)} + ${formatNumber(draft.kilometricRate, 2)} €/km`
             : `Domicile ${formatEuro(draft.homePrice)}`,
     );
@@ -140,7 +145,7 @@ export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabl
             </select>
           </Field>
           {durationMode === "custom" ? (
-            <div className="sm:col-start-2"><Field label="Durée en minutes"><input type="number" min="15" step="5" value={draft.duration} onChange={(event) => update("duration", Number(event.target.value))} className={inputClassName} /></Field></div>
+            <div className="sm:col-start-2"><Field label="Durée en minutes"><input type="number" inputMode="numeric" min="5" max="480" step="1" required value={draft.duration || ""} onChange={(event) => update("duration", Number(event.target.value))} className={inputClassName} /></Field></div>
           ) : null}
           <div className="sm:col-span-2"><Field label="Description courte"><textarea value={draft.description} onChange={(event) => update("description", event.target.value)} className={textareaClassName} rows={2} /></Field></div>
         </div>
@@ -183,8 +188,8 @@ export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabl
                     <select value={feeSelection} onChange={(event) => updateFeeMode(event.target.value as "none" | ServiceSettings["travelFeeMode"])} className={inputClassName}>
                       <option value="none">Aucun frais</option>
                       <option value="fixed">Montant fixe</option>
-                      <option value="zone">Selon la zone</option>
-                      {showKilometricOption ? <option value="kilometric">Frais kilométriques</option> : null}
+                      <option value="zone">Selon le secteur</option>
+                      <option value="kilometric">Au kilomètre</option>
                     </select>
                   </Field>
                   {feeSelection === "fixed" ? (
@@ -199,9 +204,13 @@ export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabl
                         {zoneNames.map((zone) => <Field key={zone} label={zone}><PriceInput value={draft.zoneFees[zone] ?? 0} onChange={(value) => update("zoneFees", { ...draft.zoneFees, [zone]: value })} prefix="+" /></Field>)}
                       </div>
                     ) : (
-                      <p className="text-sm font-medium text-animeo-danger sm:col-span-2">Aucune zone n’est configurée. Créez-en une dans Tournées avant d’utiliser ce mode de calcul.</p>
+                      <p className="text-sm font-medium text-animeo-danger sm:col-span-2">Vous n’avez pas encore de secteur. Créez-en un dans Secteurs pour utiliser ce mode ; sinon, aucun frais n’est ajouté.</p>
                     )
                   ) : null}
+                  <p className="flex items-start gap-2 text-sm text-animeo-muted sm:col-span-2" data-testid="travel-fee-effect">
+                    <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-animeo" />
+                    <span>{FEE_EFFECT[feeSelection]}</span>
+                  </p>
                 </div>
               ) : null}
             </div>
@@ -210,14 +219,22 @@ export function ServiceModal({ service, template, zoneNames, kilometricFeesEnabl
         {!draft.cabinetEnabled && !draft.homeEnabled ? <p role="alert" className="mt-3 text-sm font-medium text-animeo-danger">Proposez la prestation au cabinet, à domicile, ou les deux.</p> : null}
       </ModalSection>
 
-      <ModalMoreOptions id="service-options" hint="Photo, rappel conseillé">
+      <ModalMoreOptions id="service-options" hint="Photo, relance après la séance">
         <ImagePicker
           label="Photo de la prestation"
           value={servicePhotoFor(draft.photoUrl, (draft.animals[0] ?? "Chien") as PublicAnimalType)}
           onChange={(value) => update("photoUrl", value)}
           shape="square"
         />
-        <Field label="Rappel conseillé"><select value={draft.suggestedReminder} onChange={(event) => update("suggestedReminder", event.target.value as ServiceSettings["suggestedReminder"])} className={inputClassName}><option>3 mois</option><option>6 mois</option><option>12 mois</option><option>Aucun</option></select></Field>
+        <Field id="service-follow-up" label="Relance après la séance" hint="Un délai choisi ici remplace celui de la première relance. Le délai général se règle dans Paramètres › Rappels.">
+          <select aria-describedby={fieldDescribedBy("service-follow-up", { hasHint: true })} value={draft.suggestedReminder} onChange={(event) => update("suggestedReminder", event.target.value as ServiceSettings["suggestedReminder"])} className={inputClassName}>
+            <option value="Délai général">Délai général ({generalDelay})</option>
+            <option value="3 mois">3 mois</option>
+            <option value="6 mois">6 mois</option>
+            <option value="12 mois">12 mois</option>
+            <option value="Aucun">Aucune relance</option>
+          </select>
+        </Field>
       </ModalMoreOptions>
     </Modal>
   );
