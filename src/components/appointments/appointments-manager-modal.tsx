@@ -1,7 +1,7 @@
 "use client";
 
 import { CancelAppointmentDialog } from "@/components/appointments/visit-dialogs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useRouter } from "next/navigation";
 import { Building2, CalendarDays, CalendarPlus, History, House, List, Search } from "lucide-react";
@@ -24,6 +24,9 @@ const HISTORY_END = "2100-12-31";
 function tabOf(appointment: Appointment | undefined, todayId: string): ManagerTab {
   return appointment && isHistory(appointment, todayId) ? "history" : "upcoming";
 }
+
+/** De quoi remplir la hauteur de la fenêtre, avec de la marge. */
+const FIRST_ROWS = 12;
 
 /**
  * Fenêtre « Gestion des rendez-vous » (chantier 8, maquettes 1, 3, 4, 6, 8).
@@ -59,6 +62,13 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
   const [confirming, setConfirming] = useState<Appointment | null>(null);
   const actions = useAppointmentActions(() => setSelectedId(null));
   const rows = useRef(new Map<string, HTMLElement>());
+  // La fenêtre s'ouvre avec les lignes visibles, le reste de la liste suit :
+  // des centaines de rendez-vous retardaient sinon son apparition.
+  const [rowLimit, setRowLimit] = useState(FIRST_ROWS);
+  useEffect(() => {
+    const timer = window.setTimeout(() => startTransition(() => setRowLimit(Infinity)), 160);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   function changeView(change: Partial<ManagerView>) {
     setView((current) => {
@@ -95,9 +105,9 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
     const element = id ? rows.current.get(id) : undefined;
     if (!element) return;
     pendingScroll.current = null;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    element.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-  }, [appointments, view, blockExpanded]);
+    // Sans glissement : la liste ne défile pas sous les yeux à l'ouverture.
+    element.scrollIntoView({ block: "center" });
+  }, [appointments, view, blockExpanded, rowLimit]);
 
   // Rendez-vous absent de ce qui est chargé : on charge tout, puis on décide.
   // Toujours absent : il n'existe plus, la fenêtre s'ouvre normalement.
@@ -280,7 +290,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
                     {searching ? "Aucun rendez-vous ne correspond à cette recherche." : view.tab === "upcoming" ? "Aucun rendez-vous à venir." : "Aucun rendez-vous passé."}
                   </p>
                 ) : (
-                  <DayGroups groups={groups} selectedId={selectedId} onSelect={(appointment) => setSelectedId(appointment.id)} onAgenda={showOnAgenda} rowRef={rowRef} />
+                  <DayGroups groups={groups} limit={rowLimit} selectedId={selectedId} onSelect={(appointment) => setSelectedId(appointment.id)} onAgenda={showOnAgenda} rowRef={rowRef} />
                 )}
               </div>
             </div>

@@ -15,7 +15,7 @@ test("la couleur d'origine ne s'enregistre pas : elle suit le thème", () => {
   assert.deepEqual(placeColorVariables(ORIGINAL_PLACE_COLORS), {});
 });
 
-test("le texte reste lisible dans les quatre thèmes, même avec une couleur extrême", () => {
+test("le texte reste lisible dans tous les thèmes, même avec une couleur extrême", () => {
   const extremes = ["#ffffff", "#000000", "#ffff00", "#00ff00", "#0000ff", "#ff00ff", "#808080"];
   for (const color of [...PLACE_SWATCHES.map(({ value }) => value), ...extremes]) {
     const ratio = worstPlaceContrast(color, placeInkShare(color));

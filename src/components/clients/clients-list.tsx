@@ -577,7 +577,7 @@ function AnimalAvatarStack({ animals, size }: { animals: Animal[]; size: number 
   return (
     <div className="flex shrink-0 -space-x-2" style={{ width: size * 2 - 8 }}>
       {visible.length === 0 ? <SpeciesAvatar size={size} /> : visible.map((animal) => (
-        <SpeciesAvatar key={animal.id} species={animal.species} name={animal.name} photo={animal.photo} size={size} className="border-2 border-white" />
+        <SpeciesAvatar key={animal.id} species={animal.species} name={animal.name} photo={animal.photo} size={size} className="border-2 border-animeo-surface" />
       ))}
     </div>
   );

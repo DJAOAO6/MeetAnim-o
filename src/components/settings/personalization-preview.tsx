@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type CSSProperties } from "react";
 import { CalendarDays, Home, Users } from "lucide-react";
-import { densitySpacing, fontFamilyVars, type DashboardDisplayOptions, type DashboardThemeMode, type ThemePalette } from "@/data/dashboard-theme";
+import { customColorVariables, densitySpacing, fontFamilyVars, type DashboardDisplayOptions, type DashboardThemeMode, type ThemePalette } from "@/data/dashboard-theme";
 
 type PersonalizationPreviewProps = {
   firstName: string;
@@ -30,10 +30,7 @@ export function PersonalizationPreview({ firstName, mode, palette, primaryColor,
   const prefersDark = useSyncExternalStore(subscribeToScheme, () => window.matchMedia("(prefers-color-scheme: dark)").matches, () => false);
   const dark = mode === "dark" || (mode === "auto" && prefersDark);
   const style = {
-    "--theme-primary": primaryColor,
-    "--theme-secondary": secondaryColor,
-    "--theme-accent": accentColor,
-    "--theme-soft": "color-mix(in srgb, var(--theme-primary) 13%, var(--theme-surface))",
+    ...customColorVariables({ palette, primaryColor, secondaryColor, accentColor }, dark),
     "--theme-card-radius": displayOptions.roundedCards ? "8px" : "4px",
     // La même échelle que le vrai logiciel (dashboard-theme-provider).
     "--spacing": densitySpacing[displayOptions.density],
@@ -60,7 +57,7 @@ export function PersonalizationPreview({ firstName, mode, palette, primaryColor,
         <div className="w-24 shrink-0 border-r border-animeo-border bg-animeo-sidebar p-2 text-[11px]">
           <p className="mb-3 truncate px-1 text-[11px] font-bold text-animeo">1002 pattes</p>
           {items.map((item) => (
-            <div key={item.label} className={`mb-1 flex items-center gap-1.5 rounded-md px-1.5 py-1.5 ${item.active ? "bg-animeo-soft font-semibold text-animeo" : "text-animeo-text"}`}>
+            <div key={item.label} className={`mb-1 flex items-center gap-1.5 rounded-md px-1.5 py-1.5 ${item.active ? "bg-[var(--theme-sidebar-active-bg)] font-semibold text-[var(--theme-sidebar-active-text)]" : "text-animeo-text"}`}>
               <item.icon className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{item.label}</span>
             </div>
@@ -72,8 +69,8 @@ export function PersonalizationPreview({ firstName, mode, palette, primaryColor,
             <p className="font-medium text-animeo-dark">10:15 · Filou (chien)</p>
             <p className="text-animeo-muted">Ostéopathie canine</p>
           </div>
-          <span className="inline-block rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold text-white" style={{ backgroundColor: primaryColor }}>Nouveau rendez-vous</span>
-          <span className="ml-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold text-animeo-dark" style={{ backgroundColor: accentColor }}>3</span>
+          <span className="inline-block rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold text-white" style={{ backgroundColor: "var(--theme-action)" }}>Nouveau rendez-vous</span>
+          <span className="ml-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold text-animeo-on-accent" style={{ backgroundColor: "var(--theme-accent)" }}>3</span>
         </div>
       </div>
       <p className="mt-2 text-xs text-animeo-muted">L’aperçu suit chaque réglage, avant d’enregistrer.</p>

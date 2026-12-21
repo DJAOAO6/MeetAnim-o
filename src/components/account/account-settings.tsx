@@ -170,7 +170,7 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
           </Button>
         </div>
         {passwordOpen ? (
-          <form id="account-password-form" action={changePassword} className="mt-5 space-y-3 border-t border-animeo-border-soft pt-5">
+          <form id="account-password-form" action={changePassword} className="anim-fold mt-5 space-y-3 border-t border-animeo-border-soft pt-5">
             <p className="text-sm text-animeo-muted">10 caractères au moins, avec une minuscule, une majuscule, un chiffre et un caractère spécial. Vos autres appareils seront déconnectés.</p>
             <Field label="Mot de passe actuel" name="currentPassword" autoComplete="current-password" />
             <Field label="Nouveau mot de passe" name="newPassword" autoComplete="new-password" />

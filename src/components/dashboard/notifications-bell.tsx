@@ -220,7 +220,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
         role={open ? "dialog" : undefined}
         aria-labelledby={titleId}
         className={`absolute right-0 top-[calc(100%+10px)] z-[1200] w-[26rem] max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-animeo-border bg-animeo-surface p-1.5 shadow-menu outline-none transition duration-200 ease-out ${
-          open ? "visible translate-y-0 scale-100 opacity-100" : "invisible pointer-events-none -translate-y-2 scale-95 opacity-0"
+          open ? "visible translate-y-0 opacity-100" : "invisible pointer-events-none -translate-y-1.5 opacity-0"
         }`}
       >
         <p id={titleId} className="flex items-center gap-2 border-b border-animeo-border-soft px-3 pb-2.5 pt-2 text-sm font-semibold text-animeo-dark">

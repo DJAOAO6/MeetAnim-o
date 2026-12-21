@@ -115,11 +115,11 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
       wheelZoom="afterClick"
     />
     {selected && summary ? (
-      <div className="absolute left-3 right-3 top-3 z-[600] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl sm:left-16 sm:right-auto sm:w-80" role="dialog" aria-label={`Client : ${selected.name}`}>
+      <div className="anim-pop absolute left-3 right-3 top-3 z-[600] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl sm:left-16 sm:right-auto sm:w-80" role="dialog" aria-label={`Client : ${selected.name}`}>
         <MapClientPopup client={summary} location={summaryLocation} onClose={() => setSelectedId(null)} practice={cabinet ? { ...cabinet, from: "du cabinet" } : null} />
       </div>
     ) : selected ? (
-      <div className="absolute left-3 right-3 top-3 z-[600] rounded-xl border border-animeo-border bg-animeo-surface p-3 shadow-lg sm:left-16 sm:right-auto sm:w-72" role="dialog" aria-label={`Client : ${selected.name}`}>
+      <div className="anim-pop absolute left-3 right-3 top-3 z-[600] rounded-xl border border-animeo-border bg-animeo-surface p-3 shadow-lg sm:left-16 sm:right-auto sm:w-72" role="dialog" aria-label={`Client : ${selected.name}`}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-animeo-dark">{selected.name}</p>

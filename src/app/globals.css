@@ -5,12 +5,13 @@
 @custom-variant short (@media (max-height: 800px));
 
 /*
- * Système de thème — deux palettes complètes, choisies par data-palette sur
- * le conteneur du thème (DashboardThemeProvider) :
- *   - "1002pattes" (défaut, et seule palette des pages publiques via :root) :
- *     ardoise et terre cuite (décembre 2026) — identité 1002 Pattes ;
- *   - "classic" : l'ancien thème Émeraude (vert-bleu), conservé en variante.
- * Chaque palette a une déclinaison sombre ([data-theme="dark"]).
+ * Système de thème — neuf palettes complètes, choisies par data-palette sur
+ * le conteneur du thème (DashboardThemeProvider). "1002pattes" (défaut, et
+ * seule palette des pages publiques via :root) sert de socle : ardoise et
+ * terre cuite, l'identité 1002 Pattes. Les huit autres (prairie, bord-de-mer,
+ * bruyere, ardoise, sauge, rose-poudre, ciel, lilas) n'en changent que les
+ * couleurs propres. Chaque palette a sa déclinaison sombre
+ * ([data-theme="dark"]).
  *
  * Les composants ne lisent que des tokens sémantiques (--theme-*, exposés à
  * Tailwind en couleurs animeo-*), jamais de valeur hexadécimale en dur, pour
@@ -57,7 +58,7 @@
 }
 
 :root,
-[data-palette="1002pattes"] {
+[data-palette] {
   /* Ardoise (décembre 2026) : la terre cuite du logo porte les actions, la
      sélection et la marque ; tout le reste est neutre et froid, pour qu'elle
      ressorte. Contrastes vérifiés : #A9531C 5,3:1 sous du texte blanc et
@@ -137,7 +138,7 @@
   --foreground: var(--theme-text);
 }
 
-[data-palette="1002pattes"][data-theme="dark"] {
+[data-palette][data-theme="dark"] {
   --theme-primary: #e39a62;
   --theme-primary-hover: #eaad7e;
   --theme-brand: #e39a62;
@@ -185,97 +186,586 @@
   --floating-border: rgb(255 255 255 / 0.08);
 }
 
-/* Ancien thème Émeraude : valeurs d'origine conservées. */
-[data-palette="classic"] {
-  --theme-primary: #2f7a6e;
-  --theme-primary-hover: #267668;
-  --theme-brand: #4faf9f;
-  --theme-secondary: #2f7a6e;
-  --theme-accent: #f4b860;
-  --theme-background: #f6f8f7;
+/* Thèmes du logiciel (2026-12-21, demande de Loïc) : les mêmes que ceux de la
+   page de réservation (THEME_PRESETS, src/data/public-page.ts), adaptés à un
+   écran regardé toute la journée. Les états (succès, alerte, erreur) viennent
+   des deux blocs ci-dessus et ne changent pas d'un thème à l'autre. Contrastes
+   vérifiés par tests-unit/dashboard-themes.test.ts : toute retouche passe par
+   lui. */
+/* Prairie */
+[data-palette="prairie"] {
+  --theme-primary: #2f6b4f;
+  --theme-primary-hover: #1c5a3f;
+  --theme-brand: #4b8f69;
+  --theme-secondary: #355545;
+  --theme-accent: #eebe58;
+  --theme-background: #f3f6f0;
   --theme-surface: #ffffff;
-  --theme-surface-alt: #fbfdfc;
-  --theme-sidebar: #153f47;
-  --theme-sidebar-text: rgb(255 255 255 / 0.7);
-  --theme-sidebar-text-strong: #ffffff;
-  --theme-logo-plate: #fdf8f3;
-  --theme-sidebar-hover: rgb(255 255 255 / 0.1);
-  --theme-sidebar-active-bg: #2f7a6e;
-  --theme-sidebar-active-text: #ffffff;
-  --theme-sidebar-border: rgb(255 255 255 / 0.1);
-  --theme-action: #2f7a6e;
-  --theme-text: #1f2933;
-  --theme-heading: #183b45;
-  --theme-heading-deep: #102f37;
-  --theme-muted: #5c6a74;
-  --theme-subtle: #9aa6aa;
-  --theme-soft: color-mix(in srgb, var(--theme-primary) 13%, var(--theme-surface));
-  --theme-soft-strong: #dceee9;
-  --theme-border: #d9e5e2;
-  --theme-border-soft: #e5eeeb;
-  --theme-border-strong: #aad5cd;
-  --theme-danger: #a9573b;
-  --theme-danger-solid: #a9573b;
-  --theme-on-accent: #102f37;
-  --theme-map-group-muted: #6b7780;
-  --theme-danger-soft: #fff1f1;
-  --theme-danger-border: #f3c9c9;
-  --theme-warning: #8c6118;
-  --theme-warning-soft: #fff4dd;
-  --theme-warning-border: #f0d8a5;
-  --theme-success: #267668;
-  --theme-success-solid: #267668;
-  --theme-info-solid: #3566c9;
-  --theme-success-soft: #e4f5ef;
-  --theme-info-soft: #e8f1f4;
-  --theme-home: #4c8190;
-  --theme-home-text: #234e5a;
+  --theme-surface-alt: #f9fbf8;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #59605c;
+  --theme-sidebar-text-strong: #212b25;
+  --theme-sidebar-hover: #ebf1eb;
+  --theme-sidebar-active-bg: #e7eee7;
+  --theme-sidebar-active-text: #1c5a3f;
+  --theme-sidebar-border: #dde7de;
+  --theme-action: #2f6b4f;
+  --theme-text: #212b25;
+  --theme-heading: #212b25;
+  --theme-heading-deep: #0f1812;
+  --theme-muted: #5b625e;
+  --theme-subtle: #6a6f6d;
+  --theme-soft: #ebf1eb;
+  --theme-soft-strong: #d8e3da;
+  --theme-border: #dde7de;
+  --theme-border-soft: #ebf1eb;
+  --theme-border-strong: #c3cdc4;
+  --theme-on-accent: #0f1812;
+  --theme-home: #4a76b8;
   --theme-tour: #8067b0;
-  --theme-tour-text: #55417f;
-  --theme-tour-soft: #eeeaf8;
-  --theme-shadow-rgb: 24 59 69;
-  --floating-border: rgb(var(--theme-shadow-rgb) / 0.07);
-  --theme-card-radius: 8px;
+  --theme-tour-soft: #eeeaf9;
+  --theme-home-text: #2e4d7b;
+  --theme-tour-text: #534275;
+  --theme-shadow-rgb: 33 43 37;
 }
 
-[data-palette="classic"][data-theme="dark"] {
-  --theme-primary: #62c6b5;
-  --theme-primary-hover: #7fd1c3;
-  --theme-brand: #62c6b5;
-  --theme-secondary: #8fd6c8;
-  --theme-background: #101d22;
-  --theme-surface: #182b32;
-  --theme-surface-alt: #1c3139;
-  --theme-sidebar: #0b171b;
-  --theme-sidebar-active-bg: #2f7a6e;
-  --theme-action: #2f7a6e;
-  --theme-text: #e8f0ef;
-  --theme-heading: #f7fbfa;
+[data-palette="prairie"][data-theme="dark"] {
+  --theme-primary: #8ac7a7;
+  --theme-primary-hover: #9fdabb;
+  --theme-brand: #78bd94;
+  --theme-secondary: #bdccc3;
+  --theme-accent: #f0c05a;
+  --theme-background: #111915;
+  --theme-surface: #1a241f;
+  --theme-surface-alt: #202b25;
+  --theme-sidebar: #0b140f;
+  --theme-sidebar-text: #bfcbc4;
+  --theme-sidebar-text-strong: #f2f6f4;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #243029;
+  --theme-sidebar-active-bg: #1a3c2c;
+  --theme-sidebar-active-text: #a9e0c2;
+  --theme-sidebar-border: #28332d;
+  --theme-action: #448063;
+  --theme-text: #e4e9e6;
+  --theme-heading: #f2f6f4;
   --theme-heading-deep: #ffffff;
-  --theme-muted: #a8b8bd;
-  --theme-subtle: #7d9096;
-  --theme-soft-strong: #24434b;
-  --theme-border: color-mix(in srgb, var(--theme-heading) 13%, var(--theme-surface));
-  --theme-border-soft: color-mix(in srgb, var(--theme-heading) 9%, var(--theme-surface));
-  --theme-border-strong: #3e6d6a;
-  --theme-danger: #f0a08a;
-  --theme-danger-soft: #3b2626;
-  --theme-danger-border: #5c3636;
-  --theme-warning: #f0c27a;
-  --theme-warning-soft: #3a3120;
-  --theme-warning-border: #5a4a2a;
-  --theme-success: #7fd1b0;
-  --theme-success-soft: #1d3a33;
-  --theme-info-soft: #1f3339;
-  --theme-home: #6aa3b3;
-  --theme-home-text: #a8d0da;
-  --theme-tour: #a08ad0;
-  --theme-tour-text: #cfc3ee;
-  --theme-tour-soft: #2b2944;
-  --theme-shadow-rgb: 0 0 0;
-  /* En sombre, l'ombre se voit à peine : c'est ce trait qui détache les
-     surfaces flottantes du fond. */
-  --floating-border: rgb(255 255 255 / 0.08);
+  --theme-soft: #23322a;
+  --theme-soft-strong: #2e3d35;
+  --theme-muted: #aab4ae;
+  --theme-subtle: #919b95;
+  --theme-border: #333f38;
+  --theme-border-soft: #29352e;
+  --theme-border-strong: #4e5c54;
+  --theme-home: #729ad6;
+  --theme-home-text: #b7ccec;
+  --theme-tour: #a48bd8;
+  --theme-tour-text: #d2c7ee;
+  --theme-tour-soft: #312b3e;
+}
+
+/* Bord de mer */
+[data-palette="bord-de-mer"] {
+  --theme-primary: #2b5f86;
+  --theme-primary-hover: #184e74;
+  --theme-brand: #3b7eae;
+  --theme-secondary: #355067;
+  --theme-accent: #efbd66;
+  --theme-background: #f1f6f9;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #f8fbfc;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #595f64;
+  --theme-sidebar-text-strong: #212930;
+  --theme-sidebar-hover: #eaf0f4;
+  --theme-sidebar-active-bg: #e6edf1;
+  --theme-sidebar-active-text: #184e74;
+  --theme-sidebar-border: #dbe5ec;
+  --theme-action: #2b5f86;
+  --theme-text: #212930;
+  --theme-heading: #212930;
+  --theme-heading-deep: #0f161d;
+  --theme-muted: #5b6165;
+  --theme-subtle: #6a6f72;
+  --theme-soft: #eaf0f4;
+  --theme-soft-strong: #d6e2e9;
+  --theme-border: #dbe5ec;
+  --theme-border-soft: #e9eff4;
+  --theme-border-strong: #c1cbd2;
+  --theme-on-accent: #0f161d;
+  --theme-home: #4e8a5c;
+  --theme-tour: #8f62ad;
+  --theme-tour-soft: #f1e9f8;
+  --theme-home-text: #2e5838;
+  --theme-tour-text: #5d3d71;
+  --theme-shadow-rgb: 33 41 48;
+}
+
+[data-palette="bord-de-mer"][data-theme="dark"] {
+  --theme-primary: #88beea;
+  --theme-primary-hover: #a1d1f8;
+  --theme-brand: #6fb2e5;
+  --theme-secondary: #bdc9d4;
+  --theme-accent: #f4c26b;
+  --theme-background: #11181e;
+  --theme-surface: #1a232a;
+  --theme-surface-alt: #202a32;
+  --theme-sidebar: #0b1219;
+  --theme-sidebar-text: #bec9d2;
+  --theme-sidebar-text-strong: #f1f6f9;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #232e37;
+  --theme-sidebar-active-bg: #1c374c;
+  --theme-sidebar-active-text: #aad7fc;
+  --theme-sidebar-border: #28323a;
+  --theme-action: #4578a1;
+  --theme-text: #e3e9ed;
+  --theme-heading: #f2f6f9;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #232f3a;
+  --theme-soft-strong: #2d3b46;
+  --theme-muted: #a9b2ba;
+  --theme-subtle: #919aa1;
+  --theme-border: #323d47;
+  --theme-border-soft: #29333b;
+  --theme-border-strong: #4d5a65;
+  --theme-home: #6ca979;
+  --theme-home-text: #b4d4ba;
+  --theme-tour: #b385d2;
+  --theme-tour-text: #d9c4e9;
+  --theme-tour-soft: #352a3c;
+}
+
+/* Bruyère */
+[data-palette="bruyere"] {
+  --theme-primary: #7a4568;
+  --theme-primary-hover: #683557;
+  --theme-brand: #a9578d;
+  --theme-secondary: #604255;
+  --theme-accent: #f0a77c;
+  --theme-background: #f8f3f7;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #fcf9fb;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #645a5f;
+  --theme-sidebar-text-strong: #30232a;
+  --theme-sidebar-hover: #f3edf1;
+  --theme-sidebar-active-bg: #f1e9ee;
+  --theme-sidebar-active-text: #683557;
+  --theme-sidebar-border: #eae0e7;
+  --theme-action: #7a4568;
+  --theme-text: #30232a;
+  --theme-heading: #30232a;
+  --theme-heading-deep: #1c1117;
+  --theme-muted: #655d61;
+  --theme-subtle: #746c70;
+  --theme-soft: #f3edf1;
+  --theme-soft-strong: #e7dbe3;
+  --theme-border: #eae0e7;
+  --theme-border-soft: #f2ecf1;
+  --theme-border-strong: #d0c6cd;
+  --theme-on-accent: #1c1117;
+  --theme-home: #3f8794;
+  --theme-tour: #5f6bb8;
+  --theme-tour-soft: #e8ecfc;
+  --theme-home-text: #23555e;
+  --theme-tour-text: #3f487e;
+  --theme-shadow-rgb: 48 35 42;
+}
+
+[data-palette="bruyere"][data-theme="dark"] {
+  --theme-primary: #dea2c8;
+  --theme-primary-hover: #edb8d9;
+  --theme-brand: #de8cc0;
+  --theme-secondary: #d1c2cb;
+  --theme-accent: #f0a77c;
+  --theme-background: #1d1419;
+  --theme-surface: #281e24;
+  --theme-surface-alt: #30252b;
+  --theme-sidebar: #170f14;
+  --theme-sidebar-text: #d0c3cb;
+  --theme-sidebar-text-strong: #f9f3f6;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #342830;
+  --theme-sidebar-active-bg: #452a3c;
+  --theme-sidebar-active-text: #f2c0df;
+  --theme-sidebar-border: #382c33;
+  --theme-action: #976084;
+  --theme-text: #ece6e9;
+  --theme-heading: #f8f4f6;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #372932;
+  --theme-soft-strong: #43343d;
+  --theme-muted: #b8adb4;
+  --theme-subtle: #9f959b;
+  --theme-border: #44373f;
+  --theme-border-soft: #392e35;
+  --theme-border-strong: #62535c;
+  --theme-home: #5ea5b2;
+  --theme-home-text: #a5d4dd;
+  --theme-tour: #8694e5;
+  --theme-tour-text: #c3ccf2;
+  --theme-tour-soft: #2a2e41;
+}
+
+/* Ardoise */
+[data-palette="ardoise"] {
+  --theme-primary: #3d4852;
+  --theme-primary-hover: #2e3842;
+  --theme-brand: #667684;
+  --theme-secondary: #474e54;
+  --theme-accent: #e3b768;
+  --theme-background: #f3f4f3;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #f9faf9;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #5b5b5c;
+  --theme-sidebar-text-strong: #242425;
+  --theme-sidebar-hover: #eceeee;
+  --theme-sidebar-active-bg: #e8eaea;
+  --theme-sidebar-active-text: #2e3842;
+  --theme-sidebar-border: #dfe0e1;
+  --theme-action: #3d4852;
+  --theme-text: #242425;
+  --theme-heading: #242425;
+  --theme-heading-deep: #121212;
+  --theme-muted: #5e5e5f;
+  --theme-subtle: #6e6e6f;
+  --theme-soft: #eceeee;
+  --theme-soft-strong: #dadddd;
+  --theme-border: #dfe0e1;
+  --theme-border-soft: #ececed;
+  --theme-border-strong: #c5c6c7;
+  --theme-on-accent: #121212;
+  --theme-home: #2f8f7d;
+  --theme-tour: #8067b0;
+  --theme-tour-soft: #eeeaf9;
+  --theme-home-text: #14594d;
+  --theme-tour-text: #534275;
+  --theme-shadow-rgb: 36 36 37;
+}
+
+[data-palette="ardoise"][data-theme="dark"] {
+  --theme-primary: #a6bacd;
+  --theme-primary-hover: #bbcddd;
+  --theme-brand: #9cadbc;
+  --theme-secondary: #bdc9d4;
+  --theme-accent: #e3b768;
+  --theme-background: #15181a;
+  --theme-surface: #1f2225;
+  --theme-surface-alt: #25292c;
+  --theme-sidebar: #0f1215;
+  --theme-sidebar-text: #c4c8cc;
+  --theme-sidebar-text-strong: #f4f5f7;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #292d31;
+  --theme-sidebar-active-bg: #2d353d;
+  --theme-sidebar-active-text: #c7d3de;
+  --theme-sidebar-border: #2d3134;
+  --theme-action: #667785;
+  --theme-text: #e6e8ea;
+  --theme-heading: #f4f5f7;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #2a2e33;
+  --theme-soft-strong: #353a3f;
+  --theme-muted: #aeb1b5;
+  --theme-subtle: #95999c;
+  --theme-border: #383c40;
+  --theme-border-soft: #2e3236;
+  --theme-border-strong: #54595d;
+  --theme-home: #4fab98;
+  --theme-home-text: #a8d6ca;
+  --theme-tour: #a48bd8;
+  --theme-tour-text: #d2c7ee;
+  --theme-tour-soft: #312b3e;
+}
+
+/* Sauge */
+[data-palette="sauge"] {
+  --theme-primary: #2c4542;
+  --theme-primary-hover: #1d3532;
+  --theme-brand: #5a8a62;
+  --theme-secondary: #42514f;
+  --theme-accent: #eb9fc0;
+  --theme-background: #faf7ee;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #fdfbf7;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #595a59;
+  --theme-sidebar-text-strong: #212322;
+  --theme-sidebar-hover: #dfe9db;
+  --theme-sidebar-active-bg: #d8e5d3;
+  --theme-sidebar-active-text: #1d3532;
+  --theme-sidebar-border: #dfe0d8;
+  --theme-action: #2c4542;
+  --theme-text: #212322;
+  --theme-heading: #212322;
+  --theme-heading-deep: #0f1110;
+  --theme-muted: #555756;
+  --theme-subtle: #6f7070;
+  --theme-soft: #dfe9db;
+  --theme-soft-strong: #c7d7c3;
+  --theme-border: #dfe0d8;
+  --theme-border-soft: #ecece8;
+  --theme-border-strong: #c4c6bf;
+  --theme-on-accent: #0f1110;
+  --theme-home: #4a76b8;
+  --theme-tour: #8067b0;
+  --theme-tour-soft: #eeeaf9;
+  --theme-home-text: #2e4d7b;
+  --theme-tour-text: #534275;
+  --theme-shadow-rgb: 33 35 34;
+}
+
+[data-palette="sauge"][data-theme="dark"] {
+  --theme-primary: #82c6be;
+  --theme-primary-hover: #91dbd2;
+  --theme-brand: #88b98f;
+  --theme-secondary: #baccc9;
+  --theme-accent: #eb9fc0;
+  --theme-background: #141818;
+  --theme-surface: #1e2322;
+  --theme-surface-alt: #242a29;
+  --theme-sidebar: #0f1312;
+  --theme-sidebar-text: #c3c9c8;
+  --theme-sidebar-text-strong: #f3f6f5;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #282e2d;
+  --theme-sidebar-active-bg: #0d3c38;
+  --theme-sidebar-active-text: #9ce0d8;
+  --theme-sidebar-border: #2c3231;
+  --theme-action: #407e77;
+  --theme-text: #e6e8e8;
+  --theme-heading: #f3f5f5;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #292f2e;
+  --theme-soft-strong: #343b3a;
+  --theme-muted: #adb2b1;
+  --theme-subtle: #959999;
+  --theme-border: #373d3c;
+  --theme-border-soft: #2e3332;
+  --theme-border-strong: #535a59;
+  --theme-home: #729ad6;
+  --theme-home-text: #b7ccec;
+  --theme-tour: #a48bd8;
+  --theme-tour-text: #d2c7ee;
+  --theme-tour-soft: #312b3e;
+}
+
+/* Rose poudré */
+[data-palette="rose-poudre"] {
+  --theme-primary: #833a57;
+  --theme-primary-hover: #702947;
+  --theme-brand: #c4557f;
+  --theme-secondary: #64424d;
+  --theme-accent: #ee89bc;
+  --theme-background: #fcf2f5;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #fef9fa;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #65595c;
+  --theme-sidebar-text-strong: #322126;
+  --theme-sidebar-hover: #ffe4f1;
+  --theme-sidebar-active-bg: #ffdeee;
+  --theme-sidebar-active-text: #702947;
+  --theme-sidebar-border: #ecdae0;
+  --theme-action: #833a57;
+  --theme-text: #322126;
+  --theme-heading: #322126;
+  --theme-heading-deep: #1e0f13;
+  --theme-muted: #655a5e;
+  --theme-subtle: #756b6e;
+  --theme-soft: #ffe4f1;
+  --theme-soft-strong: #f8cfe2;
+  --theme-border: #ecdae0;
+  --theme-border-soft: #f4e9ec;
+  --theme-border-strong: #d2c0c6;
+  --theme-on-accent: #1e0f13;
+  --theme-home: #3f8794;
+  --theme-tour: #7a66b8;
+  --theme-tour-soft: #edeafb;
+  --theme-home-text: #23555e;
+  --theme-tour-text: #50427b;
+  --theme-shadow-rgb: 50 33 38;
+}
+
+[data-palette="rose-poudre"][data-theme="dark"] {
+  --theme-primary: #ee9bb8;
+  --theme-primary-hover: #f4b7cb;
+  --theme-brand: #e88aa9;
+  --theme-secondary: #d3c2c7;
+  --theme-accent: #ee89bc;
+  --theme-background: #1e1417;
+  --theme-surface: #2a1e22;
+  --theme-surface-alt: #312428;
+  --theme-sidebar: #180e12;
+  --theme-sidebar-text: #d1c3c7;
+  --theme-sidebar-text-strong: #f9f3f5;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #36282d;
+  --theme-sidebar-active-bg: #492934;
+  --theme-sidebar-active-text: #f8bfd1;
+  --theme-sidebar-border: #392c30;
+  --theme-action: #a55875;
+  --theme-text: #ede6e8;
+  --theme-heading: #f9f3f5;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #39292e;
+  --theme-soft-strong: #453339;
+  --theme-muted: #baadb1;
+  --theme-subtle: #a19598;
+  --theme-border: #46373c;
+  --theme-border-soft: #3b2d32;
+  --theme-border-strong: #645358;
+  --theme-home: #5ea5b2;
+  --theme-home-text: #a5d4dd;
+  --theme-tour: #9f8cdf;
+  --theme-tour-text: #cfc8ef;
+  --theme-tour-soft: #302c3f;
+}
+
+/* Ciel */
+[data-palette="ciel"] {
+  --theme-primary: #3d6a97;
+  --theme-primary-hover: #2c5985;
+  --theme-brand: #4a86c0;
+  --theme-secondary: #384f68;
+  --theme-accent: #dcc05c;
+  --theme-background: #edf4fa;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #f6fafd;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #575c62;
+  --theme-sidebar-text-strong: #242b33;
+  --theme-sidebar-hover: #e0ebf6;
+  --theme-sidebar-active-bg: #dae7f4;
+  --theme-sidebar-active-text: #2c5985;
+  --theme-sidebar-border: #d6e2ed;
+  --theme-action: #3d6a97;
+  --theme-text: #242b33;
+  --theme-heading: #242b33;
+  --theme-heading-deep: #11181f;
+  --theme-muted: #575c61;
+  --theme-subtle: #6a6e73;
+  --theme-soft: #e0ebf6;
+  --theme-soft-strong: #cadced;
+  --theme-border: #d6e2ed;
+  --theme-border-soft: #e6eef4;
+  --theme-border-strong: #bdc8d3;
+  --theme-on-accent: #11181f;
+  --theme-home: #4e8a5c;
+  --theme-tour: #8f62ad;
+  --theme-tour-soft: #f1e9f8;
+  --theme-home-text: #2e5838;
+  --theme-tour-text: #5d3d71;
+  --theme-shadow-rgb: 36 43 51;
+}
+
+[data-palette="ciel"][data-theme="dark"] {
+  --theme-primary: #8cbcee;
+  --theme-primary-hover: #a6cffa;
+  --theme-brand: #73b0ed;
+  --theme-secondary: #bec9d4;
+  --theme-accent: #dcc05c;
+  --theme-background: #11181f;
+  --theme-surface: #1b222b;
+  --theme-surface-alt: #212932;
+  --theme-sidebar: #0c1219;
+  --theme-sidebar-text: #bfc8d2;
+  --theme-sidebar-text-strong: #f2f6fa;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #242e37;
+  --theme-sidebar-active-bg: #1f364d;
+  --theme-sidebar-active-text: #afd5fe;
+  --theme-sidebar-border: #29313a;
+  --theme-action: #4b78a6;
+  --theme-text: #e4e8ed;
+  --theme-heading: #f2f5f9;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #242f3a;
+  --theme-soft-strong: #2f3b47;
+  --theme-muted: #aab2bb;
+  --theme-subtle: #9199a2;
+  --theme-border: #333d47;
+  --theme-border-soft: #2a333c;
+  --theme-border-strong: #4e5965;
+  --theme-home: #6ca979;
+  --theme-home-text: #b4d4ba;
+  --theme-tour: #b385d2;
+  --theme-tour-text: #d9c4e9;
+  --theme-tour-soft: #352a3c;
+}
+
+/* Lilas */
+[data-palette="lilas"] {
+  --theme-primary: #2c4542;
+  --theme-primary-hover: #1d3532;
+  --theme-brand: #8161ad;
+  --theme-secondary: #42514f;
+  --theme-accent: #eb9fc0;
+  --theme-background: #f8f4fb;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: #fcfafd;
+  --theme-sidebar: #ffffff;
+  --theme-sidebar-text: #595a59;
+  --theme-sidebar-text-strong: #212322;
+  --theme-sidebar-hover: #eee7f4;
+  --theme-sidebar-active-bg: #ebe2f2;
+  --theme-sidebar-active-text: #1d3532;
+  --theme-sidebar-border: #dddde3;
+  --theme-action: #2c4542;
+  --theme-text: #212322;
+  --theme-heading: #212322;
+  --theme-heading-deep: #0f1110;
+  --theme-muted: #585a59;
+  --theme-subtle: #6e6f6f;
+  --theme-soft: #eee7f4;
+  --theme-soft-strong: #dcd4e6;
+  --theme-border: #dddde3;
+  --theme-border-soft: #ebebee;
+  --theme-border-strong: #c3c3c8;
+  --theme-on-accent: #0f1110;
+  --theme-home: #3f8794;
+  --theme-tour: #bf5b8c;
+  --theme-tour-soft: #fbe6ef;
+  --theme-home-text: #23555e;
+  --theme-tour-text: #763154;
+  --theme-shadow-rgb: 33 35 34;
+}
+
+[data-palette="lilas"][data-theme="dark"] {
+  --theme-primary: #c4a7f0;
+  --theme-primary-hover: #d3c0f4;
+  --theme-brand: #b998e9;
+  --theme-secondary: #c9c4d2;
+  --theme-accent: #eb9fc0;
+  --theme-background: #19151e;
+  --theme-surface: #231f2a;
+  --theme-surface-alt: #2a2631;
+  --theme-sidebar: #131018;
+  --theme-sidebar-text: #c9c5d1;
+  --theme-sidebar-text-strong: #f6f4f9;
+  --theme-logo-plate: #fdf8f3;
+  --theme-sidebar-hover: #2f2a36;
+  --theme-sidebar-active-bg: #392e49;
+  --theme-sidebar-active-text: #d9c7f8;
+  --theme-sidebar-border: #322e39;
+  --theme-action: #8262ae;
+  --theme-text: #e9e7ed;
+  --theme-heading: #f6f4f8;
+  --theme-heading-deep: #ffffff;
+  --theme-soft: #302b39;
+  --theme-soft-strong: #3c3645;
+  --theme-muted: #b3afb9;
+  --theme-subtle: #9a96a0;
+  --theme-border: #3e3946;
+  --theme-border-soft: #332f3a;
+  --theme-border-strong: #5a5563;
+  --theme-home: #5ea5b2;
+  --theme-home-text: #a5d4dd;
+  --theme-tour: #d37ba4;
+  --theme-tour-text: #ebc0d2;
+  --theme-tour-soft: #3d2831;
 }
 
 /* Taille minimale des petits textes : 13 px au lieu des 12 px de Tailwind
@@ -474,21 +964,18 @@ html {
 }
 
 /* Logo sur la barre latérale (A32) : sur barre claire, le logo d'origine ;
-   sur barre foncée (Émeraude, mode sombre), la variante au mot « pattes »
+   sur barre foncée (mode sombre), la variante au mot « pattes »
    crème, sans la pastille crème qui faisait un rectangle blanc. */
 
 .logo-on-dark {
   display: none;
 }
-[data-palette="classic"] .logo-plate,
 [data-theme="dark"] .logo-plate {
   background-color: transparent;
 }
-[data-palette="classic"] .logo-plate .logo-normal,
 [data-theme="dark"] .logo-plate .logo-normal {
   display: none;
 }
-[data-palette="classic"] .logo-plate .logo-on-dark,
 [data-theme="dark"] .logo-plate .logo-on-dark {
   display: inline-block;
 }
@@ -517,14 +1004,6 @@ html {
   --theme-heading: #1f2933;
   --theme-muted: #5b6672;
   color-scheme: light;
-}
-
-[data-palette="classic"] .public-booking-preview {
-  --theme-background: #f7faf9;
-  --theme-surface: #ffffff;
-  --theme-text: #1f2933;
-  --theme-heading: #183b45;
-  --theme-muted: #6b7780;
 }
 
 @media (min-width: 48rem) {
@@ -671,47 +1150,56 @@ a:focus-visible {
 
 /* Ouvertures et fermetures (lot 2, demande de Loïc : « des trucs simples et
    cohérents »). Un seul vocabulaire pour tout le logiciel :
-   - menu déroulant (.anim-pop) : fondu et léger zoom depuis son bouton ;
-   - fenêtre (.anim-dialog) : fondu et petite montée ;
+   - menu déroulant (.anim-pop) : fondu et court glissement depuis son bouton ;
+   - fenêtre (.anim-dialog) : fondu, sans aucun déplacement ;
    - feuille de téléphone (.anim-sheet) : montée depuis le bas ;
    - panneau latéral (.anim-panel) : coulisse depuis la droite ;
-   - voile (.anim-veil) : fondu.
+   - voile (.anim-veil) : fondu ;
+   - rubrique qui se déplie dans la page (.anim-fold, et tout <details>) :
+     fondu et court glissement vers le bas.
+   Jamais d'agrandissement (scale) : il redessine le texte à chaque image et
+   les lettres semblent bouger (retour de Loïc, 2026-12-21).
    À la fermeture, [data-closing] rejoue le mouvement à l'envers, plus vite
    (usePresence / useClosingTransition). Rien ne bouge si le système demande
    de réduire les animations. */
 @keyframes anim-fade-in { from { opacity: 0; } }
 @keyframes anim-fade-out { to { opacity: 0; } }
-@keyframes anim-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
-@keyframes anim-pop-out { to { opacity: 0; transform: translateY(-4px) scale(0.97); } }
-@keyframes anim-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
-@keyframes anim-dialog-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes anim-pop-in { from { opacity: 0; transform: translateY(var(--pop-shift, -6px)); } }
+@keyframes anim-pop-out { to { opacity: 0; transform: translateY(var(--pop-shift, -6px)); } }
+/* Fenêtre : fondu seul. Le moindre glissement d'une grande fenêtre fait trembler son texte. */
+@keyframes anim-dialog-in { from { opacity: 0; } }
+@keyframes anim-dialog-out { to { opacity: 0; } }
+@keyframes anim-fold-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes anim-sheet-in { from { transform: translateY(100%); } }
 @keyframes anim-sheet-out { to { transform: translateY(100%); } }
 @keyframes anim-panel-in { from { transform: translateX(100%); } }
 @keyframes anim-panel-out { to { transform: translateX(100%); } }
 
-.anim-veil { animation: anim-fade-in 200ms ease-out; }
-.anim-pop { animation: anim-pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-.anim-dialog { animation: anim-dialog-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-.anim-panel { animation: anim-panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
-.anim-sheet { animation: anim-sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-veil { animation: anim-fade-in 130ms ease-out; }
+.anim-pop { animation: anim-pop-in 170ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* Un menu qui s'ouvre vers le haut monte depuis son bouton. */
+.anim-pop.origin-bottom-left, .anim-pop.origin-bottom-right { --pop-shift: 6px; }
+.anim-fold, details[open] > :not(summary) { animation: anim-fold-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-dialog { animation: anim-dialog-in 130ms ease-out; }
+.anim-panel { animation: anim-panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-sheet { animation: anim-sheet-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (min-width: 640px) {
   /* La feuille redevient une fenêtre centrée sur écran large. */
-  .anim-sheet { animation-name: anim-dialog-in; animation-duration: 220ms; }
+  .anim-sheet { animation-name: anim-dialog-in; animation-duration: 130ms; }
 }
 
 [data-closing] { pointer-events: none; }
-[data-closing].anim-veil, [data-closing] .anim-veil { animation: anim-fade-out 140ms ease-in forwards; }
+[data-closing].anim-veil, [data-closing] .anim-veil { animation: anim-fade-out 110ms ease-in forwards; }
 [data-closing].anim-pop, [data-closing] .anim-pop { animation: anim-pop-out 120ms ease-in forwards; }
-[data-closing].anim-dialog, [data-closing] .anim-dialog { animation: anim-dialog-out 140ms ease-in forwards; }
-[data-closing].anim-panel, [data-closing] .anim-panel { animation: anim-panel-out 180ms ease-in forwards; }
-[data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-sheet-out 180ms ease-in forwards; }
+[data-closing].anim-dialog, [data-closing] .anim-dialog { animation: anim-dialog-out 110ms ease-in forwards; }
+[data-closing].anim-panel, [data-closing] .anim-panel { animation: anim-panel-out 140ms ease-in forwards; }
+[data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-sheet-out 140ms ease-in forwards; }
 @media (min-width: 640px) {
   [data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-dialog-out 140ms ease-in forwards; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-veil, .anim-pop, .anim-dialog, .anim-panel, .anim-sheet,
+  .anim-veil, .anim-pop, .anim-dialog, .anim-panel, .anim-sheet, .anim-fold, details[open] > :not(summary),
   [data-closing].anim-veil, [data-closing] .anim-veil,
   [data-closing].anim-pop, [data-closing] .anim-pop,
   [data-closing].anim-dialog, [data-closing] .anim-dialog,
@@ -720,6 +1208,12 @@ a:focus-visible {
     animation: none;
   }
 }
+
+/* Pile de boutons flottants : une fenêtre ouverte la recouvre, elle perd le
+   survol et se repliait sous les yeux. Elle s'efface, puis se replie cachée. */
+[data-floating-actions] { transition: opacity 110ms ease-out; }
+[data-page-locked] [data-floating-actions] { opacity: 0; pointer-events: none; }
+[data-page-locked] [data-floating-actions] > div { transition: transform 0s 130ms; }
 
 /* Rejoué à chaque changement de valeur via un remount (key={valeur}) plutôt
    qu'un état React dédié : un compteur de résultats filtrés (carte clients)

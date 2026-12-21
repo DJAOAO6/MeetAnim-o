@@ -106,7 +106,7 @@ function AppointmentActions({ appointment }: { appointment: MapAppointment }) {
 /** Fiche d'un rendez-vous choisi sur la carte (flottante, ou rangée sous la carte sur téléphone). */
 export function MapAppointmentCard({ appointment, todayId, onClose, docked = false }: { appointment: MapAppointment; todayId: string; onClose: () => void; docked?: boolean }) {
   return (
-    <div className={`rounded-2xl border p-4 ${docked ? "border-animeo-border bg-white" : "border-white/70 bg-white/95 shadow-[0_12px_30px_rgb(var(--theme-shadow-rgb)/0.18)] backdrop-blur-sm"}`}>
+    <div className={`${docked ? "anim-fold" : "anim-pop"} rounded-2xl border p-4 ${docked ? "border-animeo-border bg-white" : "border-animeo-border bg-animeo-surface/95 shadow-[0_12px_30px_rgb(var(--theme-shadow-rgb)/0.18)] backdrop-blur-sm"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-extrabold text-animeo">{dayHeading(appointment.dateId, todayId)} · {appointment.start}</p>

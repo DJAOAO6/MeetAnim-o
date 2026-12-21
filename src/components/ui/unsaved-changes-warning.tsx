@@ -14,6 +14,25 @@ type Proceed = () => void;
 // tableau de bord). Un formulaire y dépose la fermeture qu'il voulait faire.
 const hosts = new Set<(proceed: Proceed | null) => void>();
 
+// Les formulaires ouverts qui ont une saisie non enregistrée.
+const dirtyForms = new Set<object>();
+// Vrai une fois que la personne a accepté de perdre sa saisie : le navigateur
+// n'a pas à reposer la même question.
+let leaving = false;
+
+/**
+ * Recharger toute la page (nouvelle version du logiciel). S'il y a une saisie
+ * en cours, la question est posée d'abord, avec « Continuer la saisie ».
+ */
+export function reloadPage() {
+  const reload = () => {
+    leaving = true;
+    window.location.reload();
+  };
+  if (dirtyForms.size === 0 || hosts.size === 0) window.location.reload();
+  else for (const host of hosts) host(reload);
+}
+
 /**
  * « Quitter sans enregistrer ? » : la question est posée dans une fenêtre du
  * logiciel, montée une fois pour tout le tableau de bord (layout). Les
@@ -60,8 +79,15 @@ export function useUnsavedChangesWarning(isDirty: boolean) {
   });
 
   useEffect(() => {
+    if (!isDirty) return;
+    const form = {};
+    dirtyForms.add(form);
+    return () => { dirtyForms.delete(form); };
+  }, [isDirty]);
+
+  useEffect(() => {
     function handleBeforeUnload(event: BeforeUnloadEvent) {
-      if (!isDirtyRef.current) return;
+      if (!isDirtyRef.current || leaving) return;
       event.preventDefault();
       event.returnValue = "";
     }

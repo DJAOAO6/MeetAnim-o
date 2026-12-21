@@ -120,11 +120,11 @@ const FULL_EVENT_HEIGHT = 48;
  * marquée à chaque heure quand l'intervalle est plus court qu'une heure.
  */
 function gridLines(rowHeight: number, slotMinutes: number, pxPerMinute: number): React.CSSProperties {
-  const row = `linear-gradient(to bottom, transparent ${rowHeight - 1}px, #edf2f0 ${rowHeight - 1}px)`;
+  const row = `linear-gradient(to bottom, transparent ${rowHeight - 1}px, var(--theme-border-soft) ${rowHeight - 1}px)`;
   if (slotMinutes >= 60) return { backgroundImage: row, backgroundSize: `100% ${rowHeight}px` };
   const hour = pxPerMinute * 60;
   return {
-    backgroundImage: `linear-gradient(to bottom, transparent ${hour - 1}px, #dfe9e6 ${hour - 1}px), ${row}`,
+    backgroundImage: `linear-gradient(to bottom, transparent ${hour - 1}px, var(--theme-border) ${hour - 1}px), ${row}`,
     backgroundSize: `100% ${hour}px, 100% ${rowHeight}px`,
   };
 }
@@ -1103,7 +1103,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
         >
           {/* Accent assombri vers le brun du texte : 3,4:1 sur la grille,
               quand l'accent pur n'atteint pas le contraste d'un repère. */}
-          <span className="-ml-[4px] h-2 w-2 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] ring-2 ring-white" />
+          <span className="-ml-[4px] h-2 w-2 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] ring-2 ring-animeo-surface" />
           <div className="h-[2px] flex-1 bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))]" />
         </div>
       ) : null}
@@ -1114,12 +1114,12 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           aria-hidden="true"
           // Zones fermées masquées dans l'affichage : un simple voile, sans
           // hachures. Les horaires, eux, ne changent pas.
-          className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-[repeating-linear-gradient(135deg,#F1F3F3,#F1F3F3_8px,#E7EBEA_8px,#E7EBEA_16px)]" : "bg-animeo-surface-alt/45"}`}
+          className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-[repeating-linear-gradient(135deg,var(--theme-surface-alt),var(--theme-surface-alt)_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_16px)]" : "bg-animeo-surface-alt/45"}`}
           data-closed-zone={showClosedZones ? "hatched" : "muted"}
           style={{ top: (range.start - startHour * 60) * pxPerMinute, height: (range.end - range.start) * pxPerMinute }}
         >
           {showClosedZones && !dayAvailability.open && range.start === startHour * 60 && range.end === endHour * 60 ? (
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-animeo-muted">
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-animeo-surface/85 px-3 py-1 text-xs font-medium text-animeo-muted">
               Fermé
             </span>
           ) : null}
@@ -1197,7 +1197,7 @@ function OutsideRangeMarker({ position, items, hour, onSelectEvent }: {
       aria-label={`${items.length} rendez-vous ${position === "before" ? "avant" : "après"} ${time}, hors des horaires affichés : ouvrir ${name} à ${first.start}`}
       title={sorted.map((item) => `${item.start} ${item.animal ?? item.title ?? ""}`).join("\n")}
       data-testid="agenda-outside-range"
-      className={`absolute inset-x-1 z-[25] flex min-h-6 items-center justify-center gap-1 rounded-md border border-animeo-border bg-white/95 px-1 text-[11px] font-extrabold text-animeo-dark shadow-sm transition hover:border-animeo ${position === "before" ? "top-1" : "bottom-1"}`}
+      className={`absolute inset-x-1 z-[25] flex min-h-6 items-center justify-center gap-1 rounded-md border border-animeo-border bg-animeo-surface/95 px-1 text-[11px] font-extrabold text-animeo-dark shadow-sm transition hover:border-animeo ${position === "before" ? "top-1" : "bottom-1"}`}
     >
       <MarkerIcon aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.5} />
       <span className="truncate">{items.length} RDV {position === "before" ? "avant" : "après"} {time}</span>
@@ -1449,7 +1449,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
 /** « 1/2 » : ce rendez-vous et ses voisins forment une seule visite. */
 function VisitBadge({ visit }: { visit: { index: number; count: number } }) {
   return (
-    <span aria-hidden="true" className="shrink-0 rounded-full bg-white/80 px-1.5 text-[10px] font-black tabular-nums leading-4 text-animeo-dark">
+    <span aria-hidden="true" className="shrink-0 rounded-full bg-animeo-surface/80 px-1.5 text-[10px] font-black tabular-nums leading-4 text-animeo-dark">
       {visit.index + 1}/{visit.count}
     </span>
   );
@@ -1462,7 +1462,7 @@ function PendingButton({ label, icon: ButtonIcon, tone, onClick }: { label: stri
       title={label.replace(" le rendez-vous", "")}
       aria-label={label}
       onClick={(clickEvent) => { clickEvent.stopPropagation(); onClick(); }}
-      className={`flex items-center justify-center rounded-md bg-white/85 py-1 text-animeo-warning transition ${tone}`}
+      className={`flex items-center justify-center rounded-md bg-animeo-surface/85 py-1 text-animeo-warning transition ${tone}`}
     >
       <ButtonIcon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.75} />
     </button>

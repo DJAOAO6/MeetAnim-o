@@ -317,7 +317,7 @@ export function UnifiedSearch({ onSelect, onSubmitFreeText, placeholder = "Reche
       </div>
 
       {open && hasAnyGroup ? (
-        <div id={listboxId} role="listbox" aria-label="Résultats de recherche" className="absolute z-10 mt-1.5 max-h-96 w-full overflow-y-auto rounded-xl border border-animeo-border bg-white py-1.5 shadow-menu">
+        <div id={listboxId} role="listbox" aria-label="Résultats de recherche" className="anim-pop absolute z-10 mt-1.5 max-h-96 w-full overflow-y-auto rounded-xl border border-animeo-border bg-white py-1.5 shadow-menu">
           {showClientsGroup ? (
             <div role="group" aria-label="Clients">
               <GroupLabel>Clients</GroupLabel>

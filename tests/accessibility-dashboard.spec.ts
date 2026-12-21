@@ -1,3 +1,4 @@
+import { DASHBOARD_THEMES } from "@/data/dashboard-theme";
 import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -57,7 +58,7 @@ test("le mode personnalisation du tableau de bord reste accessible", async ({ pa
 });
 
 /**
- * Contraste du texte (règle axe « color-contrast »), dans les deux palettes,
+ * Contraste du texte (règle axe « color-contrast »), dans les neuf thèmes,
  * en clair et en sombre : 4,5:1, ou 3:1 pour un grand texte.
  *
  * Le contrôle général ci-dessus ne tourne qu'avec le thème par défaut : un
@@ -89,14 +90,19 @@ test.describe("contraste du texte", () => {
     await sql`DELETE FROM "Appointment" WHERE id = ${HOME_VISIT_ID}`;
   });
 
-  for (const [palette, paletteLabel] of [["1002pattes", "1002 Pattes"], ["classic", "classique"]] as const) {
+  // Toutes les pages pour deux thèmes ; pour les autres, celles qui montrent
+  // le plus de couleurs (les jetons de chacun sont vérifiés un à un par
+  // tests-unit/dashboard-themes.test.ts).
+  const SHORT_PAGES = [["agenda", "/dashboard/agenda"], ["apparence", "/dashboard/parametres?tab=appearance"]] as const;
+  for (const { id: palette, name: paletteLabel } of DASHBOARD_THEMES) {
+    const pages = palette === "1002pattes" || palette === "prairie" ? CONTRAST_PAGES : SHORT_PAGES;
     for (const [mode, modeLabel] of [["light", "clair"], ["dark", "sombre"]] as const) {
       test(`contraste du texte — palette ${paletteLabel}, thème ${modeLabel}`, async ({ page }) => {
         test.setTimeout(90_000);
         await page.addInitScript(([themeMode, themePalette]) => localStorage.setItem("1002pattes-dashboard-theme-v2", JSON.stringify({ mode: themeMode, palette: themePalette })), [mode, palette]);
         const failures: string[] = [];
 
-        for (const [label, path] of CONTRAST_PAGES) {
+        for (const [label, path] of pages) {
           await page.goto(path, { waitUntil: "networkidle" });
           await page.waitForTimeout(1200);
           await expect(page.locator("[data-dashboard-theme]").first()).toHaveAttribute("data-theme", mode);

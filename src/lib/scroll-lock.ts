@@ -30,6 +30,8 @@ export function lockPageScroll(): () => void {
       document.documentElement.style.setProperty("--scroll-lock-gap", `${scrollbar}px`);
     }
     body.style.overflow = "hidden";
+    // Les boutons flottants s'effacent derrière la fenêtre (globals.css).
+    document.documentElement.dataset.pageLocked = "";
   }
   locks += 1;
 
@@ -42,6 +44,7 @@ export function lockPageScroll(): () => void {
       body.style.overflow = saved.overflow;
       body.style.paddingRight = saved.paddingRight;
       document.documentElement.style.removeProperty("--scroll-lock-gap");
+      delete document.documentElement.dataset.pageLocked;
       saved = null;
     }
   };

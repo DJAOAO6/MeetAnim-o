@@ -339,7 +339,7 @@ function OccurrenceItem({ item, occurrence, selected, onSelect, clients, onEdit,
         </span>
       </button>
       {selected ? (
-        <div className="border-t border-animeo-border-soft px-3 pb-3 pt-2">
+        <div className="anim-fold border-t border-animeo-border-soft px-3 pb-3 pt-2">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
             <div><dt className="text-animeo-muted">Réservation</dt><dd className="font-semibold text-animeo-dark">{item.published ? policyLabel[item.policy] : "Non publiée"}</dd></div>
             <div><dt className="text-animeo-muted">Clients dans la zone</dt><dd className="font-semibold tabular-nums text-animeo-dark">{clients.length}</dd></div>
@@ -371,7 +371,7 @@ function SectorItem({ sector, selected, nextDateId, clients, onSelect, onPlan, m
         <ActionMenuButton label={`Actions pour ${sector.name}`} items={menu} sheetTitle={sector.name} className="mt-1.5" />
       </div>
       {selected ? (
-        <div className="border-t border-animeo-border-soft px-3 pb-3 pt-2">
+        <div className="anim-fold border-t border-animeo-border-soft px-3 pb-3 pt-2">
           <p className="text-sm text-animeo-dark">
             {nextDateId ? <>Prochaine intervention : <strong className="font-semibold">{longDateLabel(nextDateId, false).toLowerCase()}</strong></> : "Aucune intervention à venir"}
             {sector.upcomingCount > 1 ? <span className="text-animeo-muted"> · {sector.upcomingCount} à venir</span> : null}

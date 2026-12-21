@@ -282,7 +282,7 @@ function SectionRow({ section, note, expanded, onOpen, onToggleExpand, onChange 
         </div>
       ) : null}
       {expanded ? (
-        <div className="border-t border-animeo-border px-3 pb-3 pt-2">
+        <div className="anim-fold border-t border-animeo-border px-3 pb-3 pt-2">
           <p className="text-xs text-animeo-muted">{definition.description}</p>
           <label className="mt-2 block">
             <span className="mb-1.5 block text-sm font-semibold text-animeo-dark">Titre affiché</span>
@@ -671,7 +671,7 @@ export function PublicPageEditor({ initialState, professional: saved, profile, o
           bas, pour juger la page telle quelle. */}
       {view === "preview" ? (
         <OverlayPortal>
-        <div role="dialog" aria-modal="true" aria-label={source === "draft" ? "Aperçu du brouillon" : "Aperçu de la page en ligne"} className="fixed inset-0 z-[80] flex flex-col bg-animeo-bg" data-testid="editor-fullscreen-preview">
+        <div role="dialog" aria-modal="true" aria-label={source === "draft" ? "Aperçu du brouillon" : "Aperçu de la page en ligne"} className="anim-dialog fixed inset-0 z-[80] flex flex-col bg-animeo-bg" data-testid="editor-fullscreen-preview">
           <div className="flex flex-wrap items-center gap-x-2 border-b border-animeo-border bg-animeo-surface px-2 py-1.5">
             <button type="button" onClick={() => setView("edit")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-animeo-dark hover:bg-animeo-bg" autoFocus>
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />

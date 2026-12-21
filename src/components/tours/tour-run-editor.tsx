@@ -796,7 +796,7 @@ export function TourRunEditor({ dateId, tourRun, savedPlaces, availableAppointme
             ) : undefined}
           />
           {showNearbyClients && unlocatedSectorClients.length > 0 ? (
-            <div className="mt-3 rounded-2xl border border-dashed border-[#d9c9a3] bg-animeo-warning-soft p-3">
+            <div className="mt-3 rounded-2xl border border-dashed border-animeo-warning-border bg-animeo-warning-soft p-3">
               <p className="text-xs font-extrabold text-animeo-warning">Clients du secteur sans adresse localisée</p>
               <ul className="mt-2 space-y-1.5">
                 {unlocatedSectorClients.map((client) => (

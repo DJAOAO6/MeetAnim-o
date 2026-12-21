@@ -103,7 +103,7 @@ export function TourRunTimeline({ stops, selectedId, onSelect, onReorder, onMove
 
   if (stops.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#c9dbd6] bg-animeo-bg/60 p-6 text-center text-sm font-semibold text-animeo-muted">
+      <div className="rounded-2xl border border-dashed border-animeo-border-strong bg-animeo-bg/60 p-6 text-center text-sm font-semibold text-animeo-muted">
         Aucun arrêt pour l’instant — ajoutez un rendez-vous ou une adresse pour commencer.
       </div>
     );
@@ -129,9 +129,9 @@ export function TourRunTimeline({ stops, selectedId, onSelect, onReorder, onMove
             </p>
           ) : null}
           {stop.lateWarningMinutes != null && stop.lateWarningMinutes > 0 ? (
-            <div className="mx-2 mt-2 rounded-xl border border-[#f3c9b3] bg-animeo-danger-soft p-3">
+            <div className="mx-2 mt-2 rounded-xl border border-animeo-danger-border bg-animeo-danger-soft p-3">
               <p className="text-xs font-black text-animeo-danger">⚠️ Trajet impossible</p>
-              <p className="mt-1 text-xs font-semibold text-[#8c4a33]">
+              <p className="mt-1 text-xs font-semibold text-animeo-danger">
                 Arrivée prévue vers {stop.arrivalTime} pour un rendez-vous à {stop.appointmentId ? stop.label.split(" — ")[0] : stop.label}
                 {" "}— {stop.lateWarningMinutes} minute{stop.lateWarningMinutes > 1 ? "s" : ""} manquante{stop.lateWarningMinutes > 1 ? "s" : ""}.
               </p>

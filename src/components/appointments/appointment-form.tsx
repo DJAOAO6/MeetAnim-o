@@ -285,7 +285,7 @@ Au ${formatDay(draft.date)} à ${draft.start}`,
                     required
                   />
                   {clientPickerOpen && clientMatches.length > 0 ? (
-                    <div className="absolute inset-x-0 top-[calc(100%+4px)] z-10 max-h-56 overflow-y-auto rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
+                    <div className="anim-pop absolute inset-x-0 top-[calc(100%+4px)] z-10 max-h-56 overflow-y-auto rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
                       {clientMatches.map((client) => (
                         <button
                           key={client.id}

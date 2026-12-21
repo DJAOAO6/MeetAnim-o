@@ -29,7 +29,7 @@ const MARK_RATIO = 128 / 155;
 /**
  * Logo 1002 Pattes. Sur la barre latérale et l'en-tête mobile (tone="light"),
  * il est posé sur une pastille --theme-logo-plate : transparente sur la barre
- * claire du thème 1002 Pattes, crème sur une barre foncée (Émeraude, mode
+ * claire du thème 1002 Pattes, crème sur une barre foncée (mode
  * sombre), où le logo en couleurs serait sinon illisible.
  */
 export function AnimeoLogo({ className = "", priority = false, size = "sidebar", tone = "dark" }: AnimeoLogoProps) {
@@ -51,7 +51,7 @@ export function AnimeoLogo({ className = "", priority = false, size = "sidebar",
   const image = renderImage(isMark ? "/1002-pattes-mark.png" : "/1002-pattes-logo.png", "1002 Pattes");
 
   if (tone === "light") {
-    // Barre foncée (Émeraude, mode sombre) : le logo au mot « pattes » crème,
+    // Barre foncée (mode sombre) : le logo au mot « pattes » crème,
     // sans pastille (A32, validé par Loïc le 2026-12-08). Le choix se fait en
     // CSS (.logo-plate, globals.css), selon le thème du conteneur.
     if (isMark) return <span className={`logo-plate inline-flex rounded-xl bg-[var(--theme-logo-plate)] px-2 py-1 ${className}`}>{image}</span>;

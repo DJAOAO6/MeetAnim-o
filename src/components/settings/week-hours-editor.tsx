@@ -75,7 +75,7 @@ export function WeekHoursEditor({ days, practiceMode, onChange }: { days: DayAva
             </div>
 
             {open === "edit" ? (
-              <div className="mt-3 space-y-2">
+              <div className="anim-fold mt-3 space-y-2">
                 {day.slots.map((slot) => (
                   <SlotRow
                     key={slot.id}
@@ -127,7 +127,7 @@ function CopyPanel({ days, source, onCopy, onClose }: { days: DayAvailability[];
   const [targets, setTargets] = useState<string[]>([]);
   const toggle = (id: string) => setTargets((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   return (
-    <fieldset className="mt-3 rounded-lg bg-animeo-bg p-3">
+    <fieldset className="anim-fold mt-3 rounded-lg bg-animeo-bg p-3">
       <legend className="sr-only">Copier les horaires de {source.label}</legend>
       <p className="text-sm font-semibold text-animeo-dark">Copier les horaires du {source.label.toLocaleLowerCase("fr-FR")} vers…</p>
       <p className="mt-0.5 text-xs text-animeo-muted">Les horaires des jours cochés seront remplacés.</p>

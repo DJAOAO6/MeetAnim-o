@@ -58,13 +58,32 @@ function contrast(first: Rgb, second: Rgb): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Fond de carte et couleur du texte des quatre thèmes (globals.css : --theme-surface, --theme-heading). */
-const THEMES: Array<{ surface: Rgb; ink: Rgb }> = [
-  { surface: rgb("#ffffff"), ink: rgb("#1f2933") },
-  { surface: rgb("#1d2228"), ink: rgb("#f3f5f7") },
-  { surface: rgb("#ffffff"), ink: rgb("#183b45") },
-  { surface: rgb("#182b32"), ink: rgb("#f7fbfa") },
+/**
+ * Fond de carte et couleur du texte des neuf thèmes, en clair puis en sombre
+ * (globals.css : --theme-surface, --theme-heading ; l'accord est vérifié par
+ * tests-unit/dashboard-themes.test.ts).
+ */
+export const THEME_CARDS: Array<[surface: string, ink: string]> = [
+  ["#ffffff", "#1f2933"],
+  ["#1d2228", "#f3f5f7"],
+  ["#ffffff", "#212b25"],
+  ["#1a241f", "#f2f6f4"],
+  ["#ffffff", "#212930"],
+  ["#1a232a", "#f2f6f9"],
+  ["#ffffff", "#30232a"],
+  ["#281e24", "#f8f4f6"],
+  ["#ffffff", "#242425"],
+  ["#1f2225", "#f4f5f7"],
+  ["#ffffff", "#212322"],
+  ["#1e2322", "#f3f5f5"],
+  ["#ffffff", "#322126"],
+  ["#2a1e22", "#f9f3f5"],
+  ["#ffffff", "#242b33"],
+  ["#1b222b", "#f2f5f9"],
+  ["#ffffff", "#212322"],
+  ["#231f2a", "#f6f4f8"],
 ];
+const THEMES = THEME_CARDS.map(([surface, ink]) => ({ surface: rgb(surface), ink: rgb(ink) }));
 
 /** Contraste le plus faible, tous thèmes, du texte posé sur le fond pastel. */
 export function worstPlaceContrast(color: string, inkShare: number): number {

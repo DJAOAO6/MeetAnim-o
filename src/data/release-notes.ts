@@ -1,0 +1,26 @@
+/**
+ * Nouveautés montrées par « Voir plus » dans l'annonce de mise à jour.
+ *
+ * À chaque mise en ligne visible par les professionnels : ajouter une entrée
+ * EN TÊTE, avec un identifiant neuf. Des phrases courtes, du point de vue de
+ * l'utilisateur, sans terme technique. Une correction invisible n'a pas besoin
+ * d'entrée : l'annonce s'affiche alors sans « Voir plus ».
+ */
+export type ReleaseNote = { id: string; items: string[] };
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    id: "2026-12-21-themes",
+    items: [
+      "Huit nouveaux thèmes de couleurs, en clair et en sombre (Paramètres, Apparence).",
+      "Menus et fenêtres : ouverture plus douce, sans déformation du texte.",
+      "Une mise à jour n’interrompt plus votre saisie.",
+    ],
+  },
+];
+
+/** Ce qui est arrivé depuis la version de l'onglet ouvert, du plus récent au plus ancien. */
+export function newItemsSince(notes: ReleaseNote[], releaseId: string | null): string[] {
+  const known = notes.findIndex((note) => note.id === releaseId);
+  return (known === -1 ? notes.slice(0, 1) : notes.slice(0, known)).flatMap((note) => note.items);
+}

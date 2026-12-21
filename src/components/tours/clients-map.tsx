@@ -1420,7 +1420,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                   <button type="button" onClick={clearPerimeter} aria-label="Retirer le filtre de périmètre" className="inline-flex items-center px-2.5 text-animeo-muted transition hover:bg-animeo-soft-strong hover:text-animeo-dark"><X aria-hidden="true" className="h-3.5 w-3.5" /></button>
                 </div>
                 {radiusPanelOpen ? (
-                  <div role="group" aria-label="Choisir le rayon du périmètre" className="absolute z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
+                  <div role="group" aria-label="Choisir le rayon du périmètre" className="anim-pop absolute z-20 mt-1.5 w-56 rounded-xl border border-animeo-border bg-white p-1.5 shadow-menu">
                     {radiusTiers.map((km) => {
                       const count = perimeterTierCounts[km] ?? 0;
                       const active = Math.round(perimeterRadiusKm) === km;
@@ -1730,7 +1730,7 @@ function PracticeCard({ label, tiers, docked, onClose, onCenter, onPerimeter }: 
 }) {
   const action = "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-animeo-border bg-white px-1 py-1.5 text-xs font-extrabold text-animeo-dark transition hover:bg-animeo-bg";
   return (
-    <div className={`rounded-2xl border p-4 ${docked ? "border-animeo-border bg-white" : "border-white/70 bg-white/95 shadow-[0_12px_30px_rgb(var(--theme-shadow-rgb)/0.18)] backdrop-blur-sm"}`} data-testid="practice-card">
+    <div className={`${docked ? "anim-fold" : "anim-pop"} rounded-2xl border p-4 ${docked ? "border-animeo-border bg-white" : "border-animeo-border bg-animeo-surface/95 shadow-[0_12px_30px_rgb(var(--theme-shadow-rgb)/0.18)] backdrop-blur-sm"}`} data-testid="practice-card">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-animeo-dark text-white"><House aria-hidden="true" className="h-5 w-5" /></span>
         <h3 className="min-w-0 flex-1 pt-2 font-black text-animeo-dark">{label}</h3>
@@ -1975,7 +1975,7 @@ export function MapClientPopup({ client, location = null, onClose, docked = fals
   // une ligne ; les actions passent à la ligne plutôt que de se tasser.
   const action = `${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md} min-w-max flex-1 gap-1.5 px-3`;
   return (
-    <div className={`rounded-2xl border border-animeo-border bg-animeo-surface p-4 text-animeo-dark ${docked ? "" : "shadow-menu"}`}>
+    <div className={`${docked ? "anim-fold" : "anim-pop shadow-menu"} rounded-2xl border border-animeo-border bg-animeo-surface p-4 text-animeo-dark`}>
       <div className="flex items-start gap-3">
         <ClientBadge client={client} species={[]} tint={22} />
         <div className="min-w-0 flex-1">

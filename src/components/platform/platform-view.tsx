@@ -355,7 +355,7 @@ function AccountRow({ account }: { account: PlatformAccountView }) {
       </div>
 
       {open ? (
-        <div className="mt-3 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
+        <div className="anim-fold mt-3 rounded-2xl border border-animeo-border-soft bg-animeo-bg p-4">
           <label htmlFor={reasonId} className="mb-1 block text-xs font-medium text-animeo-muted">
             Motif de l’assistance
           </label>

@@ -30,7 +30,7 @@ export const kindDotColor: Record<DayItemKind, string> = {
 const compactEventStyles: Record<DayItemKind, string> = {
   cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text",
   domicile: "border-place-home bg-place-home-soft text-place-home-text",
-  pending: "border-animeo-accent bg-[#F4B860]/[0.12] text-animeo-warning",
+  pending: "border-animeo-accent bg-animeo-accent/12 text-animeo-warning",
   tournee: "border-place-sector bg-place-sector-soft text-place-sector-text",
 };
 

@@ -103,7 +103,7 @@ export function DashboardFloatingActions() {
           label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}
           onClick={() => act(() => openManager())}
           className="bg-animeo-dark shadow-[0_10px_24px_rgba(14,42,59,0.35)]"
-          wrapperClassName="z-0 -translate-y-3 scale-90 group-hover/fab:-translate-y-20 group-hover/fab:scale-100 group-has-[:focus-visible]/fab:-translate-y-20 group-has-[:focus-visible]/fab:scale-100 group-data-[open=true]/fab:-translate-y-20 group-data-[open=true]/fab:scale-100"
+          wrapperClassName="z-0 -translate-y-3 group-hover/fab:-translate-y-20 group-has-[:focus-visible]/fab:-translate-y-20 group-data-[open=true]/fab:-translate-y-20"
           badge={pendingCount > 0 ? pendingCount : undefined}
         >
           <CalendarCheck aria-hidden="true" className="h-6 w-6" />

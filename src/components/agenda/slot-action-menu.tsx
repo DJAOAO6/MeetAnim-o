@@ -189,7 +189,7 @@ function SlotPopover({ anchorRect, onClose, children }: { anchorRect: DOMRect; o
           ref={menuRef}
           role="dialog"
           aria-label="Actions du créneau sélectionné"
-          className="fixed z-[56] w-[264px] rounded-2xl border border-animeo-border bg-animeo-surface p-2 shadow-menu"
+          className="anim-pop fixed z-[56] w-[264px] rounded-2xl border border-animeo-border bg-animeo-surface p-2 shadow-menu"
           style={{ top: position?.top ?? -9999, left: position?.left ?? -9999, visibility: position ? "visible" : "hidden" }}
         >
           {children}

@@ -389,10 +389,10 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
       <div
         hidden={!expanded || options.length === 0}
         className={fullscreen
-          ? "mt-3 min-h-0 overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5"
+          ? "anim-fold mt-3 min-h-0 overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5"
           : bar
-            ? "absolute inset-x-0 z-50 mt-2 overflow-hidden rounded-2xl border border-animeo-border bg-animeo-surface shadow-menu"
-            : "absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5 shadow-menu"}
+            ? "anim-pop absolute inset-x-0 z-50 mt-2 overflow-hidden rounded-2xl border border-animeo-border bg-animeo-surface shadow-menu"
+            : "anim-pop absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-animeo-border bg-white py-1.5 shadow-menu"}
       >
         <div id={listboxId} role="listbox" aria-label="Suggestions" className={bar ? "max-h-[min(70vh,560px)] overflow-y-auto py-1.5" : undefined}>
           {renderedGroups}
@@ -406,7 +406,7 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
         ) : null}
       </div>
       {expanded && options.length === 0 ? (
-        <p aria-hidden="true" className={fullscreen ? "mt-4 px-1 text-sm text-animeo-muted" : (bar ? "absolute inset-x-0 z-50 mt-2 rounded-2xl border border-animeo-border bg-animeo-surface px-4 py-3 text-sm text-animeo-muted shadow-menu" : "absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-animeo-border bg-white px-4 py-3 text-sm text-animeo-muted shadow-menu")}>
+        <p aria-hidden="true" className={fullscreen ? "mt-4 px-1 text-sm text-animeo-muted" : (bar ? "anim-pop absolute inset-x-0 z-50 mt-2 rounded-2xl border border-animeo-border bg-animeo-surface px-4 py-3 text-sm text-animeo-muted shadow-menu" : "anim-pop absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-animeo-border bg-white px-4 py-3 text-sm text-animeo-muted shadow-menu")}>
           Rien ne correspond. Entrée : chercher dans la liste des clients.
         </p>
       ) : null}
@@ -477,7 +477,7 @@ export function MobileSearchButton({ className = "" }: { className?: string }) {
       </button>
       {open
         ? createPortal(
-          <div role="dialog" aria-modal="true" aria-label="Rechercher un client, un animal" className="fixed inset-0 z-[90] flex flex-col bg-animeo-bg p-4">
+          <div role="dialog" aria-modal="true" aria-label="Rechercher un client, un animal" className="anim-dialog fixed inset-0 z-[90] flex flex-col bg-animeo-bg p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-base font-black text-animeo-dark">Rechercher</p>
               <Button type="button" variant="secondary" onClick={close} icon={<X aria-hidden="true" className="h-4 w-4" />}>Fermer</Button>

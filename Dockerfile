@@ -21,7 +21,12 @@ RUN npx prisma generate
 # domaine de production dans tous les liens (page de réservation, emails).
 ARG PUBLIC_APP_URL=https://app.1002pattes.fr
 ENV NEXT_PUBLIC_APP_URL=$PUBLIC_APP_URL
-RUN npm run build
+# Clé des actions serveur, la même d'une mise en ligne à l'autre : sans elle,
+# Next en tire une au hasard à chaque construction, et un formulaire ouvert
+# avant la mise à jour ne peut plus s'enregistrer après. Argument (jamais
+# écrit dans l'image par ENV) ; absent, on retombe sur la clé au hasard.
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+RUN if [ -z "$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" ]; then unset NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; fi; npm run build
 
 ENV NODE_ENV=production
 EXPOSE 3000

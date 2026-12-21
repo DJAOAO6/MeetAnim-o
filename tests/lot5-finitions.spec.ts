@@ -9,7 +9,7 @@ config({ path: ".env.local" });
  */
 const shot = (name: string) => ({ path: `test-results/lot5/${name}.png` });
 
-async function useTheme(page: Page, mode: "light" | "dark", palette: "1002pattes" | "classic") {
+async function useTheme(page: Page, mode: "light" | "dark", palette: "1002pattes" | "prairie") {
   await page.addInitScript(([themeMode, themePalette]) => {
     localStorage.setItem("1002pattes-dashboard-theme-v2", JSON.stringify({ mode: themeMode, palette: themePalette }));
   }, [mode, palette] as const);
@@ -28,7 +28,7 @@ async function veilColor(page: Page): Promise<{ r: number; g: number; b: number 
   });
 }
 
-for (const palette of ["1002pattes", "classic"] as const) {
+for (const palette of ["1002pattes", "prairie"] as const) {
   for (const mode of ["light", "dark"] as const) {
     test(`A32 — voile sombre et neutre (${palette}, ${mode})`, async ({ page }) => {
       await useTheme(page, mode, palette);
@@ -46,9 +46,9 @@ for (const palette of ["1002pattes", "classic"] as const) {
   }
 }
 
-// Le logo est en haut du menu latéral : sur une barre foncée (Émeraude,
-// mode sombre), la variante au mot « pattes » crème.
-for (const [palette, mode, expected] of [["1002pattes", "light", "1002-pattes-logo.png"], ["1002pattes", "dark", "1002-pattes-logo-sombre.png"], ["classic", "light", "1002-pattes-logo-sombre.png"], ["classic", "dark", "1002-pattes-logo-sombre.png"]] as const) {
+// Le logo est en haut du menu latéral : sur une barre foncée (mode
+// sombre), la variante au mot « pattes » crème.
+for (const [palette, mode, expected] of [["1002pattes", "light", "1002-pattes-logo.png"], ["1002pattes", "dark", "1002-pattes-logo-sombre.png"], ["prairie", "light", "1002-pattes-logo.png"], ["prairie", "dark", "1002-pattes-logo-sombre.png"]] as const) {
   test(`A32 — logo de la barre latérale (${palette}, ${mode})`, async ({ page }) => {
     await useTheme(page, mode, palette);
     await page.setViewportSize({ width: 1440, height: 900 });

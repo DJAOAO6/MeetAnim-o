@@ -5,11 +5,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   defaultDashboardTheme,
   defaultDisplayOptions,
+  customColorVariables,
   defaultPalette,
   densitySpacing,
   fontChoices,
   fontFamilyVars,
+  isThemePalette,
+  migrateRetiredTheme,
   presetForMode,
+  resolvedColors,
   type DashboardDisplayOptions,
   type DashboardThemeMode,
   type DashboardThemeSettings,
@@ -88,7 +92,9 @@ function normalizeDisplayOptions(value: Partial<DashboardDisplayOptions> | undef
 }
 
 function normalizeTheme(value: Partial<DashboardThemeSettings>): DashboardThemeSettings {
-  const palette: ThemePalette = value.palette === "classic" ? "classic" : defaultPalette;
+  const retired = migrateRetiredTheme(value);
+  if (retired) return normalizeTheme({ ...value, ...retired });
+  const palette: ThemePalette = isThemePalette(value.palette) ? value.palette : defaultPalette;
   const preset = presetForMode(value.mode === "dark" ? "dark" : "light", palette);
   const secondaryColor = palette === "1002pattes" && legacySecondaryColors.has((value.secondaryColor ?? "").toUpperCase())
     ? preset.secondaryColor
@@ -233,32 +239,13 @@ export function DashboardThemeProvider({ children, placeColors: initialPlaceColo
 
   const { effectiveMode } = value;
   const dark = effectiveMode === "dark";
-  const palettePreset = presetForMode(effectiveMode, theme.palette);
+  const colors = resolvedColors(theme, dark);
   const displayOptions: DashboardDisplayOptions = theme.displayOptions;
-  // Les tons dérivés (fond pastel, bordure accentuée, survol) sont fixés par
-  // la palette CSS pour sa couleur principale d'origine ; ils ne sont
-  // recalculés que si la couleur principale a été personnalisée, pour rester
-  // accordés à cette nouvelle couleur.
-  const customPrimary = theme.primaryColor.toUpperCase() !== palettePreset.primaryColor.toUpperCase();
+  // Le thème vit en CSS (data-palette, data-theme) : on ne pose ici que ce
+  // qui a été changé à la main. Poser aussi les couleurs du thème figeait sa
+  // version claire en mode sombre.
   const style = {
-    "--theme-primary": theme.primaryColor,
-    "--theme-secondary": theme.secondaryColor,
-    "--theme-accent": theme.accentColor,
-    ...(dark ? {} : { "--theme-action": theme.primaryColor }),
-    ...(customPrimary
-      ? {
-          "--theme-primary-hover": "color-mix(in srgb, var(--theme-primary) 84%, black)",
-          "--theme-brand": theme.primaryColor,
-          "--theme-soft": "color-mix(in srgb, var(--theme-primary) 13%, var(--theme-surface))",
-          "--theme-soft-strong": "color-mix(in srgb, var(--theme-primary) 22%, var(--theme-surface))",
-          "--theme-border-strong": "color-mix(in srgb, var(--theme-primary) 40%, var(--theme-surface))",
-          // Émeraude : item actif plein (texte blanc) — suit déjà
-          // --theme-primary. 1002 Pattes : item actif pastel, à réaccorder.
-          ...(theme.palette === "classic"
-            ? { "--theme-sidebar-active-bg": theme.primaryColor }
-            : { "--theme-sidebar-active-bg": "var(--theme-soft)", "--theme-sidebar-active-text": theme.primaryColor }),
-        }
-      : {}),
+    ...customColorVariables(theme, dark),
     "--theme-card-radius": displayOptions.roundedCards ? "8px" : "4px",
     "--theme-font-family": fontFamilyVars[displayOptions.fontFamily],
     ...placeColorVariables(places.placeColors),
@@ -281,10 +268,10 @@ export function DashboardThemeProvider({ children, placeColors: initialPlaceColo
           <PawCursor
             replaceCursor={displayOptions.pawCursor}
             trail={displayOptions.pawTrail}
-            color={displayOptions.pawColor || theme.primaryColor}
+            color={displayOptions.pawColor || colors.primaryColor}
             // Couleur choisie : le ton soutenu en est dérivé. Couleur du
             // thème : la seconde couleur du thème va déjà avec la première.
-            strongColor={displayOptions.pawColor ? undefined : theme.secondaryColor}
+            strongColor={displayOptions.pawColor ? undefined : colors.secondaryColor}
           />
         ) : null}
         {children}

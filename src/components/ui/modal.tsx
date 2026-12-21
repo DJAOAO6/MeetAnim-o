@@ -2,7 +2,7 @@
 
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { useClosingTransition } from "@/components/ui/use-presence";
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useModalFocusTrap } from "@/components/ui/use-modal-focus-trap";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
@@ -111,7 +111,9 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
   // La page derrière ne doit pas défiler quand on fait défiler la modale :
   // sur iOS en particulier, le doigt entraîne sinon le document entier et on
   // perd sa place dans la liste au moment de fermer.
-  useEffect(() => lockPageScroll(), []);
+  // Avant la première image (useLayoutEffect) : sinon la fenêtre se centrait
+  // une fois avec la barre de défilement, puis sautait de quelques pixels.
+  useLayoutEffect(() => lockPageScroll(), []);
 
   // Sur téléphone, une fenêtre prend tout l'écran ; seules les petites
   // (une question, une décision) restent une feuille posée en bas.
@@ -121,7 +123,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
     <OverlayPortal>
       <div
         data-closing={closing || undefined}
-        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-veil/60 backdrop-blur-sm ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
+        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-veil/60 ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
         role="presentation"
         onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
       >

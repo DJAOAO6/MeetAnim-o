@@ -156,16 +156,25 @@ const RequestRow = forwardRef<HTMLLIElement, {
 });
 
 /** La liste groupée par jour, sous le bloc (ou seule dans l'historique). */
-export function DayGroups({ groups, selectedId, onSelect, onAgenda, rowRef }: {
+export function DayGroups({ groups, limit, selectedId, onSelect, onAgenda, rowRef }: {
   groups: DayGroup[];
+  /** Nombre de lignes à dessiner : la première image n'attend pas toute la liste. */
+  limit: number;
   selectedId: string | null;
   onSelect: (appointment: Appointment) => void;
   onAgenda: (appointment: Appointment) => void;
   rowRef: (id: string) => (element: HTMLElement | null) => void;
 }) {
+  const shown: DayGroup[] = [];
+  let left = limit;
+  for (const group of groups) {
+    if (left <= 0) break;
+    shown.push(group.appointments.length > left ? { ...group, appointments: group.appointments.slice(0, left) } : group);
+    left -= group.appointments.length;
+  }
   return (
     <div className="@container grid gap-5">
-      {groups.map((group) => (
+      {shown.map((group) => (
         <section key={group.dateId} aria-label={group.label}>
           <h3 className="border-b border-animeo-border-soft px-1 pb-2 text-sm font-extrabold text-animeo-dark">{group.label}</h3>
           <ul>

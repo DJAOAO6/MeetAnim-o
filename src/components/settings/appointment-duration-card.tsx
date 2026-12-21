@@ -64,12 +64,12 @@ function MinutesQuestion({ id, label, icon, value, min, max, prefix, hint, onCha
             const next = Number(event.target.value);
             if (event.target.value.trim() !== "" && Number.isInteger(next) && next >= min && next <= max) onChange(next);
           }}
-          className={`min-h-11 w-24 rounded-xl border bg-animeo-surface px-3 text-right text-sm font-medium text-animeo-dark outline-none focus:ring-2 focus:ring-animeo/30 ${invalid ? "border-red-500" : "border-animeo-border focus:border-animeo"}`}
+          className={`min-h-11 w-24 rounded-xl border bg-animeo-surface px-3 text-right text-sm font-medium text-animeo-dark outline-none focus:ring-2 focus:ring-animeo/30 ${invalid ? "border-animeo-danger" : "border-animeo-border focus:border-animeo"}`}
         />
         <span>minutes</span>
       </div>
       {invalid ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-red-600">Entre {min} et {max} minutes.</p>
+        <p id={`${id}-hint`} className="mt-1 text-xs text-animeo-danger">Entre {min} et {max} minutes.</p>
       ) : hint ? (
         <p id={`${id}-hint`} className="mt-1 text-xs text-animeo-muted">{hint}</p>
       ) : null}

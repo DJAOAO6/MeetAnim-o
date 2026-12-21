@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Field, inputClassName } from "@/components/settings/settings-fields";
 import { InfoNote, IconTile, SaveBar } from "@/components/settings/settings-blocks";
-import { fontChoices, type DashboardDisplayOptions, type DashboardThemeMode, type DisplayDensity, type FontChoice, type ThemePalette } from "@/data/dashboard-theme";
+import { DASHBOARD_THEMES, fontChoices, hasCustomColors, type DashboardDisplayOptions, type DashboardThemeMode, type DisplayDensity, type FontChoice, type ThemePalette } from "@/data/dashboard-theme";
 import { Check, ChevronRight, MonitorSmartphone, Moon, Palette, PanelLeft, PawPrint, SlidersHorizontal, Sun, SunMoon, type LucideIcon } from "lucide-react";
 
 export type ThemeDraft = {
@@ -18,16 +18,7 @@ export type ThemeDraft = {
   displayOptions: DashboardDisplayOptions;
 };
 
-type ThemePreset = { id: string; label: string; description: string; palette: ThemePalette; primary: string; secondary: string; accent: string };
-
-const themePresets: ThemePreset[] = [
-  { id: "1002pattes", label: "1002 Pattes", description: "Terre cuite sur gris ardoise : net, et la couleur du logo ressort.", palette: "1002pattes", primary: "#A9531C", secondary: "#3E4A56", accent: "#E7A64A" },
-  { id: "teal", label: "Émeraude", description: "L’ancien thème vert-bleu, frais et professionnel.", palette: "classic", primary: "#2F7A6E", secondary: "#2F7A6E", accent: "#F4B860" },
-  { id: "ocean", label: "Bleu Océan", description: "Un bleu confiant et apaisant.", palette: "classic", primary: "#3B82F6", secondary: "#1E3A5F", accent: "#F59E0B" },
-  { id: "plum", label: "Violet Prune", description: "Une touche élégante et originale.", palette: "classic", primary: "#8B5CF6", secondary: "#5B3A99", accent: "#EC4899" },
-];
-
-const primarySwatches = ["#A9531C", "#2F7A6E", "#3B82F6", "#8B5CF6", "#EC4899", "#F59E0B"];
+const primarySwatches = ["#A9531C", "#2F6B4F", "#2B5F86", "#7A4568", "#833A57", "#3D4852"];
 const secondarySwatches = ["#3E4A56","#7FD1C3", "#2F7A6E", "#7FB3F5", "#B79EF0", "#C4CCCF"];
 const accentSwatches = ["#E7A64A", "#F4B860", "#E4574C", "#4FAF9F", "#5B8DEF", "#9AA6AA"];
 
@@ -77,34 +68,31 @@ export function ThemeColorsPanel({ draft, onChange, saving = false, canEdit = tr
       <InfoNote icon={MonitorSmartphone}>Ces réglages changent votre logiciel, sur cet appareil seulement. Votre page de réservation se règle dans « Mise en page ».</InfoNote>
 
       <Group title="Couleurs" icon={Palette}>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label="Thèmes prédéfinis">
-          {themePresets.map((preset) => {
-            const active = draft.palette === preset.palette
-              && draft.primaryColor.toUpperCase() === preset.primary.toUpperCase()
-              && draft.secondaryColor.toUpperCase() === preset.secondary.toUpperCase()
-              && draft.accentColor.toUpperCase() === preset.accent.toUpperCase();
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3" role="group" aria-label="Thèmes prédéfinis">
+          {DASHBOARD_THEMES.map((theme) => {
+            const active = draft.palette === theme.id && !hasCustomColors(draft);
             return (
               <button
-                key={preset.id}
+                key={theme.id}
                 type="button"
-                onClick={() => onChange({ ...draft, palette: preset.palette, primaryColor: preset.primary, secondaryColor: preset.secondary, accentColor: preset.accent })}
+                onClick={() => onChange({ ...draft, palette: theme.id, ...theme[draft.mode === "dark" ? "dark" : "light"] })}
                 aria-pressed={active}
-                title={preset.description}
-                className={`relative rounded-lg border p-2.5 text-left text-sm transition ${active ? "border-animeo bg-animeo-soft font-semibold text-animeo-dark" : "border-animeo-border bg-animeo-surface text-animeo-dark hover:border-animeo-border-strong"}`}
+                title={theme.description}
+                className={`overflow-hidden rounded-xl border text-left text-sm transition-colors ${active ? "border-animeo bg-animeo-soft font-semibold text-animeo-dark ring-1 ring-animeo" : "border-animeo-border bg-animeo-surface text-animeo-dark hover:border-animeo-border-strong"}`}
               >
-                <span className="mb-2 flex h-5 overflow-hidden rounded">
-                  <span className="flex-1" style={{ backgroundColor: preset.primary }} />
-                  <span className="flex-1" style={{ backgroundColor: preset.secondary }} />
-                  <span className="flex-1" style={{ backgroundColor: preset.accent }} />
+                <span aria-hidden="true" className="flex h-14">
+                  <ThemeSwatch palette={theme.id} mode="light" />
+                  <ThemeSwatch palette={theme.id} mode="dark" />
                 </span>
-                <span className="flex items-center justify-between gap-2">
-                  {preset.label}
+                <span className="flex min-h-11 items-center justify-between gap-2 px-3 py-2">
+                  {theme.name}
                   {active ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo" strokeWidth={2.5} /> : null}
                 </span>
               </button>
             );
           })}
         </div>
+        <p className="mt-2 text-xs text-animeo-muted">Chaque thème est montré en clair, puis en sombre. Le mode se choisit plus bas, dans « Affichage ».</p>
         <details className="group mt-3">
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-animeo-dark [&::-webkit-details-marker]:hidden">
             <ChevronRight aria-hidden="true" className="h-4 w-4 text-animeo-muted transition group-open:rotate-90" />
@@ -172,6 +160,21 @@ export function ThemeColorsPanel({ draft, onChange, saving = false, canEdit = tr
 
       <SaveBar dirty={dirty} saving={saving} type="button" label="Enregistrer l’apparence du logiciel" hint="Appliquée aussitôt, sur cet appareil." onCancel={() => onCancel?.()} onSave={onSave} />
     </fieldset>
+  );
+}
+
+/**
+ * Vignette d'un thème dans un mode : son vrai fond, une carte, un bouton et sa
+ * touche d'accent, peints par la palette elle-même (data-palette).
+ */
+function ThemeSwatch({ palette, mode }: { palette: ThemePalette; mode: "light" | "dark" }) {
+  return (
+    <span data-palette={palette} data-theme={mode} className="flex flex-1 items-center justify-center bg-[var(--theme-background)] px-1.5">
+      <span className="flex w-full max-w-20 items-center gap-1 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] p-1.5">
+        <span className="h-3 flex-1 rounded-sm bg-[var(--theme-action)]" />
+        <span className="h-3 w-3 rounded-full bg-[var(--theme-accent)]" />
+      </span>
+    </span>
   );
 }
 

@@ -11,6 +11,8 @@ import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 import { DashboardTopBar } from "@/components/layout/dashboard-top-bar";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { appVersion } from "@/lib/app-version";
+import { RELEASE_NOTES } from "@/data/release-notes";
 import { DashboardThemeProvider } from "@/components/theme/dashboard-theme-provider";
 import { defaultAppointmentRange, getAppointments } from "@/lib/appointments";
 import { requireUser } from "@/lib/auth/dal";
@@ -157,7 +159,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               />
               <DashboardFloatingActions />
               <MobileBottomNav />
-              <DashboardRealtimeRefresh />
+              <DashboardRealtimeRefresh version={appVersion()} releaseId={RELEASE_NOTES[0]?.id ?? null} />
               {/* Nouvelle demande de rendez-vous : le teckel traverse le haut
                   de l'écran. Mêmes données que la cloche, relues par
                   DashboardRealtimeRefresh. */}

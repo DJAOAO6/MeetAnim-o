@@ -129,7 +129,7 @@ export function ClientSearch({ clients, onSelect, onCreate, onUseWithoutFile, au
       </div>
 
       {searching ? (
-        <ul id={listboxId} role="listbox" aria-label="Clients trouvés" className="mt-2 space-y-1">
+        <ul id={listboxId} role="listbox" aria-label="Clients trouvés" className="anim-fold mt-2 space-y-1">
           {results.map((client, index) => (
             <li key={client.id} role="option" aria-selected={index === highlighted}>
               <button

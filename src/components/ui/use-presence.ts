@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Durée de la sortie la plus longue (globals.css, [data-closing]). */
-export const CLOSING_MS = 180;
+export const CLOSING_MS = 140;
 
 function reducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

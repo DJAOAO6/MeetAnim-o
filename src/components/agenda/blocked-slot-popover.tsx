@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useClosingTransition } from "@/components/ui/use-presence";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
 import { overlayRoot } from "@/components/ui/overlay-portal";
@@ -25,8 +26,8 @@ function formatDate(value: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function BlockedSlotPopover({ slot, anchorRect, onDelete, onClose }: BlockedSlotPopoverProps) {
-  const [visible, setVisible] = useState(false);
+export function BlockedSlotPopover({ slot, anchorRect, onDelete, onClose: closeNow }: BlockedSlotPopoverProps) {
+  const { closing, close: onClose } = useClosingTransition(closeNow);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -37,11 +38,6 @@ export function BlockedSlotPopover({ slot, anchorRect, onDelete, onClose }: Bloc
     const top = Math.max(MARGIN, Math.min(anchorRect.bottom + 8, window.innerHeight - 220 - MARGIN));
     return { top, left, width };
   }, [anchorRect]);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setVisible(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -80,9 +76,8 @@ export function BlockedSlotPopover({ slot, anchorRect, onDelete, onClose }: Bloc
         aria-modal="true"
         aria-label="Créneau bloqué"
         style={{ top: placement.top, left: placement.left, width: placement.width }}
-        className={`absolute origin-top overflow-hidden rounded-2xl border border-animeo-border bg-white shadow-menu transition duration-200 ease-out ${
-          visible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-95 opacity-0"
-        }`}
+        data-closing={closing || undefined}
+        className="anim-pop absolute overflow-hidden rounded-2xl border border-animeo-border bg-white shadow-menu"
       >
         <div className="flex items-start justify-between gap-3 border-b border-animeo-border-soft p-4">
           <div className="min-w-0">
