@@ -184,7 +184,7 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
 }) {
   const isHomeVisit = appointment.mode === "home";
   const pending = appointment.status === "pending";
-  const place = placeStyles[isHomeVisit ? (appointment.interventionId ? "sector" : "home") : "cabinet"];
+  const place = placeStyles[isHomeVisit ? (appointment.interventionId || appointment.inSector ? "sector" : "home") : "cabinet"];
   const rowRef = useRef<HTMLDivElement>(null);
 
   function handleSelect() {

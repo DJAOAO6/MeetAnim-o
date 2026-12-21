@@ -1,6 +1,7 @@
 import "server-only";
 import { requestExpiresAt } from "@/lib/slot-requests";
 import { currentDb } from "@/lib/organization";
+import { withSectorVisits } from "@/lib/sector-visits";
 import { organizationIdOf } from "@/lib/db";
 import type { AnimalSpecies } from "@/data/species";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
@@ -127,10 +128,10 @@ export async function getAppointments(range: AppointmentRange): Promise<Appointm
     select: { id: true, updatedAt: true },
   })).map((animal) => [animal.id, animalPhotoUrl(animal.id, animal.updatedAt)]));
 
-  return appointments.map((row) => {
+  return withSectorVisits(db, appointments.map((row) => {
     const appointment = { ...toAppointment(row), animalPhoto: (row.animalId && withPhoto.get(row.animalId)) || null };
     return expiredIds.has(row.id) ? { ...appointment, expired: true } : appointment;
-  });
+  }));
 }
 
 /** Adresse de la photo d'un animal ; `v` change quand sa fiche change. */

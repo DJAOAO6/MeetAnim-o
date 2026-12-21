@@ -35,6 +35,8 @@ export type Appointment = {
   latitude?: number;
   /** Rendez-vous pris pendant une intervention de secteur. */
   interventionId?: string;
+  /** À domicile, saisi à la main, mais dans une intervention de secteur (calculé, voir sector-visits.ts). */
+  inSector?: boolean;
   longitude?: number;
   /** Visite multi-animaux (chantier C6) : les rendez-vous d'un même lot la partagent. */
   visitGroupId?: string;

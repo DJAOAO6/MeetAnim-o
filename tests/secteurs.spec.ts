@@ -37,6 +37,7 @@ let slug = "";
 let original: { modules: string[]; homeAvailable: boolean; practiceMode: string; permissions: string[] };
 
 async function cleanup() {
+  await sql`DELETE FROM "Appointment" WHERE "clientName" LIKE ${`%${MARKER}%`}`;
   await sql`DELETE FROM "Tour" WHERE name LIKE ${`%${MARKER}%`}`;
   await sql`DELETE FROM "Zone" WHERE name LIKE ${`%${MARKER}%`}`;
 }
@@ -120,6 +121,24 @@ test("la fiche s'ouvre dans la liste, à côté de la carte, et se referme sur l
   await expect(row).toHaveAttribute("aria-expanded", "true");
   await row.click();
   await expect(card).toHaveCount(0);
+});
+
+test("un rendez-vous à domicile saisi à la main prend la couleur du secteur, pas les autres", async ({ page }) => {
+  const visits = [
+    { name: "Dedans", start: "20:00", at: CAEN },
+    { name: "Loin", start: "20:45", at: { lat: 48.8566, lng: 2.3522 } },
+    { name: "Avant", start: "18:00", at: CAEN },
+  ];
+  for (const visit of visits) {
+    await sql`INSERT INTO "Appointment" (id, "organizationId", "clientName", "animalName", "serviceName", date, start, duration, mode, location, price, status, notes, latitude, longitude, "createdAt", "updatedAt")
+      VALUES (${`rdv-${MARKER}-${visit.name}`}, ${ORG}, ${`Client ${MARKER}`}, ${visit.name}, 'Séance', ${seeded.id}::date, ${visit.start}, 30, 'DOMICILE', '1 rue Test', 60, 'CONFIRMED', '', ${visit.at.lat}, ${visit.at.lng}, now(), now())`;
+  }
+  await login(page);
+  await page.goto(`/dashboard/agenda?date=${seeded.id}`);
+  const event = (name: string) => page.locator("[data-testid='agenda-event']").filter({ hasText: name }).filter({ visible: true }).first();
+  await expect(event("Dedans")).toHaveClass(/border-place-sector/);
+  await expect(event("Loin")).toHaveClass(/border-place-home/);
+  await expect(event("Avant")).toHaveClass(/border-place-home/);
 });
 
 test("planifier une intervention dans un secteur enregistré", async ({ page }) => {

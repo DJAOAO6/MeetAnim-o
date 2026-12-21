@@ -25,9 +25,9 @@ export type DayAgenda = {
   isClosed: boolean;
 };
 
-/** Confirmé, à domicile et rattaché à une intervention : il prend la couleur « En secteur ». */
-export function isSectorVisit(appointment: Pick<Appointment, "status" | "mode" | "interventionId">): boolean {
-  return appointment.status !== "pending" && appointment.mode !== "cabinet" && Boolean(appointment.interventionId);
+/** Confirmé, à domicile et pris pendant une intervention (en ligne ou à la main) : il prend la couleur « En secteur ». */
+export function isSectorVisit(appointment: Pick<Appointment, "status" | "mode" | "interventionId" | "inSector">): boolean {
+  return appointment.status !== "pending" && appointment.mode !== "cabinet" && Boolean(appointment.interventionId || appointment.inSector);
 }
 
 export function dateId(date: Date): string {

@@ -2,11 +2,11 @@ import "server-only";
 import type { ScopedPrismaClient } from "@/lib/db";
 import { parisDateId } from "@/lib/paris-time";
 import { parseDateIdToLocalNoon, toLocalDateId } from "@/lib/booking-validation";
-import { parsePerimeter, pointInPerimeter, type SectorPerimeter } from "@/lib/interventions";
+import { parsePerimeter, visitInIntervention, type SectorPerimeter } from "@/lib/interventions";
 import { outsideServiceArea, serviceAreaOf } from "@/lib/service-area";
 import { getMapClientSummaries } from "@/lib/map-clients";
 import {
-  addDays, clientsInPerimeter, minutesOf, occurrencesBetween, toPlanned,
+  addDays, clientsInPerimeter, occurrencesBetween, toPlanned,
   type InterventionView, type OccurrenceView, type SectorMapClient, type SectorsPageData, type SectorView,
 } from "@/lib/sectors-shared";
 import type { TourRecurrence } from "@/data/tours";
@@ -105,9 +105,8 @@ export async function getSectorsPageData(db: ScopedPrismaClient): Promise<Sector
       const linked = appointment.interventionId === item.id;
       // Un rendez-vous à domicile pris avant la programmation, ou à la main,
       // compte s'il tombe dans la plage et dans le secteur.
-      const inWindow = minutesOf(appointment.start) >= minutesOf(item.start) && minutesOf(appointment.start) < minutesOf(item.end);
       const located = appointment.latitude != null && appointment.longitude != null ? { lat: appointment.latitude, lng: appointment.longitude } : null;
-      const inside = !appointment.interventionId && appointment.mode === "DOMICILE" && inWindow && pointInPerimeter(located, item.perimeter);
+      const inside = !appointment.interventionId && appointment.mode === "DOMICILE" && visitInIntervention(item, appointment.start, located);
       if (!linked && !inside) continue;
       if (appointment.status === "PENDING") pending += 1;
       else confirmed += 1;

@@ -5,7 +5,7 @@ import {
   applyInterventions,
   interventionForSlot,
   interventionOccursOn,
-  interventionsClash,
+  interventionsClash, visitInIntervention,
   perimeterProblem,
   pointInPerimeter,
   type PlannedIntervention,
@@ -109,4 +109,13 @@ test("chevauchement et marge insuffisante entre deux secteurs", () => {
   assert.equal(interventionsClash({ start: "08:30", end: "12:00" }, { start: "11:30", end: "17:00" }, 30), "overlap");
   assert.equal(interventionsClash({ start: "08:30", end: "12:00" }, { start: "12:15", end: "17:00" }, 30), "tight");
   assert.equal(interventionsClash({ start: "13:30", end: "17:30" }, { start: "08:30", end: "12:00" }, 30), null);
+});
+
+test("rendez-vous saisi à la main : dans la plage et dans le secteur, sinon rien", () => {
+  const visit = intervention({ start: "09:00", end: "17:00" });
+  assert.equal(visitInIntervention(visit, "09:00", yvetot), true);
+  assert.equal(visitInIntervention(visit, "16:30", yvetot), true, "commencé dans la plage, même s'il la dépasse");
+  assert.equal(visitInIntervention(visit, "17:00", yvetot), false);
+  assert.equal(visitInIntervention(visit, "10:00", destinationPoint(yvetot, 40, 0)), false);
+  assert.equal(visitInIntervention(visit, "10:00", null), false, "sans adresse localisée, on ne devine pas");
 });

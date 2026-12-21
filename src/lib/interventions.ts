@@ -195,6 +195,17 @@ export function interventionForSlot(interventions: PlannedIntervention[], dateId
 }
 
 /**
+ * Un rendez-vous à domicile saisi à la main tombe-t-il dans l'intervention du
+ * jour ? Il commence dans la plage et son adresse est dans le secteur. Plus
+ * souple qu'interventionForSlot : le professionnel a choisi l'heure lui-même.
+ * La date est à vérifier par l'appelant (interventionOccursOn).
+ */
+export function visitInIntervention(intervention: Pick<PlannedIntervention, "start" | "end" | "perimeter">, start: string, address: Point | null): boolean {
+  const at = minutesOf(start);
+  return at >= minutesOf(intervention.start) && at < minutesOf(intervention.end) && pointInPerimeter(address, intervention.perimeter);
+}
+
+/**
  * Deux interventions du même jour se chevauchent-elles, ou se suivent-elles
  * sans la marge demandée pour changer de secteur ? Aucun temps de trajet
  * n'est inventé : c'est la marge choisie par le professionnel qui compte.

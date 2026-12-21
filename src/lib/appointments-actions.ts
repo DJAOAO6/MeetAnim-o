@@ -30,6 +30,7 @@ import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/app
 import type { AppointmentStatus as DbAppointmentStatus, VisitMode } from "@/generated/prisma/client";
 import { computeAgeLabel } from "@/lib/animal-age";
 import { getAppointments, toAppointment } from "@/lib/appointments";
+import { withSectorVisit, withSectorVisits } from "@/lib/sector-visits";
 import { getPublicZones } from "@/lib/tours";
 import { getPublicServices } from "@/lib/services-actions";
 import { getBookingWindowStartId } from "@/lib/public-schedule";
@@ -549,7 +550,7 @@ export async function saveAppointmentAction(input: SaveAppointmentInput): Promis
   // jamais en cause — voir calendar-sync.ts.
   after(() => syncAppointmentToCalendars(row.organizationId, row.id, input.status === "cancelled" ? "cancel" : "upsert").catch(() => {}));
 
-  return { ok: true, appointment: toAppointment(row) };
+  return { ok: true, appointment: await withSectorVisit(db, toAppointment(row)) };
 }
 
 export type VisitItemInput = {
@@ -676,7 +677,7 @@ export async function saveAppointmentsBatchAction(input: SaveVisitInput): Promis
     for (const row of created) await syncAppointmentToCalendars(row.organizationId, row.id, input.status === "cancelled" ? "cancel" : "upsert").catch(() => {});
   });
 
-  return { ok: true, appointments: created.map(toAppointment) };
+  return { ok: true, appointments: await withSectorVisits(db, created.map(toAppointment)) };
 }
 
 /** Une visite réduite à un seul rendez-vous n'en est plus une. */
@@ -776,7 +777,7 @@ export async function confirmRequestSlotAction(appointmentId: string, optionId: 
   await notifyAppointmentChange(db, request.clientId, "pending", "confirmed", false, snapshot);
   after(() => syncAppointmentToCalendars(row.organizationId, row.id, "upsert").catch(() => {}));
 
-  return { ok: true, appointment: toAppointment(row) };
+  return { ok: true, appointment: await withSectorVisit(db, toAppointment(row)) };
 }
 
 export type VisitActionResult = { ok: true; appointments: Appointment[] } | { ok: false; error: string };
@@ -844,7 +845,7 @@ export async function moveVisitAction(visitGroupId: string, date: string, start:
   after(async () => {
     for (const row of updated) await syncAppointmentToCalendars(row.organizationId, row.id, "upsert").catch(() => {});
   });
-  return { ok: true, appointments: updated.map(toAppointment) };
+  return { ok: true, appointments: await withSectorVisits(db, updated.map(toAppointment)) };
 }
 
 /** Annuler toute une visite : ses rendez-vous restent dans l'historique, un seul e-mail au client. */
@@ -867,7 +868,7 @@ export async function cancelVisitAction(visitGroupId: string): Promise<VisitActi
   after(async () => {
     for (const row of rows) await syncAppointmentToCalendars(row.organizationId, row.id, "cancel").catch(() => {});
   });
-  return { ok: true, appointments: rows.map(toAppointment) };
+  return { ok: true, appointments: await withSectorVisits(db, rows.map(toAppointment)) };
 }
 
 /**
@@ -933,7 +934,7 @@ export async function updateAppointmentStatusAction(id: string, status: Appointm
 
   after(() => syncAppointmentToCalendars(row.organizationId, row.id, status === "cancelled" ? "cancel" : "upsert").catch(() => {}));
 
-  return { ok: true, appointment: toAppointment(row) };
+  return { ok: true, appointment: await withSectorVisit(db, toAppointment(row)) };
 }
 
 export type SuggestedReminder = {
@@ -995,7 +996,7 @@ export async function completeAppointmentAction(id: string): Promise<CompleteApp
     if (plan.length > 0) suggestedReminder = { clientId: current.clientId, animalId: current.animalId, plan };
   }
 
-  return { ok: true, appointment: toAppointment(row), suggestedReminder };
+  return { ok: true, appointment: await withSectorVisit(db, toAppointment(row)), suggestedReminder };
 }
 
 export type SwapAppointmentsResult = { ok: true } | { ok: false; error: string };
@@ -1768,5 +1769,5 @@ export async function attachRequestToClientAction(appointmentId: string, clientI
   await logAudit({ userId: user.id, action: "CLIENT_DELETED", entityType: "Client", entityId: removedId, metadata: { mergedInto: clientId } });
   const rows = await db.appointment.findMany({ where: { id: { in: moved.map((row) => row.id) } }, include: { animal: { select: { species: true } }, client: { select: { phone: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } } });
   revalidatePath("/dashboard/clients");
-  return { ok: true, appointments: rows.map(toAppointment) };
+  return { ok: true, appointments: await withSectorVisits(db, rows.map(toAppointment)) };
 }
