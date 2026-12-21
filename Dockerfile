@@ -21,17 +21,14 @@ RUN npx prisma generate
 # domaine de production dans tous les liens (page de réservation, emails).
 ARG PUBLIC_APP_URL=https://app.1002pattes.fr
 ENV NEXT_PUBLIC_APP_URL=$PUBLIC_APP_URL
-# Clé des actions serveur, la même d'une mise en ligne à l'autre : sans elle,
-# Next en tire une au hasard à chaque construction, et un formulaire ouvert
-# avant la mise à jour ne peut plus s'enregistrer après. Argument (jamais
-# écrit dans l'image par ENV) ; absent, on retombe sur la clé au hasard.
-# Iridflow réunit les variables de construction dans un seul argument,
-# « CLE=VALEUR;CLE2=VALEUR2 » : on y prend la nôtre.
-ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
-ARG IRIDFLOW_BUILD_ENV
-RUN key="${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-$(printf '%s' "$IRIDFLOW_BUILD_ENV" | tr ';' '\n' | sed -n 's/^NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=//p')}"; \
-  if [ -n "$key" ]; then export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$key"; else unset NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; fi; \
-  npm run build
+# Identifiants des actions serveur, les mêmes d'une mise en ligne à l'autre :
+# sinon Next les tire au hasard à chaque construction, et un formulaire ouvert
+# avant la mise à jour ne peut plus s'enregistrer après. Cette valeur n'est PAS
+# un secret : elle ne sert qu'à calculer ces identifiants, déjà publics. La
+# vraie clé de chiffrement est la variable NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+# du site, lue au démarrage, où Next la préfère à celle de la construction.
+# (Iridflow ne transmet pas ses variables à la construction de ce site.)
+RUN NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=MTAwMi1wYXR0ZXMtaWRlbnRpZmlhbnRzLWFjdGlvbnM= npm run build
 
 ENV NODE_ENV=production
 EXPOSE 3000
