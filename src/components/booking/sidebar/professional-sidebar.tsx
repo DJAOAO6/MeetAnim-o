@@ -7,6 +7,8 @@ import { buildSingleStopMapsUrl } from "@/lib/tour-maps";
 import type { PublicProfessional } from "@/data/public-booking";
 import { DEFAULT_PUBLIC_SECTIONS, sectionDefinition, type PublicSection, type PublicSectionId } from "@/data/public-page";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
+import { PAYMENT_METHODS, cleanPaymentMethods } from "@/lib/payment-methods";
+import { PaymentMethodIcon } from "@/components/ui/payment-method-icon";
 import { serviceAreaText } from "@/lib/service-area";
 import { groupOpeningHours } from "@/lib/public-hours";
 import { Button } from "@/components/ui/button";
@@ -57,7 +59,7 @@ function bioShownInHeader(professional: PublicProfessional) {
 }
 
 /**
- * « À propos » : en pleine largeur sous le parcours et les étapes (refonte
+ * « À propos » : sous le parcours et les étapes (refonte
  * « couverture »). Absente si la bio est déjà la phrase de l'en-tête.
  */
 export function AboutCard({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
@@ -121,7 +123,9 @@ function AddressPart({ professional, section }: { professional: PublicProfession
           initialZoom={16}
           wheelZoom="afterClick"
           touchScroll
-          frameClassName="map-soft-tiles"
+          basemap="aerial"
+          aerialLabels
+          frameClassName=""
           heightClassName="h-[180px] @min-[48rem]:h-[200px]"
         />
       ) : null}
@@ -214,7 +218,6 @@ type PracticalRow = { icon: LucideIcon; content: React.ReactNode; key: string };
 
 function practicalRows(professional: PublicProfessional): PracticalRow[] {
   const rows: PracticalRow[] = [];
-  if (professional.showPaymentsPublicly && professional.acceptedPayments?.trim()) rows.push({ key: "payments", icon: Wallet, content: professional.acceptedPayments.trim() });
   // Jusqu'où il se déplace, pour qui hésite à demander une visite.
   const offersHome = visitsHomes(professional.practiceMode) && professional.homeAvailable;
   if (offersHome && professional.serviceArea) rows.push({ key: "area", icon: MapPin, content: serviceAreaText(professional.serviceArea) });
@@ -236,18 +239,51 @@ function practicalRows(professional: PublicProfessional): PracticalRow[] {
   return rows;
 }
 
-function PracticalPart({ section, rows }: { section: PublicSection; rows: PracticalRow[] }) {
+/** Moyens cochés et phrase libre ; rien si le professionnel les masque. */
+function shownPayments(professional: PublicProfessional) {
+  if (!professional.showPaymentsPublicly) return null;
+  const accepted = cleanPaymentMethods(professional.paymentMethods);
+  const note = professional.acceptedPayments?.trim() ?? "";
+  if (accepted.length === 0 && !note) return null;
+  return { methods: PAYMENT_METHODS.filter((method) => accepted.includes(method.id)), note };
+}
+
+/** Même dessin que les horaires juste au-dessus : une ligne titrée, puis des cases teintées. */
+function Payments({ methods, note }: NonNullable<ReturnType<typeof shownPayments>>) {
+  return (
+    <div>
+      <h3 className="flex items-center gap-2.5 text-sm font-semibold text-animeo-dark">
+        <Wallet className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
+        Moyens de paiement
+      </h3>
+      {methods.length > 0 ? (
+        <ul className="mt-3 grid grid-cols-2 gap-1.5">
+          {methods.map((method) => (
+            <li key={method.id} className="flex min-h-10 items-center gap-2 rounded-md bg-[var(--booking-tint)] px-2.5 py-2 text-[13px] font-semibold leading-tight text-[var(--booking-ink)]">
+              <PaymentMethodIcon method={method.id} className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" />
+              {method.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {note ? <p className="mt-2.5 break-words text-sm leading-5 text-animeo-muted first-letter:uppercase">{note}</p> : null}
+    </div>
+  );
+}
+
+function PracticalPart({ section, rows, payments }: { section: PublicSection; rows: PracticalRow[]; payments: ReturnType<typeof shownPayments> }) {
   return (
     <div className={`p-5 ${partToneClassName(section.tone)}`}>
       <PartTitle section={section} fallback={DEFAULT_TITLES.practical} />
-      <ul className="space-y-2.5">
+      {payments ? <Payments {...payments} /> : null}
+      {rows.length > 0 ? <ul className={`space-y-2.5 ${payments ? "mt-4 border-t border-[var(--booking-line)] pt-4" : ""}`}>
         {rows.map((row) => (
           <li key={row.key} className="flex items-start gap-2.5 text-sm text-animeo-dark">
             <row.icon className="mt-0.5 h-4 w-4 shrink-0 text-animeo-muted" aria-hidden="true" />
             <span className="min-w-0 break-words">{row.content}</span>
           </li>
         ))}
-      </ul>
+      </ul> : null}
     </div>
   );
 }
@@ -255,11 +291,12 @@ function PracticalPart({ section, rows }: { section: PublicSection; rows: Practi
 /** Les parties de la carte d'informations qui ont quelque chose à montrer. */
 function infoParts(professional: PublicProfessional, sections: PublicSection[]) {
   const practical = practicalRows(professional);
+  const payments = shownPayments(professional);
   return sections.flatMap((section) => {
     if (!section.visible || !sectionDefinition(section.id) || !isInfoPart(section.id)) return [];
     if (section.id === "address" && cabinetShown(professional)) return [<AddressPart key="address" professional={professional} section={section} />];
     if (section.id === "hours" && professional.showHoursPublicly && professional.openingHours.length > 0) return [<HoursPart key="hours" professional={professional} section={section} />];
-    if (section.id === "practical" && practical.length > 0) return [<PracticalPart key="practical" section={section} rows={practical} />];
+    if (section.id === "practical" && (practical.length > 0 || payments)) return [<PracticalPart key="practical" section={section} rows={practical} payments={payments} />];
     return [];
   });
 }

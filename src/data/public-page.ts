@@ -117,10 +117,11 @@ export type PublicSectionDefinition = {
 export const PUBLIC_SECTIONS: PublicSectionDefinition[] = [
   { id: "header", label: "En-tête", description: "Couverture, logo, nom et phrase d'accroche.", alwaysVisible: true },
   { id: "services", label: "Prestations et réservation", description: "Le parcours de prise de rendez-vous.", alwaysVisible: true },
-  { id: "about", label: "À propos", description: "Votre présentation détaillée, en pleine largeur sous le parcours." },
-  { id: "practical", label: "Infos pratiques", description: "Paiements acceptés, secteur, site web, numéro RNA." },
+  { id: "about", label: "À propos", description: "Votre présentation détaillée, sous le parcours." },
   { id: "address", label: "Adresse du cabinet", description: "Carte du quartier, adresse, accès, stationnement, accessibilité." },
   { id: "hours", label: "Horaires", description: "Vos horaires d'ouverture." },
+  // Après la carte et les jours (demande de Loïc, 2026-12-21) : on cherche d'abord où et quand.
+  { id: "practical", label: "Infos pratiques", description: "Paiements acceptés, secteur, site web, numéro RNA." },
 ];
 
 export const DEFAULT_PUBLIC_THEME: PublicPageTheme = {

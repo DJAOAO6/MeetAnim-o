@@ -31,10 +31,10 @@ export function HowItWorks({ professional }: { professional: PublicProfessional 
   return (
     <section aria-labelledby="comment-ca-se-passe" className="rounded-[18px] border border-[var(--booking-line)] bg-white p-5 @min-[48rem]:p-6">
       <h2 id="comment-ca-se-passe" className="sr-only">Comment ça se passe</h2>
-      <ol className="grid gap-4 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-6">
+      <ol className="grid gap-4 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-5">
         {steps.map((step) => (
-          <li key={step.title} className="flex items-center gap-3.5">
-            <span aria-hidden="true" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--booking-tint)] text-[var(--theme-primary)]">
+          <li key={step.title} className="flex items-center gap-3">
+            <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--booking-tint)] text-[var(--theme-primary)]">
               <step.icon className="h-[22px] w-[22px]" />
             </span>
             <span className="min-w-0">
@@ -51,15 +51,15 @@ export function HowItWorks({ professional }: { professional: PublicProfessional 
 /**
  * Mise en page commune à la page publique et à l'aperçu de l'éditeur :
  * en-tête, message du moment, parcours et colonne d'informations, puis les
- * étapes et « À propos » en pleine largeur.
+ * étapes et « À propos » sous le parcours.
  *
  * Les points de rupture sont des requêtes de conteneur (`@min-[…]`), pas de
  * fenêtre : la page entière est le conteneur, si bien que l'aperçu réduit de
  * l'éditeur (1180 ou 390 px) se compose comme le vrai appareil. Sur la vraie
  * page, le conteneur a la largeur de la fenêtre : rien ne change.
  *
- * Ordre : sur ordinateur, parcours | infos (340 px), dessous étapes puis
- * « À propos » ; sur téléphone, parcours, étapes, infos, « À propos ».
+ * Ordre : sur ordinateur, parcours, étapes et « À propos » à gauche, infos
+ * (340 px) à droite ; sur téléphone, parcours, étapes, infos, « À propos ».
  * La colonne d'infos est collante : elle suit le défilement le long du
  * parcours, au lieu de laisser un grand vide. Le parcours, lui, ne l'est
  * pas : collant, il empêchait le choix d'un créneau de tournée proposé
@@ -87,25 +87,27 @@ export function BookingLayout({ professional, page, flow, showSteps = true }: { 
       ) : null}
 
       <div className="mx-auto max-w-6xl px-4 py-6 @min-[40rem]:px-6 @min-[40rem]:py-10">
-        {/* La ligne parcours | infos a sa propre grille : un élément collant
-            ne dépasse pas son parent, il ne glisse donc jamais sur les étapes
-            ni sur « À propos ». Sur téléphone, cette grille s'efface
-            (contents) et l'ordre devient parcours, étapes, infos, À propos. */}
-        <div className="grid grid-cols-1 gap-6 @min-[64rem]:gap-8">
-          <div className={withInfo ? "contents @min-[64rem]:grid @min-[64rem]:grid-cols-[minmax(0,1fr)_340px] @min-[64rem]:items-start @min-[64rem]:gap-8" : "contents"}>
-            <div className={`order-1 min-w-0 @min-[64rem]:order-none ${withInfo ? "" : "@min-[64rem]:mx-auto @min-[64rem]:w-full @min-[64rem]:max-w-[732px]"}`}>{flow}</div>
-            {withInfo ? <InfoColumn professional={professional} sections={page.sections} className="order-3 @min-[64rem]:order-none @min-[64rem]:sticky @min-[64rem]:top-6" /> : null}
+        {/* Deux colonnes indépendantes : à gauche le parcours, puis les étapes
+            et « À propos » ; à droite les infos. Les étapes suivent le parcours
+            sans attendre la fin des infos : quelle que soit leur longueur,
+            aucun vide ne se creuse entre deux blocs. Sur téléphone, la colonne
+            de gauche s'efface (contents) et l'ordre devient parcours, étapes,
+            infos, À propos. */}
+        <div className={`grid grid-cols-1 gap-6 @min-[64rem]:items-start @min-[64rem]:gap-8 ${withInfo ? "@min-[64rem]:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+          <div className={`contents @min-[64rem]:flex @min-[64rem]:min-w-0 @min-[64rem]:flex-col @min-[64rem]:gap-6 ${withInfo ? "" : "@min-[64rem]:mx-auto @min-[64rem]:w-full @min-[64rem]:max-w-[732px]"}`}>
+            <div className="order-1 min-w-0">{flow}</div>
+            {showSteps ? (
+              <div className="order-2">
+                <HowItWorks professional={professional} />
+              </div>
+            ) : null}
+            {about ? (
+              <div className="order-4 empty:hidden">
+                <AboutCard professional={professional} section={about} />
+              </div>
+            ) : null}
           </div>
-          {showSteps ? (
-            <div className="order-2 @min-[64rem]:order-none">
-              <HowItWorks professional={professional} />
-            </div>
-          ) : null}
-          {about ? (
-            <div className="order-4 empty:hidden @min-[64rem]:order-none">
-              <AboutCard professional={professional} section={about} />
-            </div>
-          ) : null}
+          {withInfo ? <InfoColumn professional={professional} sections={page.sections} className="order-3 @min-[64rem]:order-none @min-[64rem]:sticky @min-[64rem]:top-6" /> : null}
         </div>
 
         <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 py-6 text-center text-xs font-bold text-animeo-muted">

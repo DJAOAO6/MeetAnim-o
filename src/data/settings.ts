@@ -33,6 +33,8 @@ export type ProfileSettings = {
   instagram: string | null;
   linkedin: string | null;
   registrationNumber: string | null;
+  /** Identifiants de src/lib/payment-methods.ts. */
+  paymentMethods: string[];
   acceptedPayments: string | null;
   cabinetName: string | null;
   cabinetInstructions: string | null;
@@ -288,6 +290,7 @@ export const initialSettings: SettingsState = {
     instagram: null,
     linkedin: null,
     registrationNumber: null,
+    paymentMethods: [],
     acceptedPayments: null,
     cabinetName: null,
     cabinetInstructions: null,

@@ -31,7 +31,7 @@ export default async function WelcomePage() {
     firstName: row.firstName, lastName: row.lastName, profession: row.profession, company: row.company, phone: row.phone, email: row.email,
     address: row.address, postalCode: row.postalCode, city: row.city, location: row.location, serviceAreaLabel: row.serviceAreaLabel, serviceAreaLatitude: row.serviceAreaLatitude, serviceAreaLongitude: row.serviceAreaLongitude, serviceAreaRadiusKm: row.serviceAreaRadiusKm, bio: row.bio, slug: row.slug, photo: row.photo, logo: row.logo,
     publicColor: row.publicColor, tagline: row.tagline, coverPicture: row.coverPicture, website: row.website, facebook: row.facebook, instagram: row.instagram, linkedin: row.linkedin,
-    registrationNumber: row.registrationNumber, acceptedPayments: row.acceptedPayments, cabinetName: row.cabinetName, cabinetInstructions: row.cabinetInstructions,
+    registrationNumber: row.registrationNumber, paymentMethods: row.paymentMethods, acceptedPayments: row.acceptedPayments, cabinetName: row.cabinetName, cabinetInstructions: row.cabinetInstructions,
     parkingInformation: row.parkingInformation, accessibilityInformation: row.accessibilityInformation, showPhonePublicly: row.showPhonePublicly,
     showAddressPublicly: row.showAddressPublicly, showHoursPublicly: row.showHoursPublicly, showSocialsPublicly: row.showSocialsPublicly,
     showPaymentsPublicly: row.showPaymentsPublicly, practiceMode: row.practiceMode, departureLabel: row.departureLabel, departureAddress: row.departureAddress,

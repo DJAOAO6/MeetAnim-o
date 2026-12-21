@@ -58,6 +58,14 @@ const BASEMAPS: Record<RealMapBasemap, { url: string; attribution: string; maxNa
   },
 };
 
+/**
+ * Routes et noms de lieux de l'IGN, sur fond transparent : posés sur la photo
+ * aérienne, ils permettent de s'y repérer (mêmes conditions que la photo).
+ */
+const AERIAL_LABEL_LAYERS = ["TRANSPORTNETWORKS.ROADS", "GEOGRAPHICALNAMES.NAMES"].map(
+  (layer) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM_6_18&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
+);
+
 export type RealMapArea = { id: string; geometry: TerritoryGeometry };
 export type RealMapPin = { lat: number; lng: number; label: string };
 export type RealMapFitBounds = GeoBounds & { token: string };
@@ -169,6 +177,8 @@ type RealMapProps = {
   // lieu) ou « pin » (page de réservation : carré à la couleur du thème avec
   // un immeuble, posé sur sa pointe).
   practiceVariant?: "house" | "pin";
+  /** Sur la photo aérienne : ajoute les routes et les noms de lieux. */
+  aerialLabels?: boolean;
   // Zoom de départ ; absent = 12 avec un point ou un centre, 5 sinon.
   initialZoom?: number;
   // Sur un écran tactile, un doigt fait défiler la page au lieu de déplacer
@@ -266,13 +276,14 @@ const practiceIcon = L.divIcon({
   iconAnchor: [17, 17],
 });
 
-// Variante « pin » : 46 px, couleur principale du thème, bord blanc de 3 px,
-// immeuble (Lucide Building2) et pointe blanche ; ancré sur la pointe.
+// Variante « pin » (page de réservation) : goutte fine de 28 × 36 px aux
+// couleurs du thème, cerclée de blanc pour ressortir sur la photo aérienne,
+// empreinte (Lucide PawPrint) ; ancrée sur la pointe.
 const practicePinIcon = L.divIcon({
   className: "",
-  html: '<span style="position:relative;display:block;width:46px;height:54px;"><span style="position:absolute;left:17px;bottom:0;width:12px;height:12px;background:white;transform:rotate(45deg);border-radius:2px;"></span><span style="position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;width:46px;height:46px;box-sizing:border-box;border-radius:13px;background:var(--theme-primary,var(--theme-heading));border:3px solid white;box-shadow:0 6px 15px rgb(0 0 0/0.22);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span></span>',
-  iconSize: [46, 54],
-  iconAnchor: [23, 53],
+  html: '<svg width="28" height="36" viewBox="0 0 28 36" fill="none" aria-hidden="true" style="display:block;overflow:visible;filter:drop-shadow(0 2px 3px rgb(0 0 0/0.45));"><path d="M14 34.5C14 34.5 26.5 22.6 26.5 13.8a12.5 12.5 0 0 0-25 0C1.5 22.6 14 34.5 14 34.5Z" style="fill:var(--theme-primary,var(--theme-heading))" stroke="white" stroke-width="2" stroke-linejoin="round"/><g transform="translate(6.6 6.2) scale(.62)" fill="white"><circle cx="11" cy="4" r="2.4"/><circle cx="18" cy="8" r="2.4"/><circle cx="20" cy="16" r="2.4"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></g></svg>',
+  iconSize: [28, 36],
+  iconAnchor: [14, 35],
 });
 
 function buildMarkerIcon(point: RealMapPoint, selected: boolean) {
@@ -647,7 +658,7 @@ function FollowContainerSize() {
   return null;
 }
 
-export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange, practiceVariant = "house", initialZoom, touchScroll = false }: RealMapProps) {
+export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange, practiceVariant = "house", aerialLabels = false, initialZoom, touchScroll = false }: RealMapProps) {
   const center = useMemo<[number, number]>(() => {
     if (points.length > 0) return [points[0].lat, points[0].lng];
     if (defaultCenter) return defaultCenter;
@@ -673,6 +684,9 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
         {/* Changer de fond remplace seulement les tuiles : zoom, centre,
             points et contours restent en place. */}
         <TileLayer key={basemap} attribution={BASEMAPS[basemap].attribution} url={BASEMAPS[basemap].url} maxNativeZoom={BASEMAPS[basemap].maxNativeZoom} />
+        {basemap === "aerial" && aerialLabels
+          ? AERIAL_LABEL_LAYERS.map((url) => <TileLayer key={url} url={url} minNativeZoom={6} maxNativeZoom={18} />)
+          : null}
         {autoFit ? <FitToPoints points={points} /> : null}
         <FlyToSelected point={selectedPoint} offset={selectedOffset} />
         {onBackgroundClick ? <BackgroundClick onClick={onBackgroundClick} /> : null}

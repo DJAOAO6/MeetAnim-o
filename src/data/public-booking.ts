@@ -103,6 +103,8 @@ export type PublicProfessional = {
   /** Toujours public s'il est renseigné (décision du 2026-12-15) : le lien « E-mail » de l'en-tête. */
   email: string;
   registrationNumber: string | null;
+  /** Identifiants de src/lib/payment-methods.ts. */
+  paymentMethods: string[];
   acceptedPayments: string | null;
   cabinetName: string | null;
   cabinetInstructions: string | null;

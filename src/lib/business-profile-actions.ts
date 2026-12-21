@@ -1,5 +1,6 @@
 "use server";
 
+import { cleanPaymentMethods } from "@/lib/payment-methods";
 import { cleanServiceArea, serviceAreaText } from "@/lib/service-area";
 import { SLUG_QUARANTINE_ERROR, registrationNumberTaken, slugInQuarantine } from "@/lib/organization-access";
 import { REGISTRATION_NUMBER_TAKEN_ERROR, professionChangeProblem, registrationNumberProblem } from "@/lib/registration-number";
@@ -70,7 +71,7 @@ const GEOCODING_FAILED_WARNING = "L’adresse du cabinet n’a pas pu être loca
 const PROFILE_FIELDS = [
   "firstName", "lastName", "profession", "company", "phone", "email", "address", "postalCode", "city", "location", "bio",
   "photo", "logo", "publicColor", "tagline", "coverPicture", "website", "facebook", "instagram", "linkedin", "registrationNumber",
-  "acceptedPayments", "cabinetName", "cabinetInstructions", "parkingInformation", "accessibilityInformation",
+  "paymentMethods", "acceptedPayments", "cabinetName", "cabinetInstructions", "parkingInformation", "accessibilityInformation",
   "showPhonePublicly", "showAddressPublicly", "showHoursPublicly", "showSocialsPublicly", "showPaymentsPublicly",
   "practiceMode", "departureLabel", "departureAddress",
 ] as const satisfies readonly (keyof BusinessProfileData)[];
@@ -119,7 +120,7 @@ export async function updateBusinessProfileAction(input: BusinessProfileData): P
   // latitude/longitude sont recalculées ci-dessous à partir de l'adresse.
   const { cabinetAvailable, homeAvailable } = input;
   const profileFields = Object.fromEntries(PROFILE_FIELDS.map((key) => [key, input[key]])) as Pick<BusinessProfileData, (typeof PROFILE_FIELDS)[number]>;
-  const data: Prisma.BusinessProfileUpdateInput = { ...profileFields, slug, registrationNumber };
+  const data: Prisma.BusinessProfileUpdateInput = { ...profileFields, slug, registrationNumber, paymentMethods: cleanPaymentMethods(input.paymentMethods) };
   // Avec l'éditeur de page, l'œil des sections Adresse et Horaires décide
   // seul (publication, public-page-actions.ts) : un formulaire ouvert avant
   // la publication ne le rétablit pas.

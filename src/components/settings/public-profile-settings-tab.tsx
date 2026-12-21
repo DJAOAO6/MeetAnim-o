@@ -6,6 +6,7 @@ import { Field, ImagePicker, SectionTitle, Toggle, inputClassName, textareaClass
 import { Button } from "@/components/ui/button";
 import type { ProfileSettings } from "@/data/settings";
 import { BookingLinkCard } from "@/components/settings/booking-link-card";
+import { PaymentMethodsField } from "@/components/settings/payment-methods-field";
 import { PublicPageChecklist } from "@/components/settings/public-page-checklist";
 
 type PublicProfileSettingsTabProps = {
@@ -25,7 +26,7 @@ type PublicProfileSettingsTabProps = {
  * rétablir ce que l'autre vient d'enregistrer.
  */
 export const PUBLIC_PROFILE_FIELDS = [
-  "slug", "photo", "logo", "coverPicture", "tagline", "bio", "acceptedPayments", "website", "facebook", "instagram", "linkedin",
+  "slug", "photo", "logo", "coverPicture", "tagline", "bio", "paymentMethods", "acceptedPayments", "website", "facebook", "instagram", "linkedin",
   "showPhonePublicly", "showAddressPublicly", "showHoursPublicly", "showSocialsPublicly", "showPaymentsPublicly",
 ] as const satisfies readonly (keyof ProfileSettings)[];
 
@@ -73,7 +74,7 @@ export function PublicProfileSettingsTab({ value, saving = false, canEdit = true
             <div id="public-bio"><Field label="Présentation" hint="Quelques lignes sur votre approche, dans la partie « À propos » de votre page.">
               <textarea value={draft.bio} onChange={(event) => update("bio", event.target.value)} className={textareaClassName} />
             </Field></div>
-            <div id="public-payments"><Field label="Moyens de paiement acceptés"><input value={draft.acceptedPayments ?? ""} onChange={(event) => updateText("acceptedPayments", event.target.value)} className={`${inputClassName} md:max-w-md`} placeholder="Ex. Chèque, espèces ou virement" /></Field></div>
+            <div id="public-payments"><PaymentMethodsField methods={draft.paymentMethods} note={draft.acceptedPayments ?? ""} onMethodsChange={(next) => update("paymentMethods", next)} onNoteChange={(next) => updateText("acceptedPayments", next)} /></div>
           </div>
         </Card>
 

@@ -45,6 +45,7 @@ export function blankProfile(identity: Partial<Pick<BusinessProfileData, "firstN
     instagram: null,
     linkedin: null,
     registrationNumber: null,
+    paymentMethods: [],
     acceptedPayments: null,
     cabinetName: null,
     cabinetInstructions: null,

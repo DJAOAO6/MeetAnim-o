@@ -1105,6 +1105,8 @@ model BusinessProfile {
   // espaces : index sur expression, écrit dans la migration
   // 20261005120000_organization_verification (Prisma ne sait pas le décrire).
   registrationNumber       String?
+  /// Moyens cochés (src/lib/payment-methods.ts) ; acceptedPayments est la phrase libre affichée dessous.
+  paymentMethods           String[]     @default([])
   acceptedPayments         String?
   cabinetName              String?
   cabinetInstructions      String?      @db.Text
@@ -1361,6 +1363,11 @@ model AgendaPreferences {
   showSaturday    Boolean @default(true)
   showSunday      Boolean @default(true)
   showClosedZones Boolean @default(true)
+
+  /// Couleur des rendez-vous par lieu, « #rrggbb ». Vide : couleur d'origine.
+  cabinetColor String?
+  homeColor    String?
+  sectorColor  String?
 
   updatedAt DateTime @updatedAt
 }

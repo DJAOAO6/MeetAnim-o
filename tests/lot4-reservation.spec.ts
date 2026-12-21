@@ -167,6 +167,19 @@ test.describe("Lot 4 — réservation", () => {
     await page.screenshot({ path: shot("a27-coordonnees-suite") });
   });
 
+  test("une longue colonne d'infos ne creuse pas de vide entre les blocs (2026-12-21)", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/reserver/${slug}`);
+    const infos = page.locator("#infos-pratiques");
+    await expect(infos).toBeVisible();
+    // Une colonne bien plus haute que le parcours, comme avec beaucoup d'infos.
+    await infos.evaluate((el) => { el.style.minHeight = "1600px"; });
+    const steps = (await page.getByRole("region", { name: "Comment ça se passe" }).boundingBox())!;
+    const lastService = (await page.locator("button[aria-pressed]").last().boundingBox())!;
+    // Marge intérieure de la carte du parcours, puis l'espace entre deux blocs.
+    expect(steps.y - (lastService.y + lastService.height)).toBeLessThanOrEqual(80);
+  });
+
   test("A26/A29 téléphone : Infos pratiques et choix visibles dès l'arrivée", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/reserver/${slug}`);

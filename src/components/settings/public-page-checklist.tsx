@@ -16,7 +16,7 @@ export function checklistItems(profile: ProfileSettings): ChecklistItem[] {
     { id: "cover", label: "Une photo de couverture", hint: "En haut de la page, derrière votre nom.", icon: ImageIcon, done: filled(profile.coverPicture), target: { kind: "field", id: "public-cover" } },
     { id: "tagline", label: "Une phrase d’accroche", hint: "Votre métier en une ligne, sous votre nom.", icon: MessageSquareQuote, done: filled(profile.tagline), target: { kind: "field", id: "public-tagline" } },
     { id: "bio", label: "Votre présentation", hint: "Quelques lignes sur votre approche.", icon: FileText, done: filled(profile.bio), target: { kind: "field", id: "public-bio" } },
-    { id: "payments", label: "Les moyens de paiement", hint: "Le client sait comment régler.", icon: Wallet, done: filled(profile.acceptedPayments), target: { kind: "field", id: "public-payments" } },
+    { id: "payments", label: "Les moyens de paiement", hint: "Le client sait comment régler.", icon: Wallet, done: profile.paymentMethods.length > 0 || filled(profile.acceptedPayments), target: { kind: "field", id: "public-payments" } },
     { id: "links", label: "Un site ou un réseau", hint: "Pour en savoir plus sur vous.", icon: Share2, done: [profile.website, profile.facebook, profile.instagram, profile.linkedin].some(filled), target: { kind: "field", id: "public-links" } },
   ];
   if (hasCabinet(profile.practiceMode)) {

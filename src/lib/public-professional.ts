@@ -111,7 +111,8 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
     // Toujours public s'il est renseigné (décision du 2026-12-15).
     email: profile.email.trim(),
     registrationNumber: profile.registrationNumber,
-    acceptedPayments: profile.acceptedPayments,
+    paymentMethods: profile.showPaymentsPublicly ? profile.paymentMethods : [],
+    acceptedPayments: profile.showPaymentsPublicly ? profile.acceptedPayments : null,
     cabinetName: profile.cabinetName,
     cabinetInstructions: profile.cabinetInstructions,
     parkingInformation: profile.parkingInformation,

@@ -12,7 +12,7 @@ config({ path: ".env.local" });
 const testEmail = "praticien-test@pf-osteo-animale.fr";
 const testTagline = "Ostéopathe animalier diplômée et certifiée — E2E";
 
-type PublicProfileRow = { id: string; tagline: string | null; cabinetName: string | null; bio: string; acceptedPayments: string | null; showPhonePublicly: boolean };
+type PublicProfileRow = { id: string; tagline: string | null; cabinetName: string | null; bio: string; acceptedPayments: string | null; paymentMethods: string[]; showPhonePublicly: boolean };
 
 let originalProfile: PublicProfileRow | null = null;
 let originalPermissions: string[] | null = null;
@@ -36,14 +36,14 @@ test.describe("Paramètres — onglet Profil public", () => {
   test.beforeAll(async () => {
     await grantPermission();
     const sql = neon(process.env.DATABASE_URL!);
-    const [row] = await sql`SELECT id, tagline, "cabinetName", bio, "acceptedPayments", "showPhonePublicly" FROM "BusinessProfile" LIMIT 1`;
+    const [row] = await sql`SELECT id, tagline, "cabinetName", bio, "acceptedPayments", "paymentMethods", "showPhonePublicly" FROM "BusinessProfile" LIMIT 1`;
     originalProfile = (row as PublicProfileRow | undefined) ?? null;
   });
 
   test.afterAll(async () => {
     if (originalProfile) {
       const sql = neon(process.env.DATABASE_URL!);
-      await sql`UPDATE "BusinessProfile" SET tagline = ${originalProfile.tagline}, "cabinetName" = ${originalProfile.cabinetName}, bio = ${originalProfile.bio}, "acceptedPayments" = ${originalProfile.acceptedPayments}, "showPhonePublicly" = ${originalProfile.showPhonePublicly} WHERE id = ${originalProfile.id}`;
+      await sql`UPDATE "BusinessProfile" SET tagline = ${originalProfile.tagline}, "cabinetName" = ${originalProfile.cabinetName}, bio = ${originalProfile.bio}, "acceptedPayments" = ${originalProfile.acceptedPayments}, "paymentMethods" = ${originalProfile.paymentMethods}, "showPhonePublicly" = ${originalProfile.showPhonePublicly} WHERE id = ${originalProfile.id}`;
     }
     await restorePermission();
   });
@@ -63,17 +63,30 @@ test.describe("Paramètres — onglet Profil public", () => {
     await page.getByLabel("Phrase d’accroche").fill(testTagline);
     // Le nom du cabinet est passé dans « Mon cabinet », la présentation ici (2026-12-19).
     await section.getByRole("textbox", { name: /^Présentation/ }).fill("Présentation E2E");
-    await page.getByLabel("Moyens de paiement acceptés").fill("Chèque, espèces ou virement");
+    // Cases à cocher et phrase libre (2026-12-21) : une case est décochée puis recochée.
+    const payments = section.getByRole("group", { name: "Moyens de paiement acceptés" });
+    for (const box of await payments.getByRole("checkbox").all()) await box.uncheck({ force: true });
+    await payments.getByRole("checkbox", { name: "Chèque" }).check({ force: true });
+    await payments.getByRole("checkbox", { name: "Espèces" }).check({ force: true });
+    await section.getByLabel("Votre précision sur le paiement").fill("Je n’accepte pas la carte bancaire");
     await page.getByRole("switch", { name: "Afficher mon téléphone" }).click();
 
     await section.getByRole("button", { name: "Enregistrer les modifications" }).click();
     await expect(page.getByText("Profil public enregistré et visible sur votre page de réservation")).toBeVisible({ timeout: 10000 });
 
     const sql = neon(process.env.DATABASE_URL!);
-    const [row] = await sql`SELECT tagline, bio, "acceptedPayments", "showPhonePublicly" FROM "BusinessProfile" WHERE id = ${originalProfile!.id}`;
+    const [row] = await sql`SELECT slug, tagline, bio, "acceptedPayments", "paymentMethods", "showPhonePublicly" FROM "BusinessProfile" WHERE id = ${originalProfile!.id}`;
     expect(row.tagline).toBe(testTagline);
     expect(row.bio).toBe("Présentation E2E");
-    expect(row.acceptedPayments).toBe("Chèque, espèces ou virement");
+    expect(row.acceptedPayments).toBe("Je n’accepte pas la carte bancaire");
+    expect(row.paymentMethods).toEqual(["cash", "cheque"]);
+
+    // Ce que voit le client : les moyens cochés et la phrase, dans « Infos pratiques ».
+    await page.goto(`/reserver/${row.slug}`);
+    await expect(page.getByText("Moyens de paiement", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Chèque", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Virement", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Je n’accepte pas la carte bancaire").first()).toBeVisible();
     expect(row.showPhonePublicly).toBe(!originalProfile!.showPhonePublicly);
   });
 });
