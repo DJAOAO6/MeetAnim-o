@@ -201,7 +201,10 @@ export function DetailsStep({ professional, mode, service, dateId, time, choices
     // de se replier (300 ms) avant de viser le premier champ de la suivante,
     // pour ne jamais défiler vers une position périmée ; puis on ne bouge que
     // du nécessaire.
+    // Un champ de la rubrique déjà touché entre-temps garde le curseur : le
+    // reprendre envoyait la suite de la saisie dans un autre champ.
     const timer = window.setTimeout(() => {
+      if (container.contains(document.activeElement)) return;
       const field = container.querySelector<HTMLElement>("input, select, textarea");
       field?.focus({ preventScroll: true });
       field?.scrollIntoView({ behavior: "smooth", block: "nearest" });

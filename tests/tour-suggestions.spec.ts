@@ -114,6 +114,20 @@ test("une adresse hors secteur ne change rien au parcours", async ({ page }) => 
   await expect(page.locator("#booking-details-city")).toHaveValue("Marseille");
 });
 
+test("le champ touché pendant que la rubrique s’ouvre garde le curseur", async ({ page }) => {
+  await seedTour();
+  await gotoAddressStep(page);
+  // La rubrique s'ouvre, puis vise son premier champ 320 ms plus tard : un
+  // client plus rapide, déjà dans un autre champ, ne doit pas le perdre.
+  await page.evaluate(() => {
+    document.getElementById("booking-details-header-address")!.click();
+    window.setTimeout(() => document.getElementById("booking-details-address")!.focus(), 30);
+    window.setTimeout(() => document.getElementById("booking-details-city")!.focus(), 60);
+  });
+  await page.waitForTimeout(700);
+  await expect(page.locator("#booking-details-city")).toBeFocused();
+});
+
 test("une adresse dans le secteur fait apparaître les passages à venir", async ({ page }) => {
   await seedTour();
   await gotoAddressStep(page);
