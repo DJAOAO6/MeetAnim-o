@@ -469,7 +469,7 @@ function PointMarker({ point, selected, highlighted = false, onSelect, onHover, 
 function PointMarkerWithLeg({ point, position, origin, onSelect, onHover, highlighted }: { point: RealMapPoint; position: L.LatLng; origin: L.LatLng; onSelect?: (id: string, options?: { additive: boolean }) => void; onHover?: (id: string | null) => void; highlighted?: boolean }) {
   return (
     <>
-      <Polyline positions={[origin, position]} pathOptions={{ className: "map-spider-leg" }} interactive={false} />
+      <Polyline positions={[origin, position]} className="map-spider-leg" interactive={false} />
       <PointMarker point={point} selected={false} highlighted={highlighted} onSelect={onSelect} onHover={onHover} position={position} />
     </>
   );
@@ -505,7 +505,7 @@ function AreaSelector({ onSelect }: { onSelect: (bounds: GeoBounds) => void }) {
       onSelect({ south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() });
     },
   });
-  return box ? <Rectangle bounds={box} pathOptions={{ className: "map-selection" }} interactive={false} /> : null;
+  return box ? <Rectangle bounds={box} className="map-selection" interactive={false} /> : null;
 }
 
 /** Emprise affichée : au départ, puis à chaque fin de déplacement ou de zoom. */
@@ -683,16 +683,18 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
           // thème s'appliquent, y compris en mode sombre.
           <GeoJSON key={area.id} data={area.geometry as GeoJsonObject} style={{ className: "map-territory" }} interactive={false} />
         ))}
+        {/* className en direct, jamais dans pathOptions : posé après la création du
+            tracé, Leaflet l’ignore, et la version compilée affiche son bleu d’origine. */}
         {circle ? (
           <Circle
             center={[circle.lat, circle.lng]}
             radius={circle.radiusKm * 1000}
-            pathOptions={{ className: "map-perimeter" }}
+            className="map-perimeter"
           />
         ) : null}
         {pin ? <Marker position={[pin.lat, pin.lng]} icon={pinIcon} title={pin.label} interactive={false} zIndexOffset={900} /> : null}
         {zoneCircles.map((zone) => (
-          <Circle key={zone.id} center={[zone.lat, zone.lng]} radius={zone.radiusKm * 1000} pathOptions={{ className: "map-zone" }} interactive={false}>
+          <Circle key={zone.id} center={[zone.lat, zone.lng]} radius={zone.radiusKm * 1000} className="map-zone" interactive={false}>
             <Tooltip permanent direction="center" className="map-zone-label">{zone.label}</Tooltip>
           </Circle>
         ))}
