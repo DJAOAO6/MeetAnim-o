@@ -79,6 +79,7 @@ async function seed(db: SqlTag, marker: string): Promise<Seeded> {
   await db`INSERT INTO "AppointmentCalendarEvent" (id, "organizationId", "appointmentId", "connectionId", "externalEventId", "updatedAt") VALUES (${id("event")}, ${org}, ${id("rdv")}, ${id("cal")}, ${id("google-event")}, now())`;
   await db`INSERT INTO "BlockedSlot" (id, "organizationId", "userId", date, "startTime", "endTime", reason) VALUES (${id("blocked")}, ${org}, ${u1}, ${day}::date, '08:00', '09:00', ${marker})`;
   await db`INSERT INTO "Reminder" (id, "organizationId", "clientId", "animalId", "lastConsultation", delay, "dueDate", note, "updatedAt") VALUES (${id("reminder")}, ${org}, ${id("client")}, ${id("animal")}, now(), 'SIX_MONTHS', now(), ${marker}, now())`;
+  await db`INSERT INTO "SentNotification" (id, "organizationId", kind, key) VALUES (${id("notification")}, ${org}, 'daily-digest', ${id("notification-key")})`;
   await db`INSERT INTO "Zone" (id, "organizationId", name) VALUES (${id("zone")}, ${org}, ${`Zone ${marker}`})`;
   await db`INSERT INTO "City" (id, "organizationId", "zoneId", name, "postalCode") VALUES (${id("city")}, ${org}, ${id("zone")}, ${marker}, '76000')`;
   await db`INSERT INTO "Tour" (id, "organizationId", "zoneId", name, recurrence, day, "dateLabel", "startTime", "endTime") VALUES (${id("tour")}, ${org}, ${id("zone")}, ${marker}, 'Toutes les semaines', 'Jeudi', 'Chaque jeudi', '09:00', '18:00')`;
@@ -135,6 +136,16 @@ async function purgeByScheduler(page: Page, org: string) {
   expect(response.status()).toBe(200);
   return response.json() as Promise<{ organizationsPurged: number }>;
 }
+
+// Test interrompu en route : ses deux espaces ne doivent pas rester dans la
+// base, où les tests suivants liraient leur profil à la place du leur.
+test.afterAll(async ({ browser }) => {
+  const leftovers = await sql`SELECT id FROM "Organization" WHERE id LIKE 'CANARI-%' OR id LIKE 'TEMOIN-%'`;
+  if (leftovers.length === 0) return;
+  const page = await browser.newPage();
+  for (const { id } of leftovers) await purgeByScheduler(page, id as string);
+  await page.close();
+});
 
 test("effacer A ne laisse aucune trace de A, nulle part, et ne touche pas à B", async ({ page }) => {
   test.setTimeout(180_000);

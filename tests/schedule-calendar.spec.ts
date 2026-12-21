@@ -235,19 +235,24 @@ test.describe("Calendrier de réservation (PROMPT-CALENDRIER.md, Partie A)", () 
     // d'aujourd'hui : quand le dernier jour du mois courant n'est plus
     // réservable, le calendrier s'ouvre directement sur le mois suivant.
     const openingMonth = await currentDisplayedMonth(page);
-    const nextMonth = new Date(openingMonth.getFullYear(), openingMonth.getMonth() + 1, 1);
 
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Home");
     await page.keyboard.press("End");
+    // En dernière semaine du mois, « End » passe déjà au mois suivant : on
+    // compte à partir du mois affiché à cet instant.
+    await page.waitForTimeout(300);
+    const monthBefore = await currentDisplayedMonth(page);
+    expect(monthBefore.getTime(), "jamais un mois passé").toBeGreaterThanOrEqual(openingMonth.getTime());
+    const nextMonth = new Date(monthBefore.getFullYear(), monthBefore.getMonth() + 1, 1);
     await page.keyboard.press("PageDown");
     // { exact: true } : le libellé du mois seul cible l'en-tête visible du
     // calendrier, sans ambiguïté avec l'annonce aria-live "<mois> affiché"
     // (texte différent, mais qu'une regex insensible à la casse matcherait aussi).
     await expect(page.getByText(frenchMonthYearLabel(nextMonth), { exact: true })).toBeVisible();
     await page.keyboard.press("PageUp");
-    await expect(page.getByText(frenchMonthYearLabel(openingMonth), { exact: true })).toBeVisible();
+    await expect(page.getByText(frenchMonthYearLabel(monthBefore), { exact: true })).toBeVisible();
 
     const availableCell = page.locator('[role="gridcell"][aria-disabled="false"]').first();
     await availableCell.focus();

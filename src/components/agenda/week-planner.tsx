@@ -777,6 +777,9 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
               // overflow-y-hidden : un défilement latéral ne doit jamais
               // ajouter un ascenseur vertical dans la carte.
               className={minGridWidth ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : undefined}
+              // Une semaine sans rendez-vous n'a rien à atteindre au clavier :
+              // la zone elle-même doit pouvoir défiler aux flèches.
+              tabIndex={minGridWidth ? 0 : undefined}
               data-testid="agenda-grid-scroller"
             >
             <div ref={gridRef} className="relative grid" style={{ gridTemplateColumns, minWidth: minGridWidth }}>

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { ModalSection } from "@/components/ui/modal";
 import { getOccupiedSlotsAction, type OccupiedSlots } from "@/lib/appointments-actions";
@@ -74,6 +74,10 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
   // l'heure par défaut (9 h) pouvait tomber sur un rendez-vous et afficher
   // un conflit en rouge avant même qu'on ait rien choisi.
   const [picked, setPicked] = useState(!autoPick);
+  // Lu par l'effet plus bas : une saisie arrivée juste avant qu'il ne tourne
+  // ne doit pas être remplacée par la première heure libre.
+  const pickedRef = useRef(!autoPick);
+  function markPicked() { pickedRef.current = true; setPicked(true); }
   const days = useMemo(() => weekAround(date), [date]);
   const weekKey = days.length ? `${days[0]}|${days[days.length - 1]}` : "";
   const [week, setWeek] = useState<WeekState | null>(null);
@@ -125,7 +129,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
   // (et de nouveau à chaque changement de jour ou de durée).
   const firstFree = freeStarts[0];
   useEffect(() => {
-    if (picked || !firstFree || firstFree === start) return;
+    if (picked || pickedRef.current || !firstFree || firstFree === start) return;
     onUpdate({ start: firstFree });
   }, [picked, firstFree, start, onUpdate]);
 
@@ -181,7 +185,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
               key={time}
               type="button"
               aria-pressed={selected}
-              onClick={() => { setPicked(true); onUpdate({ start: time }); }}
+              onClick={() => { markPicked(); onUpdate({ start: time }); }}
               className={`min-h-11 min-w-[4.75rem] rounded-md px-3 text-sm tabular-nums transition ${selected ? "bg-animeo font-semibold text-white" : "border border-animeo-border bg-animeo-surface font-medium text-animeo-dark hover:border-animeo-border-strong"}`}
             >
               {time}
@@ -198,7 +202,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
           <TimeInput
             aria-label="Heure"
             value={start}
-            onChange={(event) => { setPicked(true); onUpdate({ start: event.target.value }); }}
+            onChange={(event) => { markPicked(); onUpdate({ start: event.target.value }); }}
             className="bg-transparent text-sm font-medium tabular-nums text-animeo-dark outline-none"
             required
           />

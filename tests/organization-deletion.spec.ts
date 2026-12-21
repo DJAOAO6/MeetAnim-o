@@ -125,6 +125,9 @@ test("export, programmation, annulation, puis effacement à l'échéance", async
 
   // Annulation : l'espace reste suspendu, la preuve en attente disparaît.
   await region(page, name).getByRole("button", { name: "Annuler la suppression" }).click();
+  // « Suspendu depuis le » s'affiche déjà avant l'annulation : attendre que
+  // l'échéance ait disparu, sinon la base est lue avant que l'action ne finisse.
+  await expect(region(page, name)).not.toContainText(/Suppression prévue le/);
   await expect(region(page, name)).toContainText(/Suspendu depuis le/);
   const [cancelled] = await sql`SELECT count(*)::int AS n FROM "DeletionRecord" WHERE "organizationHash" = encode(sha256(convert_to(${`organization:${org}`}, 'UTF8')), 'hex')`;
   expect(cancelled.n).toBe(0);
