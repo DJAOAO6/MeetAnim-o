@@ -4,10 +4,10 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import type { ReactNode } from "react";
 import type { GeoJsonObject } from "geojson";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Supercluster from "supercluster";
 import { Circle, GeoJSON, MapContainer, Marker, Polyline, Rectangle, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { destinationPoint, haversineDistanceKm, type GeoBounds, type TerritoryGeometry } from "@/lib/geo";
+import { circleBounds, destinationPoint, geometryBounds, haversineDistanceKm, type GeoBounds, type TerritoryGeometry } from "@/lib/geo";
 
 export type RealMapPoint = {
   id: string;
@@ -71,6 +71,9 @@ export type RealMapPin = { lat: number; lng: number; label: string };
 export type RealMapFitBounds = GeoBounds & { token: string };
 export type RealMapPadding = { topLeft: [number, number]; bottomRight: [number, number] };
 export type RealMapZoneCircle = { id: string; lat: number; lng: number; radiusKm: number; label: string };
+
+/** Secteur aux limites d'un territoire : son contour, et où écrire son nom. */
+export type RealMapZoneArea = { id: string; geometry: TerritoryGeometry; label: string };
 
 export type RealMapCircle = {
   lat: number;
@@ -157,6 +160,7 @@ type RealMapProps = {
   onPracticeClick?: () => void;
   // Secteurs (lieu + rayon), tracés en pointillés avec leur nom.
   zoneCircles?: RealMapZoneCircle[];
+  zoneAreas?: RealMapZoneArea[];
   // Panneau posé sur le bas de la carte (téléphone) : à côté de la carte dans
   // le DOM, jamais dedans ; la mention OpenStreetMap remonte en haut pour
   // rester visible.
@@ -624,6 +628,21 @@ function FitToBounds({ target, padding }: { target?: RealMapFitBounds | null; pa
   return null;
 }
 
+/**
+ * Nom d'un secteur, en étiquette sur le haut de son contour : au centre, il
+ * tombait sur les groupes de clients et le nom de la ville.
+ */
+function ZoneLabel({ lat, lng, label }: { lat: number; lng: number; label: string }) {
+  const icon = useMemo(() => {
+    // textContent, jamais du HTML : le nom est saisi par le professionnel.
+    const element = document.createElement("span");
+    element.className = "map-zone-label";
+    element.textContent = label;
+    return L.divIcon({ className: "", iconSize: [0, 0], html: element });
+  }, [label]);
+  return <Marker position={[lat, lng]} icon={icon} interactive={false} keyboard={false} zIndexOffset={600} />;
+}
+
 function BackgroundClick({ onClick }: { onClick: () => void }) {
   // Les clics sur un marqueur ne remontent pas jusqu'à la carte (Leaflet) :
   // seul un clic sur le fond arrive ici.
@@ -658,7 +677,7 @@ function FollowContainerSize() {
   return null;
 }
 
-export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange, practiceVariant = "house", aerialLabels = false, initialZoom, touchScroll = false }: RealMapProps) {
+export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[500px]", overlay, controls, bottomOverlay, frameClassName = "rounded-2xl border border-animeo-border", circle, focus, circleHandle = false, onCircleRadiusChange, circleHandleResetKey = 0, defaultCenter = null, liveLocation = null, onBackgroundClick, selectedOffset, keyboard = true, areas = [], pin = null, fitBounds = null, fitPadding, cluster = false, wheelZoom = "always", onViewChange, highlightedId = null, onHover, practice = null, zoneCircles = [], zoneAreas = [], bottomSheet, areaSelect = false, onAreaSelect, autoFit = true, clusterKind = "clients", onPracticeClick, basemap = "plan", onBasemapChange, practiceVariant = "house", aerialLabels = false, initialZoom, touchScroll = false }: RealMapProps) {
   const center = useMemo<[number, number]>(() => {
     if (points.length > 0) return [points[0].lat, points[0].lng];
     if (defaultCenter) return defaultCenter;
@@ -708,10 +727,20 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
         ) : null}
         {pin ? <Marker position={[pin.lat, pin.lng]} icon={pinIcon} title={pin.label} interactive={false} zIndexOffset={900} /> : null}
         {zoneCircles.map((zone) => (
-          <Circle key={zone.id} center={[zone.lat, zone.lng]} radius={zone.radiusKm * 1000} className="map-zone" interactive={false}>
-            <Tooltip permanent direction="center" className="map-zone-label">{zone.label}</Tooltip>
-          </Circle>
+          <Fragment key={zone.id}>
+            <Circle center={[zone.lat, zone.lng]} radius={zone.radiusKm * 1000} className="map-zone" interactive={false} />
+            <ZoneLabel lat={circleBounds(zone, zone.radiusKm).north} lng={zone.lng} label={zone.label} />
+          </Fragment>
         ))}
+        {zoneAreas.map((zone) => {
+          const bounds = geometryBounds(zone.geometry);
+          return (
+            <Fragment key={zone.id}>
+              <GeoJSON data={zone.geometry as GeoJsonObject} style={{ className: "map-zone" }} interactive={false} />
+              <ZoneLabel lat={bounds.north} lng={(bounds.west + bounds.east) / 2} label={zone.label} />
+            </Fragment>
+          );
+        })}
         {practice ? (
           <Marker
             position={[practice.lat, practice.lng]}

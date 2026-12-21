@@ -123,6 +123,34 @@ test("la fiche s'ouvre dans la liste, à côté de la carte, et se referme sur l
   await expect(card).toHaveCount(0);
 });
 
+test("à l'ouverture, la carte montre tous les secteurs, même aux limites d'une commune", async ({ page }) => {
+  const territory = `Bayeux ${MARKER}`;
+  const geometry = { type: "Polygon", coordinates: [[[-0.75, 49.25], [-0.65, 49.25], [-0.65, 49.3], [-0.75, 49.3], [-0.75, 49.25]]] };
+  await sql`INSERT INTO "Zone" (id, name, "centerLabel", "centerLatitude", "centerLongitude", kind, "officialCode", geometry, "organizationId")
+    VALUES (${`zone-${MARKER}-commune`}, ${territory}, 'Bayeux', 49.2764, -0.7028, 'COMMUNE', '14047', ${JSON.stringify(geometry)}::jsonb, ${ORG})`;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page);
+    await page.goto("/dashboard/secteurs");
+    const map = page.locator(".leaflet-container");
+    const frame = (await map.boundingBox())!;
+    for (const name of [SECTOR, territory]) {
+      const label = map.locator(".map-zone-label").filter({ hasText: name });
+      await expect(label).toBeVisible();
+      await expect(async () => {
+        const box = (await label.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(frame.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(box.y).toBeGreaterThanOrEqual(frame.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
+      }).toPass({ timeout: 8000 });
+    }
+    await expect(map.locator("path.map-zone"), "un tracé par secteur").toHaveCount(await map.locator(".map-zone-label").count());
+  } finally {
+    await sql`DELETE FROM "Zone" WHERE id = ${`zone-${MARKER}-commune`}`;
+  }
+});
+
 test("un rendez-vous à domicile saisi à la main prend la couleur du secteur, pas les autres", async ({ page }) => {
   const visits = [
     { name: "Dedans", start: "20:00", at: CAEN },

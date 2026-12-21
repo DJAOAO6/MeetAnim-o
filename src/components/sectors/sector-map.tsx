@@ -11,7 +11,7 @@ import type { MapClientSummary } from "@/data/map-clients";
 import { resolveSpeciesColor, speciesArtFor } from "@/data/species";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
 import { MapClientPopup } from "@/components/tours/clients-map";
-import type { RealMapArea, RealMapPoint, RealMapZoneCircle } from "@/components/tours/real-map";
+import type { RealMapArea, RealMapPoint, RealMapZoneArea, RealMapZoneCircle } from "@/components/tours/real-map";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
   ssr: false,
@@ -83,12 +83,26 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
     return [{ id: item.id, lat: item.perimeter.center.lat, lng: item.perimeter.center.lng, radiusKm: item.perimeter.radiusKm, label: item.name }];
   }), [others]);
 
+  const zoneAreas = useMemo<RealMapZoneArea[]>(() => others.flatMap((item) => (
+    item.perimeter.kind === "RADIUS" ? [] : [{ id: item.id, geometry: item.perimeter.geometry, label: item.name }]
+  )), [others]);
+
   const fitBounds = useMemo(() => {
-    if (!focus) return null;
-    const bounds = focus.kind === "RADIUS" ? circleBounds(focus.center, focus.radiusKm) : geometryBounds(focus.geometry);
+    // Rien de choisi : tous les secteurs à l'écran. Un client lointain ne
+    // doit pas les repousser hors de la carte.
+    if (!focus) {
+      if (others.length === 0) return null;
+      const all = others.map((item) => boundsOf(item.perimeter));
+      return {
+        south: Math.min(...all.map((item) => item.south)), west: Math.min(...all.map((item) => item.west)),
+        north: Math.max(...all.map((item) => item.north)), east: Math.max(...all.map((item) => item.east)),
+        token: `tous-${others.map((item) => `${item.id}:${JSON.stringify(boundsOf(item.perimeter))}`).join("|")}`,
+      };
+    }
+    const bounds = boundsOf(focus);
     const token = focus.kind === "RADIUS" ? `${focus.center.lat},${focus.center.lng},${focus.radiusKm}` : `${focus.kind}-${focus.code}`;
     return { ...bounds, token: `${token}#${recenterKey}` };
-  }, [focus, recenterKey]);
+  }, [focus, others, recenterKey]);
 
   return (
     <div className="relative h-full">
@@ -107,8 +121,9 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
       circleHandleResetKey={handleKey}
       areas={areas}
       zoneCircles={zoneCircles}
+      zoneAreas={zoneAreas}
       fitBounds={fitBounds}
-      autoFit={!focus}
+      autoFit={!focus && others.length === 0}
       cluster
       practice={cabinet ? { ...cabinet, label: "Cabinet" } : null}
       defaultCenter={cabinet ? [cabinet.lat, cabinet.lng] : null}
@@ -134,6 +149,10 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
     ) : null}
     </div>
   );
+}
+
+function boundsOf(perimeter: SectorPerimeter) {
+  return perimeter.kind === "RADIUS" ? circleBounds(perimeter.center, perimeter.radiusKm) : geometryBounds(perimeter.geometry);
 }
 
 function initialsOf(name: string): string {
