@@ -2,6 +2,7 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { actionIdsIn } from "../helpers/action-ids";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -33,7 +34,7 @@ async function actionIds(path: string): Promise<Record<string, string>> {
   const ids: Record<string, string> = {};
   for (const chunk of [...new Set(html.match(/\/_next\/static\/[^"'\s]+\.js/g) ?? [])]) {
     const js = await (await fetch(`${BASE}${chunk}`)).text();
-    for (const m of js.matchAll(/"([0-9a-f]{40,})":\{"name":"(\w+)"\}/g)) ids[m[2]] = m[1];
+    Object.assign(ids, actionIdsIn(js));
   }
   return ids;
 }

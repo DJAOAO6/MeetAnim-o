@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -14,7 +15,7 @@ const sql = neon(process.env.DATABASE_URL!);
  * Session du praticien de test (tests/auth.setup.ts). Tout ce qui est créé
  * porte l'identifiant « audit-photo-… » et est supprimé à la fin.
  */
-test.use({ storageState: "tests/.auth/practitioner.json" });
+test.use({ storageState: PRACTITIONER_STATE });
 
 const ORG = "org-1002-pattes";
 const id = (suffix: string) => `audit-photo-${suffix}`;

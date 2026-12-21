@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
 import { config } from "dotenv";
+import { actionIdsIn } from "./helpers/action-ids";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -99,8 +100,7 @@ test("une demande au cabinet est refusée par le serveur quand il n'y en a pas",
   let serviceId = "";
   for (const chunk of chunks) {
     const js = await (await request.get(chunk)).text();
-    const match = /"([0-9a-f]{40,})":\{"name":"submitPublicBookingAction"\}/.exec(js);
-    if (match) actionId = match[1];
+    actionId = actionIdsIn(js).submitPublicBookingAction ?? actionId;
   }
   expect(actionId, "identifiant de l'action de réservation introuvable").toBeTruthy();
   [{ id: serviceId }] = await sql`SELECT id FROM "Service" WHERE active = true AND "cabinetEnabled" = true ORDER BY "createdAt" LIMIT 1`;

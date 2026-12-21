@@ -3,6 +3,8 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { actionIdsIn } from "../helpers/action-ids";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -26,7 +28,7 @@ const OTHER_PASSWORD = "Audit-Phase3-2026!";
 const id = (suffix: string) => `${OTHER}-${suffix}`;
 
 function practitionerCookie(): string {
-  const state = JSON.parse(readFileSync("tests/.auth/practitioner.json", "utf8")) as { cookies: { name: string; value: string }[] };
+  const state = JSON.parse(readFileSync(PRACTITIONER_STATE, "utf8")) as { cookies: { name: string; value: string }[] };
   return state.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
@@ -36,7 +38,7 @@ async function actionIdsWithCookie(path: string, cookie: string): Promise<Record
   const ids: Record<string, string> = {};
   for (const chunk of chunks) {
     const js = await (await fetch(`${BASE}${chunk}`)).text();
-    for (const m of js.matchAll(/"([0-9a-f]{40,})":\{"name":"(\w+)"\}/g)) ids[m[2]] = m[1];
+    Object.assign(ids, actionIdsIn(js));
   }
   return ids;
 }

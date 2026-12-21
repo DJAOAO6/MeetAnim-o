@@ -12,6 +12,7 @@
     "test:db:setup": "node scripts/test-db.mjs",
     "test:e2e": "node scripts/e2e.mjs",
     "test:e2e:rapide": "node scripts/e2e-rapide.mjs",
+    "test:e2e:files": "node scripts/e2e-files.mjs",
     "emails:apercu": "node --import tsx scripts/apercu-emails.mjs",
     "test:e2e:echecs": "node scripts/e2e.mjs --last-failed",
     "test:unit": "node --import tsx --test tests-unit/**/*.test.ts",

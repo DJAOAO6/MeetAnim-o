@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { neon } from "./helpers/sql";
 import { createPlatformAccount as createAccount, loginAsPlatform as login, openSpace, PLATFORM_PASSWORD, removePlatformAccount as removeAccount } from "./helpers/platform";
 import { config } from "dotenv";
+import { PRACTITIONER_STATE } from "./helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -58,7 +59,7 @@ test.beforeAll(createPlatformAccount);
 test.afterAll(removePlatformAccount);
 
 test("sans le rôle de plateforme, la page n'existe pas", async ({ browser }) => {
-  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
+  const context = await browser.newContext({ storageState: PRACTITIONER_STATE });
   try {
     const page = await context.newPage();
     const response = await page.goto("/plateforme", { waitUntil: "networkidle" });

@@ -2,6 +2,7 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { actionIdsIn } from "../helpers/action-ids";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -58,7 +59,8 @@ async function actionIdOf(name: string, path: string, cookie: string): Promise<s
   const html = await (await fetch(`${BASE}${path}`, { headers: { Cookie: cookie } })).text();
   for (const chunk of [...new Set(html.match(/\/_next\/static\/[^"'\s]+\.js/g) ?? [])]) {
     const js = await (await fetch(`${BASE}${chunk}`)).text();
-    for (const m of js.matchAll(/"([0-9a-f]{40,})":\{"name":"(\w+)"\}/g)) if (m[2] === name) return m[1];
+    const id = actionIdsIn(js)[name];
+    if (id) return id;
   }
   return undefined;
 }

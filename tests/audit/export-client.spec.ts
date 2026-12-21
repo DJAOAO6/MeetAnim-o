@@ -4,6 +4,7 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -23,7 +24,7 @@ const id = (suffix: string) => `audit-export-${suffix}`;
 const PDF = `data:application/pdf;filename=generated.pdf;base64,${Buffer.from("%PDF-1.3\n%%EOF").toString("base64")}`;
 
 function practitionerCookie(): string {
-  const state = JSON.parse(readFileSync("tests/.auth/practitioner.json", "utf8")) as { cookies: { name: string; value: string }[] };
+  const state = JSON.parse(readFileSync(PRACTITIONER_STATE, "utf8")) as { cookies: { name: string; value: string }[] };
   return state.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 

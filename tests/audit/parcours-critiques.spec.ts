@@ -5,6 +5,7 @@ import { neon } from "../helpers/sql";
 import { createPlatformAccount, loginAsPlatform, removePlatformAccount } from "../helpers/platform";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -90,7 +91,7 @@ test.describe("export d'un espace par la plateforme", () => {
 });
 
 test.describe("retour de Google Agenda", () => {
-  test.use({ storageState: "tests/.auth/practitioner.json" });
+  test.use({ storageState: PRACTITIONER_STATE });
 
   test("un « state » falsifié ne relie rien", async ({ page }) => {
     const before = await sql`SELECT count(*)::int AS n FROM "CalendarConnection"`;

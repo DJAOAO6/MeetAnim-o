@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from "./helpers/test";
 import { neon } from "./helpers/sql";
 import { config } from "dotenv";
+import { actionIdsIn } from "./helpers/action-ids";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -34,7 +35,7 @@ async function actionIds(request: APIRequestContext): Promise<Record<string, str
   const ids: Record<string, string> = {};
   for (const chunk of chunks) {
     const js = await (await request.get(chunk)).text();
-    for (const match of js.matchAll(/"([0-9a-f]{40,})":\{"name":"(\w+)"\}/g)) ids[match[2]] = match[1];
+    Object.assign(ids, actionIdsIn(js));
   }
   return ids;
 }

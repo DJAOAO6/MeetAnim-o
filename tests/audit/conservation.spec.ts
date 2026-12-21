@@ -2,6 +2,7 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -88,7 +89,7 @@ test("un client sans rendez-vous depuis trois ans est signalé, pas supprimé", 
   await insertClient("inactif", 4 * 365);
   // Le filtre est dans le panneau « Filtres » (refonte de la liste des
   // clients) : il ne figure plus dans le HTML initial, on ouvre le panneau.
-  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
+  const context = await browser.newContext({ storageState: PRACTITIONER_STATE });
   const page = await context.newPage();
   await page.goto(`${BASE}/dashboard/clients`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /^Filtres/ }).first().click();

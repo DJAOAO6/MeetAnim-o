@@ -3,6 +3,8 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { actionIdsIn } from "../helpers/action-ids";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -25,7 +27,7 @@ const MARKER = "AUDITRACE";
 const SLUG = "pauline-faucillon";
 
 function practitionerCookie(): string {
-  const state = JSON.parse(readFileSync("tests/.auth/practitioner.json", "utf8")) as { cookies: { name: string; value: string }[] };
+  const state = JSON.parse(readFileSync(PRACTITIONER_STATE, "utf8")) as { cookies: { name: string; value: string }[] };
   return state.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
@@ -36,7 +38,7 @@ async function actionIds(path: string, cookie?: string): Promise<Record<string, 
   const ids: Record<string, string> = {};
   for (const chunk of chunks) {
     const js = await (await fetch(`${BASE}${chunk}`)).text();
-    for (const m of js.matchAll(/"([0-9a-f]{40,})":\{"name":"(\w+)"\}/g)) ids[m[2]] = m[1];
+    Object.assign(ids, actionIdsIn(js));
   }
   return ids;
 }
@@ -181,7 +183,7 @@ test("une photo de téléphone de plusieurs Mo s'enregistre, réduite, et survit
   // l'a pas d'office. Accordé le temps du test, puis rendu tel quel.
   const [account] = await sql`SELECT permissions FROM "User" WHERE email = 'praticien-test@pf-osteo-animale.fr'`;
   await sql`UPDATE "User" SET permissions = array_append(array_remove(permissions, 'MANAGE_PUBLIC_SETTINGS'), 'MANAGE_PUBLIC_SETTINGS') WHERE email = 'praticien-test@pf-osteo-animale.fr'`;
-  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
+  const context = await browser.newContext({ storageState: PRACTITIONER_STATE });
   const page = await context.newPage();
   try {
     // La photo se règle dans « Présentation et lien » depuis le 2026-12-19.

@@ -2,10 +2,11 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { config } from "dotenv";
 import { test as setup, expect } from "./helpers/test";
 import { BASE_URL } from "./helpers/base-url";
+import { PRACTITIONER_STATE } from "./helpers/auth-state";
 
 config({ path: ".env.local" });
 
-export const PRACTITIONER_STATE = "tests/.auth/practitioner.json";
+
 
 /**
  * Connexion jouée une seule fois, réutilisée par les specs qui ont juste

@@ -34,6 +34,15 @@ if (!existsSync(".env.test.local")) {
 }
 const testEnv = parse(readFileSync(".env.test.local"));
 const devEnv = existsSync(".env.local") ? parse(readFileSync(".env.local")) : {};
+// Files de tests en parallèle (scripts/e2e-files.mjs) : « _2 » ou « _3 », la
+// base voisine de celle de .env.test.local. Mêmes garde-fous pour toutes.
+const suffix = process.env.E2E_DATABASE_SUFFIX ?? "";
+if (suffix) {
+  if (!/^_[23]$/.test(suffix)) fail("E2E_DATABASE_SUFFIX inattendu.");
+  const url = new URL(testEnv.DATABASE_URL);
+  url.pathname += suffix;
+  testEnv.DATABASE_URL = url.toString();
+}
 const testUrl = testEnv.DATABASE_URL;
 if (!testUrl) fail("DATABASE_URL manquant dans .env.test.local.");
 

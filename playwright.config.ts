@@ -5,6 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
 // pas le dossier tests/ (voir .dockerignore).
 const E2E_PORT = process.env.E2E_PORT ?? "3100";
 const BASE_URL = `http://localhost:${E2E_PORT}`;
+// Même règle que tests/helpers/auth-state.ts : une session par file de tests.
+const PRACTITIONER_STATE = process.env.E2E_AUTH_STATE ?? "tests/.auth/practitioner.json";
 
 // Lancé directement (npx playwright test), Playwright lirait .env.local : les
 // tests écriraient dans la base de développement et échoueraient sur ses
@@ -33,10 +35,6 @@ export default defineConfig({
   // isolé se revérifie seul avant d'être pris pour un défaut.
   workers: Number(process.env.E2E_WORKERS ?? 1),
   retries: 0,
-  // Version compilée (npm run test:e2e:rapide) : la suite qui retrouve les
-  // actions serveur par leur nom n'y voit rien — un build ne publie pas ces
-  // noms. Elle reste sur le serveur de développement (npm run test:e2e).
-  testIgnore: process.env.E2E_EXCLUDE_DEV_ONLY === "1" ? /organization-isolation-actions\.spec\.ts/ : undefined,
   reporter: "list",
   use: {
     baseURL: BASE_URL,
@@ -57,7 +55,7 @@ export default defineConfig({
       name: "chromium-connecte",
       testMatch: /(dashboard-layout|accessibility-dashboard|public-page-editor|responsive-widths|notifications-toasts|business-profile-geocoding|availability-manager|sidebar-layout|sidebar-behaviour|dashboard-overview|appointment-modal|agenda-slot-selection|paw-cursor|notifications-bell|public-profile-settings|parametres-ux|practice-mode-dashboard|organization-isolation|organization-isolation-actions|organization-rls|running-dog-notification|agenda-display|agenda-interactions|agenda-events|agenda-responsive|agenda-viewports|appointment-requests-cancel|layout-stacking|clients-map-a11y|availability-modes|exceptional-opening|settings-registration-number|header-search|clients-archive|appointment-visit|agenda-visit|appointment-completion|appointment-auto-complete|slot-options-lock|request-slot-choice|request-expiry|floating-actions-clearance|buttons-feedback|services-cards|client-documents|lot0-correctifs|lot1-tablette|lot2-agenda|lot3-avant|lot3-mobilite|lot5-finitions|compte-parametres|accueil|appointments-manager|client-duplicates|qa-[a-z0-9-]+)\.spec\.ts/,
       dependencies: ["setup"],
-      use: { ...devices["Desktop Chrome"], storageState: "tests/.auth/practitioner.json" },
+      use: { ...devices["Desktop Chrome"], storageState: PRACTITIONER_STATE },
     },
     // Scopé au calendrier (PROMPT-CALENDRIER.md, test attendu #8) plutôt
     // qu'à toute la suite : faire rejouer chaque test deux fois ralentirait
@@ -82,7 +80,7 @@ export default defineConfig({
       name: "mobile-chromium-connecte",
       testMatch: /(agenda-touch-drag|agenda-slot-touch|responsive-mobile)\.spec\.ts/,
       dependencies: ["setup"],
-      use: { ...devices["Desktop Chrome"], viewport: devices["iPhone 13"].viewport, deviceScaleFactor: devices["iPhone 13"].deviceScaleFactor, isMobile: true, hasTouch: true, storageState: "tests/.auth/practitioner.json" },
+      use: { ...devices["Desktop Chrome"], viewport: devices["iPhone 13"].viewport, deviceScaleFactor: devices["iPhone 13"].deviceScaleFactor, isMobile: true, hasTouch: true, storageState: PRACTITIONER_STATE },
     },
   ],
   webServer: {

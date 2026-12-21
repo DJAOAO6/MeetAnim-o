@@ -9,12 +9,8 @@
  *    développement du port 3000 et son dossier .next ne sont pas touchés.
  * 2. `next start` sur le port de test, lancé par Playwright (E2E_WEB_SERVER).
  *
- * Exclue d'office : tests/organization-isolation-actions.spec.ts, qui
- * retrouve les actions serveur par leur nom dans le JavaScript servi — un
- * build ne publie pas ces noms. Elle reste sur `npm run test:e2e`.
- *
  * Usage, depuis PowerShell :
- *   npm run test:e2e:rapide                       toute la suite (sauf l'exception)
+ *   npm run test:e2e:rapide                       toute la suite
  *   npm run test:e2e:rapide -- tests/agenda-*.ts  une sélection
  *   $env:E2E_SKIP_BUILD = "1"; npm run test:e2e:rapide   réutiliser le dernier build
  *   $env:E2E_WORKERS = "2"; npm run test:e2e:rapide      deux navigateurs à la fois
@@ -75,7 +71,7 @@ const result = spawnSync("npx", ["playwright", "test", ...args], {
   env: {
     ...serverEnv,
     E2E_WEB_SERVER: `npx next start --port ${port}`,
-    E2E_EXCLUDE_DEV_ONLY: "1",
+    E2E_COMPILED: "1",
   },
   shell,
 });

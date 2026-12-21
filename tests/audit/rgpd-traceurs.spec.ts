@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { PRACTITIONER_STATE } from "../helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -66,7 +67,7 @@ test("visiteur anonyme de la page de réservation : tiers contactés et cookies"
 });
 
 test("professionnel connecté : tiers contactés et cookies sur le tableau de bord et la carte", async ({ browser }) => {
-  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json" });
+  const context = await browser.newContext({ storageState: PRACTITIONER_STATE });
   const page = await context.newPage();
   const dashboard = await observe(context, page, "/dashboard");
   const map = await observe(context, page, "/dashboard/carte");

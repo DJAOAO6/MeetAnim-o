@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./helpers/test";
 import { config } from "dotenv";
 import { neon } from "./helpers/sql";
+import { PRACTITIONER_STATE } from "./helpers/auth-state";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -103,7 +104,7 @@ test("plusieurs demandes à la suite : jamais deux teckels à la fois", async ({
 });
 
 test("mouvement réduit : la banderole s'affiche sans course", async ({ browser }) => {
-  const context = await browser.newContext({ storageState: "tests/.auth/practitioner.json", reducedMotion: "reduce" });
+  const context = await browser.newContext({ storageState: PRACTITIONER_STATE, reducedMotion: "reduce" });
   try {
     const page = await context.newPage();
     await page.goto("/dashboard", { waitUntil: "networkidle" });

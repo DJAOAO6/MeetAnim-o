@@ -2,6 +2,7 @@ import { expect, test } from "../helpers/test";
 import { neon } from "../helpers/sql";
 import { config } from "dotenv";
 import { BASE_URL } from "../helpers/base-url";
+import { actionIdsIn } from "../helpers/action-ids";
 
 config({ path: ".env.local" });
 const sql = neon(process.env.DATABASE_URL!);
@@ -59,8 +60,7 @@ test("SEC-16 — un visiteur ne lit pas l'emploi du temps hors de la fenêtre de
   let actionId = "";
   for (const chunk of [...new Set(html.match(/\/_next\/static\/[^"'\s]+\.js/g) ?? [])]) {
     const js = await (await fetch(`${BASE}${chunk}`)).text();
-    const match = /"([0-9a-f]{40,})":\{"name":"getOccupiedSlotsAction"\}/.exec(js);
-    if (match) actionId = match[1];
+    actionId = actionIdsIn(js).getOccupiedSlotsAction ?? actionId;
   }
   expect(actionId, "action getOccupiedSlotsAction trouvée").toBeTruthy();
 

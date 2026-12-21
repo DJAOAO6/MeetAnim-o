@@ -72,6 +72,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Compilation du serveur de test (NEXT_DIST_DIR, voir next.config.ts).
     ".next-e2e/**",
+    ".next-e2e-build/**",
+    ".next-e2e-file*/**",
   ]),
 ]);
 
