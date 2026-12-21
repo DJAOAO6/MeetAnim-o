@@ -49,7 +49,7 @@ test("sur téléphone, une fenêtre passe au-dessus de la barre du bas", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   // Sur téléphone, l'ajout passe par le « + » flottant, puis sa feuille.
-  await page.getByRole("button", { name: "Ajouter à l’agenda" }).click();
+  await page.getByRole("button", { name: /^Ajouter à l’agenda/ }).click();
   await page.getByRole("menuitem", { name: "Nouveau rendez-vous" }).click();
   await expect(page.getByRole("dialog", { name: "Nouveau rendez-vous" })).toBeVisible();
   const nav = (await page.getByRole("navigation", { name: "Navigation principale (mobile)" }).boundingBox())!;

@@ -1037,7 +1037,7 @@ body {
    suggestions ou une fenêtre ouverte les efface. Le contenu de la page vit
    dans <main class="isolate"> : aucun z-index de menu ne peut passer
    au-dessus d'eux, il faut donc qu'ils s'écartent. */
-body:has([role="menu"], [role="listbox"]:not([hidden], [hidden] *), [role="dialog"], [aria-modal="true"]) [data-floating-actions] {
+body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *), [role="dialog"], [aria-modal="true"]) [data-floating-actions] {
   visibility: hidden;
   opacity: 0;
 }

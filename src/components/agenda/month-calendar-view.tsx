@@ -28,10 +28,10 @@ export const kindDotColor: Record<DayItemKind, string> = {
 };
 
 const compactEventStyles: Record<DayItemKind, string> = {
-  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text",
-  domicile: "border-place-home bg-place-home-soft text-place-home-text",
+  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text max-xl:bg-[color-mix(in_srgb,var(--place-cabinet)_24%,var(--theme-surface))]",
+  domicile: "border-place-home bg-place-home-soft text-place-home-text max-xl:bg-[color-mix(in_srgb,var(--place-home)_24%,var(--theme-surface))]",
   pending: "border-animeo-accent bg-animeo-accent/12 text-animeo-warning",
-  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text",
+  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text max-xl:bg-[color-mix(in_srgb,var(--place-sector)_24%,var(--theme-surface))]",
 };
 
 const weekDayLabels = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -54,8 +54,8 @@ function sameDay(first: Date, second: Date) {
 
 export function CompactAppointment({ item }: { item: DayItem }) {
   return (
-    <div className={`truncate rounded-[4px] border-l-2 px-1.5 py-0.5 text-[11px] font-bold leading-tight ${compactEventStyles[item.sector ? "tournee" : item.kind]}`}>
-      <span className="font-black">{item.start}</span> {item.title}
+    <div className={`truncate rounded-[4px] border-l-2 px-1.5 py-0.5 text-[11px] font-bold leading-tight max-xl:rounded-md max-xl:font-semibold max-sm:text-clip max-sm:border-l-0 max-sm:px-1 max-sm:text-[10px] ${compactEventStyles[item.sector ? "tournee" : item.kind]}`}>
+      <span className="font-black max-lg:hidden">{item.start}</span> {item.title}
     </div>
   );
 }
@@ -84,23 +84,23 @@ export function MonthDayCell({ date, monthDate, appointments, tours, availabilit
       type="button"
       onClick={() => onSelect(date)}
       aria-label={`Voir le détail du ${date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}`}
-      className={`flex min-h-[92px] flex-col gap-1 border-b border-r border-animeo-border-soft p-1.5 text-left transition last:border-r-0 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark ${
-        isSelected ? "bg-animeo-soft" : agenda.isClosed ? "bg-animeo-surface-alt hover:bg-animeo-bg" : "bg-white hover:bg-animeo-bg"
+      className={`flex min-h-[92px] flex-col max-xl:min-w-0 gap-1 border-b border-r border-animeo-border-soft p-1.5 text-left transition last:border-r-0 max-xl:rounded-xl max-xl:border-0 max-sm:gap-0.5 max-sm:p-0.5 max-sm:pt-1 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark ${
+        isSelected ? "bg-animeo-soft max-xl:ring-2 max-xl:ring-inset max-xl:ring-animeo" : agenda.isClosed ? "bg-animeo-surface-alt hover:bg-animeo-bg" : "bg-white hover:bg-animeo-bg max-xl:hover:bg-animeo-soft"
       } ${!inCurrentMonth ? "opacity-45" : ""}`}
     >
-      <div className="flex items-center justify-between gap-1">
-        <span className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black ${isToday ? "bg-animeo text-white" : "text-animeo-dark"}`}>
+      <div className="flex items-center justify-between gap-1 max-xl:justify-center">
+        <span className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black max-xl:h-7 max-xl:w-7 max-xl:rounded-full max-xl:text-[13px] ${isToday ? "bg-animeo text-white" : "text-animeo-dark"}`}>
           {date.getDate()}
         </span>
-        {agenda.count > 0 ? <span className="text-[11px] font-extrabold text-animeo-muted">{agenda.count}</span> : null}
+        {agenda.count > 0 ? <span className="text-[11px] font-extrabold text-animeo-muted max-xl:hidden">{agenda.count}</span> : null}
       </div>
 
       {agenda.isClosed ? (
-        <span className="mt-1 text-[11px] font-medium text-animeo-subtle">Fermé</span>
+        <span className="mt-1 text-[11px] font-medium text-animeo-subtle max-sm:mt-0 max-sm:text-center max-sm:text-[10px]">Fermé</span>
       ) : (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 max-xl:min-w-0">
           {visibleItems.map((item) => <CompactAppointment key={item.id} item={item} />)}
-          {hiddenCount > 0 ? <span className="px-1.5 text-[11px] font-extrabold text-animeo">+ {hiddenCount} autre{hiddenCount > 1 ? "s" : ""}</span> : null}
+          {hiddenCount > 0 ? <span className="px-1.5 text-[11px] font-extrabold text-animeo max-sm:px-1 max-sm:text-center">+<span className="max-sm:hidden"> </span>{hiddenCount}<span className="max-sm:hidden"> autre{hiddenCount > 1 ? "s" : ""}</span></span> : null}
         </div>
       )}
     </button>
@@ -121,15 +121,15 @@ export function MonthCalendarView({ monthDate, appointments, tours, availability
   const days = getMonthGridDays(monthDate);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-animeo-border-soft">
-      <div className="grid grid-cols-7 border-b border-animeo-border-soft bg-animeo-surface-alt">
+    <div className="overflow-hidden rounded-2xl border border-animeo-border-soft max-xl:rounded-none max-xl:border-0 max-xl:p-0.5">
+      <div className="grid grid-cols-7 border-b border-animeo-border-soft bg-animeo-surface-alt max-xl:gap-1 max-xl:border-b-0 max-xl:bg-transparent">
         {weekDayLabels.map((label) => (
-          <span key={label} className="border-r border-animeo-border-soft px-2 py-2 text-center text-xs font-medium text-animeo-muted last:border-r-0">
+          <span key={label} className="border-r border-animeo-border-soft px-2 py-2 text-center text-xs font-medium text-animeo-muted last:border-r-0 max-xl:border-r-0 max-xl:lowercase max-sm:px-0 max-sm:text-[11px]">
             {label}
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div className="grid grid-cols-7 max-xl:gap-1">
         {days.map((date) => (
           <MonthDayCell
             key={date.toISOString()}

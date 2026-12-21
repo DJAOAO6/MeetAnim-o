@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, CalendarPlus, Lock, Plus } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
-import { ActionMenu } from "@/components/ui/action-menu";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import { tooltipBubbleClassName } from "@/components/ui/tooltip";
 
@@ -52,15 +51,20 @@ export function DashboardFloatingActions() {
 
   if (HIDDEN_ON_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return null;
 
+  // Agenda sous 1280 px (décision de Loïc, 2026-12-21) : un seul bouton « + »,
+  // qui porte aussi la gestion ; la pile reste celle de l'ordinateur.
+  const onAgenda = pathname === "/dashboard/agenda";
+
   return (
     <>
-      {pathname === "/dashboard/agenda" ? <AgendaMobileAdd /> : null}
+      {onAgenda ? <AgendaSpeedDial pendingCount={pendingCount} onManage={() => openManager()} /> : null}
       {/* Téléphone et petite tablette (décision de Loïc, 2026-12-16) : la
           gestion des rendez-vous a aussi son bouton flottant, au-dessus de la
-          barre du bas — et au-dessus du « + » sur l'agenda. */}
+          barre du bas ; sur l'agenda, elle est dans le « + ». */}
+      {onAgenda ? null : (
       <div
         data-floating-mobile
-        className={`fixed right-4 z-40 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:hidden ${pathname === "/dashboard/agenda" ? "max-sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : ""}`}
+        className="fixed right-4 z-40 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
         <button
           type="button"
@@ -76,6 +80,7 @@ export function DashboardFloatingActions() {
           ) : null}
         </button>
       </div>
+      )}
       {/* Masqué sous md : la barre de navigation du bas (MobileBottomNav) et
           le bouton principal de chaque page couvrent ces deux actions sur
           mobile, où ce cluster flottant recouvrait du contenu réel — ici les
@@ -97,7 +102,7 @@ export function DashboardFloatingActions() {
         ref={pileRef}
         data-floating-actions
         data-open={touchOpen}
-        className="group/fab fixed bottom-8 right-[calc(2rem+var(--scroll-lock-gap,0px))] z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 data-[open=true]:h-36 md:block"
+        className={`group/fab fixed bottom-8 right-[calc(2rem+var(--scroll-lock-gap,0px))] z-40 hidden h-16 w-16 hover:h-36 has-[:focus-visible]:h-36 data-[open=true]:h-36 ${onAgenda ? "xl:block" : "md:block"}`}
       >
         <FloatingAction
           label={`Gestion des rendez-vous${pendingCount > 0 ? ` — ${pendingCount} en attente` : ""}`}
@@ -123,51 +128,110 @@ export function DashboardFloatingActions() {
 }
 
 /**
- * Agenda sur téléphone : le « + » flottant est l'unique entrée pour ajouter
- * (PLAN-BOUTONS, 3.1). Il ouvre le même menu que le bouton double de la
- * barre sur ordinateur — nouveau rendez-vous, bloquer un créneau —, en
- * feuille basse. Au-dessus de la barre de navigation, sous `sm` seulement :
- * au-delà, la barre de l'agenda porte déjà ces deux actions.
+ * Agenda sur téléphone et tablette : le « + » de Google Agenda. Un appui
+ * empile trois actions nommées au-dessus du bouton, sous un voile ; le « + »
+ * tourne en croix. Le menu reste dans la page, `inert` quand il est fermé :
+ * les sélecteurs qui cherchent un menu ouvert écartent [inert].
  */
-function AgendaMobileAdd() {
+function AgendaSpeedDial({ pendingCount, onManage }: { pendingCount: number; onManage: () => void }) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // La dernière action, la plus proche du pouce, reçoit le focus.
+  useEffect(() => {
+    if (open) menuItems().at(-1)?.focus();
+  }, [open]);
+
+  function menuItems() {
+    return Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  }
+
+  function close() {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function choose(action: () => void) {
+    // Le focus d'abord rendu au bouton : la fenêtre qui s'ouvre l'y ramènera.
+    close();
+    action();
+  }
 
   function request(action: AgendaQuickAction) {
     window.dispatchEvent(new CustomEvent<AgendaQuickAction>(AGENDA_QUICK_ACTION_EVENT, { detail: action }));
   }
 
+  function handleKeyDown(event: KeyboardEvent) {
+    if (!open) return;
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); return; }
+    if (event.key === "Tab") { setOpen(false); return; }
+    const items = menuItems();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === "ArrowDown" ? (current + 1) % items.length
+      : event.key === "ArrowUp" ? (current <= 0 ? items.length : current) - 1
+        : event.key === "Home" ? 0
+          : event.key === "End" ? items.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    items[next]?.focus();
+  }
+
+  const actions: { label: string; icon: ReactNode; badge?: number; run: () => void }[] = [
+    { label: "Gestion des rendez-vous", icon: <CalendarCheck aria-hidden="true" className="h-5 w-5" />, badge: pendingCount, run: onManage },
+    { label: "Bloquer un créneau", icon: <Lock aria-hidden="true" className="h-5 w-5" />, run: () => request("block-slot") },
+    { label: "Nouveau rendez-vous", icon: <CalendarPlus aria-hidden="true" className="h-5 w-5" />, run: () => request("new-appointment") },
+  ];
+  const pendingLabel = pendingCount > 0 ? ` — ${pendingCount} demande${pendingCount > 1 ? "s" : ""} en attente` : "";
+
   return (
-    <div
-      ref={containerRef}
-      data-floating-mobile
-      className="fixed right-4 z-40 sm:hidden"
-      // Au-dessus de la barre du bas (58 px) et de la barre gestuelle du téléphone.
-      style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Ajouter à l’agenda"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-animeo text-white shadow-[0_10px_24px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark"
-      >
-        <Plus aria-hidden="true" className="h-6 w-6" strokeWidth={2.5} />
-      </button>
-      <ActionMenu
-        open={open}
-        onClose={(returnFocus) => { setOpen(false); if (returnFocus) triggerRef.current?.focus(); }}
-        label="Ajouter à l’agenda"
-        containerRef={containerRef}
-        side="top"
-        items={[
-          { label: "Nouveau rendez-vous", icon: <CalendarPlus aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => request("new-appointment") },
-          { label: "Bloquer un créneau", icon: <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => request("block-slot") },
-        ]}
+    <div className="xl:hidden" onKeyDown={handleKeyDown}>
+      <div
+        aria-hidden="true"
+        onClick={close}
+        className={`fixed inset-0 z-[60] bg-animeo-veil/60 transition-opacity duration-150 motion-reduce:transition-none ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
+      {/* Au-dessus de la barre du bas (58 px) et de la barre gestuelle ;
+          à partir de 768 px, plus de barre du bas. */}
+      <div
+        data-floating-mobile
+        className={`pointer-events-none fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex flex-col items-end gap-3 sm:right-6 md:right-8 md:bottom-[calc(2rem+env(safe-area-inset-bottom))] ${open ? "z-[61]" : "z-40"}`}
+      >
+        <div ref={menuRef} id="agenda-speed-dial" role="menu" aria-label="Ajouter à l’agenda" inert={!open} className="flex flex-col items-end gap-3">
+          {actions.map((action, index) => (
+            <button
+              key={action.label}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => choose(action.run)}
+              aria-label={action.badge ? `${action.label} — ${action.badge} en attente` : undefined}
+              // Les actions montent l'une après l'autre depuis le bouton ; elles partent ensemble.
+              style={{ transitionDelay: open ? `${(actions.length - 1 - index) * 35}ms` : "0ms" }}
+              className={`flex min-h-12 items-center gap-3 rounded-full border border-animeo-border bg-animeo-surface py-1.5 pl-5 pr-1.5 text-sm font-semibold text-animeo-dark shadow-menu transition-[opacity,transform] duration-150 ease-out hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark motion-reduce:transition-none ${open ? "pointer-events-auto opacity-100" : "translate-y-2 opacity-0"}`}
+            >
+              {action.badge ? <span aria-hidden="true" className="-mr-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-animeo-accent px-1.5 text-xs font-black text-animeo-on-accent">{action.badge}</span> : null}
+              {action.label}
+              <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-animeo-soft text-animeo">{action.icon}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => (open ? close() : setOpen(true))}
+          aria-label={open ? "Fermer le menu d’ajout" : `Ajouter à l’agenda${pendingLabel}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls="agenda-speed-dial"
+          className="pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full bg-animeo text-white shadow-[0_10px_24px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark"
+        >
+          <Plus aria-hidden="true" className={`h-6 w-6 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-45" : ""}`} strokeWidth={2.5} />
+          {pendingCount > 0 && !open ? (
+            <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-animeo-accent px-1.5 text-xs font-black text-animeo-on-accent">{pendingCount}</span>
+          ) : null}
+        </button>
+      </div>
     </div>
   );
 }

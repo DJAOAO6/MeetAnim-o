@@ -1,38 +1,81 @@
 import { expect, test, type Page } from "./helpers/test";
 
 /**
- * Agenda sur tablette et téléphone : colonnes jamais écrasées (la grille
- * défile dans sa carte, l'axe des heures et l'en-tête suivent), navigation
- * jour par jour à portée de pouce, cibles de 44 px.
+ * Agenda sur tablette et téléphone (façon Google Agenda, 2026-12-21) : les
+ * sept jours tiennent à l'écran sans défilement latéral, le « + » flottant
+ * porte les actions, navigation jour par jour à portée de pouce, 44 px.
  */
 async function pageOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
-test("tablette : la semaine défile dans sa carte, heures et en-tête suivent", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1000 });
+for (const width of [390, 768, 1024]) {
+  test(`${width} px : les sept jours de la semaine tiennent sans défilement latéral`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Semaine", exact: true }).click();
+    const layers = page.getByTestId("agenda-slot-layer");
+    await expect(layers).toHaveCount(7);
+    expect(await pageOverflow(page), "la page elle-même ne déborde pas").toBeLessThanOrEqual(0);
+
+    const scroller = page.getByTestId("agenda-grid-scroller");
+    expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth), "aucun défilement latéral").toBeLessThanOrEqual(0);
+
+    // Chaque jour est entier à l'écran, et l'en-tête aligné sur sa colonne.
+    const columns = await layers.evaluateAll((cells) => cells.map((cell) => { const box = cell.getBoundingClientRect(); return { x: box.x, right: box.right, width: box.width }; }));
+    for (const column of columns) {
+      expect(column.x).toBeGreaterThanOrEqual(0);
+      expect(column.right, "colonne entière").toBeLessThanOrEqual(width);
+      expect(column.width, "une colonne où viser du doigt").toBeGreaterThanOrEqual(40);
+    }
+    const headings = await page.getByTestId("agenda-day-heading").evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().x));
+    headings.forEach((x, index) => expect(Math.abs(x - columns[index].x), `jour ${index + 1} aligné`).toBeLessThan(6));
+  });
+}
+
+for (const width of [390, 768]) {
+  test(`${width} px : le « + » ouvre ses trois actions, au clavier comme au doigt`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+    const trigger = page.getByRole("button", { name: /^Ajouter à l’agenda/ });
+    const menu = page.getByRole("menu", { name: "Ajouter à l’agenda" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(menu, "fermé : hors d'atteinte").toHaveAttribute("inert", "");
+
+    await trigger.click();
+    const items = menu.getByRole("menuitem");
+    await expect(items).toHaveCount(3);
+    await expect(items.nth(0)).toHaveAccessibleName(/^Gestion des rendez-vous/);
+    await expect(items.nth(1)).toHaveAccessibleName("Bloquer un créneau");
+    await expect(items.nth(2)).toHaveAccessibleName("Nouveau rendez-vous");
+    await expect(items.nth(2), "la dernière action a le focus").toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(items.nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(items.nth(0), "on repart du début").toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger, "le focus revient au bouton").toBeFocused();
+
+    // Un appui à côté, sur le voile, referme.
+    await trigger.click();
+    await expect(page.getByRole("button", { name: "Fermer le menu d’ajout" })).toBeVisible();
+    await page.mouse.click(20, 400);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await trigger.click();
+    await items.nth(1).click();
+    await expect(page.getByRole("dialog", { name: /Bloquer/ })).toBeVisible();
+  });
+}
+
+test("ordinateur : pas de « + » flottant, la pile et le bouton double restent", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Semaine", exact: true }).click();
-  const scroller = page.getByTestId("agenda-grid-scroller");
-  await scroller.scrollIntoViewIfNeeded();
-  expect(await pageOverflow(page), "la page elle-même ne déborde pas").toBeLessThanOrEqual(0);
-
-  const widths = await page.getByTestId("agenda-slot-layer").evaluateAll((layers) => layers.map((layer) => layer.getBoundingClientRect().width));
-  expect(widths.length).toBe(7);
-  for (const width of widths) expect(width, "une colonne lisible").toBeGreaterThanOrEqual(88);
-  expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), "la grille défile latéralement").toBe(true);
-
-  await scroller.evaluate((el) => { el.scrollLeft = 0; el.dispatchEvent(new Event("scroll")); });
-  const timeBefore = (await page.getByTestId("agenda-time-column").boundingBox())!.x;
-  await scroller.evaluate((el) => { el.scrollLeft = 120; el.dispatchEvent(new Event("scroll")); });
-  await page.waitForTimeout(50);
-  const timeAfter = (await page.getByTestId("agenda-time-column").boundingBox())!.x;
-  expect(Math.abs(timeAfter - timeBefore), "l'axe des heures reste en place").toBeLessThan(1);
-
-  // Chaque jour de l'en-tête reste aligné sur sa colonne.
-  const headings = await page.getByTestId("agenda-day-heading").evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().x));
-  const columns = await page.getByTestId("agenda-slot-layer").evaluateAll((layers) => layers.map((layer) => layer.getBoundingClientRect().x));
-  headings.forEach((x, index) => expect(Math.abs(x - columns[index]), `jour ${index + 1} aligné`).toBeLessThan(6));
+  await expect(page.getByRole("button", { name: /^Ajouter à l’agenda/ })).toHaveCount(0);
+  await expect(page.locator("[data-floating-actions]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Autres actions d’ajout" })).toBeVisible();
 });
 
 test("bureau : la semaine tient sans défilement latéral", async ({ page }) => {

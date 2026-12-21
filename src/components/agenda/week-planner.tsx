@@ -84,10 +84,19 @@ type WeekPlannerProps = {
 };
 
 const TIME_COLUMN_WIDTH = 56;
+/** La colonne des heures, plus étroite sur téléphone : la semaine y tient en entier. */
+const TIME_COLUMN_CLASS = "[--time-column:56px] max-sm:[--time-column:40px]";
+const TIME_COLUMN_VAR = "var(--time-column)";
+/** Sa largeur réelle, pour convertir la position du doigt en jour. */
+function timeColumnWidth(grid: HTMLElement): number {
+  return Number.parseFloat(getComputedStyle(grid).getPropertyValue("--time-column")) || TIME_COLUMN_WIDTH;
+}
+/** Sous cette largeur de colonne, les trois boutons d'une demande ne se touchent plus : un appui ouvre la carte. */
+const NARROW_DAY_COLUMN = 84;
 /**
- * Largeur minimale d'une colonne de jour. En deçà (tablette, barre latérale
- * ouverte), la grille défile latéralement dans sa carte plutôt que de
- * réduire les rendez-vous à une lettre ; l'axe des heures reste en place.
+ * Largeur minimale d'une colonne de jour, sur ordinateur seulement. En deçà,
+ * la grille défile latéralement dans sa carte ; l'axe des heures reste en
+ * place. Sous 1280 px, les sept jours tiennent toujours à l'écran.
  */
 const MIN_DAY_COLUMN_WIDTH = 92;
 const SNAP_MINUTES = 15;
@@ -120,6 +129,12 @@ const FULL_EVENT_HEIGHT = 48;
  * marquée à chaque heure quand l'intervalle est plus court qu'une heure.
  */
 function gridLines(rowHeight: number, slotMinutes: number, pxPerMinute: number): React.CSSProperties {
+  const lines = fullGridLines(rowHeight, slotMinutes, pxPerMinute);
+  // En variables : sous 1280 px, des cases d'une heure remplacent ces lignes.
+  return { "--grid-lines": lines.backgroundImage, "--grid-size": lines.backgroundSize } as React.CSSProperties;
+}
+
+function fullGridLines(rowHeight: number, slotMinutes: number, pxPerMinute: number): { backgroundImage: string; backgroundSize: string } {
   const row = `linear-gradient(to bottom, transparent ${rowHeight - 1}px, var(--theme-border-soft) ${rowHeight - 1}px)`;
   if (slotMinutes >= 60) return { backgroundImage: row, backgroundSize: `100% ${rowHeight}px` };
   const hour = pxPerMinute * 60;
@@ -168,11 +183,11 @@ const eventModes: Record<EventKind, { icon: typeof PawPrint; label: string }> = 
 };
 
 const eventStyles: Record<EventKind, string> = {
-  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text",
-  domicile: "border-place-home bg-place-home-soft text-place-home-text",
+  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text max-xl:bg-[color-mix(in_srgb,var(--place-cabinet)_24%,var(--theme-surface))]",
+  domicile: "border-place-home bg-place-home-soft text-place-home-text max-xl:bg-[color-mix(in_srgb,var(--place-home)_24%,var(--theme-surface))]",
   pending: "border-dashed border-animeo-accent bg-animeo-warning-soft/55 text-animeo-warning backdrop-blur-[1px]",
   unavailable: "border-animeo-subtle bg-animeo-surface-alt text-animeo-muted",
-  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text",
+  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text max-xl:bg-[color-mix(in_srgb,var(--place-sector)_24%,var(--theme-surface))]",
 };
 
 /** Un rendez-vous pris en secteur se montre aux couleurs du secteur, pas à celles du domicile. */
@@ -240,8 +255,9 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
   const [selection, setSelection] = useState<{ event: CalendarEvent; anchorRect: DOMRect } | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const isDayView = dates.length === 1;
-  const gridTemplateColumns = `${TIME_COLUMN_WIDTH}px repeat(${dates.length}, minmax(0,1fr))`;
+  const gridTemplateColumns = `${TIME_COLUMN_VAR} repeat(${dates.length}, minmax(0,1fr))`;
   const minGridWidth = isDayView ? undefined : TIME_COLUMN_WIDTH + dates.length * MIN_DAY_COLUMN_WIDTH;
+  const gridStyle = { gridTemplateColumns, "--grid-min": minGridWidth ? `${minGridWidth}px` : "auto" } as React.CSSProperties;
 
   // Défilement latéral : la grille défile dans son propre conteneur, et
   // l'en-tête des jours (collé en haut de la page, donc hors de ce
@@ -262,7 +278,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     if (!scroller) return;
     const today = dates.findIndex(isReferenceDay);
     const overflow = scroller.scrollWidth - scroller.clientWidth;
-    scroller.scrollLeft = overflow > 0 && today > 0 ? Math.min(overflow, today * ((scroller.scrollWidth - TIME_COLUMN_WIDTH) / dates.length)) : 0;
+    scroller.scrollLeft = overflow > 0 && today > 0 ? Math.min(overflow, today * ((scroller.scrollWidth - timeColumnWidth(scroller)) / dates.length)) : 0;
     syncHeader();
     // Seulement quand la période change, pas à chaque rendu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -384,9 +400,9 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     const selected = selectionFromClick(day, minutes, bounds);
     if (!selected) return;
     const grid = gridRef.current.getBoundingClientRect();
-    const columnWidth = (grid.width - TIME_COLUMN_WIDTH) / dates.length;
+    const columnWidth = (grid.width - timeColumnWidth(gridRef.current)) / dates.length;
     const rect = new DOMRect(
-      grid.left + TIME_COLUMN_WIDTH + day * columnWidth,
+      grid.left + timeColumnWidth(gridRef.current) + day * columnWidth,
       grid.top + (selected.startMinutes - startHour * 60) * pxPerMinute,
       columnWidth,
       (selected.endMinutes - selected.startMinutes) * pxPerMinute,
@@ -403,6 +419,14 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
   }, [keyboardCursor]);
   const now = useCurrentTime();
   const gridRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const observer = new ResizeObserver(() => setNarrow((grid.clientWidth - timeColumnWidth(grid)) / dates.length < NARROW_DAY_COLUMN));
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [dates.length]);
   const dragRef = useRef<DragState | null>(null);
   const justDraggedRef = useRef(false);
   // Seul le clic émis au relâchement est ignoré : un rendez-vous lâché
@@ -527,8 +551,9 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
         justDraggedRef.current = true;
       }
       const gridRect = gridRef.current.getBoundingClientRect();
-      const columnWidth = (gridRect.width - TIME_COLUMN_WIDTH) / dates.length;
-      const relativeX = moveEvent.clientX - gridRect.left - TIME_COLUMN_WIDTH;
+      const timeColumn = timeColumnWidth(gridRef.current);
+      const columnWidth = (gridRect.width - timeColumn) / dates.length;
+      const relativeX = moveEvent.clientX - gridRect.left - timeColumn;
       const day = Math.min(dates.length - 1, Math.max(0, Math.floor(relativeX / columnWidth)));
       const pointerAbsoluteMinutes = startHour * 60 + ((moveEvent.clientY - gridRect.top) / hourHeight) * 60;
       const rawMinutes = pointerAbsoluteMinutes - grabOffsetMinutes;
@@ -720,7 +745,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
       {/* overflow-clip et non overflow-hidden : les deux découpent les coins
           arrondis, mais seul le second crée un conteneur de défilement — qui
           empêcherait l'en-tête des jours de rester collé en haut de la page. */}
-      <Card className="overflow-clip">
+      <Card className="overflow-clip max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none">
         {/* Défilement vertical : celui de la page, pour que l'en-tête des
             jours reste collé en haut (sous la barre du téléphone). Défilement
             latéral : seulement quand les colonnes passeraient sous
@@ -741,34 +766,34 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
           }}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setKeyboardCursor(null); }}
           onKeyDown={handleGridKeyDown}
-          className="relative outline-none"
+          className={`relative outline-none ${TIME_COLUMN_CLASS}`}
         >
           <p id={keyboardHintId} className="sr-only">Flèches : passer d’un créneau à l’autre. Entrée : actions du créneau.</p>
           <p aria-live="polite" className="sr-only">{keyboardCursor ? describeCursor(keyboardCursor) : ""}</p>
           <div>
             <div
-              className="sticky top-16 z-[32] overflow-clip border-b border-animeo-border bg-animeo-surface-alt md:top-[var(--topbar-bottom)]"
+              className="sticky top-16 z-[32] overflow-clip border-b border-animeo-border bg-animeo-surface-alt md:top-[var(--topbar-bottom)] max-xl:border-b-0 max-xl:bg-animeo-bg"
               data-testid="agenda-day-header"
             >
               {isDayView && onShiftDay ? <DayStrip date={dates[0]} onShift={onShiftDay} /> : null}
               {isDayView && onShiftDay && tourBandEvents.length > 0 ? (
-                <div className="px-1.5 pb-1.5 md:hidden"><TourBand events={tourBandEvents} onSelect={onSelectTour} /></div>
+                <div className="px-1.5 pb-1.5 xl:hidden"><TourBand events={tourBandEvents} onSelect={onSelectTour} /></div>
               ) : null}
               <div
                 ref={headerTrackRef}
-                className={`grid will-change-transform ${isDayView && onShiftDay ? "max-md:hidden" : ""}`}
-                style={{ gridTemplateColumns, minWidth: minGridWidth }}
+                className={`grid will-change-transform xl:min-w-[var(--grid-min)] ${isDayView && onShiftDay ? "max-xl:hidden" : ""}`}
+                style={gridStyle}
               >
-              <div ref={headerCornerRef} className="relative z-[1] border-r border-animeo-border bg-animeo-surface-alt" />
+              <div ref={headerCornerRef} className="relative z-[1] border-r border-animeo-border bg-animeo-surface-alt max-xl:border-r-0 max-xl:bg-animeo-bg" />
               {dates.map((date, dayIndex) => {
                 const active = isReferenceDay(date);
 
                 return (
-                  <div key={date.toISOString()} className="border-r border-animeo-border px-2 py-3 text-center last:border-r-0" data-testid="agenda-day-heading">
-                    <p className="text-xs font-medium text-animeo-muted">
+                  <div key={date.toISOString()} className="border-r border-animeo-border px-2 py-3 text-center last:border-r-0 max-xl:min-w-0 max-xl:border-r-0 max-xl:px-1 max-xl:py-2 max-sm:px-0.5" data-testid="agenda-day-heading">
+                    <p className={`text-xs font-medium text-animeo-muted max-xl:lowercase ${active ? "max-xl:font-bold max-xl:text-animeo" : ""}`}>
                       {dayFormatter.format(date).replace(".", "")}
                     </p>
-                    <span className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black ${active ? "bg-animeo text-white" : "text-animeo-dark"}`}>
+                    <span className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black max-xl:mt-0.5 max-xl:h-9 max-xl:w-9 max-xl:rounded-full max-xl:text-lg max-xl:tabular-nums ${active ? "bg-animeo text-white" : "text-animeo-dark"}`}>
                       {date.getDate()}
                     </span>
                     <TourBand events={tourBandEvents.filter((event) => event.day === dayIndex)} onSelect={onSelectTour} />
@@ -783,13 +808,13 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
               onScroll={minGridWidth ? syncHeader : undefined}
               // overflow-y-hidden : un défilement latéral ne doit jamais
               // ajouter un ascenseur vertical dans la carte.
-              className={minGridWidth ? "overflow-x-auto overflow-y-hidden overscroll-x-contain" : undefined}
+              className={minGridWidth ? "overflow-x-auto overflow-y-hidden overscroll-x-contain max-xl:overflow-clip" : undefined}
               // Une semaine sans rendez-vous n'a rien à atteindre au clavier :
               // la zone elle-même doit pouvoir défiler aux flèches.
               tabIndex={minGridWidth ? 0 : undefined}
               data-testid="agenda-grid-scroller"
             >
-            <div ref={gridRef} className="relative grid" style={{ gridTemplateColumns, minWidth: minGridWidth }}>
+            <div ref={gridRef} className="relative grid xl:min-w-[var(--grid-min)]" style={gridStyle}>
               <TimeColumn
                 startHour={startHour}
                 endHour={endHour}
@@ -810,6 +835,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                   slotMinutes={display.slotMinutes}
                   rowHeight={rowHeightFor(display)}
                   showClosedZones={display.showClosedZones}
+                  narrow={narrow}
                   keyboardCursor={keyboardCursor && keyboardCursor.day === dayIndex ? keyboardCursor.minutes : null}
                   events={allEvents.filter((event) => event.day === dayIndex && event.kind !== "tournee")}
                   draggedEventId={drag?.event.id ?? null}
@@ -836,8 +862,8 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                   style={{
                     top: ((drag.kind === "move" ? drag.currentStartMinutes : toMinutes(drag.event.start)) - startHour * 60) * pxPerMinute,
                     height: (drag.kind === "resize" ? drag.currentDuration : drag.event.duration) * pxPerMinute,
-                    left: `calc(${TIME_COLUMN_WIDTH}px + ${drag.kind === "move" ? drag.currentDay : drag.event.day} * (100% - ${TIME_COLUMN_WIDTH}px) / ${dates.length})`,
-                    width: `calc((100% - ${TIME_COLUMN_WIDTH}px) / ${dates.length})`,
+                    left: `calc(${TIME_COLUMN_VAR} + ${drag.kind === "move" ? drag.currentDay : drag.event.day} * (100% - ${TIME_COLUMN_VAR}) / ${dates.length})`,
+                    width: `calc((100% - ${TIME_COLUMN_VAR}) / ${dates.length})`,
                   }}
                 >
                   <div className={`h-full overflow-hidden rounded-xl border-2 border-dashed p-1.5 text-[11px] font-bold leading-tight ${dragValid ? "border-animeo bg-animeo/10 text-animeo-dark" : "border-animeo-error bg-animeo-error/10 text-animeo-danger"}`}>
@@ -906,10 +932,10 @@ function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (to
               title={`${event.title} · ${event.start} – ${end} · ${event.location ?? ""}`}
               aria-label={`Intervention ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
               data-testid="agenda-tour-band"
-              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-place-sector bg-place-sector-soft px-1.5 py-1 text-[11px] font-semibold text-place-sector-text transition hover:brightness-95"
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-place-sector bg-place-sector-soft px-1.5 py-1 text-[11px] font-semibold text-place-sector-text transition hover:brightness-95 max-xl:@max-[5rem]:px-0.5 max-sm:@max-[5rem]:border-l-2 max-sm:@max-[5rem]:px-0"
             >
-              <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.25} />
-              <span className="truncate">{event.title}</span>
+              <MapPin aria-hidden="true" className="h-3 w-3 shrink-0 max-xl:@max-[5rem]:hidden" strokeWidth={2.25} />
+              <span className="truncate max-xl:@max-[5rem]:line-clamp-2 max-xl:@max-[5rem]:whitespace-normal max-xl:@max-[5rem]:text-[10px] max-xl:@max-[5rem]:leading-tight max-xl:@max-[5rem]:[overflow-wrap:anywhere] max-sm:@max-[5rem]:tracking-tighter">{event.title}</span>
               <span className="ml-auto hidden shrink-0 font-medium tabular-nums @min-[9rem]:inline">{event.start}–{end}</span>
             </button>
           </li>
@@ -923,8 +949,8 @@ function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (to
  * Vue Jour sur téléphone (lot 2, A08, maquette validée) : « ‹ Lundi
  * 7 décembre › », puis la semaine en sept cases, chacune avec une à trois
  * pastilles selon le nombre de rendez-vous du jour. On voit d'un coup d'œil
- * les jours chargés et on y saute d'un appui. Au-delà du téléphone,
- * l'en-tête habituel reprend.
+ * les jours chargés et on y saute d'un appui. Tablette comprise ; sur
+ * ordinateur, l'en-tête habituel reprend.
  */
 function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => void }) {
   const { appointments } = useAppointments();
@@ -941,8 +967,9 @@ function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => v
   }
   const title = stripDateFormatter.format(date);
   return (
-    <nav aria-label="Changer de jour" className="space-y-1.5 px-1.5 py-1.5 md:hidden" data-testid="agenda-day-strip">
-      <div className="flex items-center gap-1">
+    <nav aria-label="Changer de jour" className="space-y-1.5 px-1.5 py-1.5 xl:hidden" data-testid="agenda-day-strip">
+      {/* Tablette : la barre de l'agenda porte déjà la date et les flèches. */}
+      <div className="flex items-center gap-1 md:hidden">
         <IconButton label="Jour précédent" onClick={() => onShift(-1)} tooltipSide="bottom" tooltipAlign="start">
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
         </IconButton>
@@ -966,12 +993,11 @@ function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => v
               aria-pressed={current}
               aria-label={`Afficher ${stripDateFormatter.format(day)}${count ? `, ${count} rendez-vous` : ""}`}
               onClick={() => { if (!current) onShift(delta); }}
-              className={`flex min-h-[3.25rem] flex-col items-center justify-center rounded-lg border transition ${
-                current ? "border-animeo bg-animeo-soft" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"
-              }`}
+              className={`flex min-h-[3.75rem] flex-col items-center justify-center rounded-lg transition ${current ? "" : "hover:bg-animeo-soft"}`}
             >
-              <span className={`text-[11px] ${today ? "font-semibold text-animeo" : "text-animeo-muted"}`}>{weekday}</span>
-              <span className="text-[15px] font-semibold tabular-nums text-animeo-dark">{day.getDate()}</span>
+              {/* Choisi : pastille pleine. Aujourd'hui : numéro cerclé et jour en couleur. */}
+              <span className={`text-[11px] lowercase ${today ? "font-bold text-animeo" : "text-animeo-muted"}`}>{weekday}</span>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[15px] font-bold tabular-nums ${current ? "bg-animeo text-white" : today ? "text-animeo ring-2 ring-inset ring-animeo" : "text-animeo-dark"}`}>{day.getDate()}</span>
               <span aria-hidden="true" className="mt-0.5 flex h-1 justify-center gap-0.5">
                 {Array.from({ length: Math.min(3, count) }, (_, index) => <span key={index} className="h-1 w-1 rounded-full bg-animeo-muted" />)}
               </span>
@@ -998,7 +1024,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   // modeste : au-dessus des colonnes, sous les rendez-vous sélectionnés.
   return (
     <div
-      className="sticky left-0 z-20 border-r border-animeo-border bg-animeo-surface-alt"
+      className="sticky left-0 z-20 border-r border-animeo-border bg-animeo-surface-alt max-xl:border-r-0 max-xl:bg-animeo-bg"
       style={{ height: plannerHeight }}
       data-testid="agenda-time-column"
     >
@@ -1008,7 +1034,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
       {timeLabels(startHour, endHour).map((minutes, index, all) => (
         <span
           key={minutes}
-          className={`absolute right-3 text-[11px] font-bold text-animeo-muted ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
+          className={`absolute right-3 max-sm:right-1 text-[11px] font-bold text-animeo-muted ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
           style={{ top: (minutes - startHour * 60) * pxPerMinute }}
         >
           {minutesToTime(minutes)}
@@ -1018,7 +1044,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
           qu'elle recouvre, pour rester lisible. */}
       {showNow ? (
         <span
-          className="absolute right-1.5 z-10 -translate-y-1/2 rounded-md bg-animeo-accent px-1.5 py-0.5 text-[11px] font-black tabular-nums text-animeo-on-accent shadow-sm"
+          className="absolute right-1.5 max-sm:right-0 max-sm:px-1 z-10 -translate-y-1/2 rounded-md bg-animeo-accent px-1.5 py-0.5 text-[11px] font-black tabular-nums text-animeo-on-accent shadow-sm"
           style={{ top: (nowMinutes - startHour * 60) * pxPerMinute }}
           data-testid="agenda-now-label"
         >
@@ -1029,7 +1055,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   );
 }
 
-function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
+function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, narrow, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
   date: Date;
   now: Date | null;
   availability: AvailabilitySettings;
@@ -1040,6 +1066,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
   slotMinutes: number;
   rowHeight: number;
   showClosedZones: boolean;
+  narrow: boolean;
   /** Case active au clavier dans cette colonne (minutes), sinon null. */
   keyboardCursor: number | null;
   events: CalendarEvent[];
@@ -1092,9 +1119,16 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
 
   return (
     <div
-      className="relative border-r border-animeo-border last:border-r-0"
+      className="relative border-r border-animeo-border last:border-r-0 [background-image:var(--grid-lines)] [background-size:var(--grid-size)] max-xl:border-r-0 max-xl:bg-none!"
       style={{ height: plannerHeight, ...gridLines(rowHeight, slotMinutes, pxPerMinute) }}
     >
+      {/* Sous 1280 px : une case arrondie par heure, sur le fond de la page.
+          Décor seulement, l'appui passe à la couche de sélection. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 xl:hidden">
+        {Array.from({ length: Math.max(0, endHour - startHour) }, (_, index) => (
+          <div key={index} className="absolute inset-x-px rounded-lg bg-animeo-surface sm:inset-x-0.5" style={{ top: index * pxPerMinute * 60 + 1, height: pxPerMinute * 60 - 2 }} />
+        ))}
+      </div>
       {showTimeLine ? (
         <div
           aria-hidden="true"
@@ -1119,7 +1153,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           style={{ top: (range.start - startHour * 60) * pxPerMinute, height: (range.end - range.start) * pxPerMinute }}
         >
           {showClosedZones && !dayAvailability.open && range.start === startHour * 60 && range.end === endHour * 60 ? (
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-animeo-surface/85 px-3 py-1 text-xs font-medium text-animeo-muted">
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-animeo-surface/85 px-3 max-sm:px-1 max-sm:text-[10px] py-1 text-xs font-medium text-animeo-muted">
               Fermé
             </span>
           ) : null}
@@ -1158,6 +1192,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           plannerHeight={plannerHeight}
           pxPerMinute={pxPerMinute}
           columnLayout={layout.get(event.id) ?? { column: 0, columns: 1 }}
+          narrow={narrow}
           isDragging={event.id === draggedEventId}
           onPendingAction={onPendingAction}
           onSelectEvent={onSelectEvent}
@@ -1205,12 +1240,14 @@ function OutsideRangeMarker({ position, items, hour, onSelectEvent }: {
   );
 }
 
-function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false, focusHighlighted = false }: {
+function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, narrow, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false, focusHighlighted = false }: {
   event: CalendarEvent;
   startHour: number;
   plannerHeight: number;
   pxPerMinute: number;
   columnLayout: { column: number; columns: number };
+  /** Colonne trop étroite pour des boutons (semaine sur téléphone). */
+  narrow: boolean;
   isDragging: boolean;
   onPendingAction: WeekPlannerProps["onPendingAction"];
   onSelectEvent: (event: CalendarEvent, anchorRect: DOMRect) => void;
@@ -1269,7 +1306,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   // Partagée avec un autre rendez-vous, la carte est trop étroite pour trois
   // boutons lisibles : un clic l'ouvre, comme les autres.
   // Un horaire en option (C8) n'a pas ces boutons : on en retient un dans la demande.
-  const showPendingActions = isPending && !event.option && height >= PENDING_ACTIONS_MIN_HEIGHT && columnLayout.columns === 1;
+  const showPendingActions = isPending && !event.option && height >= PENDING_ACTIONS_MIN_HEIGHT && columnLayout.columns === 1 && !narrow;
   const optionLabel = event.option ? `Option ${event.option.rank}/${event.option.count}` : null;
   const selectableLabel = event.option
     ? `Ouvrir la demande ${deNom(event.client ?? "ce client")} : option ${event.option.rank} sur ${event.option.count} à ${event.start}`
@@ -1286,25 +1323,28 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   const ModeIcon = mode.icon;
   const name = optionLabel ? `${optionLabel} · ${event.client ?? event.animal ?? ""}` : (isUnavailable || isTournee ? event.title : event.animal) ?? mode.label;
   // Un horaire en option : son rang ne se coupe jamais, même dans une colonne étroite.
+  const visualHeight = height - inset * 2;
+  const size = visualHeight < TINY_EVENT_HEIGHT ? "tiny" : visualHeight < FULL_EVENT_HEIGHT ? "medium" : "full";
+  // Colonne étroite : le nom passe à la ligne plutôt que de s'arrêter à trois lettres.
+  const nameClassName = `truncate ${narrow && size !== "tiny" ? "whitespace-normal! text-[11px] leading-[1.15] [overflow-wrap:anywhere] @max-[3.4rem]:whitespace-nowrap! @max-[3.4rem]:text-clip @max-[3.4rem]:text-[10px] @max-[3.4rem]:tracking-tight" : ""}`;
   const nameNode = event.option ? (
     <>
       <span className="shrink-0"><span className="hidden @min-[6rem]:inline">Option </span>{event.option.rank}/{event.option.count}</span>
-      <span className="truncate">· {event.client ?? event.animal ?? ""}</span>
+      <span className={`truncate ${narrow ? "@max-[3.4rem]:hidden" : ""}`}>· {event.client ?? event.animal ?? ""}</span>
     </>
   ) : event.animal && !isUnavailable && !isTournee ? (
     <>
       {/* L'espèce se voit d'un coup d'œil : silhouette dessinée par Pauline,
           puis son nom quand la carte a la place. */}
-      <SpeciesGlyph species={event.species} className="hidden h-3.5 w-3.5 @min-[4rem]:inline-block" />
-      <span className="truncate">{name}{event.species ? <span className="hidden font-normal @min-[7rem]:inline"> · {event.species}</span> : null}</span>
+      {/* Semaine sur téléphone : la largeur va au nom, l'espèce est dans la fiche. */}
+      <span className={narrow ? "hidden @min-[3.4rem]:contents" : "contents"}><SpeciesGlyph species={event.species} className="hidden h-3.5 w-3.5 @min-[4rem]:inline-block" /></span>
+      <span className={nameClassName}>{name}{event.species ? <span className="hidden font-normal @min-[7rem]:inline"> · {event.species}</span> : null}</span>
     </>
-  ) : <span className="truncate">{name}</span>;
+  ) : <span className={nameClassName}>{name}</span>;
   const end = minutesToTime(toMinutes(event.start) + event.duration);
-  const visualHeight = height - inset * 2;
-  const size = visualHeight < TINY_EVENT_HEIGHT ? "tiny" : visualHeight < FULL_EVENT_HEIGHT ? "medium" : "full";
   // Une ligne n'apparaît que si elle tient entière, boutons d'une demande compris.
-  const showClient = visualHeight >= 54 && (!showPendingActions || visualHeight >= 86);
-  const showLocation = visualHeight >= 68 && !showPendingActions;
+  const showClient = !narrow && visualHeight >= 54 && (!showPendingActions || visualHeight >= 86);
+  const showLocation = !narrow && visualHeight >= 68 && !showPendingActions;
   // Tout ce que la carte ne montre pas faute de place, en bulle au survol.
   const summary = [`${event.start} – ${end}`, name, event.species, event.client, mode.label, event.location].filter(Boolean).join(" · ");
 
@@ -1351,7 +1391,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       data-option={event.option ? `${event.option.rank}/${event.option.count}` : undefined}
       title={size === "full" && showLocation && columnLayout.columns === 1 ? undefined : summary}
       data-size={size}
-      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[lookOf(event)]} ${
+      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight max-sm:border-l-[3px] ${size === "tiny" ? "rounded-md px-1.5" : `rounded-lg py-1 ${narrow ? "px-1 max-sm:pl-0.5 max-sm:pr-0" : "px-1.5"}`} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[lookOf(event)]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
       } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}
@@ -1359,8 +1399,8 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       style={{
         top: position.top + inset,
         height: height - inset * 2,
-        left: `calc(${column * columnWidthPercent}% + 3px)`,
-        width: `calc(${columnWidthPercent}% - 6px)`,
+        left: `calc(${column * columnWidthPercent}% + ${narrow ? 1 : 3}px)`,
+        width: `calc(${columnWidthPercent}% - ${narrow ? 2 : 6}px)`,
         // Cible tactile WCAG (24px) : sur des créneaux très chargés, la largeur
         // calculée par colonne peut descendre bien en-dessous — AUDIT_COMPLET.md
         // P3-30. minWidth prime sur width sans casser le calcul par pourcentage

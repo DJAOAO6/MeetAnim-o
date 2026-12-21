@@ -168,7 +168,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
     if (!hasSelection) return;
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelector('[role="menu"]')) return;
+      if (document.querySelector('[role="menu"]:not([inert])')) return;
       const dialogs = document.querySelectorAll('[role="dialog"]');
       if (!dialogs[dialogs.length - 1]?.querySelector("[data-manager-root]")) return;
       event.stopPropagation();

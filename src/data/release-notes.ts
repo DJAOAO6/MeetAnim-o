@@ -10,6 +10,13 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-21-agenda-telephone",
+    items: [
+      "Agenda sur téléphone et tablette : la semaine entière tient à l’écran, le mois s’affiche en couleurs.",
+      "Un bouton « + » dans l’agenda : nouveau rendez-vous, créneau bloqué, demandes à traiter.",
+    ],
+  },
+  {
     id: "2026-12-21-themes",
     items: [
       "Huit nouveaux thèmes de couleurs, en clair et en sombre (Paramètres, Apparence).",

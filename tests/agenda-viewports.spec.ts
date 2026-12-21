@@ -32,10 +32,12 @@ for (const viewport of VIEWPORTS) {
     // Les actions principales sont entières à l'écran. « Bloquer un
     // créneau » est rangé dans un menu : celui du bouton double sur
     // ordinateur (son chevron doit être à l'écran), celui du « + » flottant
-    // sur téléphone — où la barre ne porte plus aucune action d'ajout.
-    const actions = phone ? [/^Ajouter à l’agenda$/, /^Affichage$/] : [/^Nouveau rendez-vous$/, /^Autres actions d’ajout$/, /^Affichage$/];
-    if (phone) {
-      const toolbar = page.getByRole("button", { name: "Aujourd’hui" }).locator("xpath=ancestor::div[contains(@class,'rounded-')][1]");
+    // sous 1280 px — où la barre ne porte plus aucune action d'ajout.
+    const compact = viewport.width < 1280;
+    const actions = compact ? [/^Ajouter à l’agenda/, /^Affichage$/] : [/^Nouveau rendez-vous$/, /^Autres actions d’ajout$/, /^Affichage$/];
+    if (compact) {
+      const toolbar = page.getByTestId("agenda-toolbar");
+      await expect(toolbar).toBeVisible();
       await expect(toolbar.getByRole("button", { name: /^(Nouveau|Bloquer)/ }).filter({ visible: true })).toHaveCount(0);
     }
     for (const name of actions) {
@@ -46,9 +48,9 @@ for (const viewport of VIEWPORTS) {
       expect(box.x + box.width, `${name} entier`).toBeLessThanOrEqual(viewport.width);
     }
 
-    // Colonnes lisibles.
+    // Colonnes lisibles ; sous 1280 px, sept jours tiennent à l'écran.
     const widths = await page.getByTestId("agenda-slot-layer").evaluateAll((layers) => layers.map((layer) => layer.getBoundingClientRect().width));
-    for (const width of widths) expect(width).toBeGreaterThanOrEqual(88);
+    for (const width of widths) expect(width).toBeGreaterThanOrEqual(compact ? 40 : 88);
 
     // L'en-tête des jours reste en haut quand la page défile.
     const header = page.getByTestId("agenda-day-header");

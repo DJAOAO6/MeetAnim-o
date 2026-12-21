@@ -5,7 +5,7 @@ import type { Appointment } from "@/data/appointments";
 import { RequestExpiryBadge, RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
@@ -706,7 +706,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       // Ordinateur (phase 6) : plus de carte autour des commandes. Une ligne
       // pour la période et les actions, une ligne fine pour la légende, puis
       // la grille — contre quatre rangées encadrées auparavant.
-      <div className="@container mb-4 max-sm:rounded-[var(--theme-card-radius,18px)] max-sm:border max-sm:border-animeo-border max-sm:bg-animeo-surface max-sm:p-3">
+      <div className="@container mb-4" data-testid="agenda-toolbar">
         {/* Une ou deux rangées selon la largeur réellement disponible (la
             barre latérale ouverte ou non compte), jamais selon la longueur du
             titre : changer de vue ne fait plus sauter les boutons. 67rem :
@@ -717,16 +717,25 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
             {/* Les flèches sont des icônes universelles : seules, à 44 px, leur
                 intitulé en infobulle. */}
             <span className={`contents ${view === "day" ? "max-sm:hidden" : ""}`}>
-              <IconButton label={navLabel(view, "précédent")} onClick={goToPrevious} tooltipSide="bottom" tooltipAlign="start">
+              <IconButton label={navLabel(view, "précédent")} onClick={goToPrevious} tooltipSide="bottom" tooltipAlign="start" className="max-xl:border-transparent max-xl:bg-transparent">
                 <ChevronLeft aria-hidden="true" className="h-5 w-5" />
               </IconButton>
-              <IconButton label={navLabel(view, "suivant")} onClick={goToNext} tooltipSide="bottom" tooltipAlign="start">
+              <IconButton label={navLabel(view, "suivant")} onClick={goToNext} tooltipSide="bottom" tooltipAlign="start" className="max-xl:border-transparent max-xl:bg-transparent">
                 <ChevronRight aria-hidden="true" className="h-5 w-5" />
               </IconButton>
             </span>
-            <Button type="button" variant="secondary" onClick={goToToday} className="max-sm:order-last max-sm:px-3.5">Aujourd’hui</Button>
-            <h2 className="ml-1 min-w-0 truncate text-base font-semibold text-animeo-dark max-sm:flex-1 sm:text-lg">
-              {view === "day" ? formatDayLabel(activeDates[0])
+            {/* Sous 1280 px : une icône de calendrier avec le jour. Le texte reste
+                le nom du bouton, et l'horloge du serveur peut différer. */}
+            <Button type="button" variant="secondary" onClick={goToToday} className="max-xl:order-last max-xl:h-11 max-xl:w-11 max-xl:shrink-0 max-xl:border-transparent max-xl:bg-transparent max-xl:p-0">
+              <span aria-hidden="true" className="relative flex h-6 w-6 items-center justify-center xl:hidden">
+                <Calendar className="absolute inset-0 h-6 w-6" strokeWidth={1.75} />
+                <span suppressHydrationWarning className="relative mt-[7px] text-[10px] font-extrabold leading-none tabular-nums">{new Date().getDate()}</span>
+              </span>
+              <span className="max-xl:sr-only">Aujourd’hui</span>
+            </Button>
+            <h2 className="ml-1 min-w-0 truncate text-base font-semibold text-animeo-dark max-xl:order-first max-xl:ml-0 max-xl:flex-1 max-xl:text-xl max-xl:first-letter:uppercase sm:text-lg">
+              {/* Téléphone, vue Jour : le mois ; la bande des jours nomme déjà le jour. */}
+              {view === "day" ? <><span className="max-sm:hidden">{formatDayLabel(activeDates[0])}</span><span className="sm:hidden">{formatMonthLabel(activeDates[0])}</span></>
                 : view === "week" ? formatWeekLabel(weekDates)
                   : view === "month" ? formatMonthLabel(monthDate)
                     : yearValue}
@@ -742,13 +751,13 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
             <AgendaDisplayMenu value={display} onChange={setDisplay} filter={filter} onFilterChange={setFilter} unavailable={!isGridView} />
 
             {/* Une seule action pleine dans la barre. « Bloquer un créneau »,
-                plus rare, est rangé dans le menu accolé. Sur téléphone, ces
+                plus rare, est rangé dans le menu accolé. Sous 1280 px, ces
                 deux actions sont derrière le « + » flottant
                 (dashboard-floating-actions.tsx), qui prévient l'agenda par
                 un événement. */}
             {/* Enveloppe : `hidden` posé sur le bouton double lui-même se
                 heurterait à son propre `inline-flex`. */}
-            <div className="hidden sm:block">
+            <div className="hidden xl:block">
             <SplitButton
               icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}
               onClick={() => openNewAppointment(smartDefaultDateId())}
@@ -841,14 +850,14 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
           {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
-          <Card className="overflow-hidden p-3 sm:p-4">
+          <Card className="overflow-hidden p-3 max-xl:border-0 max-xl:bg-transparent max-xl:p-0 max-xl:shadow-none sm:p-4">
             <div
               tabIndex={0}
               role="region"
               aria-label="Planning du mois"
               className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2"
             >
-              <div className="min-w-[720px]">
+              <div className="xl:min-w-[720px]">
                 <MonthCalendarView
                   monthDate={monthDate}
                   appointments={appointments}
