@@ -44,28 +44,14 @@ test.describe("Système de notifications (toasts)", () => {
   // parfaitement corrects.
   test("un toast de succès disparaît automatiquement après ~4s", async ({ page }) => {
     await grantPublicSettingsPermission();
-    const sql = neon(process.env.DATABASE_URL!);
-
-    // Les zones se règlent dans Paramètres › Tournées depuis la refonte des
-    // tournées ; la page /dashboard/tournees ne porte plus que les journées.
-    await page.goto("/dashboard/parametres?tab=tours");
-    // Les zones vivent dans un panneau latéral ouvert depuis les réglages de
-    // tournées, et non plus sur la page Tournées elle-même.
-    await page.getByRole("button", { name: /^Zones \(/ }).click();
-    await page.getByRole("button", { name: "Nouvelle zone" }).click();
-    // Deux dialogues empilés : le panneau des zones, puis la fenêtre de
-    // création — on vise celle qui porte le formulaire.
-    const dialog = page.locator('[role="dialog"]').filter({ has: page.getByPlaceholder("Ex. Zone Le Havre") });
-    await dialog.getByPlaceholder("Ex. Zone Le Havre").fill("Zone E2E Toast");
-    await dialog.getByPlaceholder("Ville").fill("Yvetot");
-    await dialog.getByPlaceholder("Code postal").fill("76190");
-    await dialog.getByRole("button", { name: "Créer la zone" }).click();
+    // Les réglages des tournées sont retirés (2026-12-19) : un enregistrement
+    // des rappels, sans changement, donne le même toast de succès.
+    await page.goto("/dashboard/parametres?tab=reminders");
+    await page.getByRole("button", { name: "Enregistrer les rappels" }).click();
 
     const toast = page.locator('[data-sonner-toast][data-type="success"]');
     await expect(toast).toBeVisible();
-    // Message réel de tours-settings-tab.tsx : le libellé attendu ici datait
-    // d'une version antérieure.
-    await expect(toast).toContainText("Zone créée.");
+    await expect(toast).toContainText(/enregistr/i);
 
     // Toujours présent juste avant l'échéance des 4s...
     await page.waitForTimeout(3500);
@@ -75,8 +61,6 @@ test.describe("Système de notifications (toasts)", () => {
     await page.waitForTimeout(1500);
     await expect(toast).toHaveCount(0);
 
-    // La zone est désormais réellement écrite en base (P0-2) : nettoyage.
-    await sql`DELETE FROM "Zone" WHERE name = 'Zone E2E Toast'`;
     await revokePublicSettingsPermission();
   });
 

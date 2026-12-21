@@ -15,7 +15,6 @@ const PAGES = [
   ["accueil", "/dashboard"],
   ["clients", "/dashboard/clients"],
   ["carte", "/dashboard/carte"],
-  ["tournees", "/dashboard/tournees"],
   ["relances", "/dashboard/rappels"],
   ["statistiques", "/dashboard/statistiques"],
 ] as const;
@@ -34,15 +33,6 @@ for (const [width, height, device] of [[390, 844, "telephone"], [1440, 900, "ord
     await page.goto(`/dashboard/clients/${client.id}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
     await page.screenshot(shot(`fiche-client-${device}`));
-    // Une tournée ouverte, si elle existe.
-    await page.goto("/dashboard/tournees", { waitUntil: "networkidle" });
-    const first = page.locator("main a[href*='/dashboard/tournees?'], main a[href*='/dashboard/tournees/']").first();
-    if (await first.count()) {
-      await first.click();
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(1500);
-      await page.screenshot(shot(`tournee-ouverte-${device}`));
-    }
     expect(true).toBe(true);
   });
 }

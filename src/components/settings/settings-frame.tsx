@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { BellRing, Building2, CalendarSync, Car, Clock, Globe, KeyRound, LayoutDashboard, LifeBuoy, PanelsTopLeft, Palette, Shield, ShieldCheck, Stethoscope, type LucideIcon } from "lucide-react";
+import { BellRing, Building2, CalendarSync, Clock, Globe, KeyRound, LayoutDashboard, LifeBuoy, PanelsTopLeft, Palette, Shield, ShieldCheck, Stethoscope, type LucideIcon } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { PageHeader } from "@/components/layout/page-header";
 import { hasModule, type ModuleKey } from "@/lib/modules";
@@ -36,7 +36,6 @@ const sectionGroups: Array<{ label: string; sections: SectionEntry[] }> = [
       { id: "availability", label: "Disponibilités", icon: Clock },
       { id: "reminders", label: "Rappels", icon: BellRing },
       // Réglages de l'ancienne page Tournées, retirée du logiciel (2026-12-19).
-      { id: "tours", label: "Tournées", icon: Car, module: "TOURS", hidden: true },
     ],
   },
   {

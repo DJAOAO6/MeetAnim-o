@@ -56,8 +56,8 @@ async function seedOtherCabinet() {
     VALUES (${id("service")}, ${OTHER}, ${`${MARKER} Prestation`}, '', 45, ARRAY['Chien']::text[], 60, 70, '{}'::jsonb, '6 mois', now())`;
   await sql`INSERT INTO "Zone" (id, "organizationId", name) VALUES (${id("zone")}, ${OTHER}, ${`${MARKER} Zone`})`;
   await sql`
-    INSERT INTO "Tour" (id, "organizationId", name, recurrence, day, "dateLabel", "startTime", "endTime", "zoneId", status, "estimatedKm", "startType")
-    VALUES (${id("tour")}, ${OTHER}, ${`${MARKER} Tournée`}, 'Toutes les semaines', 'Jeudi', 'Chaque jeudi', '09:00', '18:00', ${id("zone")}, 'ACTIVE', 0, 'CABINET')`;
+    INSERT INTO "Tour" (id, "organizationId", name, recurrence, day, "dateLabel", "startTime", "endTime", "zoneId", status, "estimatedKm", "startType", "zoneVersion")
+    VALUES (${id("tour")}, ${OTHER}, ${`${MARKER} Tournée`}, 'Toutes les semaines', 'Jeudi', 'Chaque jeudi', '09:00', '18:00', ${id("zone")}, 'ACTIVE', 0, 'CABINET', 1)`;
   await sql`
     INSERT INTO "Reminder" (id, "organizationId", "clientId", "animalId", "lastConsultation", "dueDate", delay, status, note, "createdAt", "updatedAt")
     VALUES (${id("rappel")}, ${OTHER}, ${id("client")}, ${id("animal")}, now(), now(), 'SIX_MONTHS', 'UPCOMING', ${MARKER}, now(), now())`;
@@ -163,10 +163,9 @@ test.beforeAll(async () => {
     "/dashboard/clients",
     ownClient ? `/dashboard/clients/${ownClient.id}` : "/dashboard/clients",
     "/dashboard/agenda",
-    "/dashboard/tournees",
+    "/dashboard/secteurs",
     "/dashboard/rappels",
     "/dashboard/parametres?tab=services",
-    "/dashboard/parametres?tab=tours",
   ]);
   // Tous les droits : un refus ne pourra donc venir que du cloisonnement.
   const [account] = await sql`SELECT permissions FROM "User" WHERE email = ${EMAIL}`;
@@ -208,24 +207,25 @@ test("modifier le client d'un autre cabinet ne change rien chez lui", async () =
   expect(row.lastName, "le nom n'a pas bougé").toBe(`${MARKER}Cliente`);
 });
 
-test("supprimer la tournée, la zone ou la prestation d'un autre cabinet ne supprime rien", async () => {
-  expect(actions.deleteTourAction, "action de suppression de tournée trouvée").toBeTruthy();
-  expect(actions.deleteZoneAction, "action de suppression de zone trouvée").toBeTruthy();
+test("annuler l'intervention, supprimer le secteur ou la prestation d'un autre cabinet ne supprime rien", async () => {
+  expect(actions.cancelInterventionAction, "action d'annulation d'intervention trouvée").toBeTruthy();
+  expect(actions.archiveSectorAction, "action de suppression de secteur trouvée").toBeTruthy();
   expect(actions.deleteServiceAction, "action de suppression de prestation trouvée").toBeTruthy();
-  await callAction(actions.deleteTourAction, [id("tour")], "/dashboard/parametres");
-  await callAction(actions.deleteZoneAction, [id("zone")], "/dashboard/parametres");
+  await callAction(actions.cancelInterventionAction, [id("tour")], "/dashboard/secteurs");
+  await callAction(actions.archiveSectorAction, [id("zone")], "/dashboard/secteurs");
   await callAction(actions.deleteServiceAction, [id("service")], "/dashboard/parametres");
 
-  const [tour] = await sql`SELECT count(*)::int AS n FROM "Tour" WHERE id = ${id("tour")}`;
-  const [zone] = await sql`SELECT count(*)::int AS n FROM "Zone" WHERE id = ${id("zone")}`;
+  const [tour] = await sql`SELECT status FROM "Tour" WHERE id = ${id("tour")}`;
+  const [zone] = await sql`SELECT "archivedAt" FROM "Zone" WHERE id = ${id("zone")}`;
   const [service] = await sql`SELECT count(*)::int AS n FROM "Service" WHERE id = ${id("service")}`;
-  expect(tour.n, "la tournée du cabinet B est toujours là").toBe(1);
-  expect(zone.n, "sa zone aussi").toBe(1);
+  expect(tour?.status, "l'intervention du cabinet B est toujours active").toBe("ACTIVE");
+  expect(zone, "son secteur existe toujours").toBeTruthy();
+  expect(zone.archivedAt, "et n'est pas archivé").toBeNull();
   expect(service.n, "sa prestation aussi").toBe(1);
 });
 
 test("rien de ce cabinet n'apparaît dans les écrans du praticien", async () => {
-  for (const path of ["/dashboard", "/dashboard/clients", "/dashboard/agenda", "/dashboard/tournees", "/dashboard/rappels", "/dashboard/parametres?tab=services", "/dashboard/statistiques", "/dashboard/carte"]) {
+  for (const path of ["/dashboard", "/dashboard/clients", "/dashboard/agenda", "/dashboard/secteurs", "/dashboard/rappels", "/dashboard/parametres?tab=services", "/dashboard/statistiques", "/dashboard/carte"]) {
     const html = await (await fetch(`${BASE}${path}`, { headers: { Cookie: practitionerCookie() } })).text();
     expect(html.includes(MARKER), `« ${MARKER} » ne doit pas apparaître dans ${path}`).toBe(false);
   }
@@ -335,16 +335,16 @@ test.describe("modules fermés", () => {
     await sql`DELETE FROM "Zone" WHERE id = ${OWN_ZONE}`;
   });
 
-  test("sans le module Tournées, supprimer sa propre zone est refusé ; avec, ça passe", async () => {
-    expect(actions.deleteZoneAction, "action de suppression de zone trouvée").toBeTruthy();
+  test("sans le module Secteurs, supprimer son propre secteur est refusé ; avec, ça passe", async () => {
+    expect(actions.archiveSectorAction, "action de suppression de secteur trouvée").toBeTruthy();
     await sql`UPDATE "Organization" SET modules = array_remove(modules, 'TOURS') WHERE id = (SELECT "organizationId" FROM "User" WHERE email = ${EMAIL})`;
-    const refused = await callAction(actions.deleteZoneAction, [OWN_ZONE], "/dashboard/parametres");
-    const [still] = await sql`SELECT count(*)::int AS n FROM "Zone" WHERE id = ${OWN_ZONE}`;
-    expect(still.n, `module fermé : la zone reste (${refused.slice(0, 120)})`).toBe(1);
+    const refused = await callAction(actions.archiveSectorAction, [OWN_ZONE], "/dashboard/secteurs");
+    const [still] = await sql`SELECT "archivedAt" FROM "Zone" WHERE id = ${OWN_ZONE}`;
+    expect(still.archivedAt, `module fermé : le secteur reste (${refused.slice(0, 120)})`).toBeNull();
 
     await sql`UPDATE "Organization" SET modules = ${originalModules}::text[] WHERE id = (SELECT "organizationId" FROM "User" WHERE email = ${EMAIL})`;
-    await callAction(actions.deleteZoneAction, [OWN_ZONE], "/dashboard/parametres");
-    const [gone] = await sql`SELECT count(*)::int AS n FROM "Zone" WHERE id = ${OWN_ZONE}`;
-    expect(gone.n, "module ouvert : la même action passe").toBe(0);
+    await callAction(actions.archiveSectorAction, [OWN_ZONE], "/dashboard/secteurs");
+    const [gone] = await sql`SELECT "archivedAt" FROM "Zone" WHERE id = ${OWN_ZONE}`;
+    expect(gone.archivedAt, "module ouvert : la même action passe").not.toBeNull();
   });
 });

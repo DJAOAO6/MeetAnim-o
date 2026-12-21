@@ -36,13 +36,12 @@ import type { AnimalSpecies } from "@/data/tours";
 import type { MapAppointment, MapClientAnimal, MapClientSummary } from "@/data/map-clients";
 import type { PublicZone } from "@/data/public-booking";
 import {
-  ACTIVITY_RANGES, addDaysToDateId, appointmentsInRange, mapModeParam, matchesVisitFilter, parseActivityRange, parseMapMode, parseVisitFilter,
+  ACTIVITY_RANGES, appointmentsInRange, mapModeParam, matchesVisitFilter, parseActivityRange, parseMapMode, parseVisitFilter,
   parseZoneFilter, positionQuality, sanitizeMapQuery, VISIT_FILTERS, visitTier, zoneFilterParam, zoneIdsOf,
   type ActivityRange, type MapMode, type PositionQuality, type VisitFilter, type ZoneFilter,
 } from "@/lib/map-modes";
 import { MapBottomSheet, type SheetSnap } from "@/components/tours/map-bottom-sheet";
 import type { RealMapBasemap } from "@/components/tours/real-map";
-import { PrepareTourModal } from "@/components/tours/prepare-tour-modal";
 import { APPOINTMENT_LEGEND, appointmentStatusColors, appointmentTitle, MapAppointmentCard, MapAppointmentList, MapViewMenu, ToursPanel, type PlannedTour } from "@/components/tours/map-modes";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 
@@ -344,7 +343,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   // Grand écran : la liste à droite de la carte se replie (bouton sur la carte pour la rouvrir).
   const [listOpen, setListOpen] = useState(true);
   // Clients d'une journée à préparer (sélection, ou suggestion d'un secteur).
-  const [preparingTourIds, setPreparingTourIds] = useState<string[] | null>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
   // Mes vues (phase 8.6) : cadrages enregistrés du compte.
   const [views, setViews] = useState<MapViewSummary[]>(savedViews);
@@ -824,7 +822,6 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const insidePerimeter = useMemo(() => new Set(perimeterClients.map((client) => client.id)), [perimeterClients]);
   const markedSet = useMemo(() => new Set(marked), [marked]);
   const markedClients = clients.filter((client) => markedSet.has(client.id));
-  const markedLocatedCount = markedClients.filter((client) => client.coordinates).length;
   const markedDue = markedClients.filter((client) => client.dueReminderIds.length > 0);
   // Couleur des points : au choix en mode Clients ; imposée par la question
   // posée dans les autres modes.
@@ -1516,7 +1513,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
               {tourSuggestion.length > 0 ? (
                 <InsightLine icon={<Route aria-hidden="true" className="h-4 w-4" />}>
                   <p className="min-w-0 flex-1">{tourSuggestion.length} clients à relancer sont regroupés dans cette zone.</p>
-                  <Button type="button" variant="secondary" onClick={() => setPreparingTourIds(tourSuggestion.map((client) => client.id))} className="shrink-0">Préparer une tournée</Button>
+                  <Link href="/dashboard/secteurs" className={`${buttonBaseClassName} ${buttonVariantClassName.secondary} ${buttonSizeClassName.md} shrink-0`}>Planifier une intervention</Link>
                 </InsightLine>
               ) : null}
             </ul>
@@ -1574,18 +1571,9 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             // Même barre que Clients et Relances (2026-12-17), à sa place.
             <SelectionBar count={marked.length} noun="client" onClear={clearMarked} placement="inline" testId="map-selection-bar">
               {markedDue.length > 0 ? <SendRemindersButton clients={markedDue} scope="de la sélection" onDone={() => router.refresh()} /> : null}
-              <Button type="button" onClick={() => setPreparingTourIds(marked)} disabled={markedLocatedCount === 0} icon={<Route aria-hidden="true" className="h-4 w-4" />}>Préparer une tournée</Button>
             </SelectionBar>
           ) : null}
           </div>
-          {preparingTourIds ? (
-            <PrepareTourModal
-              clientIds={preparingTourIds}
-              locatedCount={clients.filter((client) => preparingTourIds.includes(client.id) && client.coordinates).length}
-              defaultDateId={addDaysToDateId(todayId, 1)}
-              onClose={() => setPreparingTourIds(null)}
-            />
-          ) : null}
           <RealMap
             frameClassName={isPhone ? "rounded-2xl border border-animeo-border" : ""}
             controls={

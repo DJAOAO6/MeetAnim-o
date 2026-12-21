@@ -17,7 +17,7 @@ const PAGES = [
   ["tableau de bord", "/dashboard"],
   ["clients", "/dashboard/clients"],
   ["agenda", "/dashboard/agenda"],
-  ["tournées", "/dashboard/tournees"],
+  ["secteurs", "/dashboard/secteurs"],
   ["réglages", "/dashboard/parametres"],
 ] as const;
 

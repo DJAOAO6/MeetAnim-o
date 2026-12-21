@@ -99,7 +99,9 @@ test.afterAll(async () => {
 // cabinet A (valeur par défaut de la colonne).
 // ---------------------------------------------------------------------------
 
-test("SEC-09 — une zone créée par le cabinet B avec des communes s'enregistre chez B, communes comprises", async ({ page }) => {
+test("SEC-09 — un secteur créé par le cabinet B s'enregistre chez B", async ({ page }) => {
+  // Les zones se créaient dans Paramètres › Tournées, retirés le 2026-12-19 :
+  // la même garantie se vérifie sur leur remplaçant, la création de secteur.
   await page.goto("/login");
   await page.fill('input[type="email"]', OTHER_EMAIL);
   await page.fill('input[type="password"]', OTHER_PASSWORD);
@@ -107,26 +109,19 @@ test("SEC-09 — une zone créée par le cabinet B avec des communes s'enregistr
   await page.waitForURL("**/dashboard**", { timeout: 15000 });
   const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
 
-  const ids = await actionIdsWithCookie("/dashboard/parametres?tab=tours", cookie);
-  expect(ids.saveZoneAction, "action saveZoneAction trouvée").toBeTruthy();
+  const ids = await actionIdsWithCookie("/dashboard/secteurs", cookie);
+  expect(ids.saveSectorAction, "action saveSectorAction trouvée").toBeTruthy();
 
-  const cityName = `${MARKER} Ville`;
   const result = await callAction(
-    ids.saveZoneAction,
-    [{ name: `${MARKER} Zone`, cities: [{ id: "tmp-1", name: cityName, postalCode: "99999" }], sector: null }],
-    "/dashboard/parametres?tab=tours",
+    ids.saveSectorAction,
+    [{ name: `${MARKER} Zone`, kind: "RADIUS", label: "Yvetot", center: { lat: 49.617, lng: 0.754 }, radiusKm: 10 }],
+    "/dashboard/secteurs",
     cookie,
   );
 
-  // Ce qui compte est la base, pas le message. Avant correction, la commune
-  // prenait le cabinet par défaut (`org-1002-pattes`) et la seconde barrière
-  // refusait toute l'écriture : un deuxième cabinet ne pouvait créer aucune
-  // zone avec des communes. Désormais, zone et communes sont chez B.
-  const [cityRow] = await sql`SELECT "organizationId" FROM "City" WHERE name = ${cityName}`;
+  // Ce qui compte est la base, pas le message : le secteur est chez B.
   const [zoneRow] = await sql`SELECT "organizationId" FROM "Zone" WHERE name = ${`${MARKER} Zone`}`;
-
-  expect(zoneRow?.organizationId, `la zone est enregistrée chez le cabinet B (réponse : ${result.raw.slice(0, 300)})`).toBe(OTHER);
-  expect(cityRow?.organizationId, "sa commune aussi, et non chez le premier cabinet").toBe(OTHER);
+  expect(zoneRow?.organizationId, `le secteur est enregistré chez le cabinet B (réponse : ${result.raw.slice(0, 300)})`).toBe(OTHER);
 });
 
 // ---------------------------------------------------------------------------

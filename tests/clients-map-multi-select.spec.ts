@@ -13,7 +13,6 @@ config({ path: ".env.local" });
 const testEmail = "praticien-test@pf-osteo-animale.fr";
 const testPassword = "Praticien-Test-2026!";
 const TOUR_NAME = "Tournée E2E Sélection";
-const TOUR_DATE = "2031-03-11";
 
 // Zone vide de clients de démonstration (pays d'Auge), points espacés d'environ 1,3 km.
 const fixtures = [
@@ -91,7 +90,7 @@ test.describe("Carte clients — sélection multiple", () => {
     await expect(bar(page)).toHaveCount(0);
   });
 
-  test("tracer un rectangle sélectionne les clients qu'il contient, puis prépare une journée", async ({ page }) => {
+  test("tracer un rectangle sélectionne les clients qu'il contient", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openOnFixtures(page);
     await page.getByRole("button", { name: "Outils de carte" }).click();
@@ -113,18 +112,8 @@ test.describe("Carte clients — sélection multiple", () => {
     await expect(bar(page)).toContainText("3 clients sélectionnés");
     await expect(page.getByText("Tracez un rectangle sur la carte"), "l'outil se referme").toHaveCount(0);
 
-    await bar(page).getByRole("button", { name: "Préparer une tournée" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("3 clients choisis");
-    await dialog.getByLabel("Date").fill(TOUR_DATE);
-    await dialog.getByLabel("Nom").fill(TOUR_NAME);
-    await dialog.getByRole("button", { name: "Créer la journée" }).click();
-    await page.waitForURL(`**/dashboard/tournees?date=${TOUR_DATE}`, { timeout: 20000 });
-
-    const sql = neon(process.env.DATABASE_URL!);
-    const stops = await sql`SELECT s.label, s.type, s."order" FROM "TourStop" s JOIN "TourRun" r ON r.id = s."tourRunId" WHERE r.name = ${TOUR_NAME} ORDER BY s."order"`;
-    expect(stops.map((stop) => stop.type)).toEqual(["HOME", "HOME", "HOME"]);
-    expect(stops.map((stop) => stop.label).sort()).toEqual(["Test SelDeuxE2E", "Test SelTroisE2E", "Test SelUnE2E"]);
+    // Les tournées sont retirées : plus de journée à préparer depuis la sélection.
+    await expect(bar(page).getByRole("button", { name: "Préparer une tournée" })).toHaveCount(0);
   });
 
   test("sur téléphone, un mode sélection explicite au lieu d'un tracé au doigt", async ({ page }) => {

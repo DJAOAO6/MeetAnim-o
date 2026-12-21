@@ -12,7 +12,6 @@ import { PublicProfileSettingsTab, publicProfileFieldsOf } from "@/components/se
 import type { VerificationStatus } from "@/lib/registration-number";
 import { ServicesView } from "@/components/settings/services-view";
 import { AvailabilitySettingsTab } from "@/components/settings/availability-settings-tab";
-import { ToursSettingsTab } from "@/components/settings/tours-settings-tab";
 import { RemindersSettingsTab } from "@/components/settings/reminders-settings-tab";
 import { AppearanceSettings, BookingPageSettings, MenuAndHomeSettings } from "@/components/settings/personalization-view";
 import { IntegrationsSettingsTab } from "@/components/settings/integrations-settings-tab";
@@ -27,7 +26,6 @@ import { notify } from "@/lib/notify";
 import type { Tour, Zone } from "@/data/tours";
 import type { GoogleIntegrationState, IcsFeedState } from "@/lib/calendar";
 import type { SavedPlaceView, TourPreferencesView } from "@/lib/tour-runs";
-import { departurePoint } from "@/lib/practice-mode";
 
 /** Anciennes adresses (?tab=…) encore présentes dans des liens et favoris. */
 const legacySections: Record<string, SettingsSection> = {
@@ -65,7 +63,7 @@ const googleOAuthErrorMessages: Record<string, string> = {
 
 let sessionSettings = initialSettings;
 
-export function SettingsView({ verificationStatus, professionLocked, tours, zones, businessProfile, availability, reminders, services, google, icsFeed, savedPlaces, tourPreferences, upcomingGeneratedCounts, publicPage, publicProfessional }: SettingsViewProps) {
+export function SettingsView({ verificationStatus, professionLocked, zones, businessProfile, availability, reminders, services, google, icsFeed, publicPage, publicProfessional }: SettingsViewProps) {
   const currentUser = useCurrentUser();
   const visibleGroups = useVisibleSettingsGroups();
   const visibleSections = visibleGroups.flatMap((group) => group.sections);
@@ -143,9 +141,6 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
     departureLatitude: businessProfile.departureLatitude,
     departureLongitude: businessProfile.departureLongitude,
   };
-  // D'où partent les tournées : le cabinet, ou le point de départ privé
-  // pour qui n'en a pas.
-  const departure = departurePoint(businessProfile);
   const [saving, setSaving] = useState(false);
   const [availabilityConflict, setAvailabilityConflict] = useState<{ value: AvailabilitySettings; message: string; question: string } | null>(null);
 
@@ -256,7 +251,6 @@ export function SettingsView({ verificationStatus, professionLocked, tours, zone
           <RemindersSettingsTab value={settings.reminders} slug={settings.profile.slug} onSave={saveReminders} />
         </section>
       ) : null}
-      {activeTab === "tours" && hasModule(currentUser?.modules, "TOURS") ? <ToursSettingsTab initialTours={tours} initialZones={zones} initialSavedPlaces={savedPlaces} initialPreferences={tourPreferences} departureKnown={departure?.latitude != null} departureLabel={departure?.label ?? "Point de départ"} upcomingGeneratedCounts={upcomingGeneratedCounts} /> : null}
       {activeTab === "appearance" ? (
         <AppearanceSettings profile={settings.profile} saving={saving} canEdit={canManagePublicSettings} onSaveTheme={saveTheme} />
       ) : null}

@@ -75,9 +75,8 @@ test.describe("Carte clients — informations d'un secteur", () => {
     await expect(insights).toContainText("3 clients à relancer sont regroupés dans cette zone.");
     await expect(insights, "jamais de promesse d'optimisation").not.toContainText(/optimal/i);
 
-    await insights.getByRole("button", { name: "Préparer une tournée" }).click();
-    await expect(page.getByRole("dialog")).toContainText("3 clients choisis");
-    await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
+    // Les tournées sont retirées : la suggestion mène à Secteurs.
+    await expect(insights.getByRole("link", { name: "Planifier une intervention" })).toHaveAttribute("href", "/dashboard/secteurs");
 
     await insights.getByRole("button", { name: "Voir les RDV" }).click();
     await expect(viewButton(page)).toHaveAccessibleName("Vue de la carte : Activité");

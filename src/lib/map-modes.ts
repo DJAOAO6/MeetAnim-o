@@ -12,7 +12,7 @@ export const MAP_MODES: ReadonlyArray<{ id: MapMode; label: string; param: strin
   { id: "clients", label: "Clients", param: "clients", question: "Où sont mes clients ?" },
   { id: "activity", label: "Activité", param: "activite", question: "Où vais-je travailler ?" },
   { id: "reminders", label: "Relances", param: "relances", question: "Qui revoir ? Dernière visite et rappels, pour vous organiser — pas une indication de soin." },
-  { id: "tours", label: "Tournées", param: "tournees", question: "Quels clients mes zones et mes tournées couvrent-elles ?" },
+  { id: "tours", label: "Secteurs", param: "tournees", question: "Quels clients mes secteurs couvrent-ils ?" },
 ];
 
 export function parseMapMode(value: string | null): MapMode {

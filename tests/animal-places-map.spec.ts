@@ -90,21 +90,4 @@ test.describe("Lieux des animaux sur la carte", () => {
     await expect(dialog.locator('input[value="1 route du Haras"]')).toBeVisible();
     await expect(dialog.locator(`input[value="${PLACE}"]`)).toBeVisible();
   });
-
-  test("préparer une tournée : un seul arrêt pour le haras partagé", async ({ page }) => {
-    await page.goto(zone, { waitUntil: "networkidle" });
-    await row(page, "DeuxLieuxE2E").getByRole("button").first().click({ modifiers: ["Control"] });
-    await row(page, "HarasSeulE2E").getByRole("button").first().click({ modifiers: ["Control"] });
-    await page.getByTestId("map-selection-bar").getByRole("button", { name: "Préparer une tournée" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("2 clients choisis : un arrêt par domicile ou par lieu");
-    await dialog.getByLabel("Date").fill("2031-03-12");
-    await dialog.getByLabel("Nom").fill(TOUR_NAME);
-    await dialog.getByRole("button", { name: "Créer la journée" }).click();
-    await page.waitForURL("**/dashboard/tournees?date=2031-03-12", { timeout: 20000 });
-
-    const sql = neon(process.env.DATABASE_URL!);
-    const stops = await sql`SELECT s.label, s.type FROM "TourStop" s JOIN "TourRun" r ON r.id = s."tourRunId" WHERE r.name = ${TOUR_NAME} ORDER BY s."order"`;
-    expect(stops).toEqual([{ label: "Test DeuxLieuxE2E", type: "HOME" }, { label: PLACE, type: "STABLE" }]);
-  });
 });

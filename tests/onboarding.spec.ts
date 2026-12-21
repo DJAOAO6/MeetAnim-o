@@ -294,7 +294,7 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
     await expect(nav.getByRole("link", { name: "Agenda" }).first(), "le socle est là").toBeVisible();
     await expect(nav.getByRole("link", { name: "Secteurs" }), "pas de Secteurs sans le module").toHaveCount(0);
     // Et l'adresse tapée à la main n'ouvre rien.
-    await page.goto("/dashboard/tournees");
+    await page.goto("/dashboard/secteurs");
     await expect(page.getByRole("heading", { name: "Tournées et carte" })).toBeVisible();
     await expect(page.getByText("n’est pas activé pour votre espace").first()).toBeVisible();
 

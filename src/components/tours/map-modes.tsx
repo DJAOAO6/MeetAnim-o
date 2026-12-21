@@ -215,7 +215,7 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
   return (
     <div className="space-y-4 border-b border-animeo-border-soft px-5 py-4" data-testid="map-tours-panel">
       <section>
-        <h3 className="text-xs font-medium text-animeo-muted">Tournées prévues</h3>
+        <h3 className="text-xs font-medium text-animeo-muted">Interventions prévues</h3>
         {plannedTours.length > 0 ? (
           <ul className="mt-2 space-y-1.5">
             {plannedTours.map((tour) => {

@@ -38,7 +38,7 @@ const PAGES = [
   ["tableau de bord", "/dashboard"],
   ["agenda", "/dashboard/agenda"],
   ["clients", "/dashboard/clients"],
-  ["tournées", "/dashboard/tournees"],
+  ["secteurs", "/dashboard/secteurs"],
   ["rappels", "/dashboard/rappels"],
   ["prestations", "/dashboard/parametres?tab=services"],
   ["réglages", "/dashboard/parametres"],
