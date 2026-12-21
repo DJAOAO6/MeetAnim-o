@@ -25,8 +25,13 @@ ENV NEXT_PUBLIC_APP_URL=$PUBLIC_APP_URL
 # Next en tire une au hasard à chaque construction, et un formulaire ouvert
 # avant la mise à jour ne peut plus s'enregistrer après. Argument (jamais
 # écrit dans l'image par ENV) ; absent, on retombe sur la clé au hasard.
+# Iridflow réunit les variables de construction dans un seul argument,
+# « CLE=VALEUR;CLE2=VALEUR2 » : on y prend la nôtre.
 ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
-RUN if [ -z "$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" ]; then unset NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; fi; npm run build
+ARG IRIDFLOW_BUILD_ENV
+RUN key="${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-$(printf '%s' "$IRIDFLOW_BUILD_ENV" | tr ';' '\n' | sed -n 's/^NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=//p')}"; \
+  if [ -n "$key" ]; then export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$key"; else unset NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; fi; \
+  npm run build
 
 ENV NODE_ENV=production
 EXPOSE 3000
