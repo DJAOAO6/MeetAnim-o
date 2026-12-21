@@ -652,6 +652,18 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     setView("day");
   }
 
+  /**
+   * Appui sur un jour du mois. Sur ordinateur, son détail s'affiche à côté ;
+   * en dessous de 1280 px il tomberait sous le calendrier, hors de l'écran :
+   * on ouvre la journée (demande de Loïc, 2026-12-21).
+   */
+  function selectMonthDay(date: Date) {
+    if (!window.matchMedia("(max-width: 1279px)").matches) { setSelectedDay(date); return; }
+    setSelectedDay(null);
+    jumpToDay(date);
+    window.scrollTo({ top: 0 });
+  }
+
   function jumpToMonth(monthIndex: number) {
     setMonthOffset(monthOffsetFor(yearValue, monthIndex));
     setSelectedDay(null);
@@ -865,7 +877,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
                   availability={availability}
                   filter={filter}
                   selectedDay={selectedDay}
-                  onSelectDay={setSelectedDay}
+                  onSelectDay={selectMonthDay}
                 />
               </div>
             </div>
@@ -876,7 +888,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               <DayDetailPanel date={selectedDay} appointments={appointments} tours={tours} availability={availability} onClose={() => setSelectedDay(null)} onViewDay={() => jumpToDay(selectedDay)} />
             </div>
           ) : (
-            <Card className="p-5 text-sm text-animeo-muted 2xl:sticky 2xl:top-[calc(var(--content-top)+0.5rem)]">
+            <Card className="p-5 text-sm text-animeo-muted max-xl:hidden 2xl:sticky 2xl:top-[calc(var(--content-top)+0.5rem)]">
               Cliquez sur un jour pour voir le détail de ses rendez-vous.
             </Card>
           )}

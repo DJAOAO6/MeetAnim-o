@@ -70,6 +70,30 @@ for (const width of [390, 768]) {
   });
 }
 
+for (const width of [390, 768]) {
+  test(`${width} px : un appui sur un jour du mois ouvre cette journée`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Mois", exact: true }).click();
+    const day = page.getByRole("button", { name: /^Voir le détail du .* 15 / });
+    const label = (await day.getAttribute("aria-label"))!.replace("Voir le détail du ", "");
+    await day.click();
+    await expect(page.getByRole("region", { name: "Planning du jour" })).toBeVisible();
+    const strip = page.getByTestId("agenda-day-strip");
+    await expect(strip).toBeInViewport();
+    await expect(strip.getByRole("button", { pressed: true })).toHaveAccessibleName(new RegExp(label, "i"));
+  });
+}
+
+test("ordinateur : un jour du mois montre son détail à côté, sans quitter le mois", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Mois", exact: true }).click();
+  await page.getByRole("button", { name: /^Voir le détail du .* 15 / }).click();
+  await expect(page.getByRole("region", { name: "Planning du mois" })).toBeVisible();
+  await expect(page.getByText("Cliquez sur un jour pour voir")).toHaveCount(0);
+});
+
 test("ordinateur : pas de « + » flottant, la pile et le bouton double restent", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
