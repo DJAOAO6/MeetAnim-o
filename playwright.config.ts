@@ -6,6 +6,13 @@ import { defineConfig, devices } from "@playwright/test";
 const E2E_PORT = process.env.E2E_PORT ?? "3100";
 const BASE_URL = `http://localhost:${E2E_PORT}`;
 
+// Lancé directement (npx playwright test), Playwright lirait .env.local : les
+// tests écriraient dans la base de développement et échoueraient sur ses
+// données. Seuls les scripts du projet branchent la base de test.
+if (process.env.E2E_TEST_DATABASE !== "1" && !process.env.CI) {
+  throw new Error("Tests lancés sans la base de test. Utiliser : npm run test:e2e -- <fichiers> ou npm run test:e2e:rapide -- <fichiers>");
+}
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
