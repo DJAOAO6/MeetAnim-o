@@ -14,6 +14,7 @@ import { z } from "zod";
 import { organizationIdOf, type ScopedPrismaClient } from "@/lib/db";
 import { currentDb, dbForSlug, moduleOpenFor } from "@/lib/organization";
 import { getPlannedInterventions } from "@/lib/interventions-data";
+import { MAX_APPOINTMENT_MINUTES, MIN_APPOINTMENT_MINUTES, isAppointmentDuration } from "@/data/durations";
 import { interventionForSlot, interventionOccursOn, type Point } from "@/lib/interventions";
 import { weekdayLabelFor } from "@/lib/tour-schedule";
 import { geocodeClientAddress } from "@/lib/maps/geocoding-provider";
@@ -442,6 +443,10 @@ export async function saveAppointmentAction(input: SaveAppointmentInput): Promis
   // — ce formulaire modifie les deux à la fois, contrairement à
   // updateAppointmentStatusAction qui ne touche jamais qu'au statut.
   const existing = input.id ? await db.appointment.findUnique({ where: { id: input.id } }) : null;
+  // Durée tapée librement : bornée ici aussi. Une durée ancienne, inchangée, reste acceptée.
+  if (input.duration !== existing?.duration && !isAppointmentDuration(input.duration)) {
+    return { ok: false, error: `La durée doit être comprise entre ${MIN_APPOINTMENT_MINUTES} et ${MAX_APPOINTMENT_MINUTES} minutes.` };
+  }
   // Réaliser passe par un rendez-vous confirmé (chantier C7), jamais par une demande en attente.
   if (existing?.status === "PENDING" && input.status === "completed") return { ok: false, error: COMPLETE_PENDING_ERROR };
   const entersCompleted = input.status === "completed" && existing?.status !== "COMPLETED";

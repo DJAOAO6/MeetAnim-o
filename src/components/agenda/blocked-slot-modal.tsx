@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DurationInput } from "@/components/appointments/duration-input";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useUnsavedChangesWarning } from "@/components/ui/unsaved-changes-warning";
@@ -14,7 +15,6 @@ type BlockedSlotModalProps = {
 };
 
 const inputClassName = "h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
-const durationOptions = [30, 60, 90, 120, 180];
 const reasonSuggestions = ["Pause déjeuner", "Congés", "Formation", "Absence"];
 
 function addMinutes(time: string, minutes: number): string {
@@ -74,11 +74,7 @@ export function BlockedSlotModal({ initialDate, onClose, onSave }: BlockedSlotMo
               <TimeInput value={startTime} onChange={(event) => setStartTime(event.target.value)} className={inputClassName} required />
             </Field>
             <Field label="Durée">
-              <select value={duration} onChange={(event) => setDuration(Number(event.target.value))} className={inputClassName}>
-                {durationOptions.map((option) => (
-                  <option key={option} value={option}>{option < 60 ? `${option} min` : `${Math.floor(option / 60)}h${option % 60 ? String(option % 60).padStart(2, "0") : ""}`}</option>
-                ))}
-              </select>
+              <DurationInput value={duration} onChange={setDuration} />
             </Field>
           </div>
 

@@ -42,7 +42,7 @@ test.describe("Durée d'un rendez-vous à la modification", () => {
   });
   test.afterAll(cleanup);
 
-  test("la durée réelle est toujours proposée, 50 min fait partie de la liste", async ({ page }) => {
+  test("la durée réelle est affichée telle quelle, saisie libre (2026-12-21)", async ({ page }) => {
     await login(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
@@ -56,11 +56,8 @@ test.describe("Durée d'un rendez-vous à la modification", () => {
       await page.mouse.click(box.x + box.width / 2, box.y + 12);
       // Sans défilement automatique : il refermerait la fiche.
       await page.getByRole("button", { name: "Modifier", exact: true }).dispatchEvent("click");
-      // Le <select> est dans son <label> : son nom accessible contient aussi
-      // ses options, d'où une recherche par l'intitulé du champ.
-      const duration = page.locator("label").filter({ has: page.locator("span", { hasText: /^Durée$/ }) }).locator("select");
+      const duration = page.getByRole("dialog").getByRole("spinbutton", { name: /^Durée/ });
       await expect(duration, `${name} garde sa durée`).toHaveValue(expected);
-      await expect(duration.locator("option[value='50']")).toHaveCount(1);
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
     }

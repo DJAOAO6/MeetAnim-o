@@ -47,6 +47,9 @@ test.afterAll(cleanup);
 test("la fenêtre est centrée, pas un tiroir latéral, et se ferme par Échap", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await openCreate(page);
+  // Une fois l'animation d'ouverture finie : le formulaire garde ses 720 px à côté de la fiche (2026-12-21).
+  await expect(page.getByRole("region", { name: "Fiche du rendez-vous" })).toBeVisible();
+  await expect.poll(async () => Math.round((await page.getByRole("dialog").first().boundingBox())!.width)).toBe(1050);
 
   // Le reproche d'origine : un panneau collé au bord droit. Une fenêtre
   // centrée a des marges comparables des deux côtés.
@@ -54,13 +57,40 @@ test("la fenêtre est centrée, pas un tiroir latéral, et se ferme par Échap",
   const leftGap = box.x;
   const rightGap = 1440 - (box.x + box.width);
   expect(Math.abs(leftGap - rightGap), "la fenêtre doit être centrée").toBeLessThanOrEqual(4);
-  // Règle des fenêtres (décembre 2026) : un formulaire tient sur une colonne de 720 px.
-  expect(box.width, "largeur d’un formulaire").toBeGreaterThan(700);
-  expect(box.width).toBeLessThanOrEqual(720);
   expect(box.height).toBeLessThanOrEqual(950 * 0.92);
+
+  // Sans la place pour la fiche, règle des fenêtres (décembre 2026) : un formulaire tient sur une colonne de 720 px.
+  await page.setViewportSize({ width: 1080, height: 950 });
+  await expect(page.getByRole("region", { name: "Fiche du rendez-vous" })).toBeHidden();
+  const narrow = (await page.getByRole("dialog").first().boundingBox())!;
+  expect(narrow.width, "largeur d’un formulaire").toBeGreaterThan(700);
+  expect(narrow.width).toBeLessThanOrEqual(720);
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Nouveau rendez-vous" })).toHaveCount(0);
+});
+
+test("la fiche de droite se remplit pendant la saisie, avec une durée tapée librement", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await openCreate(page);
+  const card = page.getByRole("region", { name: "Fiche du rendez-vous" });
+  await expect(card.getByText("Client à choisir")).toBeVisible();
+  await expect(card.getByRole("status")).toContainText("Encore");
+
+  await page.getByRole("combobox", { name: /rechercher un client par nom/i }).fill("Dupont");
+  await page.getByRole("listbox", { name: "Clients trouvés" }).getByRole("option").first().click();
+  await expect(card.getByText("Client à choisir")).toHaveCount(0);
+  await expect(card.getByText(/Dupont/)).toBeVisible();
+
+  // Pas de liste imposée : 37 minutes, et la fiche suit.
+  const duration = page.getByLabel("Durée");
+  await duration.fill("37");
+  await expect(card.getByText(/37 min/)).toBeVisible();
+  // Une durée impossible ne change rien, et la dernière valable revient.
+  await duration.fill("0");
+  await duration.blur();
+  await expect(duration).toHaveValue("37");
+  await expect(card.getByRole("status")).toHaveText("Tout est prêt");
 });
 
 test("chercher un client remplit l’aperçu avec ses vraies données", async ({ page }) => {

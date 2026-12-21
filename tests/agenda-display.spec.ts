@@ -25,6 +25,7 @@ test("les réglages s'appliquent aussitôt et ne s'enregistrent que sur demande"
   await expect(dayHeaders).toHaveCount(7);
 
   await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("tab", { name: "Grille" }).click();
   await expect(page.getByRole("button", { name: "30 min" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "1 h 30" }), "plus de cases de 1 h 30").toHaveCount(0);
   await page.getByRole("button", { name: "1 h", exact: true }).click();
@@ -55,6 +56,7 @@ test("l'affichage enregistré par un compte ne touche pas celui d'un autre", asy
     await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
     await expect(page.getByRole("region", { name: "Planning de la semaine" }).getByTestId("agenda-day-heading"), "7 jours : l'affichage par défaut").toHaveCount(7);
     await page.getByRole("button", { name: "Affichage" }).click();
+    await page.getByRole("tab", { name: "Grille" }).click();
     await expect(page.getByRole("button", { name: "30 min" })).toHaveAttribute("aria-pressed", "true");
   } finally {
     await context.close();
@@ -65,6 +67,7 @@ test("9 h – 21 h, c'est 9 h – 21 h : ce qui en sort est signalé, et s'ouvre
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("tab", { name: "Grille" }).click();
   await page.getByLabel("Début des horaires visibles").selectOption("9");
   await page.keyboard.press("Escape");
 
@@ -87,4 +90,43 @@ test("9 h – 21 h, c'est 9 h – 21 h : ce qui en sort est signalé, et s'ouvre
     await markers.first().click();
     await expect(page.getByRole("dialog").first()).toBeVisible();
   }
+});
+
+test("la couleur d'un lieu s'applique aussitôt, partout, et reste propre au compte", async ({ page, browser }) => {
+  const placeColor = (target: typeof page, key: string) => target.locator("[data-dashboard-theme]").evaluate((el, name) => getComputedStyle(el).getPropertyValue(`--place-${name}`).trim(), key);
+  await resetPreferences();
+  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  const original = await placeColor(page, "home");
+  await page.getByRole("button", { name: "Affichage" }).click();
+  const home = page.getByRole("group", { name: "Couleur : À domicile" });
+  await expect(home.getByRole("button", { name: "Bleu canard" }), "la couleur d'origine est cochée").toHaveAttribute("aria-pressed", "true");
+  await home.getByRole("button", { name: "Rose" }).click();
+  await page.getByLabel("Autre couleur : En secteur").fill("#123456");
+  await expect.poll(() => placeColor(page, "home")).toBe("#c2557f");
+
+  const stored = async () => (await sql`SELECT p."cabinetColor", p."homeColor", p."sectorColor", p."slotMinutes" FROM "AgendaPreferences" p JOIN "User" u ON u.id = p."userId" WHERE u.email = ${PRACTITIONER}`)[0];
+  await expect.poll(stored).toEqual({ cabinetColor: null, homeColor: "#c2557f", sectorColor: "#123456", slotMinutes: 30 });
+
+  // Une autre page, après un chargement complet : les mêmes couleurs.
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  expect(await placeColor(page, "home")).toBe("#c2557f");
+  expect(await placeColor(page, "sector")).toBe("#123456");
+
+  // Un autre compte garde les siennes.
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const other = await context.newPage();
+    await loginAsSecretary(other);
+    await other.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+    expect(await placeColor(other, "home")).toBe(original);
+  } finally {
+    await context.close();
+  }
+
+  // Retour à l'origine.
+  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("button", { name: "Rétablir les couleurs d’origine" }).click();
+  await expect.poll(stored).toMatchObject({ homeColor: null, sectorColor: null });
+  expect(await placeColor(page, "home")).toBe(original);
 });

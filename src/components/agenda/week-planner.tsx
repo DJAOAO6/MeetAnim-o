@@ -19,7 +19,7 @@ import { computeEventColumns } from "@/lib/event-layout";
 import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import type { AvailabilitySettings } from "@/data/settings";
-import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, rowHeightFor, type AgendaDisplay } from "@/lib/agenda-display";
+import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, rowHeightFor, type AgendaDisplay } from "@/lib/agenda-display";
 import { deNom } from "@/lib/format";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
 
@@ -34,6 +34,8 @@ export type CalendarEvent = {
   start: string;
   duration: number;
   kind: EventKind;
+  /** Rendez-vous à domicile pris pendant une intervention de secteur. */
+  sector?: boolean;
   animal?: string;
   /** Espèce de l'animal : sa silhouette et son nom sur la carte (lot 2, demande de Loïc). */
   species?: string;
@@ -160,18 +162,23 @@ const cursorDateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", 
 const eventModes: Record<EventKind, { icon: typeof PawPrint; label: string }> = {
   cabinet: { icon: PawPrint, label: "Au cabinet" },
   domicile: { icon: Home, label: "À domicile" },
-  tournee: { icon: MapPin, label: "Tournée" },
+  tournee: { icon: MapPin, label: "En secteur" },
   pending: { icon: Clock, label: "Demande en attente" },
   unavailable: { icon: Ban, label: "Indisponible" },
 };
 
 const eventStyles: Record<EventKind, string> = {
-  cabinet: "border-animeo-brand bg-animeo-positive-soft text-animeo-dark",
-  domicile: "border-animeo-home bg-animeo-info-soft text-animeo-home-text",
+  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text",
+  domicile: "border-place-home bg-place-home-soft text-place-home-text",
   pending: "border-dashed border-animeo-accent bg-animeo-warning-soft/55 text-animeo-warning backdrop-blur-[1px]",
   unavailable: "border-animeo-subtle bg-animeo-surface-alt text-animeo-muted",
-  tournee: "border-animeo-tour bg-animeo-tour-soft text-animeo-tour-text",
+  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text",
 };
+
+/** Un rendez-vous pris en secteur se montre aux couleurs du secteur, pas à celles du domicile. */
+function lookOf(event: CalendarEvent): EventKind {
+  return event.sector ? "tournee" : event.kind;
+}
 
 
 const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
@@ -899,7 +906,7 @@ function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (to
               title={`${event.title} · ${event.start} – ${end} · ${event.location ?? ""}`}
               aria-label={`Tournée ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
               data-testid="agenda-tour-band"
-              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-animeo-tour bg-animeo-tour-soft px-1.5 py-1 text-[11px] font-semibold text-animeo-tour-text transition hover:brightness-95"
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-place-sector bg-place-sector-soft px-1.5 py-1 text-[11px] font-semibold text-place-sector-text transition hover:brightness-95"
             >
               <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.25} />
               <span className="truncate">{event.title}</span>
@@ -1275,7 +1282,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
         : `Ouvrir le rendez-vous ${deNom(event.animal ?? "l’animal")} à ${event.start}`;
   const { column, columns } = columnLayout;
   const columnWidthPercent = 100 / columns;
-  const mode = eventModes[event.kind];
+  const mode = eventModes[lookOf(event)];
   const ModeIcon = mode.icon;
   const name = optionLabel ? `${optionLabel} · ${event.client ?? event.animal ?? ""}` : (isUnavailable || isTournee ? event.title : event.animal) ?? mode.label;
   // Un horaire en option : son rang ne se coupe jamais, même dans une colonne étroite.
@@ -1289,7 +1296,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       {/* L'espèce se voit d'un coup d'œil : silhouette dessinée par Pauline,
           puis son nom quand la carte a la place. */}
       <SpeciesGlyph species={event.species} className="hidden h-3.5 w-3.5 @min-[4rem]:inline-block" />
-      <span className="truncate">{name}{event.species ? <span className="hidden font-semibold opacity-80 @min-[7rem]:inline"> · {event.species}</span> : null}</span>
+      <span className="truncate">{name}{event.species ? <span className="hidden font-normal @min-[7rem]:inline"> · {event.species}</span> : null}</span>
     </>
   ) : <span className="truncate">{name}</span>;
   const end = minutesToTime(toMinutes(event.start) + event.duration);
@@ -1344,7 +1351,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       data-option={event.option ? `${event.option.rank}/${event.option.count}` : undefined}
       title={size === "full" && showLocation && columnLayout.columns === 1 ? undefined : summary}
       data-size={size}
-      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[event.kind]} ${
+      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight ${size === "tiny" ? "rounded-md px-1.5" : "rounded-lg px-1.5 py-1"} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[lookOf(event)]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
       } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}

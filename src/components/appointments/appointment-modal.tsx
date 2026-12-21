@@ -14,6 +14,7 @@ import {
 } from "@/components/appointments/appointment-form-sections";
 import { AppointmentWhenSection } from "@/components/appointments/appointment-when-section";
 import { AppointmentFooterSummary } from "@/components/appointments/appointment-footer-summary";
+import { AppointmentLiveCard } from "@/components/appointments/appointment-live-card";
 import { QuickCreateAnimal } from "@/components/appointments/quick-create-animal";
 import { QuickCreateClient } from "@/components/appointments/quick-create-client";
 import { useFreshClientDirectory } from "@/components/search/client-directory-context";
@@ -272,6 +273,7 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
         description={appointment ? "Le créneau est revérifié à l’enregistrement." : undefined}
         onClose={onClose}
         size="md"
+        aside={appointment ? undefined : <AppointmentLiveCard draft={draft} visit={isVisit ? lines : undefined} cabinetAddress={cabinetAddress} />}
         summary={<AppointmentFooterSummary draft={draft} visit={isVisit ? lines : undefined} />}
         footer={
           <>

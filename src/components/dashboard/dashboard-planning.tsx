@@ -11,7 +11,7 @@ import { dateId, referenceDate } from "@/components/dashboard/dashboard-date";
 import type { Appointment } from "@/data/appointments";
 import { Button } from "@/components/ui/button";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
-import { Building2, Ellipsis, House } from "lucide-react";
+import { Building2, Ellipsis, House, MapPin } from "lucide-react";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import { haversineDistanceKm } from "@/lib/geo";
 import { AVERAGE_SPEED_KMH, ROAD_DETOUR_FACTOR, formatApproxDuration } from "@/lib/tour-estimate";
@@ -167,8 +167,9 @@ export function DashboardPlanning({ departure = null }: { departure?: Coordinate
  * seule ne suffisait pas, le texte seul faisait trop de texte).
  */
 const placeStyles = {
-  cabinet: { label: "Cabinet", Icon: Building2, tile: "bg-animeo-soft text-animeo", dot: "bg-animeo" },
-  home: { label: "Domicile", Icon: House, tile: "bg-animeo-info-soft text-animeo-home-text", dot: "bg-animeo-home" },
+  cabinet: { label: "Cabinet", Icon: Building2, tile: "bg-place-cabinet-soft text-place-cabinet-text", dot: "bg-place-cabinet" },
+  home: { label: "Domicile", Icon: House, tile: "bg-place-home-soft text-place-home-text", dot: "bg-place-home" },
+  sector: { label: "En secteur", Icon: MapPin, tile: "bg-place-sector-soft text-place-sector-text", dot: "bg-place-sector" },
 } as const;
 
 function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onSelect }: {
@@ -183,7 +184,7 @@ function TimelineRow({ appointment, past, highlighted, badge, travelMinutes, onS
 }) {
   const isHomeVisit = appointment.mode === "home";
   const pending = appointment.status === "pending";
-  const place = placeStyles[isHomeVisit ? "home" : "cabinet"];
+  const place = placeStyles[isHomeVisit ? (appointment.interventionId ? "sector" : "home") : "cabinet"];
   const rowRef = useRef<HTMLDivElement>(null);
 
   function handleSelect() {

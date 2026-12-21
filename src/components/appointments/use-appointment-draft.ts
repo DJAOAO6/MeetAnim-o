@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import type { AppointmentPrefill } from "@/components/appointments/appointments-context";
 import type { Appointment, AppointmentMode, AppointmentStatus } from "@/data/appointments";
 import type { ClientPickerAnimal, ClientPickerOption } from "@/data/clients";
@@ -8,7 +8,6 @@ import type { ServiceSettings } from "@/data/settings";
 import type { AnimalSpecies } from "@/data/species";
 import { toLocalDateId } from "@/lib/booking-validation";
 import { hasCabinet, type PracticeMode } from "@/lib/practice-mode";
-import { durationOptions } from "@/data/durations";
 
 /**
  * Où le rendez-vous se déroule, du point de vue de l'utilisateur.
@@ -384,14 +383,4 @@ export function composeLocation(draft: AppointmentDraft): string {
   const line1 = [draft.addressLine.trim(), draft.addressExtra.trim() ? `(${draft.addressExtra.trim()})` : ""].filter(Boolean).join(" ");
   const line2 = [draft.postalCode.trim(), draft.city.trim()].filter(Boolean).join(" ");
   return [line1, line2].filter(Boolean).join(", ");
-}
-
-
-/** Durées proposées : la liste commune, celles des prestations réglées, et la valeur courante. */
-export function useDurationOptions(services: ServiceSettings[], current: number) {
-  return useMemo(() => {
-    const values = new Set<number>(durationOptions(current));
-    for (const service of services) if (service.duration > 0) values.add(service.duration);
-    return [...values].sort((first, second) => first - second);
-  }, [services, current]);
 }

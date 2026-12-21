@@ -73,7 +73,7 @@ test.describe("Chevauchement de créneaux (dashboard)", () => {
       await dialog.getByLabel("Nom de l’animal").fill(opts.name);
       await dialog.locator('input[type="date"]').fill(TEST_DATE);
       await dialog.locator('input[type="time"]').fill(opts.time);
-      await dialog.getByLabel("Durée").selectOption(String(opts.duration));
+      await dialog.getByLabel("Durée").fill(String(opts.duration));
     }
 
     // Le formulaire se ferme dès l'enregistrement réussi (le message de

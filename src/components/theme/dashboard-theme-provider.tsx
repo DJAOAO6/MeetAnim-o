@@ -1,7 +1,7 @@
 "use client";
 
 import { PawCursor } from "@/components/ui/paw-cursor";
-import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   defaultDashboardTheme,
   defaultDisplayOptions,
@@ -16,6 +16,9 @@ import {
   type ThemePalette,
 } from "@/data/dashboard-theme";
 import type { AnimalSpecies } from "@/data/species";
+import { savePlaceColorsAction } from "@/lib/agenda-preferences-actions";
+import { notify } from "@/lib/notify";
+import { ORIGINAL_PLACE_COLORS, placeColorVariables, type PlaceColors } from "@/lib/place-colors";
 
 // v2 : arrivée des palettes complètes (1002 Pattes par défaut). Les réglages
 // v1 ne sont repris que pour ce qui ne dépend pas des couleurs (options
@@ -38,6 +41,35 @@ type DashboardThemeContextValue = {
 };
 
 const DashboardThemeContext = createContext<DashboardThemeContextValue | null>(null);
+
+/**
+ * Couleurs des lieux de rendez-vous. Contrairement au thème (gardé dans le
+ * navigateur), elles sont enregistrées avec le compte : le téléphone et
+ * l'ordinateur montrent les mêmes.
+ */
+type PlaceColorsContextValue = { placeColors: PlaceColors; changePlaceColors: (next: PlaceColors) => void };
+const PlaceColorsContext = createContext<PlaceColorsContextValue>({ placeColors: ORIGINAL_PLACE_COLORS, changePlaceColors: () => {} });
+
+function usePlaceColorsState(initial: PlaceColors): PlaceColorsContextValue {
+  const [placeColors, setPlaceColors] = useState(initial);
+  const saved = useRef(initial);
+  const timer = useRef<number | undefined>(undefined);
+  const changePlaceColors = useCallback((next: PlaceColors) => {
+    setPlaceColors(next);
+    // Le choix libre glisse d'une teinte à l'autre : seule la dernière part au serveur.
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(async () => {
+      const result = await savePlaceColorsAction(next).catch(() => ({ ok: false }));
+      if (result.ok) {
+        saved.current = next;
+        return;
+      }
+      setPlaceColors(saved.current);
+      notify.error("La couleur n’a pas pu être enregistrée. Réessayez dans un instant.");
+    }, 300);
+  }, []);
+  return useMemo(() => ({ placeColors, changePlaceColors }), [placeColors, changePlaceColors]);
+}
 
 // Couleurs secondaires de la palette 1002 Pattes d'avant l'ardoise (décembre
 // 2026). Enregistrées telles quelles dans le navigateur par quiconque a
@@ -80,7 +112,8 @@ function persistTheme(theme: DashboardThemeSettings) {
   }
 }
 
-export function DashboardThemeProvider({ children }: { children: ReactNode }) {
+export function DashboardThemeProvider({ children, placeColors: initialPlaceColors = ORIGINAL_PLACE_COLORS }: { children: ReactNode; placeColors?: PlaceColors }) {
+  const places = usePlaceColorsState(initialPlaceColors);
   const [theme, setTheme] = useState<DashboardThemeSettings>(defaultDashboardTheme);
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches,
@@ -214,10 +247,12 @@ export function DashboardThemeProvider({ children }: { children: ReactNode }) {
       : {}),
     "--theme-card-radius": displayOptions.roundedCards ? "8px" : "4px",
     "--theme-font-family": fontFamilyVars[displayOptions.fontFamily],
+    ...placeColorVariables(places.placeColors),
   } as unknown as CSSProperties;
 
   return (
     <DashboardThemeContext.Provider value={value}>
+      <PlaceColorsContext.Provider value={places}>
       <div
         className="dashboard-theme-surface min-h-screen"
         data-dashboard-theme
@@ -240,8 +275,13 @@ export function DashboardThemeProvider({ children }: { children: ReactNode }) {
         ) : null}
         {children}
       </div>
+      </PlaceColorsContext.Provider>
     </DashboardThemeContext.Provider>
   );
+}
+
+export function usePlaceColors() {
+  return useContext(PlaceColorsContext);
 }
 
 export function useDashboardTheme() {

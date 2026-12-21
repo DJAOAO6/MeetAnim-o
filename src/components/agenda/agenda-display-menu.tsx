@@ -10,6 +10,10 @@ import { saveAgendaDisplayAction } from "@/lib/agenda-preferences-actions";
 import { MAX_DAY_HOUR, MIN_DAY_HOUR, SLOT_LABELS, SLOT_MINUTES, type AgendaDisplay, type Density } from "@/lib/agenda-display";
 import { notify } from "@/lib/notify";
 import { filterOptions, type MonthFilter } from "@/components/agenda/month-calendar-view";
+import { PlaceColorsPanel } from "@/components/agenda/place-colors-panel";
+
+type DisplayTab = "colors" | "grid";
+const DISPLAY_TABS: Array<{ id: DisplayTab; label: string }> = [{ id: "colors", label: "Couleurs" }, { id: "grid", label: "Grille" }];
 
 const DENSITY_LABELS: Record<Density, string> = { compact: "Compact", comfortable: "Confortable" };
 const HOURS = Array.from({ length: MAX_DAY_HOUR - MIN_DAY_HOUR + 1 }, (_, index) => MIN_DAY_HOUR + index);
@@ -17,8 +21,9 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
 /**
  * « Affichage » de l'agenda : un bouton qui déplie un panneau sous lui.
- * Chaque réglage s'applique aussitôt à l'écran ; seul « Définir comme
- * affichage par défaut » l'enregistre pour le compte.
+ * Deux onglets (maquette validée le 2026-12-21). « Couleurs » : chaque choix
+ * est enregistré aussitôt. « Grille » : chaque réglage s'applique à l'écran,
+ * et « Définir comme affichage par défaut » l'enregistre pour le compte.
  *
  * Panneau positionné sous son bouton (et non en couche supérieure ancrée :
  * l'ancrage CSS n'est pas encore pris en charge partout). Échap ou un clic
@@ -36,6 +41,7 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
  */
 export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, unavailable = false }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void; unavailable?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<DisplayTab>("colors");
   const [saving, startSaving] = useTransition();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -100,7 +106,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
           id={panelId}
           role="group"
           aria-labelledby={titleId}
-          className="anim-pop absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(20.5rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-animeo-border bg-white p-4 shadow-menu"
+          className="anim-pop absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(21.75rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-animeo-border bg-white p-4 shadow-menu"
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 
@@ -125,6 +131,37 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
             </div>
           ) : null}
 
+          <div
+            role="tablist"
+            aria-labelledby={titleId}
+            className="mt-4 flex gap-1 rounded-xl bg-animeo-bg p-1"
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              const next: DisplayTab = tab === "colors" ? "grid" : "colors";
+              setTab(next);
+              document.getElementById(`${panelId}-${next}-tab`)?.focus();
+            }}
+          >
+            {DISPLAY_TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                id={`${panelId}-${id}-tab`}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                aria-controls={`${panelId}-tabpanel`}
+                tabIndex={tab === id ? 0 : -1}
+                onClick={() => setTab(id)}
+                className={`min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold transition ${tab === id ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div id={`${panelId}-tabpanel`} role="tabpanel" aria-labelledby={`${panelId}-${tab}-tab`}>
+          {tab === "colors" ? <PlaceColorsPanel /> : (
+          <>
           <Segmented
             label="Intervalle de temps"
             options={SLOT_MINUTES.map((minutes) => ({ value: minutes, label: SLOT_LABELS[minutes] }))}
@@ -156,6 +193,9 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
           <Button type="button" variant="secondary" onClick={saveAsDefault} disabled={saving} className="mt-4 w-full">
             {saving ? "Enregistrement…" : "Définir comme affichage par défaut"}
           </Button>
+          </>
+          )}
+          </div>
         </div>
       ) : null}
     </div>

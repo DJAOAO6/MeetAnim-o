@@ -12,21 +12,26 @@ export const filterOptions: Array<{ id: MonthFilter; label: string }> = [
   { id: "cabinet", label: "Cabinet" },
   { id: "domicile", label: "Domicile" },
   { id: "pending", label: "En attente" },
-  { id: "tournee", label: "Tournées" },
+  { id: "tournee", label: "En secteur" },
 ];
 
+/** « En secteur » : les interventions et les rendez-vous pris pendant elles, qui restent aussi des domiciles. */
+export function matchesFilter(filter: MonthFilter, item: { kind: string; sector?: boolean }): boolean {
+  return filter === "all" || filter === item.kind || (filter === "tournee" && Boolean(item.sector));
+}
+
 export const kindDotColor: Record<DayItemKind, string> = {
-  cabinet: "bg-animeo-brand",
-  domicile: "bg-animeo-home",
+  cabinet: "bg-place-cabinet",
+  domicile: "bg-place-home",
   pending: "bg-animeo-accent",
-  tournee: "bg-animeo-tour",
+  tournee: "bg-place-sector",
 };
 
 const compactEventStyles: Record<DayItemKind, string> = {
-  cabinet: "border-animeo-brand bg-animeo-brand/[0.06] text-animeo-dark",
-  domicile: "border-animeo-home bg-animeo-home/[0.06] text-animeo-home-text",
+  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text",
+  domicile: "border-place-home bg-place-home-soft text-place-home-text",
   pending: "border-animeo-accent bg-[#F4B860]/[0.12] text-animeo-warning",
-  tournee: "border-animeo-tour bg-animeo-tour/[0.06] text-animeo-tour-text",
+  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text",
 };
 
 const weekDayLabels = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -49,7 +54,7 @@ function sameDay(first: Date, second: Date) {
 
 export function CompactAppointment({ item }: { item: DayItem }) {
   return (
-    <div className={`truncate rounded-[4px] border-l-2 px-1.5 py-0.5 text-[11px] font-bold leading-tight ${compactEventStyles[item.kind]}`}>
+    <div className={`truncate rounded-[4px] border-l-2 px-1.5 py-0.5 text-[11px] font-bold leading-tight ${compactEventStyles[item.sector ? "tournee" : item.kind]}`}>
       <span className="font-black">{item.start}</span> {item.title}
     </div>
   );
@@ -70,7 +75,7 @@ export function MonthDayCell({ date, monthDate, appointments, tours, availabilit
   const inCurrentMonth = date.getMonth() === monthDate.getMonth();
   const isToday = sameDay(date, new Date());
   const agenda = getDayAgenda(date, appointments, tours, availability);
-  const items = filter === "all" ? agenda.items : agenda.items.filter((item) => item.kind === filter);
+  const items = agenda.items.filter((item) => matchesFilter(filter, item));
   const visibleItems = items.slice(0, 3);
   const hiddenCount = items.length - visibleItems.length;
 

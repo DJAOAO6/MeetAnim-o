@@ -16,3 +16,11 @@ export function durationOptions(current?: number | null): number[] {
   if (current && current > 0) values.add(current);
   return [...values].sort((first, second) => first - second);
 }
+
+/** Bornes d’une durée tapée librement, en minutes (mêmes que la visite et la durée habituelle). */
+export const MIN_APPOINTMENT_MINUTES = 5;
+export const MAX_APPOINTMENT_MINUTES = 480;
+
+export function isAppointmentDuration(minutes: number): boolean {
+  return Number.isInteger(minutes) && minutes >= MIN_APPOINTMENT_MINUTES && minutes <= MAX_APPOINTMENT_MINUTES;
+}

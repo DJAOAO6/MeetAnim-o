@@ -91,6 +91,7 @@ test("cases d'une heure : un clic sur une case libre ouvre les actions pour une 
   await page.setViewportSize({ width: 1376, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("tab", { name: "Grille" }).click();
   await page.getByRole("button", { name: "1 h", exact: true }).click();
   await page.keyboard.press("Escape");
 

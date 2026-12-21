@@ -122,6 +122,7 @@ test.describe("Système de notifications (toasts)", () => {
   async function openDisplaySave(page: Page) {
     await page.goto("/dashboard/agenda");
     await page.getByRole("button", { name: "Affichage" }).click();
+    await page.getByRole("tab", { name: "Grille" }).click();
     return page.getByRole("button", { name: "Définir comme affichage par défaut" });
   }
 

@@ -60,6 +60,12 @@ type ModalProps = {
    * son bouton « Enregistrer » ne soumettrait plus rien.
    */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+  /**
+   * Colonne à droite du contenu, dès que l'écran la contient sans rétrécir
+   * le formulaire (1090 px) ; absente en dessous. La fenêtre s'élargit
+   * d'autant, le contenu garde sa largeur.
+   */
+  aside?: ReactNode;
   children: ReactNode;
 };
 
@@ -95,7 +101,7 @@ const sizeClassName: Record<ModalSize, string> = {
  * fermeture par Échap, blocage du défilement de la page derrière, liaison
  * aria du titre et de la description.
  */
-export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, bare = false, headerActionOnPhone = "below", onSubmit, children }: ModalProps) {
+export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, bare = false, headerActionOnPhone = "below", onSubmit, aside, children }: ModalProps) {
   // Croix, Échap et clic sur le fond : la fenêtre s'efface avant de partir.
   const { closing, close } = useClosingTransition(onClose);
   const dialogRef = useModalFocusTrap<HTMLElement>(close);
@@ -126,7 +132,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
-          className={`${isSheet ? "anim-sheet" : "anim-dialog"} flex w-full flex-col ${bare ? "overflow-clip" : "overflow-hidden"} bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${
+          className={`${isSheet ? "anim-sheet" : "anim-dialog"} flex w-full flex-col ${bare ? "overflow-clip" : "overflow-hidden"} bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${aside ? "min-[1090px]:max-w-[1050px]!" : ""} ${
             isSheet
               ? "max-h-[92dvh] rounded-t-[26px] sm:max-h-[90dvh] sm:rounded-xl"
               : size === "manager"
@@ -157,7 +163,14 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
               // overflow-clip : un focus rendu après une confirmation ne peut pas
               // faire défiler la fenêtre elle-même (overflow-hidden le permet).
               ? <div className="min-h-0 flex-1 overflow-clip">{children}</div>
-              : <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 ${fill ? "lg:overflow-hidden" : ""}`}>{children}</div>}
+              : aside
+                ? (
+                  <div className="flex min-h-0 flex-1">
+                    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">{children}</div>
+                    <div className="hidden w-[330px] shrink-0 overflow-y-auto overscroll-contain border-l border-animeo-border-soft bg-animeo-surface-alt p-5 min-[1090px]:block">{aside}</div>
+                  </div>
+                )
+                : <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 ${fill ? "lg:overflow-hidden" : ""}`}>{children}</div>}
 
             {footer ? (
               // pb calculé : sur les téléphones à barre gestuelle, la dernière
@@ -183,11 +196,11 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
  * Une partie d'une fenêtre : un titre et son contenu, séparée de la suivante
  * par un trait fin. Pas de carte dans la fenêtre, pas de pastille numérotée.
  */
-export function ModalSection({ title, action, children, className = "" }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function ModalSection({ id, title, action, children, className = "" }: { /** Repère, pour y amener depuis ailleurs dans la fenêtre. */ id?: string; title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   // Pas de nom accessible sur la section : son titre suffit à s'y repérer,
   // et le champ qui porte le même mot (« Prestation ») reste le seul à le porter.
   return (
-    <section className={`border-b border-animeo-border-soft py-5 first:pt-0 last:border-b-0 last:pb-0 ${className}`}>
+    <section id={id} className={`border-b border-animeo-border-soft py-5 first:pt-0 last:border-b-0 last:pb-0 ${className}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h3 className="text-sm font-semibold text-animeo-dark">{title}</h3>
         {action}

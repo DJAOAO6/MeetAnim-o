@@ -7,8 +7,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Field, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { DurationInput } from "@/components/appointments/duration-input";
 import { ClientSearch } from "@/components/appointments/client-search";
-import { useDurationOptions, visitLines, type AppointmentDraft, type AppointmentPlace, type VisitLine } from "@/components/appointments/use-appointment-draft";
+import { visitLines, type AppointmentDraft, type AppointmentPlace, type VisitLine } from "@/components/appointments/use-appointment-draft";
 import { chainVisitStarts, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { appointmentStatusLabels, type AppointmentStatus } from "@/data/appointments";
 import { initialsFor } from "@/lib/format";
@@ -21,6 +22,7 @@ import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { ModalSection } from "@/components/ui/modal";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { hasModule } from "@/lib/modules";
+import { appointmentPartId } from "@/lib/appointment-draft-missing";
 
 /* ------------------------------------------------------------------ 1 */
 
@@ -49,7 +51,7 @@ export function ClientAnimalSection({ draft, clients, multiple = false, onToggle
   const freeform = !draft.clientId && draft.clientName.trim().length > 0;
 
   return (
-    <ModalSection title="Client et animal">
+    <ModalSection id={appointmentPartId("client")} title="Client et animal">
       {draft.clientId ? (
         <div className="flex items-center gap-3 rounded-lg border border-animeo-border py-2 pl-3 pr-1.5">
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-animeo-bg text-sm font-semibold text-animeo-muted">
@@ -173,21 +175,20 @@ export function AppointmentServiceSection({ draft, services, onSelectService, on
   /** Visite (plusieurs animaux cochés) : un déroulé remplace prestation, durée et prix. */
   visit?: VisitPlanHandlers;
 }) {
-  const durations = useDurationOptions(services, draft.duration);
   const activeServices = services.filter((service) => service.active || service.name === draft.serviceName);
   const lines = visitLines(draft);
   const isVisit = Boolean(visit) && lines.length > 1;
 
   if (isVisit && visit) {
     return (
-      <ModalSection title="Prestations">
+      <ModalSection id={appointmentPartId("service")} title="Prestations">
         <VisitPlan lines={lines} start={draft.start} services={activeServices} handlers={visit} />
       </ModalSection>
     );
   }
 
   return (
-    <ModalSection title="Prestation">
+    <ModalSection id={appointmentPartId("service")} title="Prestation">
       {/* Prestation, puis sa durée et son prix, déjà remplis et modifiables. */}
       <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7.5rem] [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
         <LabelledField label="Prestation" hideLabel>
@@ -221,9 +222,7 @@ export function AppointmentServiceSection({ draft, services, onSelectService, on
           )}
         </LabelledField>
         <LabelledField label="Durée">
-          <select value={draft.duration} onChange={(event) => onUpdate({ duration: Number(event.target.value) })} className={inputClassName}>
-            {durations.map((duration) => <option key={duration} value={duration}>{formatDuration(duration)}</option>)}
-          </select>
+          <DurationInput value={draft.duration} onChange={(duration) => onUpdate({ duration })} />
         </LabelledField>
         <LabelledField label="Prix">
           <div className="relative">
@@ -286,7 +285,6 @@ function VisitPlan({ lines, start, services, handlers }: { lines: VisitLine[]; s
 }
 
 function VisitPlanRow({ line, index, count, startLabel, services, handlers }: { line: VisitLine; index: number; count: number; startLabel: string; services: ServiceSettings[]; handlers: VisitPlanHandlers }) {
-  const durations = useDurationOptions(services, line.duration);
   const name = line.animalName;
   return (
     <li className="grid gap-2 rounded-lg border border-animeo-border p-3">
@@ -319,9 +317,7 @@ function VisitPlanRow({ line, index, count, startLabel, services, handlers }: { 
         ) : (
           <input aria-label={`Prestation pour ${name}`} value={line.serviceName} onChange={(event) => handlers.onUpdateLine(index, { serviceName: event.target.value })} className={inputClassName} />
         )}
-        <select aria-label={`Durée pour ${name}`} value={line.duration} onChange={(event) => handlers.onUpdateLine(index, { duration: Number(event.target.value) })} className={inputClassName}>
-          {durations.map((duration) => <option key={duration} value={duration}>{formatDuration(duration)}</option>)}
-        </select>
+        <DurationInput label={`Durée pour ${name}`} value={line.duration} onChange={(duration) => handlers.onUpdateLine(index, { duration })} />
         <div className="relative">
           <input type="number" min="0" step="0.01" aria-label={`Tarif pour ${name}`} value={line.price} onChange={(event) => handlers.onUpdateLine(index, { price: Number(event.target.value) })} className={`${inputClassName} pr-7`} />
           <span aria-hidden="true" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm font-black text-animeo-muted">€</span>
@@ -342,9 +338,9 @@ export function formatDuration(minutes: number): string {
 
 /** Icône, point de couleur et mot : la même façon de dire le lieu que l'accueil et l'agenda. */
 const places: Array<{ value: AppointmentPlace; label: string; icon: typeof Building2; dot: string }> = [
-  { value: "cabinet", label: "Cabinet", icon: Building2, dot: "bg-animeo" },
-  { value: "home", label: "Domicile", icon: House, dot: "bg-animeo-home" },
-  { value: "tour", label: "Tournée", icon: Route, dot: "bg-animeo-tour" },
+  { value: "cabinet", label: "Cabinet", icon: Building2, dot: "bg-place-cabinet" },
+  { value: "home", label: "Domicile", icon: House, dot: "bg-place-home" },
+  { value: "tour", label: "Tournée", icon: Route, dot: "bg-place-sector" },
 ];
 
 export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode, onSelectPlace, onUpdate }: {
@@ -387,7 +383,7 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
   }
 
   return (
-    <ModalSection title="Où">
+    <ModalSection id={appointmentPartId("address")} title="Où">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2" role="group" aria-label="Lieu du rendez-vous">
         {/* Sans cabinet, il n'y a pas de bouton « Cabinet » ; sans
             déplacements, pas de domicile ni de tournée. */}

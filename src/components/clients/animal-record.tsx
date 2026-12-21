@@ -185,8 +185,8 @@ function HealthField({ label, value, highlight = false }: { label: string; value
 }
 
 const modeLook: Record<Consultation["mode"], { icon: ReactNode; dot: string }> = {
-  Cabinet: { icon: <Building2 aria-hidden="true" className="h-3.5 w-3.5" />, dot: "bg-animeo" },
-  Domicile: { icon: <House aria-hidden="true" className="h-3.5 w-3.5" />, dot: "bg-animeo-home" },
+  Cabinet: { icon: <Building2 aria-hidden="true" className="h-3.5 w-3.5" />, dot: "bg-place-cabinet" },
+  Domicile: { icon: <House aria-hidden="true" className="h-3.5 w-3.5" />, dot: "bg-place-home" },
 };
 
 function SessionItem({ consultation, children }: { consultation: Consultation; children: ReactNode }) {

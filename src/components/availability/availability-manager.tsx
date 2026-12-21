@@ -39,7 +39,7 @@ const weekdayOrder = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi
 const reasons = ["Congés", "Formation", "Absence", "Fermeture exceptionnelle", "Autre"];
 
 /** Pastille de lieu : la même couleur que dans l'agenda et « Nouveau rendez-vous ». */
-const modeDot: Record<AvailabilityMode, string> = { cabinet: "bg-animeo", home: "bg-animeo-home" };
+const modeDot: Record<AvailabilityMode, string> = { cabinet: "bg-place-cabinet", home: "bg-place-home" };
 
 type Section = "hours" | "closures" | "message";
 

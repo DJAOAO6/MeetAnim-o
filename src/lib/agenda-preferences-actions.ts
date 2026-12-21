@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/dal";
 import { DEFAULT_AGENDA_DISPLAY, normalizeAgendaDisplay, type AgendaDisplay } from "@/lib/agenda-display";
+import { normalizePlaceColors, ORIGINAL_PLACE_COLORS, type PlaceColors } from "@/lib/place-colors";
 
 /**
  * Affichage de l'agenda du compte connecté — et de lui seul : l'identifiant
@@ -33,4 +34,25 @@ export async function saveAgendaDisplayAction(input: AgendaDisplay): Promise<Sav
     return { ok: false, error: "L’affichage n’a pas pu être enregistré. Réessayez dans un instant." };
   }
   return { ok: true, display };
+}
+
+/** Couleurs des lieux choisies par le compte connecté, pour tout l'espace professionnel. */
+export async function getPlaceColors(): Promise<PlaceColors> {
+  const user = await requireUser();
+  const row = await prisma.agendaPreferences.findUnique({ where: { userId: user.id }, select: { cabinetColor: true, homeColor: true, sectorColor: true } });
+  return row ? normalizePlaceColors({ cabinet: row.cabinetColor, home: row.homeColor, sector: row.sectorColor }) : ORIGINAL_PLACE_COLORS;
+}
+
+/** Enregistre les couleurs sans toucher aux autres réglages d'affichage. */
+export async function savePlaceColorsAction(input: PlaceColors): Promise<{ ok: boolean }> {
+  const user = await requireUser();
+  const colors = normalizePlaceColors(input);
+  const data = { cabinetColor: colors.cabinet, homeColor: colors.home, sectorColor: colors.sector };
+  try {
+    await prisma.agendaPreferences.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
+  } catch (error) {
+    console.error("[agenda] Échec de l'enregistrement des couleurs", error);
+    return { ok: false };
+  }
+  return { ok: true };
 }

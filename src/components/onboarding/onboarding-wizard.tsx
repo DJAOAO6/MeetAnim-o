@@ -19,7 +19,7 @@ import { completeOnboardingAction } from "@/lib/onboarding-actions";
 import { hasCabinet, PRACTICE_MODES, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 import { slugProblem } from "@/lib/slug";
 import { withPracticeModeFlags } from "@/lib/availability-editing";
-import { durationOptions } from "@/data/durations";
+import { DurationInput } from "@/components/appointments/duration-input";
 import { TimeInput } from "@/components/ui/date-time-input";
 
 /**
@@ -501,9 +501,7 @@ function HoursStep({ availability, mode, onSubmit, onBack, onDone }: {
       </label>
       <div>
         <label htmlFor="onboarding-duration" className={labelClassName}>Durée habituelle d’un rendez-vous</label>
-        <select id="onboarding-duration" value={duration} onChange={(event) => setDuration(Number(event.target.value))} className={`${inputClassName} max-w-48`}>
-          {durationOptions(duration).map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
-        </select>
+        <DurationInput id="onboarding-duration" value={duration} onChange={setDuration} className="max-w-48" />
       </div>
     </StepForm>
   );

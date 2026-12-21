@@ -59,8 +59,8 @@ async function openVisit(page: Page, day: string) {
   await dialog.getByRole("button", { name: "Domicile", exact: true }).click();
   await dialog.getByLabel("Date", { exact: true }).fill(day);
   await dialog.getByLabel("Heure", { exact: true }).fill("10:00");
-  await dialog.getByLabel("Durée pour Bucéphale").selectOption("50");
-  await dialog.getByLabel("Durée pour Tornade").selectOption("45");
+  await dialog.getByLabel("Durée pour Bucéphale").fill("50");
+  await dialog.getByLabel("Durée pour Tornade").fill("45");
   return dialog;
 }
 

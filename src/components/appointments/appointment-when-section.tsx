@@ -18,6 +18,7 @@ import {
 import type { AvailabilitySettings } from "@/data/settings";
 import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 import { capitalizeFirst } from "@/lib/format";
+import { appointmentPartId } from "@/lib/appointment-draft-missing";
 
 /** Heures libres montrées d'emblée ; les suivantes derrière « Autres heures ». */
 const VISIBLE_STARTS = 8;
@@ -138,7 +139,7 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
     : [];
 
   return (
-    <ModalSection title="Quand" action={days.length ? <span className="text-sm text-animeo-muted">Semaine du {weekFormatter.format(parseDateIdToLocalNoon(days[0]))}</span> : null}>
+    <ModalSection id={appointmentPartId("start")} title="Quand" action={days.length ? <span className="text-sm text-animeo-muted">Semaine du {weekFormatter.format(parseDateIdToLocalNoon(days[0]))}</span> : null}>
       <div role="group" aria-label="Jours de la semaine" data-move-target className="grid grid-cols-4 gap-2 sm:grid-cols-[repeat(6,minmax(0,1fr))_minmax(8.5rem,1.6fr)]">
         {days.map((dayId) => {
           const selected = dayId === date;

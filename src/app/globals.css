@@ -282,6 +282,27 @@
    (retour de la praticienne, illisibles). Syntaxe de tailwindcss/theme.css :
    la taille et sa hauteur de ligne. Les exceptions à 11 px (place contrainte)
    sont écrites en dur là où elles se trouvent. */
+/* Couleur des rendez-vous selon le lieu : celle du thème, sauf si le compte en
+   a choisi une (posée en ligne par DashboardThemeProvider, avec sa part dans
+   le texte). Le fond et le texte s'en déduisent, en clair comme en sombre. */
+[data-dashboard-theme] {
+  --place-cabinet-original: var(--theme-brand);
+  --place-cabinet: var(--place-cabinet-original);
+  --place-cabinet-ink: 52%;
+  --place-cabinet-soft: color-mix(in srgb, var(--place-cabinet) 15%, var(--theme-surface));
+  --place-cabinet-text: color-mix(in srgb, var(--place-cabinet) var(--place-cabinet-ink), var(--theme-heading));
+  --place-home-original: var(--theme-home);
+  --place-home: var(--place-home-original);
+  --place-home-ink: 52%;
+  --place-home-soft: color-mix(in srgb, var(--place-home) 15%, var(--theme-surface));
+  --place-home-text: color-mix(in srgb, var(--place-home) var(--place-home-ink), var(--theme-heading));
+  --place-sector-original: var(--theme-tour);
+  --place-sector: var(--place-sector-original);
+  --place-sector-ink: 52%;
+  --place-sector-soft: color-mix(in srgb, var(--place-sector) 15%, var(--theme-surface));
+  --place-sector-text: color-mix(in srgb, var(--place-sector) var(--place-sector-ink), var(--theme-heading));
+}
+
 @theme {
   --text-xs: 0.8125rem;
   --text-xs--line-height: calc(1.125 / 0.8125);
@@ -351,6 +372,16 @@
   --color-animeo-tour: var(--theme-tour);
   --color-animeo-tour-text: var(--theme-tour-text);
   --color-animeo-tour-soft: var(--theme-tour-soft);
+  /* Lieux de rendez-vous, aux couleurs choisies par le compte. */
+  --color-place-cabinet: var(--place-cabinet);
+  --color-place-cabinet-soft: var(--place-cabinet-soft);
+  --color-place-cabinet-text: var(--place-cabinet-text);
+  --color-place-home: var(--place-home);
+  --color-place-home-soft: var(--place-home-soft);
+  --color-place-home-text: var(--place-home-text);
+  --color-place-sector: var(--place-sector);
+  --color-place-sector-soft: var(--place-sector-soft);
+  --color-place-sector-text: var(--place-sector-text);
   --color-animeo-sidebar: var(--theme-sidebar);
   --color-animeo-success: var(--theme-success-solid);
   /* Fond plein uniquement, sous du texte blanc. En couleur de texte :
@@ -859,12 +890,6 @@ a:focus-visible {
 /* Périmètre (cercle) et contours de territoire de la carte clients : aux
    couleurs du thème, portées par des classes pour que les jetons
    s'appliquent (un attribut SVG n'accepte pas var()). */
-/* Page de réservation : tuiles adoucies pour que le repère du cabinet,
-   aux couleurs du thème, ressorte. */
-.map-soft-tiles .leaflet-tile-pane {
-  filter: saturate(0.45) brightness(1.04);
-}
-
 .leaflet-container path.map-perimeter {
   stroke: var(--theme-brand);
   stroke-width: 2;

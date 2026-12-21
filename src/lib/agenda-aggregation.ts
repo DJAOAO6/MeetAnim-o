@@ -11,6 +11,8 @@ export type DayItem = {
   start: string;
   duration: number;
   kind: DayItemKind;
+  /** Rendez-vous à domicile pris pendant une intervention de secteur. */
+  sector?: boolean;
   title: string;
   subtitle: string;
   appointmentId?: string;
@@ -22,6 +24,11 @@ export type DayAgenda = {
   count: number;
   isClosed: boolean;
 };
+
+/** Confirmé, à domicile et rattaché à une intervention : il prend la couleur « En secteur ». */
+export function isSectorVisit(appointment: Pick<Appointment, "status" | "mode" | "interventionId">): boolean {
+  return appointment.status !== "pending" && appointment.mode !== "cabinet" && Boolean(appointment.interventionId);
+}
 
 export function dateId(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -48,6 +55,7 @@ export function getDayAgenda(date: Date, appointments: Appointment[], tours: Tou
       start: appointment.start,
       duration: appointment.duration,
       kind: appointment.status === "pending" ? "pending" : appointment.mode === "cabinet" ? "cabinet" : "domicile",
+      sector: isSectorVisit(appointment),
       title: appointment.animalName,
       subtitle: appointment.mode === "cabinet" ? appointment.clientName : `${appointment.clientName} · ${appointment.location}`,
     });

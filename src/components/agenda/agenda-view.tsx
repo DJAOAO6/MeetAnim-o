@@ -11,6 +11,7 @@ import { useAppointments } from "@/components/appointments/appointments-context"
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
 import { AgendaFocusBar } from "@/components/agenda/agenda-focus-bar";
 import { AgendaViewSwitcher, type AgendaViewMode } from "@/components/agenda/agenda-view-switcher";
+import { isSectorVisit } from "@/lib/agenda-aggregation";
 import { AgendaFilterBar } from "@/components/agenda/agenda-filter-bar";
 import { BlockedSlotModal } from "@/components/agenda/blocked-slot-modal";
 import { SlotActionMenu, type SlotAction } from "@/components/agenda/slot-action-menu";
@@ -19,7 +20,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { availableDurations, formatMinutes, type SelectionBounds, type SlotSelection } from "@/lib/agenda-selection";
 import { BlockedSlotPopover } from "@/components/agenda/blocked-slot-popover";
 import { DayDetailPanel } from "@/components/agenda/day-detail-panel";
-import { MonthCalendarView, type MonthFilter } from "@/components/agenda/month-calendar-view";
+import { matchesFilter, MonthCalendarView, type MonthFilter } from "@/components/agenda/month-calendar-view";
 import { WeekPlanner, type CalendarEvent } from "@/components/agenda/week-planner";
 import { YearCalendarView, YearSidePanel, YearStatsRibbon } from "@/components/agenda/year-calendar-view";
 import { PageHeader } from "@/components/layout/page-header";
@@ -354,6 +355,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       option,
       duration: appointment.duration,
       kind: appointment.status === "pending" ? "pending" : appointment.mode === "cabinet" ? "cabinet" : "domicile",
+      sector: isSectorVisit(appointment),
       animal: appointment.animalName,
       species: appointment.animalSpecies ?? undefined,
       client: appointment.clientName,
@@ -384,7 +386,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     .sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
 
   const filteredAppointmentEvents = useMemo(
-    () => appointmentEvents.filter((event) => filter === "all" || filter === event.kind),
+    () => appointmentEvents.filter((event) => matchesFilter(filter, event)),
     [appointmentEvents, filter],
   );
 
@@ -408,7 +410,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       }));
   }), [tours, activeDates]);
   const filteredTourEvents = useMemo(
-    () => tourEvents.filter((event) => filter === "all" || filter === event.kind),
+    () => tourEvents.filter((event) => matchesFilter(filter, event)),
     [tourEvents, filter],
   );
 

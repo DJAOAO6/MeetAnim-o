@@ -105,7 +105,7 @@ test.describe("Avertissement d'incompatibilité géographique (Phase 3.3)", () =
     await dialog.locator('input[type="date"]').fill(TEST_DATE);
     // Le voisin (cabinet, 09:00-10:00) laisse 15 minutes avant ce rendez-vous.
     await dialog.locator('input[type="time"]').fill("10:15");
-    await dialog.getByLabel("Durée").selectOption("30");
+    await dialog.getByLabel("Durée").fill("30");
     await dialog.getByRole("group", { name: "Lieu du rendez-vous" }).getByRole("button", { name: "Domicile" }).click();
 
     const addressInput = dialog.getByLabel("Adresse du rendez-vous").and(dialog.locator('input[role="combobox"]'));
@@ -146,7 +146,7 @@ test.describe("Avertissement d'incompatibilité géographique (Phase 3.3)", () =
     // adresse très éloignée.
     await dialog.locator('input[type="date"]').fill(TEST_DATE_NO_NEIGHBOR);
     await dialog.locator('input[type="time"]').fill("07:00");
-    await dialog.getByLabel("Durée").selectOption("30");
+    await dialog.getByLabel("Durée").fill("30");
     await dialog.getByRole("group", { name: "Lieu du rendez-vous" }).getByRole("button", { name: "Domicile" }).click();
 
     const addressInput = dialog.getByLabel("Adresse du rendez-vous").and(dialog.locator('input[role="combobox"]'));

@@ -41,6 +41,7 @@ test("une carte haute montre le détail et son icône ; une carte courte, une li
 
   // Compact, 1 h : tout rétrécit, ce qui ne tient plus passe dans la bulle.
   await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("tab", { name: "Grille" }).click();
   await page.getByRole("button", { name: "1 h", exact: true }).click();
   await page.getByRole("button", { name: "Compact" }).click();
   await page.keyboard.press("Escape");
