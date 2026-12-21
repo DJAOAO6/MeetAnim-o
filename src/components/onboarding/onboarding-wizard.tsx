@@ -311,7 +311,7 @@ function ModeStep({ profile, onModeChange, onSubmit, onDone }: { profile: Busine
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-animeo-muted">Vos tournées et vos trajets partiront de votre point de départ. Il n’est <strong>jamais affiché</strong> à vos clients.</p>
+          <p className="text-sm text-animeo-muted">Vos trajets partiront de votre point de départ. Il n’est <strong>jamais affiché</strong> à vos clients.</p>
           <div>
             <label htmlFor="onboarding-departure-label" className={labelClassName}>Nom du point de départ</label>
             <input id="onboarding-departure-label" value={draft.departureLabel ?? ""} onChange={(event) => setDraft((current) => ({ ...current, departureLabel: event.target.value || null }))} className={inputClassName} placeholder="Maison" />

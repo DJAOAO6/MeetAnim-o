@@ -71,9 +71,9 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
     <DashboardCard
       className="overflow-hidden"
       icon="tournees"
-      eyebrow="Prochaine tournée"
-      title={nextTour ? nextTour.name : "Aucune tournée programmée"}
-      subtitle={nextTour ? (zone?.name ?? "Zone non définie") : undefined}
+      eyebrow="Prochaine intervention"
+      title={nextTour ? nextTour.name : "Aucune intervention programmée"}
+      subtitle={nextTour ? (zone?.name ?? "Secteur non défini") : undefined}
       footer={
         nextTour ? (
           <div className="flex flex-wrap gap-2">
@@ -106,7 +106,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
             </dl>
           ) : (
             <div data-testid="tour-empty" className="rounded-lg border border-dashed border-animeo-border-strong px-4 py-3 text-center text-sm text-animeo-muted">
-              Aucun rendez-vous dans cette tournée pour l’instant.{" "}
+              Aucun rendez-vous pris pour cette intervention.{" "}
               <Link href={nextTourHref} className="font-semibold text-animeo-dark underline-offset-2 hover:underline">Ajouter des rendez-vous</Link>
             </div>
           )}
@@ -115,7 +115,7 @@ export function DashboardNextTour({ tours, zones, tourAppointments }: { tours: T
         <DashboardEmptyState
           icon="map"
           title="Rien de prévu"
-          message="Aucune tournée active n’est programmée dans les prochains jours."
+          message="Aucune intervention n’est programmée dans les prochains jours."
         />
       )}
     </DashboardCard>

@@ -1291,7 +1291,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       { label: "Sélectionner les clients visibles", icon: <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: selectVisibleClients },
       { label: selectMode ? "Quitter le mode sélection" : "Choisir des clients un par un", icon: <MousePointerClick aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => { setSelectMode((current) => !current); setSelectedId(null); } },
     ] : []),
-    ...(sectorZones.length > 0 && mapMode !== "tours" ? [{ label: "Afficher les zones de tournée", checked: showZones, icon: <Route aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => setShowZones((current) => !current) }] : []),
+    ...(sectorZones.length > 0 && mapMode !== "tours" ? [{ label: "Afficher mes secteurs", checked: showZones, icon: <Route aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />, onSelect: () => setShowZones((current) => !current) }] : []),
   ];
 
   return (
@@ -1463,7 +1463,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
               ) : (
                 <><strong>{clientsInPerimeter.length} client{clientsInPerimeter.length > 1 ? "s" : ""}</strong> dans un rayon de <strong>{Math.round(perimeterRadiusKm)} km</strong> autour de <strong>{perimeterCenter.label}</strong>.</>
               )}
-              {perimeterCenter.me ? null : unlocatedFilteredCount > 0 ? ` ${unlocatedFilteredCount} client${unlocatedFilteredCount > 1 ? "s" : ""} non localisé${unlocatedFilteredCount > 1 ? "s" : ""}, exclu${unlocatedFilteredCount > 1 ? "s" : ""} de ce calcul.` : " Utile pour évaluer la création d’une nouvelle tournée."}
+              {perimeterCenter.me ? null : unlocatedFilteredCount > 0 ? ` ${unlocatedFilteredCount} client${unlocatedFilteredCount > 1 ? "s" : ""} non localisé${unlocatedFilteredCount > 1 ? "s" : ""}, exclu${unlocatedFilteredCount > 1 ? "s" : ""} de ce calcul.` : " Utile pour évaluer la création d’un nouveau secteur."}
             </p>
           </div>
         ) : null}

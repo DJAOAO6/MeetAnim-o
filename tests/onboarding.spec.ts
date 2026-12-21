@@ -295,7 +295,7 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
     await expect(nav.getByRole("link", { name: "Secteurs" }), "pas de Secteurs sans le module").toHaveCount(0);
     // Et l'adresse tapée à la main n'ouvre rien.
     await page.goto("/dashboard/secteurs");
-    await expect(page.getByRole("heading", { name: "Tournées et carte" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Secteurs et carte" })).toBeVisible();
     await expect(page.getByText("n’est pas activé pour votre espace").first()).toBeVisible();
 
     // La plateforme ouvre le module.
@@ -303,7 +303,7 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
     await loginAsPlatform(admin, sql, platformId, PLATFORM_EMAIL);
     await openSpace(admin, INVITEE_EMAIL);
     const modules = admin.getByRole("group", { name: "Modules de Élodie Comportement" });
-    await modules.getByLabel(/Tournées et carte/).check();
+    await modules.getByLabel(/Secteurs et carte/).check();
     await modules.getByRole("button", { name: "Enregistrer les modules" }).click();
     await expect(modules.getByRole("status")).toContainText("Modules enregistrés");
 
@@ -313,7 +313,7 @@ test("un nouvel espace n'a que le socle ; la plateforme lui ouvre un module", as
 
     const [logged] = await sql`SELECT metadata FROM "AuditLog" WHERE action = 'MODULES_CHANGED' AND "organizationId" = ${owner.organizationId} ORDER BY "createdAt" DESC LIMIT 1`;
     expect(logged, "inscrit au journal de l'espace").toBeTruthy();
-    expect((logged.metadata as { opened: string[] }).opened).toEqual(["Tournées et carte"]);
+    expect((logged.metadata as { opened: string[] }).opened).toEqual(["Secteurs et carte"]);
   } finally {
     await invitee.close();
     await platform.close();

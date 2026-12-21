@@ -163,7 +163,7 @@ test("A05 — tournées en bandeau sous l'en-tête du jour, plus dans la grille"
     const bands = page.getByTestId("agenda-tour-band");
     if ((await bands.count()) === 0) continue; // aucune tournée cette semaine
     await expect(bands.filter({ visible: true }).first()).toBeVisible();
-    await expect(page.locator("[data-testid='agenda-event'][aria-label^='Tournée']")).toHaveCount(0);
+    await expect(page.locator("[data-testid='agenda-event'][aria-label^='Intervention']")).toHaveCount(0);
     await page.screenshot(shot(`tournee-bandeau-${name}`));
   }
 });

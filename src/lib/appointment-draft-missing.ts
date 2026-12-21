@@ -7,7 +7,7 @@ type DraftFields = {
   serviceName: string;
   date: string;
   start: string;
-  place: "cabinet" | "home" | "tour";
+  place: "cabinet" | "home";
   addressLine: string;
 };
 

@@ -29,10 +29,10 @@ test("réorganiser, redimensionner et masquer un bloc, puis retrouver sa disposi
   // qui renvoie sur le tableau de bord avec ce paramètre.
   await page.goto("/dashboard?personnaliser=1");
 
-  // Redimensionnement : « Prochaine tournée » passe de la moitié à un tiers de
+  // Redimensionnement : « Prochaine intervention » passe de la moitié à un tiers de
   // la largeur. Les boutons portent la largeur en toutes lettres — le glyphe
   // « ⅓ » ne se prononce pas.
-  const tourWidth = page.getByRole("group", { name: /largeur du bloc prochaine tournée/i });
+  const tourWidth = page.getByRole("group", { name: /largeur du bloc prochaine intervention/i });
   await tourWidth.getByRole("button", { name: "Un tiers de la largeur" }).click();
 
   // Masquage : les relances rejoignent le panneau « Ajouter un bloc ».

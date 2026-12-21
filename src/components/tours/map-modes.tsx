@@ -239,7 +239,7 @@ export function ToursPanel({ zones, plannedTours, zoneCounts, unattachedCount, t
               );
             })}
           </ul>
-        ) : <p className="mt-2 text-xs text-animeo-muted">Aucune tournée planifiée.</p>}
+        ) : <p className="mt-2 text-xs text-animeo-muted">Aucune intervention programmée.</p>}
       </section>
 
       <section>

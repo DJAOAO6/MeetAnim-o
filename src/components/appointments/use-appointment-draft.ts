@@ -9,20 +9,11 @@ import type { AnimalSpecies } from "@/data/species";
 import { toLocalDateId } from "@/lib/booking-validation";
 import { hasCabinet, type PracticeMode } from "@/lib/practice-mode";
 
-/**
- * Où le rendez-vous se déroule, du point de vue de l'utilisateur.
- *
- * « Tournée » n'existe pas en base : un rendez-vous est au cabinet ou à
- * domicile. C'est une façon de saisir un rendez-vous à domicile en le
- * rattachant du même geste à la tournée du jour — voir
- * listTourRunsForDateAction. La distinction ne vit donc que dans ce
- * brouillon, jamais dans les données enregistrées.
- */
-export type AppointmentPlace = "cabinet" | "home" | "tour";
+/** Où le rendez-vous se déroule, du point de vue de l'utilisateur. */
+export type AppointmentPlace = "cabinet" | "home";
 
 export type AppointmentDraft = {
   place: AppointmentPlace;
-  tourRunId: string | null;
   date: string;
   start: string;
   duration: number;
@@ -141,7 +132,6 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
       const appointment = seed;
       return {
         place: appointment.mode === "cabinet" ? "cabinet" : "home",
-        tourRunId: null,
         // Une duplication garde la date de son modèle : on la déplace
         // ensuite, et partir de la date d'origine évite de la ressaisir
         // quand on recopie un rendez-vous de la même semaine.
@@ -185,7 +175,6 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
     const firstAnimal = client?.animals.find((animal) => animal.id === prefill?.animalId) ?? client?.animals[0];
     return {
       place,
-      tourRunId: null,
       date: prefill?.date ?? defaultDate ?? toLocalDateId(new Date()),
       start: prefill?.start ?? "09:00",
       duration: prefill?.duration ?? firstService?.duration ?? 60,
@@ -315,7 +304,6 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
     setDraft((current) => ({
       ...current,
       place,
-      tourRunId: place === "tour" ? current.tourRunId : null,
       // Le tarif suit le lieu, comme il suit la prestation — pour chaque animal de la visite.
       price: service ? (place === "cabinet" ? service.cabinetPrice : service.homePrice) : current.price,
       extraAnimals: current.extraAnimals.map((line) => {

@@ -4,7 +4,7 @@ import { formatEuros } from "@/lib/format";
 import { minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import type { AppointmentDraft, VisitLine } from "@/components/appointments/use-appointment-draft";
 
-const placeLabels = { cabinet: "Cabinet", home: "Domicile", tour: "Tournée" } as const;
+const placeLabels = { cabinet: "Cabinet", home: "Domicile" } as const;
 
 /**
  * Résumé du rendez-vous, dans le bas de la fenêtre, mis à jour à chaque

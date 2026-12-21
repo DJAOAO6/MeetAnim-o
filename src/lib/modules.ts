@@ -18,7 +18,7 @@ export const MODULE_KEYS = ["TOURS", "REMINDERS", "STATISTICS", "CALENDAR_SYNC",
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 
 export const MODULES: Record<ModuleKey, { label: string; description: string }> = {
-  TOURS: { label: "Tournées et carte", description: "Tournées, zones, itinéraires, carte des clients, propositions de tournée sur la page de réservation." },
+  TOURS: { label: "Secteurs et carte", description: "Secteurs d’intervention, itinéraires, carte des clients, propositions de passage sur la page de réservation." },
   REMINDERS: { label: "Relances", description: "Relances après consultation (« revoir dans 6 mois ») et leur suivi." },
   STATISTICS: { label: "Statistiques", description: "Chiffre d’affaires et activité détaillée." },
   CALENDAR_SYNC: { label: "Agendas externes", description: "Google Agenda, abonnement Apple Calendar et Outlook." },

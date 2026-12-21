@@ -76,7 +76,7 @@ export default async function PrivacyPolicyPage({ params }: PageProps<"/politiqu
             <Section title="Informations concernées">
               <ul className="list-disc space-y-1 pl-5">
                 <li>Votre identité et vos coordonnées : nom, prénom, téléphone, e-mail, adresse postale.</li>
-                <li>Pour les consultations à domicile : l’adresse et sa position sur la carte, pour organiser les tournées.</li>
+                <li>Pour les consultations à domicile : l’adresse et sa position sur la carte, pour organiser les déplacements.</li>
                 <li>Votre animal : nom, espèce, race, date de naissance, et les informations de suivi recueillies lors des consultations (antécédents, soins, comptes rendus).</li>
                 <li>Vos rendez-vous : dates, prestations, tarifs, notes.</li>
                 <li>Lors d’une demande en ligne, l’adresse IP de votre connexion, pour la sécurité du service.</li>
@@ -98,7 +98,7 @@ export default async function PrivacyPolicyPage({ params }: PageProps<"/politiqu
               <ul className="list-disc space-y-1 pl-5">
                 <li>{name} et, le cas échéant, les membres de son cabinet (praticiens, secrétariat).</li>
                 <li>L’équipe du logiciel 1002 Pattes, uniquement pour l’assistance technique, et en en gardant la trace.</li>
-                <li>Les prestataires techniques du logiciel : l’hébergeur des serveurs ; Mailjet, pour l’envoi des e-mails ; l’IGN (Géoplateforme, service public français), pour rechercher et situer les adresses ; HeiGIT (openrouteservice, Allemagne), qui reçoit les positions des arrêts d’une tournée, sans nom.</li>
+                <li>Les prestataires techniques du logiciel : l’hébergeur des serveurs ; Mailjet, pour l’envoi des e-mails ; l’IGN (Géoplateforme, service public français), pour rechercher et situer les adresses ; HeiGIT (openrouteservice, Allemagne), qui reçoit les positions des arrêts d’un déplacement, sans nom.</li>
                 <li>Google Agenda, si {name} y a relié son agenda : vos rendez-vous y sont recopiés.</li>
                 <li>En affichant la carte de la page de réservation, votre navigateur charge des fonds de carte depuis OpenStreetMap, qui reçoit alors votre adresse IP.</li>
               </ul>

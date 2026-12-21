@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Building2, Check, ChevronDown, House, MapPin, Plus, Route, UserPlus, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Building2, Check, ChevronDown, House, MapPin, Plus, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Field, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
@@ -13,15 +13,12 @@ import { visitLines, type AppointmentDraft, type AppointmentPlace, type VisitLin
 import { chainVisitStarts, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { appointmentStatusLabels, type AppointmentStatus } from "@/data/appointments";
 import { initialsFor } from "@/lib/format";
-import { listTourRunsForDateAction, type TourRunOption } from "@/lib/appointment-tour-actions";
 import type { ClientPickerOption } from "@/data/clients";
 import { streetLineOf, type GeocodedAddress } from "@/data/geocoding";
 import type { ServiceSettings } from "@/data/settings";
 import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
-import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { ModalSection } from "@/components/ui/modal";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
-import { hasModule } from "@/lib/modules";
 import { appointmentPartId } from "@/lib/appointment-draft-missing";
 
 /* ------------------------------------------------------------------ 1 */
@@ -340,7 +337,6 @@ export function formatDuration(minutes: number): string {
 const places: Array<{ value: AppointmentPlace; label: string; icon: typeof Building2; dot: string }> = [
   { value: "cabinet", label: "Cabinet", icon: Building2, dot: "bg-place-cabinet" },
   { value: "home", label: "Domicile", icon: House, dot: "bg-place-home" },
-  { value: "tour", label: "Tournée", icon: Route, dot: "bg-place-sector" },
 ];
 
 export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode, onSelectPlace, onUpdate }: {
@@ -350,28 +346,6 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
   onSelectPlace: (place: AppointmentPlace) => void;
   onUpdate: (change: Partial<AppointmentDraft>) => void;
 }) {
-  const [tourRuns, setTourRuns] = useState<TourRunOption[] | null>(null);
-  const modules = useCurrentUser()?.modules ?? [];
-
-  // La date interrogée, comparée pendant le rendu : changer de jour doit
-  // effacer aussitôt la liste précédente, qui ne décrit plus ce jour-là.
-  const [loadedDate, setLoadedDate] = useState<string | null>(null);
-  if (draft.place === "tour" && loadedDate !== draft.date) {
-    setLoadedDate(draft.date);
-    setTourRuns(null);
-  }
-
-  // Tournées de la date choisie : rechargées quand la date change, puisque
-  // c'est la date qui détermine quelles tournées existent.
-  useEffect(() => {
-    if (draft.place !== "tour" || !draft.date) return;
-    let cancelled = false;
-    listTourRunsForDateAction(draft.date)
-      .then((runs) => { if (!cancelled) setTourRuns(runs); })
-      .catch(() => { if (!cancelled) setTourRuns([]); });
-    return () => { cancelled = true; };
-  }, [draft.place, draft.date]);
-
   function applyAddress(result: GeocodedAddress) {
     onUpdate({ addressLine: streetLineOf(result), postalCode: result.postcode, city: result.city, latitude: result.latitude, longitude: result.longitude });
   }
@@ -386,9 +360,8 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
     <ModalSection id={appointmentPartId("address")} title="Où">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2" role="group" aria-label="Lieu du rendez-vous">
         {/* Sans cabinet, il n'y a pas de bouton « Cabinet » ; sans
-            déplacements, pas de domicile ni de tournée. */}
-        {/* « Tournée » n'existe qu'avec le module Tournées. */}
-        {places.filter((place) => (place.value === "cabinet" ? hasCabinet(practiceMode) : visitsHomes(practiceMode)) && (place.value !== "tour" || hasModule(modules, "TOURS"))).map((place) => {
+            déplacements, pas de domicile. */}
+        {places.filter((place) => (place.value === "cabinet" ? hasCabinet(practiceMode) : visitsHomes(practiceMode))).map((place) => {
           const PlaceIcon = place.icon;
           const selected = draft.place === place.value;
           return (
@@ -414,30 +387,6 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
         </p>
       ) : (
         <div className="mt-4 grid gap-4">
-          {draft.place === "tour" ? (
-            <Field label="Tournée">
-              {tourRuns === null ? (
-                <p className="rounded-xl bg-animeo-bg px-3.5 py-3 text-sm text-animeo-muted">Recherche des tournées de ce jour…</p>
-              ) : tourRuns.length === 0 ? (
-                <p className="rounded-xl bg-animeo-warning-soft px-3.5 py-3 text-sm font-bold text-animeo-warning">
-                  Aucune tournée n’est programmée ce jour-là. Le rendez-vous sera enregistré à domicile ; vous pourrez
-                  l’ajouter à une tournée depuis l’écran Tournées.
-                </p>
-              ) : (
-                <select
-                  value={draft.tourRunId ?? ""}
-                  onChange={(event) => onUpdate({ tourRunId: event.target.value || null })}
-                  className={inputClassName}
-                >
-                  <option value="">Ne pas rattacher pour l’instant</option>
-                  {tourRuns.map((run) => (
-                    <option key={run.id} value={run.id}>{run.name} · {run.stopCount} arrêt{run.stopCount > 1 ? "s" : ""}</option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          ) : null}
-
           <Field label="Adresse du rendez-vous">
             <AddressAutocomplete
               value={draft.addressLine}

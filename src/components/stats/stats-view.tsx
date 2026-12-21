@@ -186,7 +186,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
             </div>
           </StatSection>
 
-          <StatSection title="Activité par zone" description="Classement selon le chiffre d’affaires réalisé, zones configurées dans Tournées.">
+          <StatSection title="Activité par secteur" description="Classement selon le chiffre d’affaires réalisé, secteurs configurés dans Secteurs d’intervention.">
             {stats.zones.length === 0 ? <EmptyState /> : (
               <div className="space-y-5">
                 {stats.zones.map((zone, index) => (

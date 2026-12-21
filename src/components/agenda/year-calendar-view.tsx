@@ -102,7 +102,7 @@ export function YearStatsRibbon({ year, appointments, tours }: YearStatsRibbonPr
   const items: Array<{ icon: IconName; value: string; label: string }> = [
     { icon: "document", value: String(stats.consultations), label: "consultations" },
     { icon: "euro", value: stats.revenueLabel, label: "chiffre d’affaires" },
-    { icon: "tournees", value: String(stats.tours), label: "tournées" },
+    { icon: "tournees", value: String(stats.tours), label: "interventions" },
     { icon: "map", value: `${stats.distanceKm} km`, label: "parcourus" },
   ];
 
@@ -141,7 +141,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
         <dl className="mt-3 flex flex-col gap-2 text-sm">
           <SummaryRow icon="document" label="Consultations" value={String(stats.consultations)} />
           <SummaryRow icon="euro" label="Chiffre d’affaires" value={stats.revenueLabel} />
-          <SummaryRow icon="tournees" label="Tournées" value={String(stats.tours)} />
+          <SummaryRow icon="tournees" label="Interventions" value={String(stats.tours)} />
           <SummaryRow icon="map" label="Distance parcourue" value={`${stats.distanceKm} km`} />
           <SummaryRow icon="calendar" label="Durée moyenne / RDV" value={`${stats.avgDurationMinutes} min`} />
           <SummaryRow icon="stats" label="Mois le plus chargé" value={stats.busiestMonth} />

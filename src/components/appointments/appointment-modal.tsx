@@ -26,7 +26,6 @@ import {
   visitLines,
   type AppointmentPlace,
 } from "@/components/appointments/use-appointment-draft";
-import { addAppointmentStopsAction } from "@/lib/tour-runs-actions";
 import { checkGeographicWarningAction, type GeoWarning, type SaveAppointmentInput, type SaveVisitInput } from "@/lib/appointments-actions";
 import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
@@ -227,7 +226,6 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
         setError(visit.error ?? "Une erreur est survenue.");
         return;
       }
-      if (draft.place === "tour" && draft.tourRunId) await attachToTourRun(draft.tourRunId, visit.appointments.map((created) => created.id));
       setPending(false);
       const dateId = draft.date;
       const names = visit.appointments.map((created) => created.animalName).join(", ");
@@ -242,12 +240,6 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
       setPending(false);
       setError(result.error ?? "Une erreur est survenue.");
       return;
-    }
-
-    // Rattachement à la tournée choisie, après coup : l'arrêt a besoin de
-    // l'identifiant du rendez-vous, qui n'existe qu'une fois enregistré.
-    if (draft.place === "tour" && draft.tourRunId && result.appointment) {
-      await attachToTourRun(draft.tourRunId, [result.appointment.id]);
     }
 
     setPending(false);
@@ -385,16 +377,5 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
       ) : null}
     </>
   );
-}
-
-/**
- * Rattachement à une tournée. Séparé de l'enregistrement du rendez-vous :
- * un rattachement qui échoue ne doit pas faire croire que le rendez-vous
- * n'existe pas — il existe, il est simplement à placer depuis l'écran
- * Tournées.
- */
-export async function attachToTourRun(tourRunId: string, appointmentIds: string[]): Promise<void> {
-  const result = await addAppointmentStopsAction({ tourRunId, appointmentIds });
-  if (!result.ok) notify.warning("Rendez-vous créé, mais il n’a pas pu être ajouté à la tournée. Ajoutez-le depuis l’écran Tournées.");
 }
 

@@ -72,7 +72,7 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = [
   { id: "requests", label: "Demandes en attente", description: "Les demandes de rendez-vous qui attendent votre réponse.", defaultSpan: 4, minSpan: 3 },
   { id: "stats", label: "Chiffres clés", description: "Rendez-vous du jour, de la semaine, clients, chiffre d'affaires, demandes.", defaultSpan: 12, minSpan: 6 },
   { id: "reminders", label: "Relances à envoyer", description: "Les clients à recontacter.", defaultSpan: 6, minSpan: 3 },
-  { id: "nextTour", label: "Prochaine tournée", description: "La tournée à venir et ses arrêts.", defaultSpan: 6, minSpan: 3 },
+  { id: "nextTour", label: "Prochaine intervention", description: "Votre prochain déplacement dans un secteur.", defaultSpan: 6, minSpan: 3 },
   { id: "activityChart", label: "Rendez-vous par jour", description: "L'activité de la période, jour par jour.", defaultSpan: 12, minSpan: 6 },
   // Version sobre (décembre 2026) : l'accueil ne garde d'origine que ce qui
   // sert le matin. « Mon activité » et « Animaux vus » restent dans

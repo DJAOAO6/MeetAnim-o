@@ -63,9 +63,9 @@ export async function getBusinessProfile(scoped?: ScopedPrismaClient): Promise<B
 
 export type BusinessProfileActionResult = { ok: true; warning?: string } | { ok: false; error: string };
 
-const DEPARTURE_GEOCODING_FAILED_WARNING = "Le point de départ n’a pas pu être localisé. Les itinéraires de tournée partiront du premier arrêt.";
+const DEPARTURE_GEOCODING_FAILED_WARNING = "Le point de départ n’a pas pu être localisé. Les itinéraires partiront du premier arrêt.";
 
-const GEOCODING_FAILED_WARNING = "L’adresse du cabinet n’a pas pu être localisée. Les itinéraires de tournée partiront du premier arrêt.";
+const GEOCODING_FAILED_WARNING = "L’adresse du cabinet n’a pas pu être localisée. Les itinéraires partiront du premier arrêt.";
 
 /** Ce que le formulaire de profil a le droit d'écrire. */
 const PROFILE_FIELDS = [

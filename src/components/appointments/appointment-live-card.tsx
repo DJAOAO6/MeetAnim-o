@@ -71,7 +71,7 @@ export function AppointmentLiveCard({ draft, visit, cabinetAddress }: { draft: A
           : <Row icon={CalendarDays} title={formatDay(draft.date)} detail={`${draft.start} à ${minutesToTime(timeToMinutes(draft.start) + duration)}`} />}
 
         {lacks("address") ? <MissingRow icon={MapPin} part="address" label="Adresse à saisir" detail="À domicile" />
-          : <Row icon={MapPin} title={draft.place === "cabinet" ? "Au cabinet" : draft.place === "tour" ? "En tournée" : "À domicile"} detail={address} />}
+          : <Row icon={MapPin} title={draft.place === "cabinet" ? "Au cabinet" : "À domicile"} detail={address} />}
       </ul>
 
       <p className="flex items-baseline justify-between gap-3 border-t border-animeo-border-soft pt-3 text-base font-semibold text-animeo-dark">

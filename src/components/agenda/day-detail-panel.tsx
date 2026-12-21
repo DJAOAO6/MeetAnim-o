@@ -80,7 +80,7 @@ export function DayDetailPanel({ date, appointments: allAppointments, tours, ava
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl bg-animeo-bg p-3 text-xs font-bold text-animeo-dark">
             <span>{agenda.count} rendez-vous</span>
             <span>{domicileCount} à domicile</span>
-            {tourCount > 0 ? <span>{tourCount} tournée{tourCount > 1 ? "s" : ""}</span> : <span />}
+            {tourCount > 0 ? <span>{tourCount} intervention{tourCount > 1 ? "s" : ""}</span> : <span />}
             {domicileCount > 0 ? <span>{estimatedKm} km estimés</span> : <span />}
             {dayAppointments.length > 0 ? <span className="col-span-2">{formatDuration(totalMinutes)} de consultations</span> : null}
           </div>

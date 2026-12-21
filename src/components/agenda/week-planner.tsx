@@ -904,7 +904,7 @@ function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (to
               type="button"
               onClick={(click) => { if (event.tourId) onSelect(event.tourId, click.currentTarget.getBoundingClientRect()); }}
               title={`${event.title} · ${event.start} – ${end} · ${event.location ?? ""}`}
-              aria-label={`Tournée ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
+              aria-label={`Intervention ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
               data-testid="agenda-tour-band"
               className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-place-sector bg-place-sector-soft px-1.5 py-1 text-[11px] font-semibold text-place-sector-text transition hover:brightness-95"
             >
@@ -1276,7 +1276,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
     : isUnavailable
     ? `Ouvrir le créneau bloqué : ${event.title ?? "Indisponible"} à ${event.start}`
     : isTournee
-      ? `Ouvrir la tournée ${event.title ?? ""} à ${event.start}`
+      ? `Ouvrir l’intervention ${event.title ?? ""} à ${event.start}`
       : isPending
         ? `Demande de rendez-vous pour ${event.animal ?? "l’animal"} à ${event.start}`
         : `Ouvrir le rendez-vous ${deNom(event.animal ?? "l’animal")} à ${event.start}`;

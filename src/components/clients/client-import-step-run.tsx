@@ -75,7 +75,7 @@ export function ClientImportStepRun({
       </div>
 
       <p className="rounded-xl bg-animeo-bg px-4 py-3 text-xs text-animeo-muted">
-        Les clients importés n&apos;ont pas encore de position sur la carte des tournées — utilisez le bouton « Localiser » sur chaque fiche pour la calculer, à votre rythme.
+        Les clients importés n&apos;ont pas encore de position sur la carte des clients — utilisez le bouton « Localiser » sur chaque fiche pour la calculer, à votre rythme.
       </p>
 
       <div className="flex flex-col-reverse justify-end gap-2 border-t border-animeo-border-soft pt-5 sm:flex-row">

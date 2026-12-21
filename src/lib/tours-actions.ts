@@ -98,11 +98,11 @@ export async function saveTourAction(input: SaveTourInput): Promise<TourActionRe
   const user = await requireUser();
   const db = await currentDb();
   if (!hasPermission(user, "MANAGE_PUBLIC_SETTINGS")) {
-    return { ok: false, error: "Vous n'avez pas la permission de gérer les tournées." };
+    return { ok: false, error: "Vous n'avez pas la permission de gérer les secteurs." };
   }
 
   const name = input.name.trim();
-  if (!name) return { ok: false, error: "Le nom de la tournée est requis." };
+  if (!name) return { ok: false, error: "Le nom de l'intervention est requis." };
 
   const zoneIds = [...new Set(input.zoneIds)];
   if (zoneIds.length === 0) return { ok: false, error: "Sélectionnez au moins une zone." };
@@ -156,11 +156,11 @@ export async function toggleTourStatusAction(id: string): Promise<TourActionResu
   const user = await requireUser();
   const db = await currentDb();
   if (!hasPermission(user, "MANAGE_PUBLIC_SETTINGS")) {
-    return { ok: false, error: "Vous n'avez pas la permission de gérer les tournées." };
+    return { ok: false, error: "Vous n'avez pas la permission de gérer les secteurs." };
   }
 
   const existing = await db.tour.findUnique({ where: { id } });
-  if (!existing) return { ok: false, error: "Cette tournée n'existe plus." };
+  if (!existing) return { ok: false, error: "Cette intervention n'existe plus." };
 
   const row = await db.tour.update({
     where: { id },
@@ -186,11 +186,11 @@ export async function deleteTourAction(id: string): Promise<DeleteTourResult> {
   const user = await requireUser();
   const db = await currentDb();
   if (!hasPermission(user, "MANAGE_PUBLIC_SETTINGS")) {
-    return { ok: false, error: "Vous n'avez pas la permission de gérer les tournées." };
+    return { ok: false, error: "Vous n'avez pas la permission de gérer les secteurs." };
   }
 
   const existing = await db.tour.findUnique({ where: { id } });
-  if (!existing) return { ok: false, error: "Cette tournée n'existe plus." };
+  if (!existing) return { ok: false, error: "Cette intervention n'existe plus." };
 
   // Les journées déjà générées à partir de ce motif survivraient à sa
   // suppression (TourRun.template est en SetNull) : orphelines, elles
@@ -295,7 +295,7 @@ export async function deleteZoneAction(id: string): Promise<DeleteZoneResult> {
   } catch {
     // Contrainte de clé étrangère : une Tour référence encore cette zone
     // (Tour.zone n'a pas de cascade de suppression, par conception).
-    return { ok: false, error: "Cette zone est utilisée par une tournée et ne peut pas être supprimée." };
+    return { ok: false, error: "Ce secteur est utilisé par une intervention et ne peut pas être supprimé." };
   }
 
   await revalidateToursPages();
@@ -370,7 +370,7 @@ export async function addTourStopAction(input: AddTourStopInput): Promise<AddTou
   const user = await requireUser();
   const db = await currentDb();
   if (!hasPermission(user, "MANAGE_PUBLIC_SETTINGS")) {
-    return { ok: false, error: "Vous n'avez pas la permission de gérer les tournées." };
+    return { ok: false, error: "Vous n'avez pas la permission de gérer les secteurs." };
   }
 
   const [client, animal, services, zones] = await Promise.all([

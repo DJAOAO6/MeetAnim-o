@@ -202,8 +202,8 @@ function TodayTour({ tours, tourAppointments }: { tours: Tour[]; tourAppointment
   if (todaysTours.length === 0) {
     return (
       <Card className="p-5 sm:col-span-2 xl:col-span-1">
-        <p className="text-xs font-medium text-place-sector-text">Tournée du jour</p>
-        <p className="mt-3 text-sm font-bold text-animeo-muted">Aucune tournée prévue ce jour-là.</p>
+        <p className="text-xs font-medium text-place-sector-text">Intervention du jour</p>
+        <p className="mt-3 text-sm font-bold text-animeo-muted">Aucune intervention prévue ce jour-là.</p>
       </Card>
     );
   }
@@ -212,7 +212,7 @@ function TodayTour({ tours, tourAppointments }: { tours: Tour[]; tourAppointment
     return (
       <Card className="p-5 sm:col-span-2 xl:col-span-1">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-place-sector-text">Tournées du jour</p>
+          <p className="text-xs font-medium text-place-sector-text">Interventions du jour</p>
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-place-sector-soft text-place-sector-text">
             <Icon name="tournees" className="h-5 w-5" />
           </div>
@@ -240,7 +240,7 @@ function TodayTour({ tours, tourAppointments }: { tours: Tour[]; tourAppointment
     <Card className="p-5 sm:col-span-2 xl:col-span-1">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium text-place-sector-text">Tournée du jour</p>
+          <p className="text-xs font-medium text-place-sector-text">Intervention du jour</p>
           <h2 className="mt-2 text-lg font-extrabold text-animeo-dark">{tour.name}</h2>
         </div>
         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-place-sector-soft text-place-sector-text">

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Connexion" };
 
 const points = [
   "Agenda, demandes en ligne et rappels au même endroit.",
-  "Tournées à domicile préparées sur la carte.",
+  "Secteurs et déplacements préparés sur la carte.",
   "Fiches clients et animaux, jusqu’au compte rendu.",
 ];
 
