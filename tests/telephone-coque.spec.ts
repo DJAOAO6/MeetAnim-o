@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
-import { withSectorRight } from "./helpers/sector-right";
+import { withSectorRight, withoutSectorRight } from "./helpers/sector-right";
 
 /**
  * Coque du téléphone et de la tablette (chantier téléphone et tablette, lot 1,
@@ -89,7 +89,7 @@ test("sans le droit de gérer les Secteurs, Relances prend leur place dans la ba
     await expect(sheet).toBeVisible();
     return { inBar, inSheet: await sheet.getByRole("link", { name: "Relances" }).count() };
   };
-  expect(await relances()).toEqual({ inBar: 1, inSheet: 0 });
+  await withoutSectorRight(async () => { expect(await relances()).toEqual({ inBar: 1, inSheet: 0 }); });
   await withSectorRight(async () => { expect(await relances()).toEqual({ inBar: 0, inSheet: 1 }); });
 });
 

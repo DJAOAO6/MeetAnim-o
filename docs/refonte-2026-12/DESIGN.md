@@ -67,7 +67,7 @@ Le contenu des pages vit dans `<main class="isolate">` : rien de ce qu'il contie
 
 Même place, même forme, même geste sur tout l'espace professionnel, téléphone et tablette (`dashboard-floating-actions.tsx`, jamais un second composant).
 
-1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette. Ouvert, il devient une croix ronde sous un voile de la couleur du fond. Ses actions apparaissent en fondu, d'un seul bloc et sans glissement : un texte qui bouge scintille à l'arrivée.
+1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette. Ouvert, il devient une croix ronde sous un voile de la couleur du fond. Ses actions apparaissent en fondu, d'un seul bloc et sans glissement : un texte qui bouge scintille à l'arrivée. Même règle pour les menus (`.anim-pop`) et la cloche.
 2. **Actions** : quatre au plus, icône et nom, « Nouveau rendez-vous » toujours en bas, « Gestion des rendez-vous » toujours en haut. La page déclare les siennes avec `usePageActions` (page-actions.ts) : ce que le compte n'a pas le droit de faire n'est pas déclaré, donc pas affiché.
 3. **Demandes** : leur nombre est sur le « + » fermé et sur « Gestion des rendez-vous ».
 4. **Pas de doublon** : l'action portée par le « + » quitte le haut de la page au doigt (`handheld:hidden`), sauf dans un état vide. Gardé tel quel : « RDV » en tête de la fiche client.
@@ -103,7 +103,7 @@ Décisions des 3 et 7 décembre, inchangées : « Nouveau rendez-vous » et « G
 Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne change.
 
 1. **Une seule barre** (`HandheldPageBar`, hauteur `--page-bar-h`) : elle remplace l'en-tête à logo, la barre d'outils et le bandeau des demandes. Agenda : ☰ vues et affichage, mois (ouvre le calendrier), recherche, aujourd'hui. Accueil : bonjour et date, recherche, cloche.
-2. **Les demandes ne s'annoncent qu'une fois** : la pastille du « + ». La cloche au doigt ne les compte pas.
+2. **Les demandes ne s'annoncent qu'une fois** : la pastille du « + ». La cloche au doigt ne les compte pas : elle porte un point s'il reste du non lu, jamais un nombre. À la souris, elle garde son nombre.
 3. **Rendez-vous en couleur pleine**, texte blanc (`--place-*-solid`) ; une demande reste claire, bordée de tirets. Contraste d'au moins 4,5:1 dans les neuf thèmes, vérifié par `tests-unit/place-colors.test.ts`.
 4. **Tourner la page** (`usePeriodSwipe`) : jour, semaine, mois et année ; la bande des jours avance d'une semaine. Les 24 px du bord sont au retour du téléphone, un geste en biais fait défiler. Équivalent : bande des jours, calendrier du mois.
 5. **Tenir un rendez-vous** : le déplacer (la page défile aux bords, le jour voisin arrive après 0,7 s sur le côté) ou, relâché sur place, tirer sa poignée de durée. Toujours une confirmation. Équivalent : « Déplacer » et « Modifier ».
@@ -132,7 +132,7 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 4. **Mon compte** : cinq connexions au doigt, le reste derrière « Voir les … connexions ».
 5. `main` coupe ce qui dépasse : une grille sans `grid-cols-1` peut donc tronquer un montant sans faire défiler la page. À vérifier élément par élément (`cutElements`, tests/lot5-doigt.spec.ts).
 6. **Chargement** : `HandheldLoading` montre tout de suite la barre de la page attendue. Une page au doigt qui gagne ou change sa barre y est ajoutée (`pageAt`), sinon l'ancien en-tête à logo réapparaît.
-7. **Plans de la carte** : boutons à 500, panneau à 510, dans le cadre de la carte ; recherche à 33, sous la barre de la page (34).
+7. **Plans de la carte** : boutons à 500, panneau à 510, dans le cadre de la carte ; recherche à 33, sous la barre de la page (34). Au téléphone, le nombre de clients n'est écrit qu'en haut du panneau ; déplié, il ajoute le nombre d'animaux.
 
 ## 8. États obligatoires
 

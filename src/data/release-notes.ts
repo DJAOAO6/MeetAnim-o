@@ -10,6 +10,13 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-cloche-menus",
+    items: [
+      "Téléphone et tablette : la cloche porte un simple point. Le nombre sur le « + » est celui des demandes à traiter.",
+      "Les menus s’ouvrent en douceur, sans texte qui bouge.",
+    ],
+  },
+  {
     id: "2026-12-22-affichage-doigt",
     items: [
       "Carte des clients sur téléphone : la liste ouverte n’est plus recouverte par les boutons de la carte.",

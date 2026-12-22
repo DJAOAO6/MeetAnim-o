@@ -193,3 +193,23 @@ test("« + » : les actions apparaissent sans glisser, un texte déplacé scinti
   await expect(page.locator("#speed-dial")).toHaveCSS("opacity", "1");
   expect(await position()).toEqual(before);
 });
+
+test("cloche au doigt : un point, pas un second nombre à côté de celui du « + »", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  const bell = page.getByRole("button", { name: /^Notifications/ }).filter({ visible: true });
+  await expect(bell).toHaveCount(1);
+  expect((await bell.innerText()).trim()).toBe("");
+  if (/non lue/.test(await bell.getAttribute("aria-label") ?? "")) await expect(bell.getByTestId("bell-dot")).toBeVisible();
+});
+
+test("carte : le nombre de clients n’est écrit qu’une fois dans le panneau", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
+  const sheet = page.getByTestId("map-sheet");
+  await expect(sheet.getByText(/^\d+ clients?\b/)).toHaveCount(1);
+  await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
+  await expect(sheet).toHaveAttribute("data-snap", "mid");
+  await expect(sheet.getByText(/^\d+ clients?\b/)).toHaveCount(1);
+  await expect(sheet.getByText(/^\d+ anima/)).toBeVisible();
+});

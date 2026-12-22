@@ -1104,13 +1104,14 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     <>
       {mapMode === "activity" ? (
         <>
-          <div className="relative border-b border-animeo-border-soft bg-animeo-surface px-5 py-4 lg:sticky lg:top-0 lg:z-10 lg:pr-14">
-            {isPhone ? null : <ListFoldButton onClick={() => setListOpen(false)} />}
+          {/* Au téléphone, le haut du panneau (sheetSummary) dit déjà tout cela. */}
+          {isPhone ? null : <div className="relative border-b border-animeo-border-soft bg-animeo-surface px-5 py-4 lg:sticky lg:top-0 lg:z-10 lg:pr-14">
+            <ListFoldButton onClick={() => setListOpen(false)} />
             <h2 className="font-extrabold text-animeo-dark">Rendez-vous</h2>
             <p key={`rdv-${activityAppointments.length}`} role="status" className="animate-count-pulse mt-0.5 text-xs text-animeo-muted">
               {activityAppointments.length} rendez-vous · {homeAppointmentCount} à domicile · {activityAppointments.length - homeAppointmentCount} au cabinet{hasPerimeter || visibleOnly ? " · dans cette zone" : ""}
             </p>
-          </div>
+          </div>}
           <MapAppointmentList appointments={activityAppointments} todayId={todayId} selectedId={selectedAppointmentId} onSelect={toggleAppointment} hoveredId={hoveredId} onHover={setHoveredId} contained={!isPhone && !wideLayout} />
         </>
       ) : (
@@ -1118,8 +1119,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
       {mapMode === "tours" ? (
         <ToursPanel zones={zones} plannedTours={plannedTours} zoneCounts={zoneCounts} unattachedCount={unattachedCount} totalCount={clients.length} filter={zoneFilter} onFilter={chooseZoneFilter} />
       ) : null}
-      <div className="relative border-b border-animeo-border-soft bg-animeo-surface px-5 py-4 lg:sticky lg:top-0 lg:z-10 lg:pr-14">
-        {isPhone ? null : <ListFoldButton onClick={() => setListOpen(false)} />}
+      {isPhone ? null : <div className="relative border-b border-animeo-border-soft bg-animeo-surface px-5 py-4 lg:sticky lg:top-0 lg:z-10 lg:pr-14">
+        <ListFoldButton onClick={() => setListOpen(false)} />
         <h2 className="font-extrabold text-animeo-dark">{mapMode === "reminders" ? "Clients à revoir" : mapMode === "tours" && zoneFilter ? "Clients de la sélection" : "Clients visibles"}</h2>
         <p className="mt-0.5 text-xs text-animeo-muted">
           <span key={visibleClients.length} role="status" className="animate-count-pulse inline-block font-bold text-animeo-dark">
@@ -1128,7 +1129,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           {" · "}
           {sortMode === "distance" && proximityOrigin ? `à vol d’oiseau depuis ${proximityOrigin.label}` : hasPerimeter || visibleOnly ? "dans cette zone" : "synchronisés avec la carte"}
         </p>
-      </div>
+      </div>}
       {visibleClients.length > 0 ? (
         <div ref={listRef} data-testid="map-client-list" className={`relative divide-y divide-animeo-border-soft ${isPhone ? "" : "max-h-[650px] overflow-y-auto lg:max-h-none lg:overflow-visible"}`}>
           {orderedClients.slice(0, shownCount).map((client, index) => {
@@ -1221,11 +1222,20 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     setSheetSnap(next);
   }
   const sheetSummary = sheetCard ? null : (
-    <p className="pr-20 text-[15px] font-semibold text-animeo-dark" data-testid="map-sheet-summary">
+    <>
+    <p role="status" className="truncate pr-20 text-[15px] font-semibold text-animeo-dark" data-testid="map-sheet-summary">
       {mapMode === "activity"
         ? `${activityAppointments.length} rendez-vous · ${homeAppointmentCount} à domicile`
-        : `${visibleClients.length} client${visibleClients.length > 1 ? "s" : ""}${hasPerimeter || visibleOnly ? " dans cette zone" : " sur la carte"}`}
+        : `${visibleClients.length} client${visibleClients.length > 1 ? "s" : ""}${mapMode === "reminders" ? " à revoir" : ""}${hasPerimeter || visibleOnly ? " dans cette zone" : mapMode === "reminders" ? "" : mapMode === "tours" && zoneFilter ? " dans la sélection" : " sur la carte"}`}
     </p>
+    {effectiveSnap === "compact" ? null : (
+      <p className="truncate pb-1 text-[13px] text-animeo-muted">
+        {mapMode === "activity"
+          ? `${activityAppointments.length - homeAppointmentCount} au cabinet${hasPerimeter || visibleOnly ? " · dans cette zone" : ""}`
+          : `${pluralizeAnimals(animalCount)}${sortMode === "distance" && proximityOrigin ? ` · à vol d’oiseau depuis ${proximityOrigin.label}` : ""}`}
+      </p>
+    )}
+    </>
   );
 
   if (clients.length === 0) {

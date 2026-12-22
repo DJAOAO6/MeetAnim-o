@@ -1206,7 +1206,7 @@ a:focus-visible {
 
 /* Ouvertures et fermetures (lot 2, demande de Loïc : « des trucs simples et
    cohérents »). Un seul vocabulaire pour tout le logiciel :
-   - menu déroulant (.anim-pop) : fondu et court glissement depuis son bouton ;
+   - menu déroulant (.anim-pop) : fondu, sans aucun déplacement ;
    - fenêtre (.anim-dialog) : fondu, sans aucun déplacement ;
    - feuille de téléphone (.anim-sheet) : montée depuis le bas ;
    - panneau latéral (.anim-panel) : coulisse depuis la droite ;
@@ -1220,8 +1220,6 @@ a:focus-visible {
    de réduire les animations. */
 @keyframes anim-fade-in { from { opacity: 0; } }
 @keyframes anim-fade-out { to { opacity: 0; } }
-@keyframes anim-pop-in { from { opacity: 0; transform: translateY(var(--pop-shift, -6px)); } }
-@keyframes anim-pop-out { to { opacity: 0; transform: translateY(var(--pop-shift, -6px)); } }
 /* Fenêtre : fondu seul. Le moindre glissement d'une grande fenêtre fait trembler son texte. */
 @keyframes anim-dialog-in { from { opacity: 0; } }
 @keyframes anim-dialog-out { to { opacity: 0; } }
@@ -1234,9 +1232,11 @@ a:focus-visible {
 @keyframes anim-panel-out { to { transform: translateX(100%); } }
 
 .anim-veil { animation: anim-fade-in 130ms ease-out; }
-.anim-pop { animation: anim-pop-in 170ms cubic-bezier(0.22, 1, 0.36, 1); }
-/* Un menu qui s'ouvre vers le haut monte depuis son bouton. */
-.anim-pop.origin-bottom-left, .anim-pop.origin-bottom-right { --pop-shift: 6px; }
+/* Menu : fondu seul. Un texte qui glisse se redessine à l'arrivée et scintille (mesuré le 2026-12-22). */
+.anim-pop { animation: anim-fade-in 150ms ease-out; }
+/* Même dessin du début à la fin du mouvement. `opacity` et non `transform` :
+   lui ferait de la feuille le repère des éléments fixes qu'elle contient. */
+.anim-pop, .anim-sheet, .anim-rise, .anim-drop, .anim-panel { will-change: opacity; }
 .anim-fold, details[open] > :not(summary) { animation: anim-fold-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
 .anim-dialog { animation: anim-dialog-in 130ms ease-out; }
 .anim-panel { animation: anim-panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1252,7 +1252,7 @@ a:focus-visible {
 
 [data-closing] { pointer-events: none; }
 [data-closing].anim-veil, [data-closing] .anim-veil { animation: anim-fade-out 110ms ease-in forwards; }
-[data-closing].anim-pop, [data-closing] .anim-pop { animation: anim-pop-out 120ms ease-in forwards; }
+[data-closing].anim-pop, [data-closing] .anim-pop { animation: anim-fade-out 120ms ease-in forwards; }
 [data-closing].anim-dialog, [data-closing] .anim-dialog { animation: anim-dialog-out 110ms ease-in forwards; }
 [data-closing].anim-panel, [data-closing] .anim-panel { animation: anim-panel-out 140ms ease-in forwards; }
 [data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-sheet-out 140ms ease-in forwards; }

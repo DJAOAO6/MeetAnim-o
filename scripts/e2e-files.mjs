@@ -59,6 +59,9 @@ function laneEnv(index) {
     NEXT_DIST_DIR: index === 0 ? BUILD : `.next-e2e-file${index + 1}`,
     NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
     CRON_SECRET: process.env.CRON_SECRET ?? "e2e-cron-local",
+    // Deux minutes après le démarrage, le planificateur envoyait les relances sous
+    // les yeux d'un test. Les tests des tâches de fond appellent /api/cron eux-mêmes.
+    SCHEDULER_ENABLED: "0",
     PLAYWRIGHT_JSON_OUTPUT_NAME: `test-results/file-${index + 1}.json`,
   };
 }

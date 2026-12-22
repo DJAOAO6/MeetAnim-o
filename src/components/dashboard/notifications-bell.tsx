@@ -207,10 +207,13 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
       >
         <Bell aria-hidden="true" className={variant === "plain" ? "h-6 w-6" : "h-5 w-5"} strokeWidth={1.75} />
         {notificationCount > 0 ? (
-          <span className={`absolute ${hasMounted ? "" : "handheld:hidden"} ${variant === "plain" ? "right-0 top-0" : "-right-1.5 -top-1.5"} flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-semibold leading-none tabular-nums text-white ring-2 ring-animeo-surface ${unreadCount > 0 ? "bg-[#C1533C]" : "bg-animeo-muted"}`}>
+          <span className={`absolute handheld:hidden -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-semibold leading-none tabular-nums text-white ring-2 ring-animeo-surface ${unreadCount > 0 ? "bg-[#C1533C]" : "bg-animeo-muted"}`}>
             {badgeLabel}
           </span>
         ) : null}
+        {/* Au doigt, un point et pas un nombre : seul le « + » compte, et il compte
+            les demandes. Deux nombres différents se contredisaient (2026-12-22). */}
+        {hasMounted && unreadCount > 0 ? <span aria-hidden="true" data-testid="bell-dot" className="absolute right-2 top-2 hidden h-2.5 w-2.5 rounded-full bg-[#C1533C] ring-2 ring-animeo-bg handheld:block" /> : null}
       </button>
 
       {/* Discrète, hors flux visuel : signale le changement de compteur aux technologies d'assistance sans dépendre du focus. */}
@@ -227,8 +230,8 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
         // flottants sous un menu (globals.css) la reconnaît ainsi.
         role={open ? "dialog" : undefined}
         aria-labelledby={titleId}
-        className={`absolute right-0 top-[calc(100%+10px)] z-[1200] w-[26rem] max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-animeo-border bg-animeo-surface p-1.5 shadow-menu outline-none transition duration-200 ease-out ${
-          open ? "visible translate-y-0 opacity-100" : "invisible pointer-events-none -translate-y-1.5 opacity-0"
+        className={`absolute right-0 top-[calc(100%+10px)] z-[1200] w-[26rem] max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-animeo-border bg-animeo-surface p-1.5 shadow-menu outline-none will-change-[opacity] transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none ${
+          open ? "visible opacity-100" : "invisible pointer-events-none opacity-0"
         }`}
       >
         <p id={titleId} className="flex items-center gap-2 border-b border-animeo-border-soft px-3 pb-2.5 pt-2 text-sm font-semibold text-animeo-dark">
