@@ -67,7 +67,7 @@ Le contenu des pages vit dans `<main class="isolate">` : rien de ce qu'il contie
 
 Même place, même forme, même geste sur tout l'espace professionnel, téléphone et tablette (`dashboard-floating-actions.tsx`, jamais un second composant).
 
-1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette. Ouvert, il devient une croix ronde sous un voile de la couleur du fond.
+1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette. Ouvert, il devient une croix ronde sous un voile de la couleur du fond. Ses actions apparaissent en fondu, d'un seul bloc et sans glissement : un texte qui bouge scintille à l'arrivée.
 2. **Actions** : quatre au plus, icône et nom, « Nouveau rendez-vous » toujours en bas, « Gestion des rendez-vous » toujours en haut. La page déclare les siennes avec `usePageActions` (page-actions.ts) : ce que le compte n'a pas le droit de faire n'est pas déclaré, donc pas affiché.
 3. **Demandes** : leur nombre est sur le « + » fermé et sur « Gestion des rendez-vous ».
 4. **Pas de doublon** : l'action portée par le « + » quitte le haut de la page au doigt (`handheld:hidden`), sauf dans un état vide. Gardé tel quel : « RDV » en tête de la fiche client.
@@ -131,6 +131,8 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 3. **Carte au téléphone** : elle va jusqu'à la barre du bas ; panneau refermé = poignée et nombre de clients, le « + » à côté. Pas de bouton « Plein écran ». Filtres en feuille. Tablette : disposition inchangée.
 4. **Mon compte** : cinq connexions au doigt, le reste derrière « Voir les … connexions ».
 5. `main` coupe ce qui dépasse : une grille sans `grid-cols-1` peut donc tronquer un montant sans faire défiler la page. À vérifier élément par élément (`cutElements`, tests/lot5-doigt.spec.ts).
+6. **Chargement** : `HandheldLoading` montre tout de suite la barre de la page attendue. Une page au doigt qui gagne ou change sa barre y est ajoutée (`pageAt`), sinon l'ancien en-tête à logo réapparaît.
+7. **Plans de la carte** : boutons à 500, panneau à 510, dans le cadre de la carte ; recherche à 33, sous la barre de la page (34).
 
 ## 8. États obligatoires
 

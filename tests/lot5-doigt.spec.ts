@@ -130,3 +130,66 @@ test("carte : le résumé et le « + » côte à côte au-dessus de la barre, le
   await expect(sheet).toHaveAttribute("data-snap", "mid");
   await expect(plus(page)).toBeHidden();
 });
+
+/** Points d'un élément recouverts par autre chose (un bouton de la carte sur le panneau, par exemple). */
+const coveredBy = (page: Page, selector: string) => page.locator(selector).evaluate((element) => {
+  const box = element.getBoundingClientRect();
+  const found = new Set<string>();
+  for (let column = 1; column < 24; column += 1) for (let row = 1; row < 24; row += 1) {
+    const x = box.x + (box.width * column) / 24;
+    const y = box.y + (box.height * row) / 24;
+    const top = document.elementFromPoint(x, y);
+    if (!top || element.contains(top) || top.closest("[data-bottom-nav], [data-floating-mobile]")) continue;
+    found.add(top.closest("[aria-label]")?.getAttribute("aria-label") ?? top.className.toString().slice(0, 50));
+  }
+  return [...found];
+});
+
+test("carte : le panneau déplié passe au-dessus des boutons de la carte, et la recherche sous la barre du haut", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/carte", { waitUntil: "networkidle" });
+  const sheet = page.getByTestId("map-sheet");
+  for (const [name, snap] of [["Agrandir le panneau", "mid"], ["Agrandir le panneau", "full"]] as const) {
+    await page.getByRole("button", { name }).tap();
+    await expect(sheet).toHaveAttribute("data-snap", snap);
+    await page.waitForTimeout(350);
+    expect(await coveredBy(page, "[data-testid='map-sheet']"), snap).toEqual([]);
+  }
+  for (const [width, height] of [[390, 640], [820, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 60));
+    await page.waitForTimeout(200);
+    expect(await coveredBy(page, "[data-page-bar]"), `${width} px`).toEqual([]);
+  }
+});
+
+test("changer de page : la barre de la page attendue dès le chargement, jamais l’ancien en-tête", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  // Le serveur prend son temps : l'écran d'attente reste visible.
+  await page.route(/_rsc=/, async (route) => {
+    if (!route.request().headers()["next-router-prefetch"]) await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const nav = page.getByRole("navigation", { name: "Navigation principale (mobile)" });
+  for (const [link, title] of [["Agenda", null], ["Clients", "Clients"], ["Accueil", /^Bonjour/]] as const) {
+    await nav.getByRole("link", { name: link }).tap();
+    const waiting = page.getByTestId("handheld-loading");
+    await expect(waiting).toBeVisible();
+    await expect(page.locator(".dashboard-mobile-header"), link).toBeHidden();
+    if (title) await expect(waiting.locator("[data-page-bar]")).toContainText(title);
+    await expect(waiting).toHaveCount(0);
+    await expect(page.locator(".dashboard-mobile-header"), link).toBeHidden();
+  }
+});
+
+test("« + » : les actions apparaissent sans glisser, un texte déplacé scintille à la fin", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
+  const last = page.locator("#speed-dial [role='menuitem']").last();
+  const position = () => last.evaluate((element) => { const box = element.getBoundingClientRect(); return [box.x, box.y]; });
+  const before = await position();
+  await plus(page).tap();
+  await expect(page.locator("#speed-dial")).toHaveCSS("opacity", "1");
+  expect(await position()).toEqual(before);
+});

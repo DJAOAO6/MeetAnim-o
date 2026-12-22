@@ -17,6 +17,8 @@ const DRAG_THRESHOLD_PX = 6;
  * Panneau posé sur la carte, sur téléphone (façon Plans / Google Maps) :
  * trois hauteurs — un résumé, quelques résultats, la liste complète.
  *
+ * Son plan (510) passe au-dessus des boutons posés sur la carte (500).
+ *
  * Le panneau est à côté de la carte dans le DOM, pas dedans : glisser le
  * panneau ne déplace jamais la carte, et glisser la carte ne touche pas au
  * panneau. Seule la poignée se tire (touch-action: none) ; le contenu, lui,
@@ -79,7 +81,7 @@ export function MapBottomSheet({ snap, onSnapChange, summary, label, children }:
       aria-label={label}
       data-testid="map-sheet"
       data-snap={snap}
-      className={`absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-3xl border-t border-animeo-border bg-white shadow-[0_-12px_30px_rgb(var(--theme-shadow-rgb)/0.16)] ${dragHeight === null ? "transition-[height] duration-200 ease-out motion-reduce:transition-none" : ""}`}
+      className={`absolute inset-x-0 bottom-0 z-[510] flex flex-col rounded-t-3xl border-t border-animeo-border bg-white shadow-[0_-12px_30px_rgb(var(--theme-shadow-rgb)/0.16)] ${dragHeight === null ? "transition-[height] duration-200 ease-out motion-reduce:transition-none" : ""}`}
       style={{ height: dragHeight ?? (snap === "compact" ? COMPACT_HEIGHT : `${SNAP_SHARE[snap] * 100}%`) }}
     >
       <div

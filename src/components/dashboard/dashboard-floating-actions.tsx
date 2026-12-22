@@ -157,8 +157,11 @@ function SpeedDial({ pendingCount, onManage, onNewAppointment, className }: { pe
         data-open={open || undefined}
         className={`pointer-events-none fixed right-4 bottom-[calc(var(--bottom-nav-top)+1rem)] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 md:right-6 md:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] ${open ? "z-[61]" : "z-40"}`}
       >
-        <div ref={menuRef} id="speed-dial" role="menu" aria-label="Actions rapides" inert={!open} className="flex max-w-full flex-col items-end gap-2">
-          {actions.map((action, index) => (
+        {/* Un fondu d'un seul bloc, sans glissement. `will-change` garde le même dessin
+            du début à la fin : sinon le navigateur redessine les textes au dernier
+            instant, décalés d'une fraction de pixel, et ils scintillent (2026-12-22). */}
+        <div ref={menuRef} id="speed-dial" role="menu" aria-label="Actions rapides" inert={!open} className={`flex max-w-full flex-col items-end gap-2 transition-opacity duration-150 ease-out will-change-[opacity] motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}>
+          {actions.map((action) => (
             <button
               key={action.id}
               type="button"
@@ -166,9 +169,7 @@ function SpeedDial({ pendingCount, onManage, onNewAppointment, className }: { pe
               tabIndex={-1}
               onClick={() => choose(action.run)}
               aria-label={action.badge ? `${action.label} — ${action.badge} en attente` : undefined}
-              // Les actions montent l'une après l'autre depuis le bouton ; elles partent ensemble.
-              style={{ transitionDelay: open ? `${(actions.length - 1 - index) * 35}ms` : "0ms" }}
-              className={`flex h-14 max-w-full items-center gap-3 rounded-full bg-[var(--theme-sidebar-active-bg)] px-6 text-[15px] font-semibold text-[var(--theme-sidebar-active-text)] shadow-menu transition-[opacity,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark motion-reduce:transition-none max-[359px]:gap-2 max-[359px]:px-4 max-[359px]:text-sm [&>svg]:shrink-0 ${open ? "pointer-events-auto opacity-100" : "translate-y-2 opacity-0"}`}
+              className={`flex h-14 max-w-full items-center gap-3 rounded-full bg-[var(--theme-sidebar-active-bg)] px-6 text-[15px] font-semibold text-[var(--theme-sidebar-active-text)] shadow-menu focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark max-[359px]:gap-2 max-[359px]:px-4 max-[359px]:text-sm [&>svg]:shrink-0 ${open ? "pointer-events-auto" : ""}`}
             >
               {action.icon}
               <span className="truncate">{action.label}</span>
@@ -186,7 +187,7 @@ function SpeedDial({ pendingCount, onManage, onNewAppointment, className }: { pe
           aria-controls="speed-dial"
           className={`pointer-events-auto relative flex h-[60px] w-[60px] items-center justify-center bg-animeo text-white shadow-[0_10px_24px_color-mix(in_srgb,var(--theme-brand)_35%,transparent)] transition-[border-radius] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark motion-reduce:transition-none ${open ? "rounded-[30px]" : "rounded-[20px]"}`}
         >
-          <Plus aria-hidden="true" className={`h-7 w-7 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-45" : ""}`} strokeWidth={2.25} />
+          <Plus aria-hidden="true" className={`h-7 w-7 will-change-transform transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-45" : ""}`} strokeWidth={2.25} />
           {pendingCount > 0 && !open ? (
             <span aria-hidden="true" className="absolute -right-[7px] -top-[7px] flex h-6 min-w-6 items-center justify-center rounded-full bg-animeo-accent px-1.5 text-xs font-black text-animeo-on-accent">{pendingCount}</span>
           ) : null}

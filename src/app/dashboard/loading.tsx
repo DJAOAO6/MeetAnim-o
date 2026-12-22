@@ -1,3 +1,5 @@
+import { HandheldLoading } from "@/components/layout/handheld-loading";
+
 /**
  * Écran d'attente du tableau de bord.
  *
@@ -10,6 +12,8 @@
  * Aucune animation de squelette sur le contenu textuel : une seule pulsation
  * douce sur l'ensemble, plus reposante qu'une dizaine de barres clignotant
  * chacune de son côté.
+ *
+ * Au doigt, `HandheldLoading` : la barre de la page attendue, et sa forme.
  */
 function Block({ className = "", height }: { className?: string; height: string }) {
   return (
@@ -22,9 +26,11 @@ function Block({ className = "", height }: { className?: string; height: string 
 
 export default function DashboardLoading() {
   return (
-    <div aria-busy="true" aria-live="polite" className="animate-pulse">
+    <div aria-busy="true" aria-live="polite">
       <span className="sr-only">Chargement…</span>
+      <HandheldLoading />
 
+      <div className="animate-pulse handheld:hidden">
       <div className="mb-[var(--dashboard-gap)]">
         <Block height="168px" className="rounded-[var(--theme-card-radius)]" />
       </div>
@@ -43,6 +49,7 @@ export default function DashboardLoading() {
         <Block height="260px" className="md:col-span-12 lg:col-span-6 xl:col-span-4" />
         <Block height="260px" className="md:col-span-12 lg:col-span-6 xl:col-span-4" />
         <Block height="260px" className="md:col-span-12 lg:col-span-6 xl:col-span-4" />
+      </div>
       </div>
     </div>
   );

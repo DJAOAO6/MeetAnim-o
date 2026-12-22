@@ -289,10 +289,10 @@ export function UnifiedSearch({ onSelect, onSubmitFreeText, placeholder = "Reche
   const hasAnyGroup = showClientsGroup || showAnimalsGroup || showZonesGroup || showPlacesGroup || showAddressesGroup;
 
   return (
-    // z-40 suffit : la liste doit passer au-dessus de la carte et des
-    // en-têtes collants de la page (z-32 au plus), rien de plus — le contenu
+    // z-33 : au-dessus de la carte et des en-têtes collants de la page (z-32
+    // au plus), mais sous la barre du haut au doigt (z-34) — le contenu
     // est isolé du menu latéral (voir <main> dans le layout).
-    <div ref={containerRef} className={`relative z-40 ${className ?? ""}`}>
+    <div ref={containerRef} className={`relative z-[33] ${className ?? ""}`}>
       <div className="relative">
         <Search aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3.5 h-5 w-5 text-animeo-muted" />
         <input

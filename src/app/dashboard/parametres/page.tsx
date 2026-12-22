@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { HandheldLoading } from "@/components/layout/handheld-loading";
 import { SettingsView } from "@/components/settings/settings-view";
 import { getTours, getZones } from "@/lib/tours";
 import { getAvailability, getBusinessProfile, getReminderSettings } from "@/lib/business-profile-actions";
@@ -35,7 +36,7 @@ export default async function ParametresPage() {
     // Suspense requis par useSearchParams (retour du callback OAuth Google —
     // voir settings-view.tsx) : toutes les données sont déjà résolues
     // ci-dessus, rien ne suspend réellement ici en pratique.
-    <Suspense fallback={null}>
+    <Suspense fallback={<HandheldLoading />}>
       <SettingsView
         verificationStatus={organization.verificationStatus}
         professionLocked={organization.onboardedAt !== null}
