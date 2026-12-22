@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { BellRing, Building2, CalendarSync, Clock, Globe, KeyRound, LayoutDashboard, LifeBuoy, PanelsTopLeft, Palette, Shield, ShieldCheck, Stethoscope, type LucideIcon } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { HandheldPageBar } from "@/components/layout/handheld-page-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { hasModule, type ModuleKey } from "@/lib/modules";
 
@@ -126,19 +127,24 @@ export function SettingsFrame({ active, label, onNavigate, children }: { active:
     };
   }
 
-  const itemClass = (on: boolean) => `flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition ${
+  const itemClass = (on: boolean) => `flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 handheld:min-h-11 text-left text-sm transition ${
     on ? "bg-animeo-soft font-semibold text-animeo-dark" : "text-animeo-text hover:bg-animeo-surface hover:text-animeo-dark"
   }`;
 
   return (
     <>
-      <PageHeader title="Paramètres" description="Votre activité, votre page de réservation, votre logiciel et votre compte." />
+      <HandheldPageBar className="pl-4">
+        <h1 className="min-w-0 flex-1 truncate text-[22px] font-semibold tracking-tight text-animeo-dark">Paramètres</h1>
+      </HandheldPageBar>
+      <div className="contents handheld:hidden">
+        <PageHeader title="Paramètres" description="Votre activité, votre page de réservation, votre logiciel et votre compte." />
+      </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 handheld:mt-1 handheld:gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[260px_minmax(0,1fr)]">
         {/* Téléphone et tablette : une liste déroulante au-dessus du contenu,
             groupée comme la colonne de l'ordinateur. */}
         <div className="lg:hidden">
-          <label htmlFor="settings-section" className="mb-1.5 block text-xs font-extrabold text-animeo-muted">Section</label>
+          <label htmlFor="settings-section" className="mb-1.5 block text-xs font-extrabold text-animeo-muted handheld:sr-only">Section</label>
           <select
             id="settings-section"
             value={selectValue}

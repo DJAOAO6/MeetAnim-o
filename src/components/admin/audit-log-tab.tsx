@@ -18,7 +18,7 @@ type Period = (typeof periods)[number]["value"];
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const toneClassName = { danger: "bg-animeo-error", warning: "bg-animeo-warning", neutral: "bg-animeo-subtle" } as const;
-const selectClassName = "h-10 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-2.5 text-sm text-animeo-dark outline-none focus:border-animeo";
+const selectClassName = "h-10 w-full rounded-md handheld:h-11 border border-animeo-border-strong bg-animeo-surface px-2.5 text-sm text-animeo-dark outline-none focus:border-animeo";
 
 function dayKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;

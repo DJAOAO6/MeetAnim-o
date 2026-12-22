@@ -29,6 +29,7 @@ import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { SelectionBar } from "@/components/ui/selection-bar";
 import { buttonBaseClassName, buttonSizeClassName, buttonVariantClassName } from "@/components/ui/button-styles";
 import { FilterChoices, FilterSection, FiltersButton, FilterToggles } from "@/components/ui/filters-popover";
+import { HandheldPageBar } from "@/components/layout/handheld-page-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { IconButton } from "@/components/ui/icon-button";
 import { deleteMapViewAction, saveMapViewAction } from "@/lib/map-views-actions";
@@ -1220,7 +1221,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
     setSheetSnap(next);
   }
   const sheetSummary = sheetCard ? null : (
-    <p className="text-center text-sm font-extrabold text-animeo-dark" data-testid="map-sheet-summary">
+    <p className="pr-20 text-[15px] font-semibold text-animeo-dark" data-testid="map-sheet-summary">
       {mapMode === "activity"
         ? `${activityAppointments.length} rendez-vous · ${homeAppointmentCount} à domicile`
         : `${visibleClients.length} client${visibleClients.length > 1 ? "s" : ""}${hasPerimeter || visibleOnly ? " dans cette zone" : " sur la carte"}`}
@@ -1230,7 +1231,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   if (clients.length === 0) {
     return (
       <>
-      <PageHeader title="Carte des clients" description="Où sont vos clients, qui revoir, où aller." />
+      <MapPageBar detail="Aucun client pour l’instant" />
+      <div className="contents handheld:hidden"><PageHeader title="Carte des clients" description="Où sont vos clients, qui revoir, où aller." /></div>
       <Card className="p-4 sm:p-5">
         <MapEmptyState
           title="Votre carte est encore vide"
@@ -1297,7 +1299,8 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   ];
 
   return (
-    <div className="space-y-3 sm:space-y-6">
+    <div className="space-y-3 sm:space-y-6 handheld:space-y-3">
+      <MapPageBar detail={mapMode === "reminders" ? "Pour vous organiser, pas un avis de soin" : resultLabel} />
       {noClientLocated ? (
         <Card className="p-4 sm:p-5">
           <MapEmptyState
@@ -1307,6 +1310,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           />
         </Card>
       ) : null}
+      <div className="contents handheld:mt-1 handheld:block handheld:[&_h1]:hidden handheld:[&_h1+p]:hidden handheld:[&>header]:mb-0 handheld:[&>header]:gap-0">
       <PageHeader
         title="Carte des clients"
         // En Relances, la réserve reste visible : la carte organise, elle ne prescrit pas.
@@ -1316,7 +1320,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           <>
             <div className="min-w-0 flex-1 sm:min-w-44 sm:basis-56 xl:max-w-md"><UnifiedSearch onSelect={handleUnifiedSelect} onSubmitFreeText={setQuery} sources={["client", "animal", "place", "address"]} placeholder={isPhone ? "Client, animal, lieu…" : undefined} /></div>
             <MapViewMenu mode={mapMode} onChange={changeMode} compact={isPhone} />
-            <FiltersButton compact={isPhone} activeCount={filterCount} canReset={filterCount > 0 || sortMode !== "name"} onReset={resetFilters} resultLabel={resultLabel}>
+            <FiltersButton handheldSheet compact={isPhone} activeCount={filterCount} canReset={filterCount > 0 || sortMode !== "name"} onReset={resetFilters} resultLabel={resultLabel}>
               {(closeFilters) => (<>
               <FilterSection title="Mes vues">
                 <div className="grid gap-0.5">
@@ -1384,6 +1388,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
           </>
         )}
       />
+      </div>
       {savingView ? <SaveViewModal existingNames={views.map((view) => view.name)} onSave={saveView} onClose={() => setSavingView(false)} /> : null}
       {viewToDelete ? (
         <ConfirmModal
@@ -1586,9 +1591,10 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
                 <IconButton variant="quiet" label="Recentrer sur mes clients" onClick={recenter} tooltipSide="left" className="map-glass map-glass-button">
                   <Crosshair aria-hidden="true" className="h-5 w-5" />
                 </IconButton>
-                <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} variant="quiet" onClick={toggleFullscreen} tooltipSide="left" className="map-glass map-glass-button">
+                {/* Au téléphone, la carte prend déjà tout l'écran entre les deux barres. */}
+                {isPhone && !fullscreen ? null : <IconButton label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} variant="quiet" onClick={toggleFullscreen} tooltipSide="left" className="map-glass map-glass-button">
                   {fullscreen ? <Minimize2 aria-hidden="true" className="h-5 w-5" /> : <Maximize2 aria-hidden="true" className="h-5 w-5" />}
-                </IconButton>
+                </IconButton>}
                 {toolItems.length > 0 || isPhone ? (
                   <div ref={toolsRef} className="relative">
                     <IconButton
@@ -1640,18 +1646,18 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
             // reste lisible autour de la carte.
             // Hauteur : tout l'espace de la carte sur grand écran, une part de
             // l'écran en dessous (la liste passe sous la carte).
-            heightClassName={isPhone ? "h-[calc(100dvh-16.5rem)] min-h-[360px]" : "h-[min(610px,70dvh)] min-h-[340px] lg:h-full lg:min-h-0"}
+            heightClassName={isPhone ? "h-[calc(100dvh-var(--content-top)-var(--bottom-nav-top)-4.5rem)] min-h-[360px]" : "h-[min(610px,70dvh)] min-h-[340px] lg:h-full lg:min-h-0"}
             bottomOverlay={isPhone ? undefined : (
               <div className="flex max-w-full flex-col items-start gap-2">
                 {mapMode !== "activity" ? (
                   <div role="group" aria-label="Parcourir les clients sur la carte" className="map-glass flex items-center gap-0.5 p-0.5">
-                    <IconButton variant="quiet" label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} className="h-9! w-9!">
+                    <IconButton variant="quiet" label="Client précédent" onClick={() => goTo(-1)} disabled={orderedLocated.length === 0 || navIndex === 0} className="h-9! w-9! handheld:h-11! handheld:w-11!">
                       <ChevronLeft aria-hidden="true" className="h-5 w-5" />
                     </IconButton>
                     <span className="min-w-[4.5rem] px-1 text-center text-xs font-bold tabular-nums text-animeo-dark" data-testid="map-navigation-counter">
                       {navIndex >= 0 ? `${navIndex + 1} / ${orderedLocated.length}` : `${orderedLocated.length} localisé${orderedLocated.length > 1 ? "s" : ""}`}
                     </span>
-                    <IconButton variant="quiet" label="Client suivant" onClick={() => goTo(1)} disabled={orderedLocated.length === 0 || navIndex === orderedLocated.length - 1} className="h-9! w-9!">
+                    <IconButton variant="quiet" label="Client suivant" onClick={() => goTo(1)} disabled={orderedLocated.length === 0 || navIndex === orderedLocated.length - 1} className="h-9! w-9! handheld:h-11! handheld:w-11!">
                       <ChevronRight aria-hidden="true" className="h-5 w-5" />
                     </IconButton>
                   </div>
@@ -1749,6 +1755,18 @@ function PracticeCard({ label, tiers, docked, onClose, onCenter, onPerimeter }: 
         <button type="button" onClick={onPerimeter} className={action}><MapPin aria-hidden="true" className="h-4 w-4" />Créer un périmètre</button>
       </div>
     </div>
+  );
+}
+
+/** Au doigt : le titre et le nombre de résultats, à la place du bandeau du logo. */
+function MapPageBar({ detail }: { detail: string }) {
+  return (
+    <HandheldPageBar className="pl-4">
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-[22px] font-semibold leading-tight tracking-tight text-animeo-dark">Carte des clients</h1>
+        <p className="truncate text-[13px] leading-tight text-animeo-muted" aria-live="polite">{detail}</p>
+      </div>
+    </HandheldPageBar>
   );
 }
 

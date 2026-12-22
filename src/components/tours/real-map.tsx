@@ -275,7 +275,7 @@ function markerIcon(point: RealMapPoint, selected: boolean) {
 // coloré (réservé aux clients).
 const practiceIcon = L.divIcon({
   className: "",
-  html: '<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--theme-heading);border:2px solid white;box-shadow:0 6px 15px rgb(var(--theme-shadow-rgb)/0.3);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>',
+  html: '<span class="map-practice-marker" style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;border:2px solid white;box-shadow:0 6px 15px rgb(var(--theme-shadow-rgb)/0.3);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>',
   iconSize: [34, 34],
   iconAnchor: [17, 17],
 });
@@ -795,7 +795,7 @@ export function RealMap({ points, selectedId, onSelect, heightClassName = "h-[50
               type="button"
               aria-pressed={basemap === option}
               onClick={() => onBasemapChange(option)}
-              className="map-glass-button min-h-11 rounded-[9px] px-2.5 text-xs font-extrabold transition-colors sm:min-h-8"
+              className="map-glass-button min-h-11 rounded-[9px] px-2.5 text-xs font-extrabold transition-colors sm:min-h-8 handheld:min-h-11"
             >
               {option === "plan" ? "Plan" : "Aérien"}
             </button>

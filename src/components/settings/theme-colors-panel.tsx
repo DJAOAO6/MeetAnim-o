@@ -220,7 +220,7 @@ function SegmentedChoice<T extends string>({ label, options, value, onChange }: 
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition sm:min-h-9 ${active ? "bg-animeo-surface font-semibold text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition sm:min-h-9 handheld:min-h-11 ${active ? "bg-animeo-surface font-semibold text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
           >
             {option.icon ? <option.icon aria-hidden="true" className="h-4 w-4" /> : null}
             {option.label}
@@ -257,7 +257,7 @@ function SwatchField({ label, description, swatches, value, onChange, allowCusto
         ))}
         {allowCustom ? (
           <>
-            <input type="color" value={value} onChange={(event) => onChange(event.target.value)} aria-label="Couleur personnalisée" className="h-10 w-12 cursor-pointer rounded-lg border-0 bg-transparent" />
+            <input type="color" value={value} onChange={(event) => onChange(event.target.value)} aria-label="Couleur personnalisée" className="h-10 w-12 cursor-pointer handheld:h-11 rounded-lg border-0 bg-transparent" />
             <input value={value.toUpperCase()} onChange={(event) => onChange(event.target.value)} className={`${inputClassName} w-32`} aria-label="Code de la couleur" />
           </>
         ) : null}

@@ -12,7 +12,7 @@ import {
 } from "@/data/stats";
 import { DateInput } from "@/components/ui/date-time-input";
 
-const selectClassName = "h-11 w-full rounded-md border border-[var(--theme-border)] bg-animeo-bg px-3 text-sm font-bold text-animeo-dark outline-none transition focus:border-animeo sm:min-w-48";
+const selectClassName = "h-11 w-full rounded-md border border-[var(--theme-border)] bg-animeo-bg px-3 text-sm font-bold text-animeo-dark outline-none transition focus:border-animeo handheld:border-transparent handheld:bg-animeo-surface handheld:font-medium handheld:text-ellipsis handheld:whitespace-nowrap max-md:text-base";
 
 /**
  * Regroupement de milliers manuel plutôt que toLocaleString("fr-FR") : ce
@@ -45,7 +45,7 @@ export function StatsFilters({ period, serviceId, species, startDate, endDate, s
   const activeFilters = (serviceId !== "all" ? 1 : 0) + (species !== "all" ? 1 : 0);
   const extraFields = filtersOpen ? "" : "max-md:hidden";
   return (
-    <Card className="mb-5 p-3 sm:p-5">
+    <Card className="mb-5 p-3 handheld:mb-4 handheld:mt-1.5 handheld:border-0! handheld:bg-transparent! handheld:p-0! handheld:shadow-none! sm:p-5">
       <div className="grid gap-3 md:grid-cols-3 md:gap-4">
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function StatsFilters({ period, serviceId, species, startDate, endDate, s
 }
 
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block"><span className="mb-1.5 block text-xs font-medium text-animeo-muted">{label}</span>{children}</label>;
+  return <label className="block"><span className="mb-1.5 block text-xs font-medium text-animeo-muted handheld:sr-only">{label}</span>{children}</label>;
 }
 
 export function MetricStrip({ children }: { children: ReactNode }) {
@@ -146,20 +146,30 @@ export function SimpleBarChart({ items, formatter = (value) => `${value} %`, max
   );
 }
 
-export function RevenueChart({ data, title = "Évolution mensuelle du chiffre d’affaires", ariaLabel = "Courbe mensuelle du chiffre d’affaires", valueSuffix = " €", roundStep = 500, minWidthClassName = "min-w-[620px]" }: { data: ReadonlyArray<{ label: string; value: number }>; title?: string; ariaLabel?: string; valueSuffix?: string; roundStep?: number;
-  /**
-   * Largeur minimale du tracé avant que son conteneur ne défile. 620 px
-   * conviennent à la pleine largeur de la page Statistiques ; une carte de
-   * tableau de bord, elle, a besoin de descendre plus bas pour ne pas imposer
-   * un défilement horizontal dans son propre cadre.
-   */
-  minWidthClassName?: string }) {
-  const width = 720;
-  const height = 250;
-  const left = 54;
-  const right = 18;
-  const top = 18;
-  const bottom = 38;
+type PlotSize = { width: number; height: number; left: number; right: number; top: number; bottom: number; fontSize: number };
+
+/** Le tracé garde la largeur de son cadre : le texte reste lisible, rien ne défile de côté. */
+const PLOT_SIZES = {
+  wide: { width: 720, height: 250, left: 54, right: 18, top: 18, bottom: 38, fontSize: 10 },
+  tablet: { width: 620, height: 240, left: 58, right: 18, top: 14, bottom: 34, fontSize: 12 },
+  phone: { width: 330, height: 220, left: 56, right: 16, top: 12, bottom: 28, fontSize: 11.5 },
+} satisfies Record<string, PlotSize>;
+
+type RevenueChartProps = { data: ReadonlyArray<{ label: string; value: number }>; title?: string; ariaLabel?: string; valueSuffix?: string; roundStep?: number };
+
+/** À la souris, le tracé large d'origine ; au doigt, un tracé dessiné pour la largeur du téléphone ou de la tablette debout. */
+export function RevenueChart(props: RevenueChartProps) {
+  return (
+    <>
+      <div className="overflow-x-auto handheld:hidden lg:handheld:block"><RevenuePlot {...props} size={PLOT_SIZES.wide} className="min-w-[620px]" /></div>
+      <div className="hidden md:handheld:block lg:handheld:hidden"><RevenuePlot {...props} size={PLOT_SIZES.tablet} className="block h-auto w-full" /></div>
+      <div className="md:hidden"><RevenuePlot {...props} size={PLOT_SIZES.phone} className="block h-auto w-full" /></div>
+    </>
+  );
+}
+
+function RevenuePlot({ data, title = "Évolution mensuelle du chiffre d’affaires", ariaLabel = "Courbe mensuelle du chiffre d’affaires", valueSuffix = " €", roundStep = 500, size, className }: RevenueChartProps & { size: PlotSize; className: string }) {
+  const { width, height, left, right, top, bottom, fontSize } = size;
   const chartWidth = width - left - right;
   const chartHeight = height - top - bottom;
   // Le haut de l'échelle est un multiple de quatre fois le pas des quarts,
@@ -178,15 +188,14 @@ export function RevenueChart({ data, title = "Évolution mensuelle du chiffre d�
   const gridValues = [0, 0.25, 0.5, 0.75, 1];
 
   return (
-    <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={minWidthClassName}>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={className}>
         <title>{title}</title>
         {gridValues.map((ratio) => {
           const y = top + chartHeight - ratio * chartHeight;
           return (
             <g key={ratio}>
               <line x1={left} x2={width - right} y1={y} y2={y} stroke="var(--theme-border)" strokeWidth="1" />
-              <text x={left - 8} y={y + 4} textAnchor="end" fill="var(--theme-muted)" fontSize="10">{formatThousands(maxValue * ratio)}{valueSuffix}</text>
+              <text x={left - 8} y={y + 4} textAnchor="end" fill="var(--theme-muted)" fontSize={fontSize}>{formatThousands(maxValue * ratio)}{valueSuffix}</text>
             </g>
           );
         })}
@@ -197,11 +206,10 @@ export function RevenueChart({ data, title = "Évolution mensuelle du chiffre d�
         {points.map((point) => (
           <g key={point.label}>
             <circle cx={point.x} cy={point.y} r="4.5" fill="var(--theme-surface)" stroke="var(--theme-primary)" strokeWidth="3"><title>{`${point.label} : ${formatThousands(point.value)}${valueSuffix}`}</title></circle>
-            <text x={point.x} y={height - 12} textAnchor="middle" fill="var(--theme-muted)" fontSize="10" fontWeight="700">{point.label}</text>
+            <text x={point.x} y={height - (bottom > 30 ? 12 : 8)} textAnchor="middle" fill="var(--theme-muted)" fontSize={fontSize} fontWeight="700">{point.label}</text>
           </g>
         ))}
       </svg>
-    </div>
   );
 }
 

@@ -48,7 +48,7 @@ export default defineConfig({
     {
       name: "chromium",
       // Les specs à session partagée ont leur propre projet ci-dessous.
-      testIgnore: /(auth\.setup|dashboard-layout|accessibility-dashboard|responsive-mobile|agenda-touch-drag|public-page-editor|responsive-widths|notifications-toasts|business-profile-geocoding|availability-manager|sidebar-layout|sidebar-behaviour|dashboard-overview|appointment-modal|agenda-slot-selection|paw-cursor|notifications-bell|public-profile-settings|parametres-ux|agenda-slot-touch|practice-mode-dashboard|organization-isolation|organization-isolation-actions|organization-rls|running-dog-notification|agenda-display|agenda-interactions|agenda-events|agenda-responsive|agenda-viewports|appointment-requests-cancel|layout-stacking|clients-map-a11y|availability-modes|exceptional-opening|settings-registration-number|header-search|clients-archive|appointment-visit|agenda-visit|appointment-completion|appointment-auto-complete|slot-options-lock|request-slot-choice|request-expiry|floating-actions-clearance|buttons-feedback|services-cards|client-documents|lot0-correctifs|lot1-tablette|lot2-agenda|lot3-avant|lot3-mobilite|lot5-finitions|compte-parametres|accueil|appointments-manager|client-duplicates|mise-a-jour|ouverture-fenetres|telephone-coque|agenda-gestes|clients-doigt|lot4-doigt|qa-[a-z0-9-]+)\.(spec\.)?ts/,
+      testIgnore: /(auth\.setup|dashboard-layout|accessibility-dashboard|responsive-mobile|agenda-touch-drag|public-page-editor|responsive-widths|notifications-toasts|business-profile-geocoding|availability-manager|sidebar-layout|sidebar-behaviour|dashboard-overview|appointment-modal|agenda-slot-selection|paw-cursor|notifications-bell|public-profile-settings|parametres-ux|agenda-slot-touch|practice-mode-dashboard|organization-isolation|organization-isolation-actions|organization-rls|running-dog-notification|agenda-display|agenda-interactions|agenda-events|agenda-responsive|agenda-viewports|appointment-requests-cancel|layout-stacking|clients-map-a11y|availability-modes|exceptional-opening|settings-registration-number|header-search|clients-archive|appointment-visit|agenda-visit|appointment-completion|appointment-auto-complete|slot-options-lock|request-slot-choice|request-expiry|floating-actions-clearance|buttons-feedback|services-cards|client-documents|lot0-correctifs|lot1-tablette|lot2-agenda|lot3-avant|lot3-mobilite|lot5-finitions|compte-parametres|accueil|appointments-manager|client-duplicates|mise-a-jour|ouverture-fenetres|telephone-coque|agenda-gestes|clients-doigt|lot4-doigt|lot5-doigt|qa-[a-z0-9-]+)\.(spec\.)?ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
@@ -78,7 +78,7 @@ export default defineConfig({
     },
     {
       name: "mobile-chromium-connecte",
-      testMatch: /(agenda-touch-drag|agenda-slot-touch|responsive-mobile|telephone-coque|agenda-gestes|clients-doigt|lot4-doigt)\.spec\.ts/,
+      testMatch: /(agenda-touch-drag|agenda-slot-touch|responsive-mobile|telephone-coque|agenda-gestes|clients-doigt|lot4-doigt|lot5-doigt)\.spec\.ts/,
       dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], viewport: devices["iPhone 13"].viewport, deviceScaleFactor: devices["iPhone 13"].deviceScaleFactor, isMobile: true, hasTouch: true, storageState: PRACTITIONER_STATE },
     },

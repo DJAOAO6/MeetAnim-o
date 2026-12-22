@@ -10,6 +10,8 @@ import { useBackToClose } from "@/lib/overlay-history";
 
 /** Aucun bouton flottant : pas encore d'horaires (premier réglage), ou une barre d'enregistrement en bas de page. */
 const HIDDEN_ON_ROUTES = ["/dashboard/tournees", "/dashboard/bienvenue", "/dashboard/parametres"];
+/** Au doigt, page de chiffres alignés à droite : rien ne doit les couvrir (lot 5). */
+const NO_DIAL_ON_ROUTES = ["/dashboard/statistiques"];
 /** Sur ordinateur, « Planifier » occupe déjà le coin de Secteurs. */
 const NO_PILE_ON_ROUTES = ["/dashboard/secteurs"];
 
@@ -35,13 +37,13 @@ export function DashboardFloatingActions() {
 
   return (
     <>
-      <SpeedDial
+      {isOn(pathname, NO_DIAL_ON_ROUTES) ? null : <SpeedDial
         key={pathname}
         pendingCount={pendingCount}
         onManage={() => openManager()}
         onNewAppointment={() => openNewAppointment()}
         className={onAgenda ? "xl:hidden" : "md:hidden handheld:block"}
-      />
+      />}
       {/* `data-floating-actions` : la mise en page réserve le bas de page à
           ces boutons (layout.tsx).
 

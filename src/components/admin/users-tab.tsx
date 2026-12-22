@@ -170,7 +170,7 @@ export function UsersTab({ users, currentUserId }: { users: AdminUser[]; current
                   <td className="px-3 py-3"><Tag tone={user.active ? "positive" : "neutral"}>{user.active ? "Actif" : "Désactivé"}</Tag></td>
                   <td className="truncate px-3 py-3 text-sm text-animeo-text">{lastLogin(user)}</td>
                   <td className="px-5 py-3 text-right sm:pr-6">
-                    <Button type="button" size="sm" variant="secondary" active={managedId === user.id} onClick={() => setManagedId(user.id)} aria-label={`Gérer le compte ${deNom(user.firstName)} ${user.lastName}`}>
+                    <Button type="button" size="sm" className="handheld:min-h-11" variant="secondary" active={managedId === user.id} onClick={() => setManagedId(user.id)} aria-label={`Gérer le compte ${deNom(user.firstName)} ${user.lastName}`}>
                       Gérer
                     </Button>
                   </td>
@@ -378,11 +378,11 @@ function AccountPanel({ user, isSelf, onClose }: { user: AdminUser; isSelf: bool
               <p className="mt-1 mb-3 text-xs text-animeo-muted">Désactiver coupe l’accès tout de suite et garde l’historique. Supprimer n’est possible que pour un compte sans activité.</p>
               <div className="flex flex-wrap gap-2">
                 {user.active ? (
-                  <Button type="button" variant="danger" size="sm" disabled={pending} onClick={() => setConfirming("deactivate")}>Désactiver le compte…</Button>
+                  <Button type="button" variant="danger" size="sm" className="handheld:min-h-11" disabled={pending} onClick={() => setConfirming("deactivate")}>Désactiver le compte…</Button>
                 ) : (
-                  <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => changeActive(true)}>Réactiver le compte</Button>
+                  <Button type="button" variant="secondary" size="sm" className="handheld:min-h-11" disabled={pending} onClick={() => changeActive(true)}>Réactiver le compte</Button>
                 )}
-                <Button type="button" variant="danger" size="sm" disabled={pending} onClick={() => setConfirming("delete")} aria-label={`Supprimer le compte ${deNom(fullName)}`}>Supprimer…</Button>
+                <Button type="button" variant="danger" size="sm" className="handheld:min-h-11" disabled={pending} onClick={() => setConfirming("delete")} aria-label={`Supprimer le compte ${deNom(fullName)}`}>Supprimer…</Button>
               </div>
             </>
           )}

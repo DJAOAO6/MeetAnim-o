@@ -1400,6 +1400,10 @@ a:focus-visible {
 .leaflet-container .leaflet-bar a:hover {
   background: var(--map-glass-bg-hover);
 }
+/* Repère du lieu d'exercice : maison blanche, donc fond foncé dans les deux
+   modes (en sombre, --theme-heading est clair : blanc sur blanc). */
+.map-practice-marker { background: var(--theme-heading); }
+[data-theme="dark"] .map-practice-marker { background: #1f2933; }
 /* Aucun rétrécissement au clic (règle du chantier 1). */
 .map-glass-button:active {
   scale: none;

@@ -263,7 +263,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
             </>
           ) : null}
         </p>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-2 max-md:w-full max-md:[&>button]:flex-1">
           {dirty ? <Button type="button" variant="secondary" onClick={cancel} disabled={saving}>Annuler</Button> : null}
           {/* « Enregistrer » sur téléphone ; le nom complet reste lu. */}
           <Button type="submit" disabled={saving}>{saving ? "Enregistrement…" : <span>Enregistrer<span className="max-sm:sr-only"> les modifications</span></span>}</Button>

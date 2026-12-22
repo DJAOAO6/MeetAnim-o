@@ -6,6 +6,8 @@ export type SheetSnap = "compact" | "mid" | "full";
 
 // Part de la hauteur de la carte occupée par le panneau.
 const SNAP_SHARE: Record<SheetSnap, number> = { compact: 0.2, mid: 0.5, full: 0.88 };
+// Refermé : la poignée et le résumé, rien de coupé ; le « + » se pose à côté.
+const COMPACT_HEIGHT = "4.75rem";
 const SNAPS: SheetSnap[] = ["compact", "mid", "full"];
 const NEXT_ON_TAP: Record<SheetSnap, SheetSnap> = { compact: "mid", mid: "full", full: "mid" };
 // En deçà, un geste sur la poignée est un appui, pas un glisser.
@@ -78,7 +80,7 @@ export function MapBottomSheet({ snap, onSnapChange, summary, label, children }:
       data-testid="map-sheet"
       data-snap={snap}
       className={`absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-3xl border-t border-animeo-border bg-white shadow-[0_-12px_30px_rgb(var(--theme-shadow-rgb)/0.16)] ${dragHeight === null ? "transition-[height] duration-200 ease-out motion-reduce:transition-none" : ""}`}
-      style={{ height: dragHeight ?? `${SNAP_SHARE[snap] * 100}%` }}
+      style={{ height: dragHeight ?? (snap === "compact" ? COMPACT_HEIGHT : `${SNAP_SHARE[snap] * 100}%`) }}
     >
       <div
         onPointerDown={handlePointerDown}
@@ -94,7 +96,7 @@ export function MapBottomSheet({ snap, onSnapChange, summary, label, children }:
           onClick={(event) => { if (event.detail === 0) onSnapChange(NEXT_ON_TAP[snap]); }}
           aria-label={snap === "full" ? "Réduire le panneau" : "Agrandir le panneau"}
           data-drag-handle
-          className="mx-auto flex h-7 w-20 items-center justify-center rounded-full"
+          className="relative mx-auto flex h-7 w-20 items-center justify-center rounded-full before:absolute before:-inset-x-6 before:-inset-y-2 before:content-['']"
         >
           <span aria-hidden="true" className="block h-1.5 w-10 rounded-full bg-animeo-border-strong" />
         </button>

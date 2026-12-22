@@ -72,7 +72,7 @@ Même place, même forme, même geste sur tout l'espace professionnel, télépho
 3. **Demandes** : leur nombre est sur le « + » fermé et sur « Gestion des rendez-vous ».
 4. **Pas de doublon** : l'action portée par le « + » quitte le haut de la page au doigt (`handheld:hidden`), sauf dans un état vide. Gardé tel quel : « RDV » en tête de la fiche client.
 5. **Fermeture** : un appui ailleurs, Échap ou le retour du téléphone.
-6. **Absent** des Paramètres, du compte, de l'aide, de l'administration et du premier réglage ; effacé quand une fenêtre, un menu, une sélection, le clavier ou la liste de la carte dépliée est là. La fin de page lui réserve sa place (`data-page-content`).
+6. **Absent** des Statistiques (chiffres alignés à droite), des Paramètres, du compte, de l'aide, de l'administration et du premier réglage ; effacé quand une fenêtre, un menu, une sélection, le clavier ou la liste de la carte dépliée est là. La fin de page lui réserve sa place (`data-page-content`).
 
 ### À la souris : la pile de deux boutons
 
@@ -123,6 +123,14 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 2. **Gestion des rendez-vous** : « Nouveau rendez-vous » n'est que dans le « + ». Le lieu est dans les filtres au téléphone. Le retour du téléphone ferme la fiche, puis la fenêtre. Tablette : liste et fiche côte à côte.
 3. **Secteurs** : au téléphone, la carte ou la liste, par le bouton de la barre ; la carte s'arrête au-dessus du « + ». Tablette : carte et liste toujours ensemble, l'une sur l'autre debout, côte à côte couchée.
 4. Rien n'est coupé à 320 px : une heure passe à la ligne, elle ne finit jamais par « … ».
+
+## 7 sexies. Paramètres, statistiques et carte au doigt (lot 5)
+
+1. **Paramètres, compte, administration, aide** : la barre, puis la liste des sections, puis le contenu. L'ordre et les noms ne changent pas. « Enregistrer » prend toute la largeur au téléphone.
+2. **Statistiques** : la courbe est dessinée pour la largeur de l'écran (`PLOT_SIZES`), elle ne défile pas. Filtres sans cadre. Sans réseau, les chiffres et leurs filtres restent, un message le dit.
+3. **Carte au téléphone** : elle va jusqu'à la barre du bas ; panneau refermé = poignée et nombre de clients, le « + » à côté. Pas de bouton « Plein écran ». Filtres en feuille. Tablette : disposition inchangée.
+4. **Mon compte** : cinq connexions au doigt, le reste derrière « Voir les … connexions ».
+5. `main` coupe ce qui dépasse : une grille sans `grid-cols-1` peut donc tronquer un montant sans faire défiler la page. À vérifier élément par élément (`cutElements`, tests/lot5-doigt.spec.ts).
 
 ## 8. États obligatoires
 

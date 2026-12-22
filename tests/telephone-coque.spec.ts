@@ -187,7 +187,7 @@ test("clavier à l'écran : ni barre du bas ni « + » sur la saisie", async ({ 
 
 test("en bas de page, ni la barre ni le « + » ne cachent la dernière ligne", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/dashboard", "/dashboard/agenda", "/dashboard/clients", "/dashboard/rappels", "/dashboard/statistiques"]) {
+  for (const path of ["/dashboard", "/dashboard/agenda", "/dashboard/clients", "/dashboard/rappels"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(300);

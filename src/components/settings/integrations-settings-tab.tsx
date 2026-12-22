@@ -121,7 +121,7 @@ function GoogleCalendarCard({ google }: { google: GoogleIntegrationState }) {
           {google.lastError ? (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-animeo-warning-soft px-4 py-3 text-sm font-bold text-animeo-danger">
               <span>⚠ Synchronisation Google à vérifier</span>
-              <a href="/api/calendar/google/connect" className="inline-flex min-h-9 items-center rounded-lg bg-white px-3 text-xs font-extrabold text-animeo-danger shadow-sm transition hover:bg-animeo-warning-soft">Reconnecter</a>
+              <a href="/api/calendar/google/connect" className="inline-flex min-h-9 items-center rounded-lg bg-white handheld:min-h-11 px-3 text-xs font-extrabold text-animeo-danger shadow-sm transition hover:bg-animeo-warning-soft">Reconnecter</a>
             </div>
           ) : null}
 

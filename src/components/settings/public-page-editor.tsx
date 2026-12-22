@@ -97,7 +97,7 @@ function Segmented<T extends string>({ label, options, value, onChange, hideLabe
             type="button"
             aria-pressed={value === option.id}
             onClick={() => onChange(option.id)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition sm:min-h-10 ${value === option.id ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition sm:min-h-10 handheld:min-h-11 ${value === option.id ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
           >
             {option.icon ? <option.icon aria-hidden="true" className="h-4 w-4" /> : null}
             {option.label}
@@ -114,7 +114,7 @@ function ColorControl({ label, value, onChange }: { label: string; value: string
       <span className="text-sm text-animeo-dark">{label}</span>
       <span className="flex items-center gap-2">
         <code className="text-xs uppercase text-animeo-muted">{value}</code>
-        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} className="h-9 w-11 cursor-pointer rounded-md border border-animeo-border bg-transparent" />
+        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} className="h-9 w-11 cursor-pointer rounded-md border border-animeo-border bg-transparent handheld:h-11" />
       </span>
     </label>
   );
@@ -253,7 +253,7 @@ function SectionRow({ section, note, expanded, onOpen, onToggleExpand, onChange 
           {...attributes}
           {...listeners}
           aria-label={`Déplacer : ${name}`}
-          className="flex h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-animeo-muted hover:bg-animeo-bg active:cursor-grabbing"
+          className="flex h-11 w-9 shrink-0 cursor-grab handheld:w-11 touch-none items-center justify-center rounded-md text-animeo-muted hover:bg-animeo-bg active:cursor-grabbing"
         >
           <GripVertical aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -562,7 +562,7 @@ export function PublicPageEditor({ initialState, professional: saved, profile, o
         <Segmented hideLabel label="Affichage de l’éditeur" options={[{ id: "edit", label: "Modifier", icon: SlidersHorizontal }, { id: "preview", label: "Aperçu", icon: Eye }]} value={view} onChange={setView} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] xl:items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
           <EditorPanel id="editor-sections-title" icon={LayoutList} title="Sections de la page" description="Glissez pour changer l’ordre, l’œil affiche ou masque.">
             <ul className="space-y-2">

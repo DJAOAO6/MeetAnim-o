@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Tabs } from "@/components/ui/tabs";
 import { useDashboardTheme } from "@/components/theme/dashboard-theme-provider";
+import { HandheldPageBar } from "@/components/layout/handheld-page-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   DonutChart,
@@ -13,6 +14,7 @@ import {
   StatSection,
   StatsFilters,
 } from "@/components/stats/stats-ui";
+import { notify } from "@/lib/notify";
 import { getStatsAction } from "@/lib/stats-actions";
 import type { StatsData, StatsFilters as StatsFiltersValue, StatsPeriod } from "@/data/stats";
 import { resolveSpeciesColor, type AnimalSpecies } from "@/data/species";
@@ -50,8 +52,12 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
     setFilters(next);
     if (next.period === "custom" && (!isValidDateInput(next.startDate) || !isValidDateInput(next.endDate))) return;
     startTransition(async () => {
-      const result = await getStatsAction(next);
-      if (result) setStats(result);
+      // Sans réseau, l'écran reste sur les chiffres d'avant, avec leurs filtres.
+      const result = await getStatsAction(next).catch(() => undefined);
+      if (result === undefined) {
+        setFilters(filters);
+        notify.error("Connexion impossible. Les chiffres affichés n’ont pas changé : réessayez dans un instant.");
+      } else if (result) setStats(result);
     });
   }
 
@@ -60,7 +66,15 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
 
   return (
     <>
-      <PageHeader title="Statistiques" description="Analysez votre activité et suivez son évolution." />
+      <HandheldPageBar className="pl-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[22px] font-semibold leading-tight tracking-tight text-animeo-dark">Statistiques</h1>
+          <p className="truncate text-[13px] leading-tight text-animeo-muted" aria-live="polite">{isPending ? "Calcul en cours…" : activePeriodLabel}</p>
+        </div>
+      </HandheldPageBar>
+      <div className="contents handheld:hidden">
+        <PageHeader title="Statistiques" description="Analysez votre activité et suivez son évolution." />
+      </div>
 
       <StatsFilters
         period={filters.period}
@@ -102,14 +116,14 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
           <RevenueChart data={stats.revenueSeries} />
         </StatSection>
 
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <StatSection title="Mode de consultation" description="Répartition de l’activité entre domicile et cabinet.">
             <div className="mb-6 flex h-3 overflow-hidden rounded-full bg-animeo-bg" aria-label={stats.consultationModes.map((m) => `${m.share} % ${m.label.toLowerCase()}`).join(" et ")}>
               {stats.consultationModes.map((mode) => <span key={mode.label} style={{ width: `${mode.share}%`, backgroundColor: mode.label === "Domicile" ? "var(--theme-primary)" : "var(--theme-heading)" }} />)}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 max-sm:grid-cols-2 max-sm:gap-2.5 sm:grid-cols-2">
               {stats.consultationModes.map((mode) => (
-                <div key={mode.label} className="rounded-md border border-[var(--theme-border)] p-4">
+                <div key={mode.label} className="rounded-md border border-[var(--theme-border)] p-4 max-sm:p-3">
                   <div className="flex items-center justify-between"><h3 className="font-extrabold text-animeo-dark">{mode.label}</h3><span className="text-sm font-black text-animeo">{mode.share} %</span></div>
                   <p className="mt-2 text-2xl font-black text-animeo-dark">{mode.consultations}</p>
                   <p className="text-xs text-animeo-muted">consultations</p>
@@ -143,7 +157,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
             )}
           </StatSection>
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <StatSection title="Sexe" description="La catégorie non renseignée reste comptabilisée.">
               {stats.sex.length === 0 ? <EmptyState /> : <SimpleBarChart items={stats.sex} />}
             </StatSection>
@@ -161,7 +175,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
           </StatSection>
 
           <StatSection title="Fidélité clients" description="Les délais sont calculés sur les clients ayant plusieurs consultations, toutes périodes confondues.">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 sm:grid-cols-2">
               <CompactValue label="Nouveaux clients" value={numberFormatter.format(stats.loyalty.newClients)} />
               <CompactValue label="Clients déjà connus" value={numberFormatter.format(stats.loyalty.returningClients)} />
               <CompactValue label="Taux de retour" value={`${stats.loyalty.returnRate} %`} accent />
@@ -170,7 +184,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
           </StatSection>
 
           <StatSection title="Annulations" description="Fiabilité des rendez-vous réservés sur la période.">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 sm:grid-cols-2">
               <CompactValue label="RDV réservés" value={numberFormatter.format(stats.cancellations.totalBooked)} />
               <CompactValue label="RDV honorés" value={numberFormatter.format(stats.cancellations.honored)} />
               <CompactValue label="Annulés" value={numberFormatter.format(stats.cancellations.cancelled)} />
@@ -179,7 +193,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
           </StatSection>
 
           <StatSection title="Performance des rappels" description="Rendez-vous repris après l’envoi d’un rappel client, sur la période.">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 sm:grid-cols-3">
               <CompactValue label="Rappels envoyés" value={numberFormatter.format(stats.reminders.sent)} />
               <CompactValue label="Rendez-vous repris" value={numberFormatter.format(stats.reminders.bookedAgain)} />
               <CompactValue label="Taux de reprise" value={`${stats.reminders.returnRate} %`} accent />
@@ -203,7 +217,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
           </StatSection>
 
           <StatSection title="Consultations à domicile" description="Performance des consultations réalisées au domicile du client.">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 sm:grid-cols-3">
               <CompactValue label="Consultations à domicile" value={numberFormatter.format(stats.home.consultations)} />
               <CompactValue label="CA total domicile" value={currencyFormatter.format(stats.home.revenue)} accent />
               <CompactValue label="CA moyen / consultation" value={currencyFormatter.format(stats.home.averageRevenue)} />
@@ -218,11 +232,11 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
 }
 
 function DataLine({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-center justify-between gap-3"><dt className="text-animeo-muted">{label}</dt><dd className="font-extrabold text-animeo-dark">{value}</dd></div>;
+  return <div className="flex flex-wrap items-center justify-between gap-x-3"><dt className="text-animeo-muted">{label}</dt><dd className="ml-auto font-extrabold text-animeo-dark">{value}</dd></div>;
 }
 
 function CompactValue({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
-  return <div className="rounded-md border border-[var(--theme-border)] bg-animeo-bg p-4"><p className="text-xs font-bold leading-5 text-animeo-muted">{label}</p><p className={`mt-1 text-xl font-black ${accent ? "text-animeo" : "text-animeo-dark"}`}>{value}</p></div>;
+  return <div className="rounded-md border border-[var(--theme-border)] bg-animeo-bg p-4 max-sm:p-3"><p className="text-xs font-bold leading-5 text-animeo-muted">{label}</p><p className={`mt-1 text-xl font-black ${accent ? "text-animeo" : "text-animeo-dark"}`}>{value}</p></div>;
 }
 
 function EmptyState() {

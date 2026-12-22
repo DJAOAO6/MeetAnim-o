@@ -25,6 +25,9 @@ function Field({ label, name, autoComplete }: { label: string; name: string; aut
   );
 }
 
+/** Au doigt, sessions montrées avant « Voir les … connexions ». */
+const SESSIONS_SHOWN = 5;
+
 function Outcome({ result }: { result: AccountResult | undefined }) {
   if (!result) return null;
   return result.ok
@@ -114,7 +117,7 @@ function ProfileCard({ overview }: { overview: AccountOverview }) {
             </>
           ) : null}
         </p>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-2 max-md:w-full max-md:[&>button]:flex-1">
           {dirty ? <Button type="button" variant="secondary" onClick={() => setDraft(saved)} disabled={saving}>Annuler</Button> : null}
           <Button type="submit" disabled={saving || !dirty}>{saving ? "Enregistrement…" : "Enregistrer"}</Button>
         </div>
@@ -130,6 +133,7 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
   const [twoFactorResult, setTwoFactorResult] = useState<AccountResult | undefined>();
   const [togglingTwoFactor, startTwoFactor] = useTransition();
   const [revoking, startRevoking] = useTransition();
+  const [allSessions, setAllSessions] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   function toggleTwoFactor() {
@@ -204,14 +208,20 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
         <h2 className="font-extrabold text-animeo-dark">Appareils connectés</h2>
         <p className="mt-1 text-sm text-animeo-muted">Les sessions ouvertes avec votre compte. Une session dure 7 jours au plus.</p>
         <ul className="mt-4 divide-y divide-animeo-border-soft">
-          {overview.sessions.map((session) => (
-            <li key={session.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+          {overview.sessions.map((session, index) => (
+            <li key={session.id} className={`${index >= SESSIONS_SHOWN && !allSessions && !session.current ? "handheld:hidden" : ""} flex flex-wrap items-center justify-between gap-2 py-3 text-sm`}>
               <span className="font-bold text-animeo-dark">{deviceLabel(session.userAgent)}{session.current ? <span className="ml-2 rounded-full bg-animeo-soft px-2 py-0.5 text-xs font-extrabold">Cet appareil</span> : null}</span>
               <span className="text-animeo-muted">Connexion le {dateFormatter.format(new Date(session.createdAt))}</span>
             </li>
           ))}
         </ul>
-        <Button type="button" variant="secondary" className="mt-4" disabled={revoking || overview.sessions.every((session) => session.current)} onClick={revokeOthers}>
+        {/* Au doigt : les dernières connexions d'abord, le reste sur demande. */}
+        {overview.sessions.length > SESSIONS_SHOWN && !allSessions ? (
+          <div className="hidden border-t border-animeo-border-soft pt-2 handheld:block">
+            <Button type="button" variant="ghost" className="w-full" onClick={() => setAllSessions(true)}>Voir les {overview.sessions.length} connexions</Button>
+          </div>
+        ) : null}
+        <Button type="button" variant="secondary" className="mt-4 max-md:w-full" disabled={revoking || overview.sessions.every((session) => session.current)} onClick={revokeOthers}>
           {revoking ? "Déconnexion…" : "Déconnecter les autres appareils"}
         </Button>
       </Card>

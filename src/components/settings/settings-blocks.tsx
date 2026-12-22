@@ -145,7 +145,7 @@ export function SaveBar({ changes, dirty = Boolean(changes), saving, label, hint
         </p>
         {hint ? <p className={`text-xs text-animeo-muted ${dirty ? "mt-0.5" : ""}`}>{hint}</p> : null}
       </div>
-      <div className="ml-auto flex gap-2">
+      <div className="ml-auto flex gap-2 max-md:w-full max-md:[&>button]:flex-1">
         {dirty ? <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>Annuler</Button> : null}
         <Button type={type} onClick={onSave} disabled={saving || disabled}>{saving ? "Enregistrement…" : label}</Button>
       </div>
