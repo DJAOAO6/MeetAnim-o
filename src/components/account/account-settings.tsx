@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DayCopyCard } from "@/components/offline/day-copy";
 import { notify } from "@/lib/notify";
 import { changePasswordAction, revokeOtherSessionsAction, setOwnTwoFactorAction, updateOwnProfileAction, type AccountOverview, type AccountResult } from "@/lib/auth/account-actions";
 import { useConfirm } from "@/components/ui/confirm-provider";
@@ -203,6 +204,8 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
           </Button>
         </div>
       </Card>
+
+      <DayCopyCard />
 
       <Card className="p-5 sm:p-6">
         <h2 className="font-extrabold text-animeo-dark">Appareils connectés</h2>

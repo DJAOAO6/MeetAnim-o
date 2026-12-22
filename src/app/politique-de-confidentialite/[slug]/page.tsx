@@ -99,6 +99,7 @@ export default async function PrivacyPolicyPage({ params }: PageProps<"/politiqu
                 <li>{name} et, le cas échéant, les membres de son cabinet (praticiens, secrétariat).</li>
                 <li>L’équipe du logiciel 1002 Pattes, uniquement pour l’assistance technique, et en en gardant la trace.</li>
                 <li>Les prestataires techniques du logiciel : l’hébergeur des serveurs ; Mailjet, pour l’envoi des e-mails ; l’IGN (Géoplateforme, service public français), pour rechercher et situer les adresses ; HeiGIT (openrouteservice, Allemagne), qui reçoit les positions des arrêts d’un déplacement, sans nom.</li>
+                <li>Si {name} active cette option, ses rendez-vous d’aujourd’hui et de demain (nom, téléphone, adresse, animal, prestation) sont aussi gardés sur son téléphone ou sa tablette, pour les consulter sans réseau.</li>
                 <li>Google Agenda, si {name} y a relié son agenda : vos rendez-vous y sont recopiés.</li>
                 <li>En affichant la carte de la page de réservation, votre navigateur charge des fonds de carte depuis OpenStreetMap, qui reçoit alors votre adresse IP.</li>
               </ul>

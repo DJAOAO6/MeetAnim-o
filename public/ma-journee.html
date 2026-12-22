@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  « Ma journée » sans réseau (étude du 2026-12-22). Page autonome : aucun
+  fichier du logiciel n'est disponible quand elle s'ouvre. Elle lit la copie
+  écrite par src/lib/offline/day-copy-store.ts (mêmes noms de base) et
+  n'envoie rien. Tout texte passe par textContent, jamais par innerHTML.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f3f4">
+<title>Ma journée</title>
+<style>
+  :root {
+    --background: #f2f3f4; --surface: #ffffff; --border: #dde1e5; --heading: #1d2329; --text: #333b43; --muted: #5b6672;
+    --action: #a9531c; --sidebar-active-bg: #fbefe6; --sidebar-active-text: #8f4515;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: var(--background); color: var(--text); font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+  h1 { color: var(--heading); font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; }
+  h2 { color: var(--heading); font-size: 17px; font-weight: 600; margin: 24px 0 10px; }
+  .notice { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+  .notice strong { display: block; color: var(--heading); font-weight: 600; }
+  .notice span { display: block; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+  ul { list-style: none; padding: 0; display: grid; gap: 12px; }
+  li { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
+  .line { display: flex; align-items: baseline; gap: 12px; }
+  .time { color: var(--heading); font-size: 26px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .animal { min-width: 0; color: var(--heading); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .detail { margin-top: 6px; color: var(--text); overflow-wrap: anywhere; }
+  .quiet { color: var(--muted); }
+  .past { background: transparent; }
+  .past .time, .past .animal { color: var(--muted); }
+  .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 14px; }
+  .action { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--sidebar-active-bg); color: var(--sidebar-active-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .primary { background: var(--action); color: #fff; }
+  .action svg { width: 20px; height: 20px; flex: none; }
+  .open { width: 100%; margin-top: 24px; }
+  :focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ma journée</h1>
+  <p class="notice" role="status"><strong id="state"></strong><span id="copy"></span></p>
+  <div id="days"></div>
+  <button type="button" id="open" class="action open">Réessayer</button>
+</main>
+<template id="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></template>
+<template id="way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></template>
+<noscript>Cette page a besoin de JavaScript.</noscript>
+<script>
+(function () {
+  "use strict";
+  var DATABASE = "1002pattes-ma-journee", STORE = "copie", KEY = "journee";
+  var byId = function (id) { return document.getElementById(id); };
+  // Ouverte à la place d'une page du logiciel, ou depuis « Mon compte ».
+  var direct = location.pathname === "/ma-journee.html";
+  var paris = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+  var parisTime = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  var longDay = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+  var today = paris.format(new Date());
+
+  function dayLabel(id) { return longDay.format(new Date(id + "T12:00:00Z")); }
+  function hour(time) { var parts = time.split(":"); return Number(parts[0]) + " h " + parts[1]; }
+  function minutes(time) { var parts = time.split(":"); return Number(parts[0]) * 60 + Number(parts[1]); }
+  function lasts(total) {
+    if (total < 60) return total + " min";
+    return Math.floor(total / 60) + " h" + (total % 60 ? " " + String(total % 60).padStart(2, "0") : "");
+  }
+  function add(parent, tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+  function action(parent, icon, label, href, primary) {
+    var link = add(parent, "a", "action" + (primary ? " primary" : ""));
+    link.href = href;
+    if (primary) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+    link.appendChild(byId(icon).content.cloneNode(true));
+    link.appendChild(document.createTextNode(label));
+  }
+
+  // navigator.onLine se trompe (Wi-Fi sans internet) : la page affichée dit
+  // déjà que le logiciel n'a pas répondu. Seul le retour du réseau est cru.
+  function showState(back) {
+    byId("state").textContent = back ? "Le réseau est revenu" : direct ? "Ce que vous verrez sans réseau" : "Réseau absent ou trop faible";
+    byId("open").textContent = back || direct ? "Ouvrir le logiciel" : "Réessayer";
+  }
+
+  function store(mode, run) {
+    return new Promise(function (resolve, reject) {
+      var opening = indexedDB.open(DATABASE, 1);
+      opening.onupgradeneeded = function () { opening.result.createObjectStore(STORE); };
+      opening.onerror = function () { reject(opening.error); };
+      opening.onsuccess = function () {
+        var transaction = opening.result.transaction(STORE, mode);
+        var request = run(transaction.objectStore(STORE));
+        transaction.oncomplete = function () { opening.result.close(); resolve(request.result); };
+        transaction.onerror = function () { opening.result.close(); reject(transaction.error); };
+      };
+    });
+  }
+
+  function render(copy) {
+    var copied = new Date(copy.copiedAt);
+    var copiedDay = paris.format(copied);
+    byId("copy").textContent = "Copie de " + hour(parisTime.format(copied)) + (copiedDay === today ? "" : ", " + dayLabel(copiedDay)) + ". Un changement fait depuis n’y est pas.";
+    Object.keys(copy.theme || {}).forEach(function (name) { if (copy.theme[name]) document.documentElement.style.setProperty("--" + name, copy.theme[name]); });
+    if (copy.theme && copy.theme.background) document.querySelector('meta[name="theme-color"]').content = copy.theme.background;
+
+    var now = minutes(parisTime.format(new Date()));
+    copy.days.filter(function (day) { return day >= today; }).forEach(function (day) {
+      var isToday = day === today;
+      add(byId("days"), "h2", "", (isToday ? "Aujourd’hui, " : "Demain, ") + dayLabel(day));
+      var visits = copy.visits.filter(function (visit) { return visit.date === day; });
+      if (!visits.length) { add(byId("days"), "p", "quiet", "Aucun rendez-vous."); return; }
+      var list = add(byId("days"), "ul");
+      visits.forEach(function (visit) {
+        var past = visit.done || (isToday && minutes(visit.start) + visit.duration <= now);
+        var item = add(list, "li", past ? "past" : "");
+        var line = add(item, "div", "line");
+        add(line, "span", "time", visit.start);
+        add(line, "span", "animal", visit.animal);
+        add(item, "p", "detail", visit.clientName + (past ? ", passé" : ""));
+        add(item, "p", "detail quiet", visit.service + ", " + lasts(visit.duration));
+        add(item, "p", "detail", visit.address || "Au cabinet");
+        if (!visit.address && !visit.tel) return;
+        var actions = add(item, "div", "actions");
+        if (visit.address) action(actions, "way", "Itinéraire", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(visit.address), true);
+        if (visit.tel) action(actions, "phone", "Appeler", visit.tel, false);
+      });
+    });
+  }
+
+  function nothing(text) { byId("copy").textContent = text; }
+
+  showState(false);
+  addEventListener("online", function () { showState(!direct); });
+  addEventListener("offline", function () { showState(false); });
+  byId("open").addEventListener("click", function () { if (direct) location.href = "/dashboard"; else location.reload(); });
+
+  store("readonly", function (rows) { return rows.get(KEY); }).then(function (copy) {
+    if (!copy) return nothing("Aucune copie de votre journée sur cet appareil. L’option est dans Mon compte.");
+    if (copy.days.some(function (day) { return day >= today; })) return render(copy);
+    // Jours passés : plus rien d'utile à garder.
+    return store("readwrite", function (rows) { return rows.clear(); }).then(function () {
+      nothing("La dernière copie était trop ancienne : elle vient d’être effacée. Ouvrez le logiciel avec du réseau pour en refaire une.");
+    });
+  }).catch(function () { nothing("La copie n’a pas pu être lue sur cet appareil."); });
+})();
+</script>
+</body>
+</html>

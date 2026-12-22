@@ -13,6 +13,7 @@ import { useInstallApp } from "@/components/layout/install-app";
 import { SidebarNavigation } from "@/components/layout/sidebar-navigation";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import { logout } from "@/lib/auth/actions";
+import { clearDayCopy } from "@/lib/offline/day-copy-store";
 import { MobileSearchButton } from "@/components/search/header-search";
 import { initialsFor } from "@/lib/format";
 import { useBackToClose } from "@/lib/overlay-history";
@@ -298,7 +299,7 @@ export function DashboardSidebar({ showStatistics = true }: { showStatistics?: b
           title="Se déconnecter ?"
           message="Vous devrez vous reconnecter avec votre email et votre mot de passe pour accéder de nouveau à votre espace professionnel."
           confirmLabel="Se déconnecter"
-          onConfirm={() => { void logout(); }}
+          onConfirm={() => { void clearDayCopy(); void logout(); }}
           onClose={() => setLogoutConfirmOpen(false)}
         />
       ) : null}

@@ -4,6 +4,8 @@ import { AppointmentsProvider } from "@/components/appointments/appointments-con
 import { ConfirmProvider } from "@/components/ui/confirm-provider";
 import { GlobalAppointmentsManager } from "@/components/appointments/global-appointments-manager";
 import { SessionKeeper } from "@/components/auth/session-keeper";
+import { DayCopyKeeper } from "@/components/offline/day-copy";
+import { offlineDayEnabled } from "@/lib/offline/enabled";
 import { CurrentUserProvider } from "@/components/auth/current-user-provider";
 import { DashboardFloatingActions } from "@/components/dashboard/dashboard-floating-actions";
 import { DashboardRealtimeRefresh } from "@/components/dashboard/dashboard-realtime-refresh";
@@ -78,6 +80,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   // du réglage de rappels. Les charger ici évite qu'ils soient rechargés à
   // chaque ouverture de la fenêtre.
   const appointmentRange = defaultAppointmentRange();
+  // Avant la lecture : l'heure annoncée par la copie hors ligne ne promet jamais trop.
+  const loadedAt = new Date().toISOString();
   // Pas l'annuaire des clients : il ne quitte le serveur qu'à la demande,
   // quand quelqu'un cherche un client ou ouvre un rendez-vous (RGPD-08,
   // ClientDirectoryProvider).
@@ -165,6 +169,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <MobileBottomNav />
               <HandheldRuntime />
               <SessionKeeper due={user.sessionRenewalDue} />
+              <DayCopyKeeper loadedAt={loadedAt} enabled={offlineDayEnabled()} />
               <DashboardRealtimeRefresh version={appVersion()} releaseId={RELEASE_NOTES[0]?.id ?? null} />
               {/* Nouvelle demande de rendez-vous : le teckel traverse le haut
                   de l'écran. Mêmes données que la cloche, relues par

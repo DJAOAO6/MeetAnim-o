@@ -10,6 +10,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { IconButton } from "@/components/ui/icon-button";
 import { Modal } from "@/components/ui/modal";
 import { logout } from "@/lib/auth/actions";
+import { clearDayCopy } from "@/lib/offline/day-copy-store";
 import { hasPermission } from "@/lib/auth/permissions";
 import { initialsFor } from "@/lib/format";
 import { hasModule } from "@/lib/modules";
@@ -95,7 +96,7 @@ export function PhoneMoreSheet({ onClose, remindersInBar }: {
           title="Se déconnecter ?"
           message="Vous devrez vous reconnecter avec votre email et votre mot de passe pour accéder de nouveau à votre espace professionnel."
           confirmLabel="Se déconnecter"
-          onConfirm={() => { void logout(); }}
+          onConfirm={() => { void clearDayCopy(); void logout(); }}
           onClose={() => setConfirmingLogout(false)}
         />
       ) : null}

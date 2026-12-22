@@ -134,6 +134,7 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 6. **Chargement** : `HandheldLoading` montre tout de suite la barre de la page attendue. Une page au doigt qui gagne ou change sa barre y est ajoutée (`pageAt`), sinon l'ancien en-tête à logo réapparaît.
 7. **Plans de la carte** : boutons à 500, panneau à 510, dans le cadre de la carte ; recherche à 33, sous la barre de la page (34). Au téléphone, le nombre de clients n'est écrit qu'en haut du panneau ; déplié, il ajoute le nombre d'animaux.
 8. **Application installée** : le manifeste (`appMetadata`) est posé sur la connexion et l'espace professionnel, jamais à la racine : un client qui installe la page de réservation arriverait sur la connexion. « Installer l'application » est dans « Plus » (téléphone) et dans le menu du compte (tablette), et disparaît une fois installée.
+9. **« Ma journée » sans réseau** (`public/ma-journee.html`) : page autonome, aux couleurs du thème gardées avec la copie. L'heure de la copie est toujours en tête, rien ne s'y modifie. Un champ de plus se décide avec Loïc et s'ajoute dans `day-copy.ts`, jamais par une copie entière du rendez-vous.
 
 ## 8. États obligatoires
 

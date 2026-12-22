@@ -152,6 +152,7 @@ Si la base d’avant la restauration est perdue et qu’aucun export n’a été
 - **Les copies chez le professionnel :** l’export remis, les emails reçus (rappels, confirmations, codes), les PDF téléchargés, et son agenda Google s’il s’était déconnecté avant l’effacement.
 - **Les copies chez ses clients :** les emails de confirmation et de rappel qu’ils ont reçus.
 - **Les navigateurs des visiteurs :** le brouillon du parcours de réservation est gardé dans le `sessionStorage`, qui disparaît à la fermeture de l’onglet. (Les photos d’animaux, longtemps gardées dans le navigateur du professionnel, sont en base depuis le 20 octobre 2026 : effacées avec le reste.)
+- **« Ma journée » sur l’appareil du professionnel** (option coupée d’office, depuis le 22 décembre 2026) : les rendez-vous confirmés d’aujourd’hui et de demain (heure, nom, téléphone, adresse, animal, prestation ; ni notes, ni prix, ni santé) sont copiés dans le navigateur (`IndexedDB`, `src/lib/offline/`). La copie s’efface à la déconnexion, au changement de compte, quand l’option est coupée, et à l’ouverture suivante une fois les jours passés. Un appareil volé et resté hors ligne ne peut pas être vidé à distance : seul son verrouillage protège.
 - **Les sauvegardes**, jusqu’à leur expiration (§ 3).
 - **Ce que le professionnel a copié ailleurs** (tableurs, logiciels tiers) : cela relève de sa responsabilité.
 
