@@ -789,7 +789,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                 const active = isReferenceDay(date);
 
                 return (
-                  <div key={date.toISOString()} className="border-r border-animeo-border px-2 py-3 text-center last:border-r-0 max-xl:min-w-0 max-xl:border-r-0 max-xl:px-1 max-xl:py-2 max-sm:px-0.5" data-testid="agenda-day-heading">
+                  <div key={date.toISOString()} className="border-r border-animeo-border px-2 py-3 text-center last:border-r-0 max-xl:min-w-0 max-xl:border-r-0 sm:max-xl:px-1 max-xl:py-2 max-sm:px-0.5" data-testid="agenda-day-heading">
                     <p className={`text-xs font-medium text-animeo-muted max-xl:lowercase ${active ? "max-xl:font-bold max-xl:text-animeo" : ""}`}>
                       {dayFormatter.format(date).replace(".", "")}
                     </p>
@@ -932,7 +932,7 @@ function TourBand({ events, onSelect }: { events: CalendarEvent[]; onSelect: (to
               title={`${event.title} · ${event.start} – ${end} · ${event.location ?? ""}`}
               aria-label={`Intervention ${event.title}, de ${event.start} à ${end}, ${event.location ?? ""}`}
               data-testid="agenda-tour-band"
-              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-place-sector bg-place-sector-soft px-1.5 py-1 text-[11px] font-semibold text-place-sector-text transition hover:brightness-95 max-xl:@max-[5rem]:px-0.5 max-sm:@max-[5rem]:border-l-2 max-sm:@max-[5rem]:px-0"
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border-l-[3px] max-md:min-h-11 border-place-sector bg-place-sector-soft px-1.5 py-1 text-[11px] font-semibold text-place-sector-text transition hover:brightness-95 sm:max-xl:@max-[5rem]:px-0.5 max-sm:@max-[5rem]:border-l-2 max-sm:@max-[5rem]:px-0"
             >
               <MapPin aria-hidden="true" className="h-3 w-3 shrink-0 max-xl:@max-[5rem]:hidden" strokeWidth={2.25} />
               <span className="truncate max-xl:@max-[5rem]:line-clamp-2 max-xl:@max-[5rem]:whitespace-normal max-xl:@max-[5rem]:text-[10px] max-xl:@max-[5rem]:leading-tight max-xl:@max-[5rem]:[overflow-wrap:anywhere] max-sm:@max-[5rem]:tracking-tighter">{event.title}</span>
@@ -1275,7 +1275,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       // barre restant au-dessus, à un défilement près. Jamais une barre à
       // moitié cachée sous l'en-tête.
       bar.scrollIntoView({ block: "start", behavior: "auto" });
-      const bottomBar = window.matchMedia("(max-width: 767px)").matches ? 96 : 0;
+      const bottomBar = window.matchMedia("(max-width: 767px)").matches ? 112 : 0;
       if (card.getBoundingClientRect().top + 56 > window.innerHeight - bottomBar) {
         card.scrollIntoView({ block: "center", inline: "nearest", behavior });
       }

@@ -33,7 +33,7 @@ type SidebarContextValue = {
   /** Vrai quand l'appareil a une souris : sans elle, le survol n'existe pas. */
   pointerFine: boolean;
   /**
-   * Largeur de tablette (768–1279 px) : la barre est une colonne étroite,
+   * Tablette (768–1279 px, ou plus large au doigt) : la barre est une colonne étroite,
    * icône et nom court, quel que soit le réglage « déplié / réduit », qui ne
    * vaut qu'à partir de 1280 px (lot 1 de la refonte, A07).
    */
@@ -94,7 +94,7 @@ function readPointerFine(): boolean {
 }
 
 /** Même borne que `TABLET_RAIL` dans globals.css, qui fixe la largeur avant l'hydratation. */
-const TABLET_QUERY = "(min-width: 768px) and (max-width: 1279.98px)";
+const TABLET_QUERY = "(min-width: 768px) and (max-width: 1279.98px), (min-width: 1280px) and (pointer: coarse)";
 
 function subscribeTablet(onChange: () => void): () => void {
   const query = window.matchMedia(TABLET_QUERY);

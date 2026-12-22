@@ -34,7 +34,7 @@ for (const viewport of VIEWPORTS) {
     // ordinateur (son chevron doit être à l'écran), celui du « + » flottant
     // sous 1280 px — où la barre ne porte plus aucune action d'ajout.
     const compact = viewport.width < 1280;
-    const actions = compact ? [/^Ajouter à l’agenda/, /^Affichage$/] : [/^Nouveau rendez-vous$/, /^Autres actions d’ajout$/, /^Affichage$/];
+    const actions = compact ? [/^Actions rapides/, /^Affichage$/] : [/^Nouveau rendez-vous$/, /^Autres actions d’ajout$/, /^Affichage$/];
     if (compact) {
       const toolbar = page.getByTestId("agenda-toolbar");
       await expect(toolbar).toBeVisible();

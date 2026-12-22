@@ -4,6 +4,8 @@ import { candidateWords, queryWords, scoreMatch } from "@/lib/fuzzy-match";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { usePageActions } from "@/components/layout/page-actions";
+import { ActionMenuButton } from "@/components/ui/action-menu";
 import { ChevronRight, FolderArchive, Plus, Trash2, Upload, UserPlus, Users } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NewClientModal } from "@/components/clients/new-client-modal";
@@ -254,6 +256,10 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
     router.push(`/dashboard/clients/${client.id}`);
   }
 
+  usePageActions([
+    { id: "new-client", label: "Nouveau client", icon: <UserPlus aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setCreatingClient(true) },
+  ]);
+
   const activeCount = localClients.length - archivedCount;
   const filtering = query.trim() !== "" || speciesFilter !== "Tous" || statusFilter !== "Tous les statuts";
 
@@ -314,8 +320,14 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
             </FiltersButton>
             {/* Une seule action pleine. L'import, plus rare, est rangé dans le
                 menu accolé — quand le module est ouvert ; sinon, un simple
-                bouton, un menu vide n'ayant pas de sens. */}
-            <div className="max-sm:w-full [&>*]:max-sm:w-full">
+                bouton, un menu vide n'ayant pas de sens. Au doigt, « Nouveau
+                client » est dans le « + » et l'import derrière « ⋯ ». */}
+            {hasModule(currentUser?.modules, "CLIENT_IMPORT") ? (
+              <div className="hidden handheld:block">
+                <ActionMenuButton label="Plus d’actions sur les clients" items={[{ label: "Importer des clients", icon: <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setImportingClients(true) }]} />
+              </div>
+            ) : null}
+            <div className="handheld:hidden">
               {hasModule(currentUser?.modules, "CLIENT_IMPORT") ? (
                 <SplitButton
                   icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}
@@ -458,6 +470,11 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
             <Users aria-hidden="true" className="mx-auto h-8 w-8 text-animeo-subtle" />
             <h3 className="mt-3 font-semibold text-animeo-dark">Aucun client trouvé</h3>
             <p className="mt-1 text-sm text-animeo-muted">{filtering ? "Essayez un autre nom, animal ou numéro, ou retirez un filtre." : "Ajoutez votre premier client avec « Nouveau client »."}</p>
+            {filtering ? null : (
+              <div className="mt-4 hidden justify-center handheld:flex">
+                <Button type="button" onClick={() => setCreatingClient(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}>Nouveau client</Button>
+              </div>
+            )}
           </div>
         )}
       </section>

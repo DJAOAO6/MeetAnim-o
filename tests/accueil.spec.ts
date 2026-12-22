@@ -94,7 +94,8 @@ test.describe("phase 4 — planning du jour", () => {
       const following = page.getByRole("button", { name: /Voir le rendez-vous de Cirrus/ });
       await expect(following).toContainText(/Bois-Guillaume · ≈ \d+ min de route/);
       await expect(following).not.toHaveAttribute("data-highlighted", "true");
-      await expect(page.getByRole("button", { name: "Nouveau rendez-vous", exact: true }).first()).toBeVisible();
+      // Sur téléphone, l'action est dans le « + » (chantier téléphone et tablette, lot 1).
+      await expect(page.getByRole("button", { name: width < 768 ? /^Actions rapides/ : /^Nouveau rendez-vous$/ }).first()).toBeVisible();
       await next.scrollIntoViewIfNeeded();
       await page.screenshot(shot(`planning-${width}`));
     });

@@ -31,7 +31,7 @@ export function DashboardCard({ children, footer, className = "", ...header }: D
     <Card className={`flex h-full flex-col border-floating-border! p-[var(--dashboard-card-padding)] shadow-floating ${className}`}>
       {header.title ? <DashboardCardHeader {...header} /> : null}
       {children}
-      {footer ? <div className="mt-auto pt-[var(--dashboard-card-gap)]">{footer}</div> : null}
+      {footer ? <div className="mt-auto pt-[var(--dashboard-card-gap)] handheld:has-[>[data-mouse-only]]:hidden">{footer}</div> : null}
     </Card>
   );
 }

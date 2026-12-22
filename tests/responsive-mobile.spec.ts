@@ -44,7 +44,9 @@ test("les pages principales tiennent dans un écran de téléphone", async ({ pa
   // Modale : ancrée en bas de l'écran sur téléphone, bouton principal visible.
   await page.goto("/dashboard/clients");
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: /nouveau client/i }).first().click();
+  // « Nouveau client » est dans le « + » depuis le lot 1 du chantier téléphone et tablette.
+  await page.getByRole("button", { name: /^Actions rapides/ }).click();
+  await page.getByRole("menuitem", { name: "Nouveau client" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   // La fenêtre glisse depuis le bas à l'ouverture : mesurer une fois l'animation finie.
@@ -56,11 +58,9 @@ test("les pages principales tiennent dans un écran de téléphone", async ({ pa
   await expect(page.getByRole("button", { name: /créer le client/i })).toBeInViewport();
 });
 
-test("le tiroir de navigation garde ses libellés, même barre réduite sur grand écran", async ({ page }) => {
-  // Le repli est un réglage propre à l'appareil, partagé par les deux
-  // affichages : posé ici tel qu'il le serait après un repli sur un écran
-  // large. Sous 768 px la barre reste un tiroir de 260 px — une colonne
-  // d'icônes muettes y serait un bug, pas un gain de place.
+test("« Plus » ouvre une feuille de grandes tuiles nommées, sans tiroir latéral", async ({ page }) => {
+  // La feuille a remplacé le tiroir latéral (chantier téléphone et tablette,
+  // lot 1, 2026-12-22). Un menu réduit sur grand écran n'y change rien.
   await page.addInitScript(() => {
     window.localStorage.setItem(
       "1002pattes.sidebar.preferences",
@@ -69,31 +69,21 @@ test("le tiroir de navigation garde ses libellés, même barre réduite sur gran
   });
 
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  // Un seul accès au tiroir : « Menu », dans la barre du bas.
-  await expect(page.getByRole("button", { name: "Ouvrir le menu", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Ouvrir le menu complet" }).click();
+  await expect(page.locator("aside.dashboard-sidebar")).toBeHidden();
+  await page.getByRole("navigation", { name: "Navigation principale (mobile)" }).getByRole("button", { name: "Plus" }).click();
 
-  // La page agenda a son propre <aside> (encarts latéraux) : on vise la barre.
-  const drawer = page.locator("aside.dashboard-sidebar");
-  await expect(drawer).toHaveAttribute("data-open", "true");
-  // Les titres de section et les libellés des liens, pas une colonne d'icônes.
-  await expect(drawer.getByRole("group", { name: "Clientèle" })).toBeVisible();
-  await expect(drawer.getByText("Clientèle", { exact: true })).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
-
-  // Le tiroir vient se poser au bord gauche sans déborder de l'écran. Mesuré
-  // en attendant la fin du glissement : la valeur lue en cours d'animation ne
-  // dit rien de l'endroit où il s'arrête.
-  await expect.poll(async () => Math.round((await drawer.boundingBox())!.x)).toBe(0);
-  expect((await drawer.boundingBox())!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-
-  // Menu à plat : les liens des autres sections sont là sans rien déplier,
-  // et se touchent au doigt — comme les réglages et la déconnexion, en bas.
-  for (const control of [drawer.getByRole("link", { name: "Carte des clients" }), drawer.getByRole("link", { name: "Paramètres" }), drawer.getByRole("button", { name: "Se déconnecter" })]) {
+  const sheet = page.getByRole("dialog", { name: "Plus" });
+  // Les autres pages sont là sans rien déplier, et se touchent au doigt —
+  // comme le compte et la déconnexion, en bas.
+  for (const control of [sheet.getByRole("link", { name: "Carte" }), sheet.getByRole("link", { name: "Paramètres" }), sheet.getByRole("link", { name: /Mon compte/ }), sheet.getByRole("button", { name: "Se déconnecter" })]) {
     await expect(control).toBeVisible();
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  await expect(drawer.getByRole("button", { name: "Clientèle" })).toHaveCount(0);
+  // Posée en bas, sans déborder. Mesurée une fois l'animation finie.
+  await expect.poll(async () => { const box = (await sheet.boundingBox())!; return Math.round(box.y + box.height); }).toBe(page.viewportSize()!.height);
+  await sheet.getByRole("link", { name: "Carte" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/carte/);
+  await expect(sheet).toHaveCount(0);
 });
 
 test("les réglages de navigation ne proposent pas de survol sur un écran tactile", async ({ page }) => {

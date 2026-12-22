@@ -236,15 +236,17 @@ function QuickAttachButton({ controller, kind, link, sessionLabel }: { controlle
 /* ------------------------------------------------------- carte Documents */
 
 /** Tous les documents du client, du plus récent au plus ancien. */
-export function ClientDocumentsCard({ controller, animals, consultationLabels, selectedAnimalId }: {
+export function ClientDocumentsCard({ controller, animals, consultationLabels, selectedAnimalId, adding, onAddingChange }: {
   controller: DocumentsController;
   animals: Animal[];
   /** L'animal affiché sur la fiche : la fenêtre d'ajout le propose d'abord. */
   selectedAnimalId?: string;
   /** Libellé court de chaque séance (« séance du 9 déc. 2025 »), par identifiant. */
   consultationLabels: Map<string, string>;
+  /** Fenêtre d'ajout ouverte : la fiche la commande aussi depuis le « + ». */
+  adding: boolean;
+  onAddingChange: (adding: boolean) => void;
 }) {
-  const [adding, setAdding] = useState(false);
   const { editing, setEditing, removing, setRemoving, remove } = useDocumentEditing(controller);
   const animalName = new Map(animals.map((animal) => [animal.id, animal.name]));
 
@@ -254,7 +256,7 @@ export function ClientDocumentsCard({ controller, animals, consultationLabels, s
         <h2 id="client-documents-title" className="text-base font-semibold text-animeo-dark">
           Documents{controller.documents.length > 0 ? <span className="ml-1.5 font-normal text-animeo-muted">{controller.documents.length}</span> : null}
         </h2>
-        <Button type="button" variant="secondary" size="sm" onClick={() => setAdding(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="max-sm:min-h-11">
+        <Button type="button" variant="secondary" size="sm" onClick={() => onAddingChange(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="max-sm:min-h-11">
           Ajouter
         </Button>
       </div>
@@ -286,7 +288,7 @@ export function ClientDocumentsCard({ controller, animals, consultationLabels, s
         </ul>
       )}
 
-      {adding ? <ClientDocumentModal controller={controller} animals={animals} initial={{ animalId: selectedAnimalId ?? null }} onClose={() => setAdding(false)} /> : null}
+      {adding ? <ClientDocumentModal controller={controller} animals={animals} initial={{ animalId: selectedAnimalId ?? null }} onClose={() => onAddingChange(false)} /> : null}
       <DocumentEditingDialogs
         controller={controller}
         animals={animals}

@@ -11,6 +11,7 @@ import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 import { DashboardTopBar } from "@/components/layout/dashboard-top-bar";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { HandheldRuntime } from "@/components/layout/handheld-runtime";
 import { appVersion } from "@/lib/app-version";
 import { RELEASE_NOTES } from "@/data/release-notes";
 import { DashboardThemeProvider } from "@/components/theme/dashboard-theme-provider";
@@ -122,9 +123,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <DiscardChangesHost />
               {/* Barre du haut pleine largeur, à partir de 768 px (refonte de l'accueil). */}
               <DashboardTopBar />
-              <DashboardSidebar showAdmin={user.role === "ADMIN"} showStatistics={hasPermission(user, "VIEW_FINANCES")} showPlatform={user.platformAdmin && !user.assistance} />
-              {/* pb-24 sous md : dégagement pour la barre de navigation
-                  fixe du bas, sinon elle recouvre la fin du contenu.
+              <DashboardSidebar showStatistics={hasPermission(user, "VIEW_FINANCES")} />
+              {/* data-page-content : dégagement en bas pour la barre du bas et le
+                  « + », au doigt (globals.css) ; sinon ils recouvrent la fin.
                   `isolate` : le contenu des pages forme son propre plan.
                   Quels que soient ses z-index (recherche, carte, en-têtes
                   collants), il ne passe jamais au-dessus du menu latéral,
@@ -133,9 +134,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                   À partir de md, même dégagement pour les deux boutons
                   flottants quand ils sont affichés (`:has`) : en bas de
                   page, ils recouvraient le coin droit du contenu — « Enregistrer
-                  les rappels », les menus « Plus d’actions »…
-                  Même principe sur téléphone pour le « + » de l'agenda. */}
-              <main className="isolate mx-auto min-h-screen max-w-[1600px] p-4 pb-24 sm:p-7 lg:p-10 md:pt-2 lg:pt-2 md:pb-7 lg:pb-10 md:has-[~[data-floating-actions]]:pb-48 max-md:has-[~[data-floating-mobile]]:pb-40 max-sm:has-[~[data-floating-mobile]~[data-floating-mobile]]:pb-56">
+                  les rappels », les menus « Plus d’actions »… */}
+              <main data-page-content className="isolate mx-auto min-h-screen max-w-[1600px] p-4 sm:p-7 lg:p-10 md:pt-2 lg:pt-2 md:pb-7 lg:pb-10 md:has-[~[data-floating-actions]]:pb-48">
                 {user.assistance ? (
                   <AssistanceBanner
                     assistedName={`${user.firstName} ${user.lastName}`.trim()}
@@ -159,6 +159,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               />
               <DashboardFloatingActions />
               <MobileBottomNav />
+              <HandheldRuntime />
               <DashboardRealtimeRefresh version={appVersion()} releaseId={RELEASE_NOTES[0]?.id ?? null} />
               {/* Nouvelle demande de rendez-vous : le teckel traverse le haut
                   de l'écran. Mêmes données que la cloche, relues par

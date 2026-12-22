@@ -27,7 +27,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { SplitButton } from "@/components/ui/split-button";
-import { AGENDA_QUICK_ACTION_EVENT, type AgendaQuickAction } from "@/components/dashboard/dashboard-floating-actions";
+import { usePageActions } from "@/components/layout/page-actions";
 import { Card } from "@/components/ui/card";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { SidePanel } from "@/components/ui/side-panel";
@@ -662,7 +662,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
    * on ouvre la journée (demande de Loïc, 2026-12-21).
    */
   function selectMonthDay(date: Date) {
-    if (!window.matchMedia("(max-width: 1279px)").matches) { setSelectedDay(date); return; }
+    if (!window.matchMedia("(max-width: 1279px), (pointer: coarse)").matches) { setSelectedDay(date); return; }
     setSelectedDay(null);
     jumpToDay(date);
     window.scrollTo({ top: 0 });
@@ -699,15 +699,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
   // Le « + » flottant du téléphone demande un ajout : le jour proposé et la
   // fenêtre de blocage sont ceux de l'agenda, donc c'est lui qui agit.
-  const handleQuickAction = useEffectEvent((action: AgendaQuickAction) => {
-    if (action === "block-slot") openBlockSlotModal();
-    else openNewAppointment(smartDefaultDateId());
-  });
-  useEffect(() => {
-    function onQuickAction(event: Event) { handleQuickAction((event as CustomEvent<AgendaQuickAction>).detail); }
-    window.addEventListener(AGENDA_QUICK_ACTION_EVENT, onQuickAction);
-    return () => window.removeEventListener(AGENDA_QUICK_ACTION_EVENT, onQuickAction);
-  }, []);
+  usePageActions([
+    { id: "appointment", label: "Nouveau rendez-vous", run: () => openNewAppointment(smartDefaultDateId()) },
+    { id: "block-slot", label: "Bloquer un créneau", icon: <Lock aria-hidden="true" className="h-[22px] w-[22px]" />, run: openBlockSlotModal },
+  ]);
 
   // Extrait en variable (plutôt que rendu directement dans le JSX ci-dessous)
   // car sa position change selon la vue : juste au-dessus du planning en
@@ -749,7 +744,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               </span>
               <span className="max-xl:sr-only">Aujourd’hui</span>
             </Button>
-            <h2 className="ml-1 min-w-0 truncate text-base font-semibold text-animeo-dark max-xl:order-first max-xl:ml-0 max-xl:flex-1 max-xl:text-xl max-xl:first-letter:uppercase sm:text-lg">
+            <h2 className="ml-1 min-w-0 truncate text-xl font-semibold text-animeo-dark max-xl:order-first max-xl:ml-0 max-xl:flex-1 max-xl:first-letter:uppercase sm:text-lg">
               {/* Téléphone, vue Jour : le mois ; la bande des jours nomme déjà le jour. */}
               {view === "day" ? <><span className="max-sm:hidden">{formatDayLabel(activeDates[0])}</span><span className="sm:hidden">{formatMonthLabel(activeDates[0])}</span></>
                 : view === "week" ? formatWeekLabel(weekDates)
@@ -769,8 +764,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
             {/* Une seule action pleine dans la barre. « Bloquer un créneau »,
                 plus rare, est rangé dans le menu accolé. Sous 1280 px, ces
                 deux actions sont derrière le « + » flottant
-                (dashboard-floating-actions.tsx), qui prévient l'agenda par
-                un événement. */}
+                (usePageActions, plus haut). */}
             {/* Enveloppe : `hidden` posé sur le bouton double lui-même se
                 heurterait à son propre `inline-flex`. */}
             <div className="hidden xl:block">
@@ -866,7 +860,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
           {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
-          <Card className="overflow-hidden p-3 max-xl:border-0 max-xl:bg-transparent max-xl:p-0 max-xl:shadow-none sm:p-4">
+          <Card className="overflow-hidden p-0 max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none sm:p-4">
             <div
               tabIndex={0}
               role="region"

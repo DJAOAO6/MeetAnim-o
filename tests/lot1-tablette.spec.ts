@@ -96,20 +96,21 @@ test("A06 — boutons flottants : absents des Paramètres, effacés sous un menu
 test.describe("au doigt", () => {
   test.use({ hasTouch: true, isMobile: false });
 
-  test("A06 — la pile reste repliée, un premier appui la déplie", async ({ page }) => {
+  // Depuis le 2026-12-22, le « + » unique remplace la pile au doigt.
+  test("A06 — un seul « + », un premier appui déplie ses actions nommées", async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });
-    const pile = page.locator("[data-floating-actions]");
-    await expect(pile).toHaveAttribute("data-open", "false");
-    await expect.poll(async () => (await pile.boundingBox())?.height).toBe(64);
-    await page.screenshot(shot("pile-repliee-820"));
+    await expect(page.locator("[data-floating-actions]")).toBeHidden();
+    const trigger = page.getByRole("button", { name: /^Actions rapides/ });
+    await expect.poll(async () => (await trigger.boundingBox())?.height).toBe(60);
+    await page.screenshot(shot("plus-replie-820"));
 
-    await pile.getByRole("button", { name: "Nouveau rendez-vous" }).tap();
-    await expect(pile).toHaveAttribute("data-open", "true");
+    await trigger.tap();
+    await expect(page.getByRole("menu", { name: "Actions rapides" }).getByRole("menuitem", { name: "Nouveau rendez-vous" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.screenshot(shot("pile-depliee-820"));
+    await page.screenshot(shot("plus-deplie-820"));
 
-    await pile.getByRole("button", { name: "Nouveau rendez-vous" }).tap();
+    await page.getByRole("menuitem", { name: "Nouveau rendez-vous" }).tap();
     await expect(page.getByRole("dialog", { name: /Nouveau rendez-vous/ })).toBeVisible();
   });
 });

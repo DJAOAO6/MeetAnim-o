@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackToClose } from "@/lib/overlay-history";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -151,6 +152,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
     setLastPathname(pathname);
     if (open) setOpen(false);
   }
+  useBackToClose(() => setOpen(false), open);
 
   useEffect(() => {
     if (!open) return;

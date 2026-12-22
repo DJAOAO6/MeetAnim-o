@@ -28,6 +28,7 @@ Les valeurs vivent dans le code, pas ici : `src/app/globals.css` (variables `--t
 ## 4. Formes et espacements
 
 - Rayons fins : 8 px pour les cartes (`--theme-card-radius`), 6–8 px pour les boutons et champs, cercle seulement pour les avatars et les boutons flottants.
+- **Exceptions au doigt** (maquettes validées le 22 décembre) : barre du bas en pilule de 70 px ; « + » de 60 px au rayon 20, ses actions en pilules de 56 px ; feuilles du bas au rayon 28 ; tuiles de « Plus » au rayon 20 ; blocs de rendez-vous de l'agenda au rayon 12 (lot 2). Rien d'autre ne s'arrondit, et l'ordinateur garde ses rayons.
 - Bordure 1 px `animeo-border` plutôt qu'une ombre. L'ombre est réservée à ce qui flotte : menus, fenêtres, boutons flottants, menu de tablette déployé.
 - Grille de 4 px. Entre blocs d'une page : 20–24 px. Marges de page : 16 px (téléphone), 24–28 px (tablette), 40 px (ordinateur).
 - Cible tactile de 44 px au moins, sur toutes les largeurs.
@@ -36,11 +37,15 @@ Les valeurs vivent dans le code, pas ici : `src/app/globals.css` (variables `--t
 
 | Largeur | Menu | Contenu |
 |---|---|---|
-| moins de 768 px (téléphone) | barre du bas + tiroir complet (`flat`) | une colonne |
-| 768 à 1279 px (tablette, petit portable) | **colonne de 88 px : icône + nom court** ; le bouton du haut ouvre le menu complet de 260 px **par-dessus** la page, avec un voile (Échap, voile ou page choisie le referment) | `100vw − 88 px` |
-| 1280 px et plus (ordinateur) | réglage de Loïc : déplié 260 px ou réduit 76 px, dépliage au survol | le reste |
+| moins de 768 px (téléphone) | barre du bas en pilule (12 px des bords, 16 px du bas) : Accueil, Agenda, Clients, Secteurs, Plus ; « Plus » ouvre une feuille de tuiles | une colonne |
+| 768 à 1279 px (tablette, petit portable), **et au-delà au doigt** | **colonne de 88 px : icône + nom court** ; le bouton du haut ouvre le menu complet de 260 px **par-dessus** la page, avec un voile (Échap, voile ou page choisie le referment) | `100vw − 88 px` |
+| 1280 px et plus, à la souris (ordinateur) | réglage de Loïc : déplié 260 px ou réduit 76 px, dépliage au survol | le reste |
 
 - La largeur de la colonne de tablette est imposée par `globals.css` (`TABLET_RAIL`) et lue par `sidebar-provider.tsx` (`TABLET_QUERY`) : les deux bornes changent ensemble.
+- **Tablette = doigt, ordinateur = souris** (décision du 22 décembre) : un écran tactile sans souris garde la version tablette quelle que soit sa largeur. Les classes `xl:`, `2xl:` et `max-xl:` en tiennent compte d'elles-mêmes, `handheld:` vise le téléphone et tout écran au doigt (variantes déclarées en tête de `globals.css`). `max-xl:` passe après `sm:`, `md:` et `lg:` : pour une valeur qui ne vaut que jusqu'à l'un d'eux, écrire `sm:max-xl:` ou la valeur de base.
+- Sans Secteurs (module fermé ou droit absent), Relances prend la quatrième place de la barre du bas et quitte « Plus ». Une page absente de la barre marque « Plus ».
+- Ce qui se pose au-dessus de la barre du bas lit `--bottom-nav-top` (zéro dès 768 px), jamais une hauteur recopiée.
+- Clavier à l'écran : ni barre du bas ni « + » (`data-keyboard`, handheld-runtime.tsx).
 - Nom court sous l'icône : champ `shortLabel` de `src/data/navigation.ts`, 12 caractères au plus ; le nom complet reste annoncé aux lecteurs d'écran.
 - Les barres d'outils se règlent sur la **largeur du contenu** (requêtes de conteneur `@container`), pas sur celle de l'écran.
 
@@ -58,13 +63,40 @@ Le contenu des pages vit dans `<main class="isolate">` : rien de ce qu'il contie
 
 ## 7. Boutons flottants (A06)
 
-Deux boutons gardés sur ordinateur et tablette (décisions des 3 et 7 décembre) : « Nouveau rendez-vous » et « Gestion des rendez-vous » avec le nombre de demandes.
+### Au doigt : un seul « + » (22 décembre)
 
-1. **Fin de page dégagée** : `main` réserve le bas de page quand ils sont là (`has-[~[data-floating-actions]]`), le dernier élément se lit et se touche en entier.
-2. **Pile repliée** : un seul bouton visible ; au survol ou au clavier elle se déplie ; au doigt, un premier appui la déplie, un appui ailleurs la replie.
-3. **Absents** sur Paramètres (barre d'enregistrement), Tournées et la configuration du premier démarrage. **Présents** sur l'agenda, tablette comprise.
-4. **Effacés** dès qu'un menu, une liste de suggestions ou une fenêtre est ouvert (`globals.css`, règle `[data-floating-actions]`).
-5. **Téléphone et petite tablette** (sous 768 px, décision du 16 décembre) : « Gestion des rendez-vous » seul, rond de 56 px au-dessus de la barre du bas, avec le nombre de demandes ; sur l'agenda du téléphone, au-dessus du « + ».
+Même place, même forme, même geste sur tout l'espace professionnel, téléphone et tablette (`dashboard-floating-actions.tsx`, jamais un second composant).
+
+1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette. Ouvert, il devient une croix ronde sous un voile de la couleur du fond.
+2. **Actions** : quatre au plus, icône et nom, « Nouveau rendez-vous » toujours en bas, « Gestion des rendez-vous » toujours en haut. La page déclare les siennes avec `usePageActions` (page-actions.ts) : ce que le compte n'a pas le droit de faire n'est pas déclaré, donc pas affiché.
+3. **Demandes** : leur nombre est sur le « + » fermé et sur « Gestion des rendez-vous ».
+4. **Pas de doublon** : l'action portée par le « + » quitte le haut de la page au doigt (`handheld:hidden`), sauf dans un état vide. Gardé tel quel : « RDV » en tête de la fiche client.
+5. **Fermeture** : un appui ailleurs, Échap ou le retour du téléphone.
+6. **Absent** des Paramètres, du compte, de l'aide, de l'administration et du premier réglage ; effacé quand une fenêtre, un menu, une sélection, le clavier ou la liste de la carte dépliée est là. La fin de page lui réserve sa place (`data-page-content`).
+
+### À la souris : la pile de deux boutons
+
+Décisions des 3 et 7 décembre, inchangées : « Nouveau rendez-vous » et « Gestion des rendez-vous » avec le nombre de demandes.
+
+1. **Fin de page dégagée** : `main` réserve le bas de page quand ils sont là (`has-[~[data-floating-actions]]`).
+2. **Pile repliée** : un seul bouton visible ; au survol ou au clavier elle se déplie.
+3. **Absente** sur Paramètres, Secteurs, Tournées et le premier réglage.
+4. **Effacée** dès qu'un menu, une liste de suggestions ou une fenêtre est ouvert.
+5. Agenda à la souris sous 1280 px : le « + », décidé le 21 décembre.
+
+## 7 bis. Règles de cohérence au doigt (validées le 22 décembre)
+
+1. Une action principale, un seul endroit : hors du « + », une page garde au plus un bouton plein.
+2. Une seule annonce des demandes par écran (cloche, bandeau et accueil : lot 2).
+3. Feuille du bas = consulter ou choisir ; plein écran = saisir ; page = ce que le retour doit retrouver ; petite fenêtre centrée = confirmer.
+4. Retour en haut à gauche ; un écran de saisie se ferme en haut à droite ; une feuille, par le voile, sa poignée, sa croix ou le retour. « Enregistrer » en bas, sur toute la largeur.
+5. Le fréquent sous le pouce, le rare dans « ⋯ » ; suppression et envoi à un client toujours confirmés.
+6. Toutes les listes pareilles : recherche et filtres, lignes d'au moins 64 px, entièrement cliquables.
+7. Tous les états : chargement, vide, erreur, hors connexion.
+8. La tablette montre plus, pas plus gros : colonne de menu, liste et détail côte à côte dès 700 px de contenu.
+9. Tactile sans souris dès 768 px : tablette. Avec une souris : rien ne change.
+
+**Le retour du téléphone** ferme d'abord ce qui est ouvert (`lib/overlay-history.ts`, déjà dans `useModalFocusTrap`) ; une saisie commencée pose sa question. Aucun geste sans bouton équivalent, pas de pincement, et la barre du bas ne rétrécit pas au défilement.
 
 ## 8. États obligatoires
 

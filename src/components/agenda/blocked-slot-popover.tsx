@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackToClose } from "@/lib/overlay-history";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useClosingTransition } from "@/components/ui/use-presence";
@@ -28,6 +29,7 @@ function formatDate(value: string) {
 
 export function BlockedSlotPopover({ slot, anchorRect, onDelete, onClose: closeNow }: BlockedSlotPopoverProps) {
   const { closing, close: onClose } = useClosingTransition(closeNow);
+  useBackToClose(onClose);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);

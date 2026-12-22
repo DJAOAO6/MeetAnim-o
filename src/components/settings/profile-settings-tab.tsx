@@ -254,7 +254,7 @@ export function ProfileSettingsTab({ value, verificationStatus, professionLocked
 
       {/* Toujours à portée, collée au bas de l'écran (au-dessus de la barre
           du téléphone) : elle dit ce qui reste à enregistrer (A22). */}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
+      <div className="sticky bottom-[calc(var(--bottom-nav-top)+0.75rem)] z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
         <p role="status" data-testid="profile-dirty-status" className="flex w-full items-center gap-2 text-sm font-medium text-animeo-dark empty:hidden sm:mr-auto sm:w-auto">
           {dirty ? (
             <>

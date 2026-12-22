@@ -55,11 +55,6 @@ type SidebarNavigationProps = {
   pathname: string;
   showStatistics: boolean;
   onNavigate: () => void;
-  /** Tiroir mobile : la barre y fait toujours sa pleine largeur, donc les
-      libellés s'affichent même si le repli est actif sur grand écran. */
-  forceLabels?: boolean;
-  /** Tiroir mobile : tous les liens visibles sous des titres, rien à déplier. */
-  flat?: boolean;
 };
 
 /**
@@ -72,14 +67,9 @@ type SidebarNavigationProps = {
  * aria-label, jamais coupé à moitié. Sur tablette (`stacked`), chaque icône
  * garde son nom court écrit dessous : Loïc reconnaît les pages à leur nom
  * autant qu'à leur icône (lot 1, décembre 2026).
- *
- * Dans le tiroir du téléphone (`flat`), pas d'accordéon : tous les liens sont
- * visibles sous des titres qui ne se cliquent pas. Au doigt, déplier une
- * catégorie pour trouver une page est un geste de trop.
  */
-export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceLabels = false, flat = false }: SidebarNavigationProps) {
-  const { showLabels: contextLabels, openGroup, groupChosen, setOpenGroup, handleGroupHover, tablet } = useSidebar();
-  const showLabels = contextLabels || forceLabels;
+export function SidebarNavigation({ pathname, showStatistics, onNavigate }: SidebarNavigationProps) {
+  const { showLabels, openGroup, groupChosen, setOpenGroup, handleGroupHover, tablet } = useSidebar();
 
   const user = useCurrentUser();
   const modules = user?.modules ?? [];
@@ -96,26 +86,6 @@ export function SidebarNavigation({ pathname, showStatistics, onNavigate, forceL
             {group.items.map((item) => (
               <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel={false} stacked={tablet} onNavigate={onNavigate} />
             ))}
-          </div>
-        ))}
-      </nav>
-    );
-  }
-
-  if (flat) {
-    return (
-      // min-h-0 : sur un petit téléphone, c'est la liste qui défile ; le bloc
-      // du bas (réglages, compte) reste en place.
-      <nav aria-label="Navigation principale" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        {directEntries.map((entry) => <SidebarLink key={entry.href} entry={entry} pathname={pathname} showLabel onNavigate={onNavigate} />)}
-        {groups.map((group) => (
-          <div key={group.id} role="group" aria-labelledby={`sidebar-group-${group.id}`} className="pt-3 short:pt-1.5">
-            <p id={`sidebar-group-${group.id}`} className="px-3 pb-1 text-xs font-medium text-[var(--theme-sidebar-text)]">{group.label}</p>
-            <div className="space-y-0.5">
-              {group.items.map((item) => (
-                <SidebarLink key={item.href} entry={item} pathname={pathname} showLabel onNavigate={onNavigate} />
-              ))}
-            </div>
           </div>
         ))}
       </nav>
@@ -227,7 +197,7 @@ function SidebarLink({ entry, pathname, showLabel, nested = false, stacked = fal
 
 /**
  * Un lien de la barre : 44 px de haut, son icône, la page courante marquée.
- * Sert à la liste comme au bloc du bas du tiroir (Paramètres, Administration).
+ * Sert à la liste sur ordinateur comme sur tablette.
  */
 export function SidebarLinkRow({ label, href, icon: EntryIcon, customAsset, active, showLabel, nested = false, stackedLabel, onNavigate }: {
   label: string;

@@ -13,7 +13,8 @@ import { ClientEditModal } from "@/components/clients/client-edit-modal";
 import { MergeClientsModal } from "@/components/clients/merge-clients-modal";
 import { ReminderScheduleModal, type ReminderFormValue } from "@/components/reminders/reminder-schedule-modal";
 import { PageHeader } from "@/components/layout/page-header";
-import { Archive, ArchiveRestore, ChevronLeft, Download, Mail, MapPin, Merge, Navigation, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, Download, FilePlus, Mail, MapPin, Merge, Navigation, PawPrint, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { usePageActions } from "@/components/layout/page-actions";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -227,6 +228,12 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
   const phoneHref = toTelHref(clientInfo.phone) ?? undefined;
   const showReminder = hasModule(currentModules, "REMINDERS");
   const newAppointment = () => openNewAppointment(undefined, { clientId: clientInfo.id, animalId: selectedAnimal?.id });
+  const [addingDocument, setAddingDocument] = useState(false);
+  usePageActions([
+    { id: "appointment", label: `Rendez-vous pour ${clientInfo.firstName || fullName}`, run: newAppointment },
+    { id: "add-animal", label: "Ajouter un animal", icon: <PawPrint aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setAddingAnimal(true) },
+    { id: "add-document", label: "Ajouter un document", icon: <FilePlus aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setAddingDocument(true) },
+  ]);
   const sections = [
     { id: "fiche-identite", label: "Identité" },
     { id: "fiche-seances", label: `Séances · ${selectedAnimal?.consultations.length ?? 0}` },
@@ -290,7 +297,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
           <ContactItem icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label="Adresse" value={clientInfo.address} />
         </ul>
         <div className="flex shrink-0 items-center gap-2 max-md:flex-col">
-          <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />} className="max-md:hidden">
+          <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />} className="handheld:hidden">
             Nouveau rendez-vous
           </Button>
           <Button type="button" variant="secondary" onClick={() => setEditingClient(true)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />} aria-label={`Modifier les coordonnées ${deNom(fullName)}`}>
@@ -317,7 +324,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
             }))}
           />
         ) : <p className="min-h-11 flex-1 py-3 text-sm text-animeo-muted">Aucun animal sur cette fiche.</p>}
-        <Button type="button" variant="ghost" onClick={() => setAddingAnimal(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mb-1 shrink-0">
+        <Button type="button" variant="ghost" onClick={() => setAddingAnimal(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="mb-1 shrink-0 handheld:hidden">
           <span className="max-sm:sr-only">Ajouter un animal</span>
         </Button>
       </div>
@@ -363,7 +370,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
 
         <aside className="grid min-w-0 grid-cols-1 gap-6 xl:sticky xl:top-[calc(var(--content-top)+0.5rem)]" aria-label="Documents et rappel">
           <div id="fiche-documents" className="scroll-mt-32">
-            <ClientDocumentsCard controller={documentsController} animals={animals} consultationLabels={consultationLabels} selectedAnimalId={selectedAnimal?.id} />
+            <ClientDocumentsCard controller={documentsController} animals={animals} consultationLabels={consultationLabels} selectedAnimalId={selectedAnimal?.id} adding={addingDocument} onAddingChange={setAddingDocument} />
           </div>
           {selectedAnimal ? (
             <div className="max-md:hidden">

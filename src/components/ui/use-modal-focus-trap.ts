@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useBackToClose } from "@/lib/overlay-history";
 
 const focusableSelector = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -14,6 +15,9 @@ const focusableSelector = 'a[href], button:not([disabled]), textarea:not([disabl
  * l'ouverture (le déclencheur), reproduisant le comportement déjà correct
  * de la cloche de notifications et du calendrier de réservation publique.
  *
+ * Sur téléphone et tablette, le retour du navigateur ferme aussi la fenêtre
+ * au lieu de quitter la page (lib/overlay-history.ts).
+ *
  * `active` couvre le cas d'une modale montée une seule fois par son parent
  * et ouverte/fermée via un état interne (ex. GlobalAppointmentsManager) —
  * plutôt que le cas le plus courant d'un composant démonté/remonté à
@@ -26,6 +30,7 @@ export function useModalFocusTrap<T extends HTMLElement>(onClose: () => void, ac
   useEffect(() => {
     onCloseRef.current = onClose;
   });
+  useBackToClose(onClose, active);
 
   useEffect(() => {
     if (!active) return;

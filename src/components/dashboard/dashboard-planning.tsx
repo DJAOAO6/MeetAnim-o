@@ -95,9 +95,9 @@ export function DashboardPlanning({ departure = null }: { departure?: Coordinate
       // Le nombre de rendez-vous suit le titre ; la date est dans la carte
       // date et heure, en haut de page.
       count={todayAppointments.length > 0 ? { value: todayAppointments.length, label: "rendez-vous" } : undefined}
-      // Sur téléphone, le résumé du haut de l'accueil porte déjà ce bouton.
+      // Au doigt, le « + » porte déjà cette action.
       footer={(
-        <div className="max-md:hidden">
+        <div data-mouse-only className="handheld:hidden">
           <Button type="button" onClick={() => openNewAppointment()} icon={<Icon name="calendarPlus" className="h-4 w-4" />} className="w-full justify-center">
             Nouveau rendez-vous
           </Button>

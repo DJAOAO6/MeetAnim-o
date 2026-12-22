@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { BellPlus, Plus } from "lucide-react";
+import { usePageActions } from "@/components/layout/page-actions";
 import { ReminderModal } from "@/components/reminders/reminder-modal";
 import { ReminderScheduleModal, type ReminderFormValue } from "@/components/reminders/reminder-schedule-modal";
 import { RemindersTable } from "@/components/reminders/reminders-table";
@@ -291,6 +292,10 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
 
   const resultLabel = `${filteredReminders.length} rappel${filteredReminders.length > 1 ? "s" : ""}`;
 
+  usePageActions([
+    { id: "schedule-reminder", label: "Programmer une relance", icon: <BellPlus aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setScheduleReminder("new") },
+  ]);
+
   return (
     <>
       <PageHeader
@@ -313,7 +318,7 @@ export function RemindersView({ dueOnly = false, initialReminders, clientOptions
                 <FilterChoices name="relances-tri" value={sortBy} onChange={setSortBy} options={sortOptions} />
               </FilterSection>
             </FiltersButton>
-            <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} aria-label="Programmer un rappel" icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="whitespace-nowrap">
+            <Button type="button" variant="secondary" onClick={() => setScheduleReminder("new")} aria-label="Programmer un rappel" icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="whitespace-nowrap handheld:hidden">
               <span>Programmer<span className="max-2xl:hidden"> un rappel</span></span>
             </Button>
             <Button

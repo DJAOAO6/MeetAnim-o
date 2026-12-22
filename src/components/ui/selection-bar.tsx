@@ -33,13 +33,14 @@ export function SelectionBar({ count, noun, plural, detail, onClear, children, p
   // `inline` (carte) : à sa place sur toutes les largeurs ; sur téléphone,
   // la carte a déjà son panneau en bas.
   const position = placement === "sticky"
-    ? "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] md:sticky md:top-[var(--content-top)] md:mb-4"
+    ? "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(var(--bottom-nav-top)+0.75rem)] md:sticky md:top-[var(--content-top)] md:mb-4"
     : "flex-wrap";
   return (
     <div
       role="region"
       aria-label="Sélection"
       data-testid={testId}
+      data-selection-bar={placement === "sticky" ? "" : undefined}
       className={`z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] md:justify-between md:px-4 md:py-3 ${position}`}
     >
       <p className="min-w-0 flex-1 truncate text-sm font-medium md:flex-none md:text-base">

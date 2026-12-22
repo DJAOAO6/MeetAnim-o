@@ -3,6 +3,18 @@
 /* Écran bas (portable en 1366 × 768, petit téléphone) : `short:` resserre
    les marges du menu latéral pour que tous ses liens tiennent sans défiler. */
 @custom-variant short (@media (max-height: 800px));
+/* Chantier téléphone et tablette, lot 1 (décision de Loïc, 2026-12-22) : au
+   doigt, un écran large reste une tablette, quelle que soit sa largeur.
+   `xl:` et `2xl:` ne valent donc que hors écran tactile ; à la souris, rien
+   ne change. `handheld:` : téléphone, ou n'importe quel écran au doigt. */
+@custom-variant xl (@media (min-width: 80rem) and (not (pointer: coarse)));
+@custom-variant 2xl (@media (min-width: 96rem) and (not (pointer: coarse)));
+@custom-variant max-xl {
+  @media (width < 80rem), (pointer: coarse) { @slot; }
+}
+@custom-variant handheld {
+  @media (width < 48rem), (pointer: coarse) { @slot; }
+}
 
 /*
  * Système de thème — neuf palettes complètes, choisies par data-palette sur
@@ -886,27 +898,8 @@ html {
   background: var(--background);
 }
 
-.dashboard-sidebar {
-  transform: translateX(-100%);
-}
-
 .dashboard-mobile-header {
   width: 100%;
-}
-
-.dashboard-sidebar[data-open="true"] {
-  transform: translateX(0);
-}
-
-/* Tiroir fermé du téléphone (audit du 2026-12-07, A13) : ni atteignable au
-   clavier ou au lecteur d'écran, ni d'ombre grise au bord gauche de l'écran.
-   La visibilité ne bascule qu'une fois l'animation de fermeture finie. */
-@media (max-width: 47.99rem) {
-  .dashboard-sidebar:not([data-open="true"]) {
-    visibility: hidden;
-    box-shadow: none;
-    transition: transform 200ms ease-out, visibility 0s linear 200ms;
-  }
 }
 
 /* Dans le tableau de bord, « blanc » veut dire « surface du thème » — y
@@ -1007,13 +1000,8 @@ html {
 }
 
 @media (min-width: 48rem) {
-  .dashboard-mobile-header,
-  .dashboard-sidebar-close {
+  .dashboard-mobile-header {
     display: none !important;
-  }
-
-  .dashboard-sidebar {
-    transform: translateX(0);
   }
 }
 
@@ -1023,11 +1011,20 @@ body {
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
-/* TABLET_RAIL — tablette (768–1279 px) : colonne étroite de 88 px, icône et
+/* Haut de la barre du bas du téléphone (16 px de marge, 70 px de haut) : tout
+   ce qui se pose au-dessus d'elle le lit. Zéro dès 768 px, où elle n'est pas. */
+:root {
+  --bottom-nav-top: calc(86px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  :root { --bottom-nav-top: 0px; }
+}
+
+/* TABLET_RAIL — tablette (768–1279 px, et au-delà au doigt) : colonne étroite de 88 px, icône et
    nom court (lot 1, A07). Imposée ici plutôt que par le script, pour que la
    page s'affiche à la bonne largeur dès le premier rendu. Même borne que
    TABLET_QUERY dans sidebar-provider.tsx. */
-@media (min-width: 768px) and (max-width: 1279.98px) {
+@media (min-width: 768px) and (max-width: 1279.98px), (min-width: 1280px) and (pointer: coarse) {
   body {
     --sidebar-width: 88px !important;
   }
@@ -1037,9 +1034,27 @@ body {
    suggestions ou une fenêtre ouverte les efface. Le contenu de la page vit
    dans <main class="isolate"> : aucun z-index de menu ne peut passer
    au-dessus d'eux, il faut donc qu'ils s'écartent. */
-body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *), [role="dialog"], [aria-modal="true"]) [data-floating-actions] {
+body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *), [role="dialog"], [aria-modal="true"]) :is([data-floating-actions], [data-floating-mobile]:not([data-open])) {
   visibility: hidden;
   opacity: 0;
+}
+
+/* Fin de page au doigt : la dernière ligne s'arrête au-dessus de la barre du
+   bas, et du « + » quand la page en a un. */
+@media (max-width: 767.98px) {
+  [data-page-content] { padding-bottom: calc(var(--bottom-nav-top) + 1.5rem); }
+  [data-page-content]:has(~ * [data-floating-mobile]) { padding-bottom: calc(var(--bottom-nav-top) + 6rem); }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  [data-page-content]:has(~ * [data-floating-mobile]) { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+}
+
+/* Clavier à l'écran (handheld-runtime.tsx) : ni barre du bas ni « + » sur la
+   saisie. Lignes cochées : la barre de sélection prend la place du « + ». Liste
+   de la carte dépliée : elle passe avant lui. */
+[data-keyboard] :is([data-bottom-nav], [data-floating-mobile]),
+body:has([data-selection-bar], [data-testid="map-sheet"]:not([data-snap="compact"])) [data-floating-mobile] {
+  display: none;
 }
 
 button,

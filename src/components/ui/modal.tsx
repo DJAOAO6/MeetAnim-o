@@ -1,6 +1,7 @@
 "use client";
 
 import { lockPageScroll } from "@/lib/scroll-lock";
+import { useSheetDrag } from "@/components/ui/use-sheet-drag";
 import { useClosingTransition } from "@/components/ui/use-presence";
 import { useId, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -118,6 +119,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
   // Sur téléphone, une fenêtre prend tout l'écran ; seules les petites
   // (une question, une décision) restent une feuille posée en bas.
   const isSheet = (mobile ?? (size === "sm" ? "sheet" : "fullscreen")) === "sheet";
+  const drag = useSheetDrag(dialogRef, close);
 
   return (
     <OverlayPortal>
@@ -136,7 +138,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
           aria-describedby={description ? descriptionId : undefined}
           className={`${isSheet ? "anim-sheet" : "anim-dialog"} flex w-full flex-col ${bare ? "overflow-clip" : "overflow-hidden"} bg-animeo-surface shadow-[0_24px_70px_rgb(var(--theme-shadow-rgb)/0.3)] outline-none ${sizeClassName[size]} ${aside ? "min-[1090px]:max-w-[1050px]!" : ""} ${
             isSheet
-              ? "max-h-[92dvh] rounded-t-[26px] sm:max-h-[90dvh] sm:rounded-xl"
+              ? "max-h-[92dvh] rounded-t-[28px] sm:max-h-[90dvh] sm:rounded-xl"
               : size === "manager"
                 // Hauteur fixe dès 640 px (gestion des rendez-vous) : sans
                 // « h-auto », qui l'emportait et laissait la liste agrandir la fenêtre.
@@ -144,9 +146,14 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
                 : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
           } ${fill && size !== "manager" ? "lg:h-[90dvh]" : ""}`}
         >
-          {/* Poignée : signale qu'on est sur une feuille et où la saisir. Purement
-              visuelle, la fermeture passe par le bouton et par Échap. */}
-          {isSheet ? <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-animeo-border sm:hidden" /> : null}
+          {/* Poignée : on la touche ou on la tire vers le bas pour fermer. Un
+              geste en plus, jamais le seul : la croix, le voile, Échap et le
+              retour du téléphone ferment aussi. */}
+          {isSheet ? (
+            <div aria-hidden="true" data-sheet-handle {...drag} className="-mb-4 flex h-11 shrink-0 touch-none justify-center pt-2.5 sm:hidden">
+              <span className="h-1.5 w-11 rounded-full bg-animeo-border" />
+            </div>
+          ) : null}
 
           {/* En-tête : le titre et la croix, rien d'autre. La description reste
               lue par les lecteurs d'écran (aria-describedby), sans encombrer. */}

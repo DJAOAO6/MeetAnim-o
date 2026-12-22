@@ -37,8 +37,8 @@ for (const width of [390, 768]) {
   test(`${width} px : le « + » ouvre ses trois actions, au clavier comme au doigt`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-    const trigger = page.getByRole("button", { name: /^Ajouter à l’agenda/ });
-    const menu = page.getByRole("menu", { name: "Ajouter à l’agenda" });
+    const trigger = page.getByRole("button", { name: /^Actions rapides/ });
+    const menu = page.getByRole("menu", { name: "Actions rapides" });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(menu, "fermé : hors d'atteinte").toHaveAttribute("inert", "");
 
@@ -60,7 +60,7 @@ for (const width of [390, 768]) {
 
     // Un appui à côté, sur le voile, referme.
     await trigger.click();
-    await expect(page.getByRole("button", { name: "Fermer le menu d’ajout" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fermer les actions rapides" })).toBeVisible();
     await page.mouse.click(20, 400);
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
 
@@ -97,7 +97,7 @@ test("ordinateur : un jour du mois montre son détail à côté, sans quitter le
 test("ordinateur : pas de « + » flottant, la pile et le bouton double restent", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await expect(page.getByRole("button", { name: /^Ajouter à l’agenda/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Actions rapides/ })).toHaveCount(0);
   await expect(page.locator("[data-floating-actions]")).toBeVisible();
   await expect(page.getByRole("button", { name: "Autres actions d’ajout" })).toBeVisible();
 });

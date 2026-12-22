@@ -1,11 +1,8 @@
 "use client";
 
-import { useAppointments } from "@/components/appointments/appointments-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { AvailabilityStatusCard } from "@/components/dashboard/availability-status-card";
 import { DashboardPhoneGlance } from "@/components/dashboard/dashboard-phone-glance";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 
 const todayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -19,12 +16,10 @@ const todayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "nu
  * planning du jour juste dessous. L'état d'ouverture y remplace les deux
  * cartes d'ouverture, qui restent disponibles comme blocs.
  *
- * « Nouveau rendez-vous » est dans les boutons flottants sur ordinateur ; sur
- * téléphone, où ils sont masqués, il reste ici.
+ * « Nouveau rendez-vous » est dans les boutons flottants, sur tous les écrans.
  */
 export function DashboardHeader() {
   const user = useCurrentUser();
-  const { openNewAppointment } = useAppointments();
   // La date du jour dépend du fuseau du navigateur : elle n'est écrite
   // qu'après montage, pour que le rendu serveur et le navigateur concordent.
   const mounted = useHasMounted();
@@ -46,11 +41,6 @@ export function DashboardHeader() {
         {/* Ouverture du jour, cabinet et domicile, en tuiles (7 décembre 2026). */}
         <div className="mt-3">
           <AvailabilityStatusCard />
-        </div>
-        <div className="mt-2 md:hidden">
-          <Button type="button" onClick={() => openNewAppointment()} icon={<Icon name="calendarPlus" className="h-4.5 w-4.5" />} className="w-full sm:w-auto">
-            Nouveau rendez-vous
-          </Button>
         </div>
       </section>
     </header>

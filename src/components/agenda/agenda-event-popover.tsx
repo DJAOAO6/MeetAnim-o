@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackToClose } from "@/lib/overlay-history";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useFreshClientDirectory } from "@/components/search/client-directory-context";
 import { createPortal } from "react-dom";
@@ -36,6 +37,7 @@ function AppointmentFormWithDirectory(props: Omit<ComponentProps<typeof Appointm
 export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: AgendaEventPopoverProps) {
   // Échap, clic à côté, croix : le panneau coulisse avant de partir.
   const { closing, close: onClose } = useClosingTransition(closeNow);
+  useBackToClose(onClose);
   const [mode, setMode] = useState<"view" | "edit">("view");
   const popoverRef = useRef<HTMLDivElement>(null);
   // Confirmation d'annulation ouverte : la fiche ne se referme ni au clic

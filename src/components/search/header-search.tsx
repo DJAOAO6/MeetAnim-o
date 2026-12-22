@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackToClose } from "@/lib/overlay-history";
 import { lockPageScroll } from "@/lib/scroll-lock";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -456,6 +457,7 @@ export function MobileSearchButton({ className = "" }: { className?: string }) {
     setOpen(false);
     buttonRef.current?.focus();
   }
+  useBackToClose(close, open);
 
   useEffect(() => {
     if (!open) return;

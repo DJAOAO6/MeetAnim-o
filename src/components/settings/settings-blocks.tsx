@@ -133,7 +133,7 @@ export function SaveBar({ changes, dirty = Boolean(changes), saving, label, hint
   onSave?: () => void;
 }) {
   return (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
+    <div className="sticky bottom-[calc(var(--bottom-nav-top)+0.75rem)] z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-lg border border-animeo-border bg-animeo-surface/95 p-3 backdrop-blur md:bottom-4">
       <div className="w-full min-w-0 sm:mr-auto sm:w-auto sm:flex-1">
         <p role="status" data-testid={statusTestId} className="flex items-center gap-2 text-sm font-medium text-animeo-dark empty:hidden">
           {dirty ? (

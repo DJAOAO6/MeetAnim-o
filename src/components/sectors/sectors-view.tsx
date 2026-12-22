@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ChevronDown, Crosshair, EyeOff, List, Lock, Map as MapIcon, MapPin, Maximize2, Minimize2, Plus, Repeat, Star, TriangleAlert } from "lucide-react";
+import { CalendarPlus, CalendarRange, ChevronDown, Crosshair, EyeOff, List, Lock, Map as MapIcon, MapPin, Maximize2, Minimize2, Plus, Repeat, Star, TriangleAlert } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
+import { usePageActions } from "@/components/layout/page-actions";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { SectorMap } from "@/components/sectors/sector-map";
@@ -123,6 +124,10 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
     if (selection?.type === "sector" && selection.id === sector.id) setSelection(null);
   }
 
+  usePageActions([
+    { id: "plan-intervention", label: "Planifier une intervention", icon: <CalendarRange aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setPlan({}) },
+  ]);
+
   const tabs = [
     { id: "interventions" as const, label: "Interventions", count: upcomingGroups.length },
     { id: "sectors" as const, label: "Mes secteurs", count: data.sectors.length },
@@ -155,12 +160,12 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
   );
 
   return (
-    <div className="pb-40 md:pb-24 lg:pb-0">
+    <div className="md:pb-24 lg:pb-0 handheld:pb-0">
       <PageHeader
         title="Secteurs d’intervention"
         description="Où vous allez, quand, et ce que vos clients peuvent réserver."
         toolbar={(
-          <Button type="button" className="max-lg:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier une intervention</Button>
+          <Button type="button" className="max-lg:hidden handheld:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier une intervention</Button>
         )}
       />
 
@@ -278,12 +283,12 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
         </aside>
       </section>
 
-      {/* Téléphone : la carte et la planification sous le pouce. */}
-      <div className="fixed inset-x-0 z-30 flex gap-2 px-4 md:bottom-4 md:left-[120px] lg:hidden max-md:bottom-[calc(env(safe-area-inset-bottom)+57px)] max-md:border-t max-md:border-animeo-border max-md:bg-animeo-bg max-md:py-3">
-        <Button type="button" variant="secondary" className="flex-1 shadow-md" icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
+      {/* Téléphone et tablette étroite : la carte sous le pouce, à gauche du « + ». */}
+      <div className="pointer-events-none fixed inset-x-0 z-30 flex gap-2 px-4 max-md:bottom-[calc(var(--bottom-nav-top)+1.5rem)] md:bottom-4 md:left-[120px] lg:hidden handheld:pr-[92px] md:handheld:bottom-8">
+        <Button type="button" variant="secondary" className="pointer-events-auto flex-1 shadow-md md:handheld:flex-none" icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
           {phoneMap ? "Voir la liste" : "Voir la carte"}
         </Button>
-        <Button type="button" className="flex-1 shadow-md" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier</Button>
+        <Button type="button" className="pointer-events-auto flex-1 shadow-md handheld:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier</Button>
       </div>
 
       {plan ? (
