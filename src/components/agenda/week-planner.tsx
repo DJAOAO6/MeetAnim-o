@@ -1533,7 +1533,9 @@ function CalendarEventCard({ handheld, isDayView, isHeld, event, startHour, plan
       style={{
         top: position.top + inset,
         height: height - inset * 2,
-        left: `calc(${column * columnWidthPercent}% + ${narrow ? 1 : 3}px)`,
+        // Jamais au-delà de sa journée : la largeur minimale ci-dessous repoussait le
+        // dernier bloc hors du dimanche, et la semaine glissait de côté.
+        left: `min(calc(${column * columnWidthPercent}% + ${narrow ? 1 : 3}px), calc(100% - ${narrow ? 25 : 27}px))`,
         width: `calc(${columnWidthPercent}% - ${narrow ? 2 : 6}px)`,
         // Cible tactile WCAG (24px) : sur des créneaux très chargés, la largeur
         // calculée par colonne peut descendre bien en-dessous — AUDIT_COMPLET.md

@@ -1,4 +1,8 @@
+import { config } from "dotenv";
 import { expect, test, type Page } from "./helpers/test";
+import { neon } from "./helpers/sql";
+
+config({ path: ".env.local" });
 
 /**
  * Agenda sur tablette et téléphone (façon Google Agenda, 2026-12-21) : les
@@ -137,5 +141,35 @@ test("téléphone : vue Jour, on passe d'un jour à l'autre depuis la bande", as
   for (const target of [current, page.getByRole("button", { name: "Aujourd’hui" }), page.getByRole("button", { name: "Vues et affichage de l’agenda" }), page.getByRole("button", { name: /, choisir une date$/ })]) {
     const box = (await target.boundingBox())!;
     expect(box.height, "cible de 44 px").toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("390 px : trois rendez-vous qui se chevauchent le dimanche restent dans leur journée", async ({ page }) => {
+  const sql = neon(process.env.DATABASE_URL!);
+  const sunday = new Date();
+  sunday.setDate(sunday.getDate() + ((7 - sunday.getDay()) % 7));
+  const day = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`;
+  const [client] = await sql`SELECT a.id AS animal, a."clientId" AS client FROM "Animal" a LIMIT 1`;
+  const clear = () => sql`DELETE FROM "Appointment" WHERE id LIKE 'e2e-dimanche-%'`;
+  await clear();
+  try {
+    for (const index of [1, 2, 3]) {
+      await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientId", "animalId", "clientName", "animalName", "serviceName", mode, location, price, status, notes, "createdAt", "updatedAt")
+        VALUES (${`e2e-dimanche-${index}`}, ${`${day}T00:00:00.000Z`}, ${`10:${index}7`}, 60, ${client.client}, ${client.animal}, 'Essai Dimanche', ${`Dimanche ${index}`}, 'Ostéopathie', 'CABINET', 'Cabinet', 55, 'CONFIRMED', '', now(), now())`;
+    }
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+    await chooseView(page, "Semaine");
+    const events = page.getByTestId("agenda-event").filter({ hasText: "Dimanche" });
+    await expect(events).toHaveCount(3);
+    const limit = await page.getByTestId("agenda-slot-layer").last().evaluate((cell) => cell.getBoundingClientRect().right);
+    for (const event of await events.all()) {
+      const box = (await event.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(limit);
+      expect(box.width, "toujours assez large pour le doigt").toBeGreaterThanOrEqual(24);
+    }
+    expect(await page.getByTestId("agenda-grid-scroller").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  } finally {
+    await clear();
   }
 });
