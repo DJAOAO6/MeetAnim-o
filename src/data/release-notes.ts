@@ -10,6 +10,15 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-chiffres-justes",
+    items: [
+      "Statistiques : le mois en cours se compare à la même date du mois précédent, et toutes les espèces apparaissent.",
+      "Nouveaux clients : l’accueil et les statistiques comptent pareil, à partir de la première séance.",
+      "Météo : c’est bien celle de votre cabinet.",
+      "Nouveau rendez-vous : s’il ne reste plus d’heure libre aujourd’hui, l’heure proposée n’est plus une heure déjà passée.",
+    ],
+  },
+  {
     id: "2026-12-22-ma-journee",
     items: [
       "Téléphone et tablette : vos rendez-vous d’aujourd’hui et de demain restent lisibles sans réseau. À activer dans Mon compte, « Garder ma journée sur cet appareil ».",
