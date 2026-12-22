@@ -102,8 +102,9 @@ test("chercher un client remplit l’aperçu avec ses vraies données", async ({
 
   await page.getByRole("combobox", { name: /rechercher un client par nom/i }).fill("Dupont");
   const results = page.getByRole("listbox", { name: "Clients trouvés" });
-  await expect(results.getByRole("option").first()).toBeVisible();
-  await results.getByRole("option").first().click();
+  // Marie Dupont, cliente fixe du jeu d'essai : le reste est tiré au hasard,
+  // et un autre Dupont, sans chien, peut sortir en premier.
+  await results.getByRole("option").filter({ hasText: "Marie Dupont" }).first().click();
 
   // L'aperçu se met à jour immédiatement, sans validation intermédiaire.
   await expect(preview.getByText("Aucun client choisi")).toHaveCount(0);

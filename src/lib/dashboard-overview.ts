@@ -10,9 +10,13 @@ import type { AvailabilitySettings } from "@/data/settings";
 import { departurePoint, type PracticeMode } from "@/lib/practice-mode";
 import type { Coordinates } from "@/data/tours";
 import { requireUser } from "@/lib/auth/dal";
+import { firstVisitsSince } from "@/lib/new-clients";
+import { currentDb } from "@/lib/organization";
 
 export type DashboardOverviewData = {
   clients: Client[];
+  /** Jour de la première séance des clients venus depuis le mois dernier (« Nouveaux clients »). */
+  firstVisits: string[];
   tours: Tour[];
   zones: Zone[];
   tourAppointments: Record<string, TourAppointment[]>;
@@ -32,8 +36,10 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
   // visiteur déconnecté verrait une erreur avant que la mise en page ait eu
   // le temps de le renvoyer vers la connexion.
   await requireUser();
-  const [clients, tours, zones, tourAppointments, reminders, businessProfile, availability] = await Promise.all([
+  const now = new Date();
+  const [clients, firstVisits, tours, zones, tourAppointments, reminders, businessProfile, availability] = await Promise.all([
     getClients(),
+    currentDb().then((db) => firstVisitsSince(db, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), now)),
     getTours(),
     getZones(),
     getTourStops(),
@@ -44,5 +50,5 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
 
   const start = departurePoint(businessProfile);
   const departure = start?.latitude != null && start.longitude != null ? { lat: start.latitude, lng: start.longitude } : null;
-  return { clients, tours, zones, tourAppointments, reminders, practiceMode: businessProfile.practiceMode, cabinetAvailable: businessProfile.cabinetAvailable, homeAvailable: businessProfile.homeAvailable, availability, departure };
+  return { clients, firstVisits, tours, zones, tourAppointments, reminders, practiceMode: businessProfile.practiceMode, cabinetAvailable: businessProfile.cabinetAvailable, homeAvailable: businessProfile.homeAvailable, availability, departure };
 }

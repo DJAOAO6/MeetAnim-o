@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { getBusinessProfile } from "@/lib/business-profile-actions";
 import { reverseGeocode } from "@/lib/maps/geocoding-provider";
+import { browserPosition } from "@/lib/weather-position";
 
 /**
  * Météo du jour pour la barre du haut (refonte de l'accueil, 2026-12-08).
@@ -18,11 +19,6 @@ import { reverseGeocode } from "@/lib/maps/geocoding-provider";
  * Réservée aux comptes connectés : ce n'est pas un relais public. Réponse
  * gardée 30 minutes par position : la barre est affichée sur chaque page.
  */
-
-const querySchema = z.object({
-  lat: z.coerce.number().min(-90).max(90),
-  lon: z.coerce.number().min(-180).max(180),
-});
 
 const forecastSchema = z.object({
   current: z.object({
@@ -58,10 +54,10 @@ export async function GET(request: NextRequest) {
   let longitude: number | null = null;
   let city: string | null = null;
 
-  const parsed = querySchema.safeParse({ lat: request.nextUrl.searchParams.get("lat"), lon: request.nextUrl.searchParams.get("lon") });
-  if (parsed.success) {
-    latitude = round(parsed.data.lat);
-    longitude = round(parsed.data.lon);
+  const position = browserPosition(request.nextUrl.searchParams);
+  if (position) {
+    latitude = round(position.lat);
+    longitude = round(position.lon);
   } else {
     const profile = await getBusinessProfile();
     const candidates: Array<[number | null, number | null, string | null]> = [

@@ -98,7 +98,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
           <StatMetric
             label="Chiffre d’affaires"
             value={currencyFormatter.format(stats.overview.revenue)}
-            detail={stats.overview.revenueVariationPct != null ? `${stats.overview.revenueVariationPct >= 0 ? "+" : ""}${stats.overview.revenueVariationPct} % vs période précédente` : "Pas de donnée sur la période précédente"}
+            detail={stats.overview.revenueVariationPct != null ? `${stats.overview.revenueVariationPct >= 0 ? "+" : ""}${stats.overview.revenueVariationPct} % vs période précédente${stats.overview.partialPeriod ? ", à la même date" : ""}` : "Pas de donnée sur la période précédente"}
             icon="euro"
             positive={stats.overview.revenueVariationPct != null && stats.overview.revenueVariationPct >= 0}
           />
@@ -118,7 +118,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <StatSection title="Mode de consultation" description="Répartition de l’activité entre domicile et cabinet.">
-            <div className="mb-6 flex h-3 overflow-hidden rounded-full bg-animeo-bg" aria-label={stats.consultationModes.map((m) => `${m.share} % ${m.label.toLowerCase()}`).join(" et ")}>
+            <div className="mb-6 flex h-3 overflow-hidden rounded-full bg-animeo-bg" role="img" aria-label={stats.consultationModes.map((m) => `${m.share} % ${m.label.toLowerCase()}`).join(" et ")}>
               {stats.consultationModes.map((mode) => <span key={mode.label} style={{ width: `${mode.share}%`, backgroundColor: mode.label === "Domicile" ? "var(--theme-primary)" : "var(--theme-heading)" }} />)}
             </div>
             <div className="grid gap-4 max-sm:grid-cols-2 max-sm:gap-2.5 sm:grid-cols-2">
@@ -153,7 +153,7 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
 
           <StatSection title="Répartition des animaux" description="Part de chaque espèce parmi les animaux vus sur la période.">
             {stats.species.length === 0 ? <EmptyState /> : (
-              <DonutChart items={stats.species.map((item) => ({ ...item, color: resolveSpeciesColor(theme.speciesColors, item.label as AnimalSpecies) }))} centerLabel="Animaux vus" />
+              <DonutChart items={stats.species.map((item) => ({ ...item, color: item.label === "Autres espèces" ? "var(--theme-subtle)" : resolveSpeciesColor(theme.speciesColors, item.label) }))} centerLabel="Animaux vus" />
             )}
           </StatSection>
 
@@ -168,7 +168,8 @@ export function StatsView({ initialStats, initialFilters, serviceOptions }: Stat
 
           <StatSection
             title="Races les plus suivies"
-            description={breedData ? `${breedData.total} ${breedTabs.find((t) => t.value === breedSpecies)?.label.toLowerCase()}(s) suivis · ${breedData.distinct} races différentes` : "Aucun animal de cette espèce sur la période."}
+            description={breedData ? `${breedData.total} ${breedData.total > 1 ? "animaux suivis" : "animal suivi"} · ${breedData.distinct} ${breedData.distinct > 1 ? "races différentes" : "race"}` : "Aucun animal de cette espèce sur la période."}
+            stacked
             action={<div className="max-w-full rounded-2xl bg-animeo-bg p-1"><Tabs label="Espèce" size="sm" tabs={breedTabs.map((tab) => ({ id: tab.value, label: tab.label }))} value={breedSpecies} onChange={setBreedSpecies} /></div>}
           >
             {!breedData || breedData.items.length === 0 ? <EmptyState /> : <SimpleBarChart items={breedData.items} formatter={(value) => numberFormatter.format(value)} />}

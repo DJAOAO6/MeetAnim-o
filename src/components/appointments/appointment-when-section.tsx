@@ -134,13 +134,25 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
     onUpdate({ start: firstFree });
   }, [picked, firstFree, start, onUpdate]);
 
+  // Plus une heure libre aujourd'hui : l'heure proposée (9 h) peut être passée.
+  // Le quart d'heure à venir, sans changer le jour choisi.
+  const noneLeft = week?.state === "ready" && Boolean(availability) && freeStarts.length === 0;
+  useEffect(() => {
+    if (picked || pickedRef.current || !noneLeft) return;
+    const now = new Date();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const next = Math.ceil((minutes + 1) / 15) * 15;
+    if (date !== toLocalDateId(now) || !start || timeToMinutes(start) > minutes || next >= 24 * 60) return;
+    onUpdate({ start: minutesToTime(next) });
+  }, [picked, noneLeft, date, start, onUpdate]);
+
   const conflicts = week?.state === "ready" && start && duration
     ? occupied.filter((slot) => conflictsWith({ start: timeToMinutes(start), duration, mode }, { start: timeToMinutes(slot.start), duration: slot.duration, mode: slot.mode }, week.slots.buffers))
     : [];
 
   return (
     <ModalSection id={appointmentPartId("start")} title="Quand" action={days.length ? <span className="text-sm text-animeo-muted">Semaine du {weekFormatter.format(parseDateIdToLocalNoon(days[0]))}</span> : null}>
-      <div role="group" aria-label="Jours de la semaine" data-move-target className="grid grid-cols-4 gap-2 sm:grid-cols-[repeat(6,minmax(0,1fr))_minmax(8.5rem,1.6fr)]">
+      <div role="group" aria-label="Jours de la semaine" data-move-target className="grid grid-cols-4 gap-2 sm:grid-cols-[repeat(6,minmax(0,1fr))_minmax(10rem,1.6fr)]">
         {days.map((dayId) => {
           const selected = dayId === date;
           const closed = availability ? isClosed(dayId, availability, mode) : false;

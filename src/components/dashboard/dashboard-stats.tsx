@@ -10,7 +10,6 @@ import { formatEuros } from "@/lib/format";
 import { hasPermission } from "@/lib/auth/permissions";
 import { dateId, referenceDate, startOfWeek, weekDatesFrom } from "@/components/dashboard/dashboard-date";
 import type { Appointment } from "@/data/appointments";
-import type { Client } from "@/data/clients";
 
 const dayInMs = 24 * 60 * 60 * 1000;
 const shortDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
@@ -57,7 +56,7 @@ function signed(delta: number, format: (value: number) => string): string {
  *
  * Tout dépend de l'horloge du navigateur : calculé après l'hydratation.
  */
-export function DashboardStats({ clients }: { clients: Client[] }) {
+export function DashboardStats({ firstVisits }: { /** Voir firstVisitsSince : même compte que les statistiques. */ firstVisits: string[] }) {
   const { appointments } = useAppointments();
   const currentUser = useCurrentUser();
   const mounted = useHasMounted();
@@ -70,13 +69,12 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
     const previousId = dateId(previous);
     const active = appointments.filter((appointment) => appointment.status !== "cancelled");
     const honoured = active.filter((appointment) => appointment.status === "confirmed" || appointment.status === "completed");
-    const clientDays = clients.map((client) => dateId(new Date(client.createdAt)));
 
     const countBetween = (from: string, to: string) => active.filter((appointment) => appointment.date >= from && appointment.date <= to).length;
     const revenueBetween = (from: string, to: string) => honoured
       .filter((appointment: Appointment) => appointment.date >= from && appointment.date <= to)
       .reduce((sum, appointment) => sum + appointment.price, 0);
-    const newClientsBetween = (from: string, to: string) => clientDays.filter((day) => day >= from && day <= to).length;
+    const newClientsBetween = (from: string, to: string) => firstVisits.filter((day) => day >= from && day <= to).length;
 
     const monthStart = `${todayId.slice(0, 7)}-01`;
     const previousMonthStart = `${previousId.slice(0, 7)}-01`;
@@ -134,7 +132,7 @@ export function DashboardStats({ clients }: { clients: Client[] }) {
     }
     if (!mounted) return kpis.map((kpi) => ({ ...kpi, spark: null, comparison: null }));
     return kpis;
-  }, [appointments, clients, canViewFinances, mounted]);
+  }, [appointments, firstVisits, canViewFinances, mounted]);
 
   return (
     // Une seule bande : ces chiffres se lisent ensemble, d'un balayage. Les
@@ -159,25 +157,24 @@ function KpiCell({ label, value, detail, icon, spark, comparison, wide }: Kpi & 
   return (
     <div data-testid="kpi-card" className={`flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-3 sm:py-4 ${wide ? "max-sm:col-span-2" : ""}`}>
       <dt className="flex items-center gap-1.5 text-xs font-bold text-animeo-muted sm:text-sm">
-        <Icon name={icon} className="h-4 w-4 shrink-0" />
+        {/* Cinq colonnes sur un petit écran d'ordinateur : le libellé entier passe avant l'icône. */}
+        <Icon name={icon} className="h-4 w-4 shrink-0 xl:max-[1400px]:hidden" />
         <span className="truncate">{label}</span>
       </dt>
-      <dd className="mt-1 flex items-end justify-between gap-2 sm:mt-1.5">
-        <span className="min-w-0">
-          <span data-testid="kpi-value" className="block text-xl font-black leading-none tabular-nums text-animeo-dark sm:text-[28px]">{value}</span>
-          <span className="mt-1 block truncate text-xs text-animeo-muted sm:mt-1.5">{detail}</span>
-        </span>
+      <dd className="mt-1 flex items-end justify-between gap-3 sm:mt-1.5">
+        <span data-testid="kpi-value" className="shrink-0 whitespace-nowrap text-xl font-black leading-none tabular-nums text-animeo-dark sm:text-[28px]">{value}</span>
         {spark ? <Sparkline points={spark} className={wide ? "" : "max-sm:hidden"} /> : null}
       </dd>
+      <dd className="mt-1 text-xs text-animeo-muted sm:mt-1.5">{detail}</dd>
       {comparison ? (
-        <dd className="mt-2">
+        <dd className="mt-auto pt-2">
           <span
             data-testid="kpi-comparison"
             data-trend={up ? "up" : comparison.delta < 0 ? "down" : "equal"}
-            className={`inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${up ? "bg-animeo-positive-soft text-animeo-positive" : "bg-animeo-bg text-animeo-muted"}`}
+            className={`inline-flex max-w-full items-start gap-1 rounded-xl px-2 py-0.5 text-xs font-medium tabular-nums ${up ? "bg-animeo-positive-soft text-animeo-positive" : "bg-animeo-bg text-animeo-muted"}`}
           >
             {up ? <span aria-hidden="true">↗</span> : comparison.delta < 0 ? <span aria-hidden="true">↘</span> : null}
-            {comparison.text}
+            <span className="min-w-0">{comparison.text}</span>
           </span>
         </dd>
       ) : null}
@@ -194,8 +191,8 @@ function Sparkline({ points, className = "" }: { points: number[]; className?: s
     .map((point, index) => `${((index * width) / (points.length - 1)).toFixed(1)},${(height - 2 - (point / max) * (height - 4)).toFixed(1)}`)
     .join(" ");
   return (
-    <svg data-testid="kpi-sparkline" aria-hidden="true" width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={`shrink-0 text-animeo ${className}`}>
-      <polyline points={path} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+    <svg data-testid="kpi-sparkline" aria-hidden="true" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={`min-w-0 max-w-[90px] flex-1 text-animeo ${className}`}>
+      <polyline points={path} fill="none" stroke="currentColor" strokeWidth={1.6} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }

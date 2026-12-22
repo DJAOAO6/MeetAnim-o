@@ -26,7 +26,7 @@ function Field({ label, name, autoComplete }: { label: string; name: string; aut
   );
 }
 
-/** Au doigt, sessions montrées avant « Voir les … connexions ». */
+/** Sessions montrées avant « Voir les … connexions ». */
 const SESSIONS_SHOWN = 5;
 
 function Outcome({ result }: { result: AccountResult | undefined }) {
@@ -212,15 +212,15 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
         <p className="mt-1 text-sm text-animeo-muted">Les sessions ouvertes avec votre compte. {overview.platformAdmin ? "Une session dure 7 jours au plus." : "Une session s’arrête après 7 jours sans visite, et au bout de 30 jours dans tous les cas."}</p>
         <ul className="mt-4 divide-y divide-animeo-border-soft">
           {overview.sessions.map((session, index) => (
-            <li key={session.id} className={`${index >= SESSIONS_SHOWN && !allSessions && !session.current ? "handheld:hidden" : ""} flex flex-wrap items-center justify-between gap-2 py-3 text-sm`}>
+            <li key={session.id} className={`${index >= SESSIONS_SHOWN && !allSessions && !session.current ? "hidden" : "flex"} flex-wrap items-center justify-between gap-2 py-3 text-sm`}>
               <span className="font-bold text-animeo-dark">{deviceLabel(session.userAgent)}{session.current ? <span className="ml-2 rounded-full bg-animeo-soft px-2 py-0.5 text-xs font-extrabold">Cet appareil</span> : null}</span>
               <span className="text-animeo-muted">Connexion le {dateFormatter.format(new Date(session.createdAt))}</span>
             </li>
           ))}
         </ul>
-        {/* Au doigt : les dernières connexions d'abord, le reste sur demande. */}
+        {/* Les dernières connexions d'abord, le reste sur demande. */}
         {overview.sessions.length > SESSIONS_SHOWN && !allSessions ? (
-          <div className="hidden border-t border-animeo-border-soft pt-2 handheld:block">
+          <div className="border-t border-animeo-border-soft pt-2">
             <Button type="button" variant="ghost" className="w-full" onClick={() => setAllSessions(true)}>Voir les {overview.sessions.length} connexions</Button>
           </div>
         ) : null}

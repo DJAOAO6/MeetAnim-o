@@ -129,7 +129,7 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 1. **Paramètres, compte, administration, aide** : la barre, puis la liste des sections, puis le contenu. L'ordre et les noms ne changent pas. « Enregistrer » prend toute la largeur au téléphone.
 2. **Statistiques** : la courbe est dessinée pour la largeur de l'écran (`PLOT_SIZES`), elle ne défile pas. Filtres sans cadre. Sans réseau, les chiffres et leurs filtres restent, un message le dit.
 3. **Carte au téléphone** : elle va jusqu'à la barre du bas ; panneau refermé = poignée et nombre de clients, le « + » à côté. Pas de bouton « Plein écran ». Filtres en feuille. Tablette : disposition inchangée.
-4. **Mon compte** : cinq connexions au doigt, le reste derrière « Voir les … connexions ».
+4. **Mon compte** : cinq connexions, sur tous les écrans, le reste derrière « Voir les … connexions ».
 5. `main` coupe ce qui dépasse : une grille sans `grid-cols-1` peut donc tronquer un montant sans faire défiler la page. À vérifier élément par élément (`cutElements`, tests/lot5-doigt.spec.ts).
 6. **Chargement** : `HandheldLoading` montre tout de suite la barre de la page attendue. Une page au doigt qui gagne ou change sa barre y est ajoutée (`pageAt`), sinon l'ancien en-tête à logo réapparaît.
 7. **Plans de la carte** : boutons à 500, panneau à 510, dans le cadre de la carte ; recherche à 33, sous la barre de la page (34). Au téléphone, le nombre de clients n'est écrit qu'en haut du panneau ; déplié, il ajoute le nombre d'animaux.

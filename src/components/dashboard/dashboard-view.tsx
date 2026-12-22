@@ -73,7 +73,7 @@ const spanClassName: Record<DashboardWidgetSpan, string> = {
   12: "md:col-span-12",
 };
 
-export function DashboardView({ clients, tours, zones, tourAppointments, reminders, practiceMode, cabinetAvailable, homeAvailable, availability, departure, initialLayout, startEditing = false }: DashboardViewProps) {
+export function DashboardView({ clients, firstVisits, tours, zones, tourAppointments, reminders, practiceMode, cabinetAvailable, homeAvailable, availability, departure, initialLayout, startEditing = false }: DashboardViewProps) {
   const [layout, setLayout] = useState(initialLayout);
   const [editing, setEditing] = useState(startEditing);
   // Disposition d'avant l'entrée en édition : « Annuler » doit la restituer
@@ -85,7 +85,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
   const widgetContent = useMemo<Record<DashboardWidgetId, ReactNode>>(() => ({
     availabilityCabinet: <AvailabilityStatusCard mode="cabinet" />,
     availabilityHome: <AvailabilityStatusCard mode="home" />,
-    stats: <DashboardStats clients={clients} />,
+    stats: <DashboardStats firstVisits={firstVisits} />,
     planning: <DashboardPlanning departure={departure} />,
     activityChart: <DashboardActivityChart />,
     nextTour: <DashboardNextTour tours={tours} zones={zones} tourAppointments={tourAppointments} />,
@@ -93,7 +93,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
     activitySummary: <DashboardActivitySummary clients={clients} />,
     reminders: <DashboardRemindersCard reminders={reminders} />,
     requests: <DashboardRequestsCard />,
-  }), [clients, tours, zones, tourAppointments, reminders, departure]);
+  }), [clients, firstVisits, tours, zones, tourAppointments, reminders, departure]);
 
   // Souris : quelques pixels avant de déplacer, pour ne pas confondre avec un
   // clic. Doigt : appui maintenu, même règle que l'agenda — le défilement de

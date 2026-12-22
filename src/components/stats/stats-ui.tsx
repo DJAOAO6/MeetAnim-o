@@ -112,15 +112,16 @@ export function StatMetric({ label, value, detail, icon, positive = false }: { l
   );
 }
 
-export function StatSection({ title, description, action, className = "", children }: { title: string; description?: string; action?: ReactNode; className?: string; children: ReactNode }) {
+/** `stacked` : une action large (onglets) passe sous le titre au lieu de l'écraser. */
+export function StatSection({ title, description, action, className = "", stacked = false, children }: { title: string; description?: string; action?: ReactNode; className?: string; stacked?: boolean; children: ReactNode }) {
   return (
     <Card className={`p-5 sm:p-6 ${className}`}>
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className={`mb-5 flex flex-col gap-3 ${stacked ? "" : "sm:flex-row sm:items-start sm:justify-between"}`}>
         <div>
           <h2 className="text-lg font-extrabold text-animeo-dark">{title}</h2>
           {description ? <p className="mt-1 text-xs leading-5 text-animeo-muted">{description}</p> : null}
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className={stacked ? "flex" : "shrink-0"}>{action}</div> : null}
       </div>
       {children}
     </Card>
@@ -214,10 +215,12 @@ function RevenuePlot({ data, title = "Évolution mensuelle du chiffre d’affair
 }
 
 export function DonutChart({ items, centerLabel }: { items: ReadonlyArray<{ label: string; value: number; color: string }>; centerLabel: string }) {
+  // Sur le total des parts : arrondies, elles font parfois 99 ou 101.
+  const total = items.reduce((sum, item) => sum + item.value, 0) || 1;
   const gradient = items.reduce<{ offset: number; parts: string[] }>(
     (acc, item) => {
       const start = acc.offset;
-      const end = start + item.value;
+      const end = start + (item.value / total) * 100;
       acc.parts.push(`${item.color} ${start}% ${end}%`);
       return { offset: end, parts: acc.parts };
     },

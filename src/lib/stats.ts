@@ -4,50 +4,11 @@ import { getPublicZones } from "@/lib/tours";
 import { getBusinessProfile } from "@/lib/business-profile-actions";
 import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 import { findMatchingZone } from "@/lib/booking-validation";
+import { firstVisitsSince, realizedConditions } from "@/lib/new-clients";
+import { ageBucket, previousRange, resolveRange } from "@/lib/stats-periods";
 import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import type { StatsData, StatsFilters } from "@/data/stats";
 import { Prisma } from "@/generated/prisma/client";
-
-function startOfMonthUtc(year: number, month: number): Date {
-  return new Date(Date.UTC(year, month, 1));
-}
-
-function parseDateOnly(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-}
-
-function resolveRange(filters: StatsFilters, now: Date): { from: Date; to: Date } {
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth();
-  switch (filters.period) {
-    case "previous":
-      return { from: startOfMonthUtc(y, m - 1), to: startOfMonthUtc(y, m) };
-    case "3months":
-      return { from: startOfMonthUtc(y, m - 2), to: startOfMonthUtc(y, m + 1) };
-    case "6months":
-      return { from: startOfMonthUtc(y, m - 5), to: startOfMonthUtc(y, m + 1) };
-    case "year":
-      return { from: new Date(Date.UTC(y, 0, 1)), to: new Date(Date.UTC(y + 1, 0, 1)) };
-    case "previousYear":
-      return { from: new Date(Date.UTC(y - 1, 0, 1)), to: new Date(Date.UTC(y, 0, 1)) };
-    case "custom": {
-      const from = parseDateOnly(filters.startDate) ?? startOfMonthUtc(y, m);
-      const endDay = parseDateOnly(filters.endDate) ?? startOfMonthUtc(y, m + 1);
-      const to = new Date(endDay.getTime() + 86_400_000);
-      return to > from ? { from, to } : { from, to: new Date(from.getTime() + 86_400_000) };
-    }
-    case "current":
-    default:
-      return { from: startOfMonthUtc(y, m), to: startOfMonthUtc(y, m + 1) };
-  }
-}
-
-function previousEquivalentRange(from: Date, to: Date): { from: Date; to: Date } {
-  const spanMs = to.getTime() - from.getTime();
-  return { from: new Date(from.getTime() - spanMs), to: from };
-}
 
 // Table figée plutôt que Intl.DateTimeFormat({month:"short"}) : cette valeur
 // est calculée côté serveur et embarquée dans le HTML initial — une
@@ -61,15 +22,6 @@ function normalizeSex(raw: string): "Mâles" | "Femelles" | "Non renseigné" {
   if (/^(m|male|mâle)$/.test(normalized)) return "Mâles";
   if (/^(f|female|femelle)$/.test(normalized)) return "Femelles";
   return "Non renseigné";
-}
-
-function ageBucket(birthDate: Date | null, now: Date): string {
-  if (!birthDate) return "Non renseigné";
-  const years = (now.getTime() - birthDate.getTime()) / (365.25 * 86_400_000);
-  if (years < 2) return "0 à 2 ans";
-  if (years < 6) return "3 à 5 ans";
-  if (years < 10) return "6 à 9 ans";
-  return "10 ans et plus";
 }
 
 function toPercent(count: number, total: number): number {
@@ -99,16 +51,9 @@ export async function getStatsData(filters: StatsFilters): Promise<StatsData> {
     ...(serviceName ? { serviceName } : {}),
     ...(species ? { animal: { species } } : {}),
   };
-  // Réalisé = COMPLETED (bouton « Consultation réalisée », ou réalisation
-  // automatique une fois l'heure passée — chantier C7). Un rendez-vous
-  // CONFIRMED déjà passé compte aussi : l'automatisme ne rebascule jamais
-  // l'historique d'avant sa mise en service, ni ce qui s'est terminé pendant
-  // qu'il était désactivé ; sans cela, ces séances bien tenues
-  // disparaîtraient des statistiques.
-  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const realizedOr: Prisma.AppointmentWhereInput[] = [{ status: "COMPLETED" }, { status: "CONFIRMED", date: { lt: todayUtc } }];
+  const realizedOr = realizedConditions(now);
   const completedWhere: Prisma.AppointmentWhereInput = { ...baseWhere, OR: realizedOr };
-  const prevRange = previousEquivalentRange(from, to);
+  const prevRange = previousRange(filters.period, { from, to }, now);
 
   const [completedAppointments, cancelledCount, totalBookedCount, prevRevenueAgg] = await Promise.all([
     db.appointment.findMany({
@@ -127,10 +72,7 @@ export async function getStatsData(filters: StatsFilters): Promise<StatsData> {
   const homeConsultations = completedAppointments.filter((a) => a.mode === "DOMICILE").length;
   const clientIds = [...new Set(completedAppointments.map((a) => a.clientId).filter((id): id is string => id != null))];
 
-  const firstVisits = clientIds.length > 0
-    ? await db.appointment.groupBy({ by: ["clientId"], where: { clientId: { in: clientIds }, OR: realizedOr }, _min: { date: true } })
-    : [];
-  const newClientsCount = firstVisits.filter((f) => f._min.date && f._min.date >= from).length;
+  const newClientsCount = clientIds.length > 0 ? (await firstVisitsSince(db, from, now, clientIds)).length : 0;
   const returningClientsCount = clientIds.length - newClientsCount;
 
   const prevRevenue = prevRevenueAgg._sum.price ?? 0;
@@ -199,9 +141,12 @@ export async function getStatsData(filters: StatsFilters): Promise<StatsData> {
     const key = animalSpeciesList.find((s) => s === animal.species);
     if (key) speciesCounts.set(key, (speciesCounts.get(key) ?? 0) + 1);
   }
-  const speciesBreakdown = animalSpeciesList
+  const speciesBreakdown: StatsData["species"] = animalSpeciesList
     .filter((label) => (speciesCounts.get(label) ?? 0) > 0)
     .map((label) => ({ label, value: toPercent(speciesCounts.get(label) ?? 0, animals.length) }));
+  // Une espèce hors liste reste comptée : sans elle, le total ne faisait pas 100 %.
+  const otherSpecies = animals.length - [...speciesCounts.values()].reduce((sum, count) => sum + count, 0);
+  if (otherSpecies > 0) speciesBreakdown.push({ label: "Autres espèces", value: toPercent(otherSpecies, animals.length) });
 
   const sexCounts = new Map<string, number>();
   for (const animal of animals) {
@@ -293,7 +238,7 @@ export async function getStatsData(filters: StatsFilters): Promise<StatsData> {
   const homeRevenue = Math.round(homeAppointments.reduce((sum, a) => sum + a.price, 0));
 
   return {
-    overview: { revenue, revenueVariationPct, consultations: completedAppointments.length, newClients: newClientsCount, homeConsultations },
+    overview: { revenue, revenueVariationPct, partialPeriod: prevRange.partial, consultations: completedAppointments.length, newClients: newClientsCount, homeConsultations },
     revenueSeries,
     consultationModes,
     services,
