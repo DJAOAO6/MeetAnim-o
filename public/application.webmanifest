@@ -1,0 +1,17 @@
+{
+  "id": "/dashboard",
+  "name": "1002 Pattes",
+  "short_name": "1002 Pattes",
+  "description": "L’agenda des professionnels animaliers.",
+  "lang": "fr",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff6ec",
+  "theme_color": "#f2f3f4",
+  "icons": [
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/app-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -228,3 +228,49 @@ test.describe("à la souris", () => {
     expect(await page.evaluate(() => window.history.length)).toBe(before);
   });
 });
+
+test("application : le manifeste est sur l’espace professionnel, jamais sur la page de réservation", async ({ page, request }) => {
+  const manifest = page.locator('link[rel="manifest"]');
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
+  await expect(manifest).toHaveAttribute("href", "/application.webmanifest");
+  const content = await (await request.get("/application.webmanifest")).json() as { start_url: string; display: string; icons: { src: string; sizes: string }[] };
+  expect([content.start_url, content.display]).toEqual(["/dashboard", "standalone"]);
+  for (const icon of content.icons) {
+    const size = await page.evaluate(async (src) => { const image = new Image(); image.src = src; await image.decode(); return `${image.naturalWidth}x${image.naturalHeight}`; }, icon.src);
+    expect(size, icon.src).toBe(icon.sizes);
+  }
+  // La barre du téléphone a la couleur de la page.
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", /^#[0-9a-f]{6}$/i);
+
+  // Une vraie page de réservation, avec son nom : une page introuvable ne prouverait rien.
+  await page.goto("/reserver/pauline-faucillon", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(manifest).toHaveCount(0);
+});
+
+test("« Installer l’application » : la marche à suivre, l’installation du navigateur, puis plus rien une fois installée", async ({ page }) => {
+  const row = page.getByRole("dialog", { name: "Plus" }).getByRole("button", { name: /Installer l’application/ });
+  const openMore = async () => {
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await bar(page).getByRole("button", { name: "Plus" }).tap();
+    await expect(page.getByRole("dialog", { name: "Plus" })).toBeVisible();
+  };
+  await openMore();
+  await row.tap();
+  const guide = page.getByRole("dialog", { name: "Installer l’application" });
+  await expect(guide.getByRole("listitem")).toHaveCount(3);
+
+  // Android : le navigateur propose, notre bouton déclenche.
+  await openMore();
+  await page.evaluate(() => {
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => { document.documentElement.dataset.prompted = "oui"; } });
+    window.dispatchEvent(event);
+  });
+  await row.tap();
+  await expect(page.locator("html")).toHaveAttribute("data-prompted", "oui");
+  await expect(guide).toHaveCount(0);
+
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  await openMore();
+  await expect(row).toHaveCount(0);
+});

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChartColumn, LifeBuoy, LogOut, MapPinned, Send, Settings, Shield, ShieldCheck, Stethoscope, type LucideIcon } from "lucide-react";
+import { ChartColumn, LifeBuoy, LogOut, MapPinned, Send, Settings, Shield, ShieldCheck, Smartphone, Stethoscope, type LucideIcon } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
+import { useInstallApp } from "@/components/layout/install-app";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { IconButton } from "@/components/ui/icon-button";
 import { Modal } from "@/components/ui/modal";
@@ -28,6 +29,7 @@ export function PhoneMoreSheet({ onClose, remindersInBar }: {
   const user = useCurrentUser();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const modules = user?.modules ?? [];
+  const installApp = useInstallApp();
 
   const tiles: Tile[] = [
     { label: "Relances", href: "/dashboard/rappels", icon: Send, visible: hasModule(modules, "REMINDERS") && !remindersInBar },
@@ -63,6 +65,15 @@ export function PhoneMoreSheet({ onClose, remindersInBar }: {
             })}
           </ul>
         </nav>
+        {installApp.available ? (
+          <button type="button" onClick={installApp.install} className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-[20px] border border-animeo-border-soft px-3 text-left">
+            <Smartphone aria-hidden="true" className="h-6 w-6 shrink-0 text-animeo-dark" strokeWidth={1.75} />
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold text-animeo-dark">Installer l’application</span>
+              <span className="block text-sm text-animeo-muted">Sur votre écran d’accueil</span>
+            </span>
+          </button>
+        ) : null}
         {user ? (
           <div className="mt-4 flex items-center gap-2 border-t border-animeo-border-soft pt-3">
             <Link href="/dashboard/parametres/compte" onClick={onClose} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl">
@@ -78,6 +89,7 @@ export function PhoneMoreSheet({ onClose, remindersInBar }: {
           </div>
         ) : null}
       </Modal>
+      {installApp.guide}
       {confirmingLogout ? (
         <ConfirmModal
           title="Se déconnecter ?"

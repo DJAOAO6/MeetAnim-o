@@ -133,6 +133,7 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 5. `main` coupe ce qui dépasse : une grille sans `grid-cols-1` peut donc tronquer un montant sans faire défiler la page. À vérifier élément par élément (`cutElements`, tests/lot5-doigt.spec.ts).
 6. **Chargement** : `HandheldLoading` montre tout de suite la barre de la page attendue. Une page au doigt qui gagne ou change sa barre y est ajoutée (`pageAt`), sinon l'ancien en-tête à logo réapparaît.
 7. **Plans de la carte** : boutons à 500, panneau à 510, dans le cadre de la carte ; recherche à 33, sous la barre de la page (34). Au téléphone, le nombre de clients n'est écrit qu'en haut du panneau ; déplié, il ajoute le nombre d'animaux.
+8. **Application installée** : le manifeste (`appMetadata`) est posé sur la connexion et l'espace professionnel, jamais à la racine : un client qui installe la page de réservation arriverait sur la connexion. « Installer l'application » est dans « Plus » (téléphone) et dans le menu du compte (tablette), et disparaît une fois installée.
 
 ## 8. États obligatoires
 

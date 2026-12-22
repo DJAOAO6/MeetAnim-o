@@ -251,10 +251,24 @@ export function DashboardThemeProvider({ children, placeColors: initialPlaceColo
     ...placeColorVariables(places.placeColors),
   } as unknown as CSSProperties;
 
+  // La barre du téléphone (heure, batterie) prend le fond de la page : dans
+  // l'application installée, elle touche la barre de la page.
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const customBackground = (style as Record<string, unknown>)["--theme-background"];
+  useEffect(() => {
+    if (!surfaceRef.current) return;
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = getComputedStyle(surfaceRef.current).getPropertyValue("--theme-background").trim();
+    document.head.append(meta);
+    return () => meta.remove();
+  }, [effectiveMode, theme.palette, customBackground]);
+
   return (
     <DashboardThemeContext.Provider value={value}>
       <PlaceColorsContext.Provider value={places}>
       <div
+        ref={surfaceRef}
         className="dashboard-theme-surface min-h-screen"
         data-dashboard-theme
         data-theme={effectiveMode}

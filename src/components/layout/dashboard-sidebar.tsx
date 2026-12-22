@@ -8,7 +8,8 @@ import { AnimeoLogo } from "@/components/brand/animeo-logo";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { ChevronsUpDown, PanelLeftClose, PanelLeftOpen, LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, PanelLeftClose, PanelLeftOpen, LogOut, Settings, Smartphone } from "lucide-react";
+import { useInstallApp } from "@/components/layout/install-app";
 import { SidebarNavigation } from "@/components/layout/sidebar-navigation";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import { logout } from "@/lib/auth/actions";
@@ -58,6 +59,7 @@ export function DashboardSidebar({ showStatistics = true }: { showStatistics?: b
     return () => { document.removeEventListener("keydown", onKeyDown); opener?.focus({ preventScroll: true }); };
   }, [tabletOpen, closeTabletMenu]);
   const [profileOpen, setProfileOpen] = useState(false);
+  const installApp = useInstallApp();
   const profileMenu = usePresence(profileOpen);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -261,6 +263,19 @@ export function DashboardSidebar({ showStatistics = true }: { showStatistics?: b
                   <Settings aria-hidden="true" className="h-4 w-4 text-animeo-muted" />
                   Paramètres
                 </Link>
+                {/* Tablette seulement ; au téléphone, dans « Plus ». */}
+                {installApp.available ? (
+                  <button
+                    role="menuitem"
+                    tabIndex={-1}
+                    type="button"
+                    onClick={() => { closeProfileMenu(true); closeTabletMenu(); installApp.install(); }}
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-animeo-dark outline-none transition hover:bg-animeo-bg focus-visible:bg-animeo-bg"
+                  >
+                    <Smartphone aria-hidden="true" className="h-4 w-4 text-animeo-muted" />
+                    Installer l’application
+                  </button>
+                ) : null}
                 <button
                   role="menuitem"
                   tabIndex={-1}
@@ -277,6 +292,7 @@ export function DashboardSidebar({ showStatistics = true }: { showStatistics?: b
         ) : null}
       </aside>
 
+      {installApp.guide}
       {logoutConfirmOpen ? (
         <ConfirmModal
           title="Se déconnecter ?"

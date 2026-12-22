@@ -1,6 +1,6 @@
 # Étude : la journée sans réseau et l'icône sur l'écran d'accueil
 
-22 décembre 2026. Étude seulement : aucun code écrit. Décisions de Loïc attendues au § 6.
+22 décembre 2026. Étude seulement : aucun code écrit. Décisions de Loïc au § 6.
 
 ## 1. Aujourd'hui
 
@@ -61,7 +61,7 @@ Tests à prévoir : ouverture sans réseau, copie datée, aucune donnée interdi
 
 **À vérifier sur un vrai iPhone** : Safari peut effacer les données d'un site non utilisé pendant 7 jours. Les applications installées en seraient dispensées, mais les sources trouvées sont anciennes et se contredisent. Sans gravité ici : la copie se refait à chaque ouverture.
 
-## 6. Décisions à prendre
+## 6. Décisions (validées par Loïc le 22 décembre 2026 : les trois conseils)
 
 1. **Durée gardée** : aujourd'hui et demain (conseillé), ou 7 jours.
 2. **Notes du rendez-vous** : non (conseillé), ou oui.

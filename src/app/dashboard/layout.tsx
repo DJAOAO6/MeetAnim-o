@@ -12,6 +12,7 @@ import { DashboardTopBar } from "@/components/layout/dashboard-top-bar";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { HandheldRuntime } from "@/components/layout/handheld-runtime";
+import { appMetadata } from "@/lib/app-metadata";
 import { appVersion } from "@/lib/app-version";
 import { RELEASE_NOTES } from "@/data/release-notes";
 import { DashboardThemeProvider } from "@/components/theme/dashboard-theme-provider";
@@ -39,6 +40,8 @@ import { composeCabinetAddress } from "@/lib/cabinet-address";
 // L'espace dashboard est protégé par connexion et lit des données live en base :
 // jamais de mise en cache statique, chaque visite doit refléter l'état réel.
 export const dynamic = "force-dynamic";
+
+export const metadata = appMetadata;
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   // Contrôle "sûr" en complément du contrôle optimiste du proxy : relit
