@@ -10,6 +10,16 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-telephone-tablette",
+    items: [
+      "Téléphone et tablette : tout le logiciel est repensé pour le doigt, avec une barre du bas, un seul bouton « + » et le reste dans « Plus ».",
+      "Agenda au doigt : glissez pour changer de jour, tenez un rendez-vous pour le déplacer. Une confirmation est toujours demandée.",
+      "Tablette : la liste et la fiche côte à côte, pour les clients comme pour les demandes.",
+      "Le retour du téléphone ferme d’abord la fenêtre ouverte, sans quitter la page.",
+      "Statistiques sur téléphone : les montants ne sont plus coupés à droite.",
+    ],
+  },
+  {
     id: "2026-12-22-horaires",
     items: ["Page de réservation : les horaires au cabinet et à domicile s’affichent séparément quand ils sont différents."],
   },

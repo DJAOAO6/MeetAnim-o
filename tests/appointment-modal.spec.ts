@@ -232,7 +232,8 @@ test("créer un client puis son animal sans quitter le rendez-vous, et enregistr
   expect(animal).toMatchObject({ breed: "Fox Terrier à poil dur", sex: "Mâle", birthDate: "2022-04-15" });
   await page.goto(`/dashboard/clients/${animal.clientId}`, { waitUntil: "networkidle" });
   await expect(page.getByText("Fox Terrier à poil dur").first()).toBeVisible();
-  await expect(page.getByText(/^\d+ ans( et \d+ mois)?$/).first()).toBeVisible();
+  // Espaces insécables : l'âge ne se coupe pas en fin de ligne.
+  await expect(page.getByRole("region", { name: "Milou", exact: true }).getByText(/^\d+\sans(\set\s\d+\smois)?$/).first()).toBeVisible();
 });
 
 test("le centre de gestion filtre, sélectionne et propose les actions du statut", async ({ page }) => {

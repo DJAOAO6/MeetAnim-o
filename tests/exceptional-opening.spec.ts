@@ -150,22 +150,29 @@ test("dans une fermeture ponctuelle, l'agenda propose de rouvrir la sélection p
   const closures = [{ id: "e2e-closure", date: wednesdayId, start: "10:00", end: "15:00", scope: "Tout fermer", reason: "Indisponible" }];
   await sql`UPDATE "BusinessProfile" SET availability = ${JSON.stringify({ ...(row.availability as object), closures, openings: [] })}::jsonb WHERE slug = ${SLUG}`;
 
+  // La date suit le calendrier : un rendez-vous de démonstration peut occuper
+  // 11:00 ce jour-là. On clique dans la première heure libre de la fermeture.
+  const busy = await sql`SELECT start, duration FROM "Appointment" WHERE date = ${wednesdayId}::date`;
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const hour = [11, 12, 13].find((candidate) => busy.every((item) => minutes(item.start as string) >= (candidate + 1) * 60 || minutes(item.start as string) + Number(item.duration) <= candidate * 60));
+  expect(hour, "une heure libre entre 11:00 et 14:00").toBeDefined();
+
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.goto(`/dashboard/agenda?date=${sunday}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(600);
-  await clickColumnAt(page, 11.25, 2);
+  await clickColumnAt(page, hour! + 0.25, 2);
   await menu(page).getByRole("menuitem", { name: "Ouvrir exceptionnellement" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Rouvrir ce créneau" });
   await expect(dialog).toContainText("« Indisponible », de 10:00 à 15:00");
   // La fin de la sélection dépend de la case cliquée : lue sur le bouton.
-  const reopen = dialog.getByRole("button", { name: /^Rouvrir de 11:00 à/ });
+  const reopen = dialog.getByRole("button", { name: new RegExp(`^Rouvrir de ${hour}:00 à`) });
   const selectionEnd = /à (\d{2}:\d{2})/.exec((await reopen.textContent()) ?? "")![1];
   await reopen.click();
-  await expect(page.getByText(/Rouvert de 11:00 à/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`Rouvert de ${hour}:00 à`))).toBeVisible();
 
   const [after] = await sql`SELECT availability FROM "BusinessProfile" WHERE slug = ${SLUG}`;
   const stored = after.availability as { closures: Array<{ start: string; end: string }>; openings: unknown[] };
   expect(stored.openings, "aucune ouverture posée par-dessus").toEqual([]);
-  expect(stored.closures.map((closure) => [closure.start, closure.end])).toEqual([["10:00", "11:00"], [selectionEnd, "15:00"]]);
+  expect(stored.closures.map((closure) => [closure.start, closure.end])).toEqual([["10:00", `${hour}:00`], [selectionEnd, "15:00"]]);
 });

@@ -88,7 +88,8 @@ test("un rendez-vous confirmé d'hier devient réalisé, sa consultation au doss
 
   // La consultation dans la fiche de l'animal.
   await page.goto(`/dashboard/clients/${CLIENT_ID}?animal=${ANIMAL_ID}`);
-  await expect(page.getByText(SERVICE).first()).toBeVisible();
+  // La carte « Dernière séance » reprend la prestation, au doigt seulement : ici, la liste des séances.
+  await expect(page.getByRole("region", { name: "Séances" }).getByText(SERVICE).first()).toBeVisible();
 
   // Dans l'agenda : la mention, et « Client absent — annuler ».
   await page.setViewportSize({ width: 1440, height: 1000 });
