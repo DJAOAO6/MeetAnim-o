@@ -10,6 +10,12 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-ma-journee",
+    items: [
+      "Téléphone et tablette : vos rendez-vous d’aujourd’hui et de demain restent lisibles sans réseau. À activer dans Mon compte, « Garder ma journée sur cet appareil ».",
+    ],
+  },
+  {
     id: "2026-12-22-connexion",
     items: [
       "Connexion : vous restez connecté tant que vous utilisez le logiciel. Il faut se reconnecter après 7 jours sans visite, et au bout de 30 jours dans tous les cas.",
