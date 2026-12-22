@@ -10,6 +10,12 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-application",
+    items: [
+      "Téléphone et tablette : 1002 Pattes s’installe sur l’écran d’accueil et s’ouvre en plein écran. Touchez « Plus », ou votre compte sur tablette, puis « Installer l’application ».",
+    ],
+  },
+  {
     id: "2026-12-22-cloche-menus",
     items: [
       "Téléphone et tablette : la cloche porte un simple point. Le nombre sur le « + » est celui des demandes à traiter.",
