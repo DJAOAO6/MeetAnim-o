@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSessionPayload } from "@/lib/auth/session";
+import { renewedExpiry } from "@/lib/auth/session-renewal";
 import { normalizeModules, type ModuleKey } from "@/lib/modules";
 import { organizationBlockOf, verificationGateOf, type VerificationGate } from "@/lib/organization-status";
 
@@ -28,6 +29,8 @@ export type CurrentUser = {
   /** Annoncer les nouvelles demandes de rendez-vous par le teckel animé. */
   newRequestAnimation: boolean;
   twoFactorEnabled: boolean;
+  /** Session à prolonger (src/lib/auth/session-renewal.ts). */
+  sessionRenewalDue: boolean;
   /**
    * Espace suspendu par la plateforme (ou effacement programmé). Seule une
    * assistance y entre encore, en lecture seule.
@@ -100,6 +103,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     platformAdmin: user.platformAdmin,
     newRequestAnimation: user.newRequestAnimation,
     twoFactorEnabled: user.twoFactorEnabled,
+    sessionRenewalDue: renewedExpiry(session, user.platformAdmin) !== null,
     organizationBlocked,
     verificationGate: verificationGateOf(user.organization),
     assistance: session.impersonator

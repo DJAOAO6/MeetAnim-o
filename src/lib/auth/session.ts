@@ -1,9 +1,9 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { sessionDurationMs } from "@/lib/auth/session-renewal";
 
 const sessionCookieName = "animeo-session";
-export const sessionDurationMs = 7 * 24 * 60 * 60 * 1000;
 
 const pendingTwoFactorCookieName = "animeo-2fa-pending";
 const pendingTwoFactorDurationMs = 10 * 60 * 1000;
@@ -28,10 +28,10 @@ type PendingTwoFactorPayload = {
   userId: string;
 };
 
-async function signPayload<T extends Record<string, unknown>>(payload: T, durationMs: number) {
+async function signPayload<T extends Record<string, unknown>>(payload: T, durationMs: number, issuedAt?: number) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
+    .setIssuedAt(issuedAt)
     .setExpirationTime(Math.floor((Date.now() + durationMs) / 1000))
     .sign(getSecretKey());
 }
@@ -52,13 +52,26 @@ async function verifyPayload<T>(token: string | undefined) {
  * reste sans accès à la base, parce que le proxy l'importe.
  */
 export async function createSession(userId: string, sessionId: string) {
-  const token = await signPayload<SessionPayload>({ userId, sid: sessionId }, sessionDurationMs);
+  await setSessionCookie(await signPayload<SessionPayload>({ userId, sid: sessionId }, sessionDurationMs), new Date(Date.now() + sessionDurationMs));
+}
+
+/**
+ * Prolonge le cookie d'une session. La date d'émission d'origine est gardée :
+ * c'est elle qui est comparée au dernier changement de mot de passe. La
+ * rajeunir rendrait valable un jeton que ce changement venait d'éteindre.
+ */
+export async function extendSession(payload: { userId: string; sid: string; iat: number }, expiresAt: Date) {
+  const token = await signPayload<SessionPayload>({ userId: payload.userId, sid: payload.sid }, expiresAt.getTime() - Date.now(), payload.iat);
+  await setSessionCookie(token, expiresAt);
+}
+
+async function setSessionCookie(token: string, expires: Date) {
   const cookieStore = await cookies();
   cookieStore.set(sessionCookieName, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    expires: new Date(Date.now() + sessionDurationMs),
+    expires,
     path: "/",
   });
 }

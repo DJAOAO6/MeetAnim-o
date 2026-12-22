@@ -206,7 +206,7 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
 
       <Card className="p-5 sm:p-6">
         <h2 className="font-extrabold text-animeo-dark">Appareils connectés</h2>
-        <p className="mt-1 text-sm text-animeo-muted">Les sessions ouvertes avec votre compte. Une session dure 7 jours au plus.</p>
+        <p className="mt-1 text-sm text-animeo-muted">Les sessions ouvertes avec votre compte. {overview.platformAdmin ? "Une session dure 7 jours au plus." : "Une session s’arrête après 7 jours sans visite, et au bout de 30 jours dans tous les cas."}</p>
         <ul className="mt-4 divide-y divide-animeo-border-soft">
           {overview.sessions.map((session, index) => (
             <li key={session.id} className={`${index >= SESSIONS_SHOWN && !allSessions && !session.current ? "handheld:hidden" : ""} flex flex-wrap items-center justify-between gap-2 py-3 text-sm`}>
