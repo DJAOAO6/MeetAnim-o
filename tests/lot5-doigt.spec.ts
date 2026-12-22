@@ -98,7 +98,7 @@ test("mon compte : cinq connexions, le reste sur demande", async ({ page }) => {
     await page.goto("/dashboard/parametres/compte", { waitUntil: "networkidle" });
     const rows = page.getByRole("listitem").filter({ hasText: "Connexion le" }).filter({ visible: true });
     expect(await rows.count()).toBeLessThanOrEqual(6);
-    await expect(page.getByText("Cet appareil")).toBeVisible();
+    await expect(page.getByText("Cet appareil", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: /^Voir les \d+ connexions$/ }).tap();
     expect(await rows.count()).toBeGreaterThan(8);
   } finally {
