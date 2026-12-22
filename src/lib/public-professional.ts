@@ -6,6 +6,7 @@ import { getAvailability, getBusinessProfile } from "@/lib/business-profile-acti
 import { getPublicServices } from "@/lib/services-actions";
 import { getPublicZones } from "@/lib/tours";
 import { formatPublicOpeningHours } from "@/lib/public-hours";
+import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 import { dbForSlug, moduleOpenFor, readDb } from "@/lib/organization";
 import { getPlannedInterventions } from "@/lib/interventions-data";
 import { parisDateId } from "@/lib/paris-time";
@@ -122,7 +123,10 @@ export async function loadPublicProfessional(slug?: string): Promise<PublicProfe
     showHoursPublicly: profile.showHoursPublicly,
     showSocialsPublicly: profile.showSocialsPublicly,
     showPaymentsPublicly: profile.showPaymentsPublicly,
-    openingHours: formatPublicOpeningHours(availability),
+    openingHours: formatPublicOpeningHours(availability, {
+      cabinet: hasCabinet(profile.practiceMode) && profile.cabinetAvailable,
+      home: visitsHomes(profile.practiceMode) && profile.homeAvailable,
+    }),
     availabilityMessage: availability.publicMessage?.trim() || undefined,
     allowMultipleSlots: availability.allowMultipleSlotRequests ?? false,
     hasInterventions,

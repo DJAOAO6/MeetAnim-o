@@ -1,16 +1,12 @@
 import type { AvailabilitySettings } from "@/data/settings";
+import { mergeIntervals, type MinuteInterval } from "@/lib/availability";
+import { minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 
 export type PublicHoursRow = { label: string; hours: string | null };
 
-/**
- * Formate les disponibilités du praticien (AvailabilitySettings.days —
- * façonnées pour le calcul de créneaux réservables, pas pour l'affichage)
- * en lignes "Horaires" lisibles pour la page publique. `hours: null` = jour
- * fermé (aucun créneau actif, cabinet ou domicile). Un jour à créneaux
- * discontinus (pause déjeuner) affiche plusieurs plages séparées par une
- * virgule plutôt que la plus grande étendue, pour ne jamais laisser croire
- * à une continuité qui n'existe pas.
- */
+/** Une journée de la page publique : les deux lieux confondus, puis chacun. */
+export type PublicDayHours = PublicHoursRow & { cabinet: string | null; home: string | null };
+
 export type GroupedHoursRow = { days: string; hours: string };
 
 /** « 09:00 » → « 9 h », « 09:30 » → « 9 h 30 ». */
@@ -42,12 +38,41 @@ export function groupOpeningHours(rows: PublicHoursRow[]): GroupedHoursRow[] {
   });
 }
 
-export function formatPublicOpeningHours(availability: AvailabilitySettings): PublicHoursRow[] {
+/** Les lieux réellement proposés : mode d'exercice et fermeture immédiate compris. */
+export type OfferedPlaces = { cabinet: boolean; home: boolean };
+
+function rangesLabel(slots: { start: string; end: string }[]): string | null {
+  const merged = mergeIntervals(slots.map((slot): MinuteInterval => [timeToMinutes(slot.start), timeToMinutes(slot.end)]));
+  return merged.length > 0 ? merged.map(([start, end]) => `${minutesToTime(start)} – ${minutesToTime(end)}`).join(", ") : null;
+}
+
+/**
+ * Formate les disponibilités du praticien (AvailabilitySettings.days —
+ * façonnées pour le calcul de créneaux réservables, pas pour l'affichage)
+ * en lignes "Horaires" lisibles pour la page publique, au cabinet, à
+ * domicile, et les deux confondus (`hours`). `null` = fermé. Les plages qui
+ * se chevauchent sont fusionnées ; une pause déjeuner reste visible.
+ */
+export function formatPublicOpeningHours(availability: Pick<AvailabilitySettings, "days">, offered: OfferedPlaces = { cabinet: true, home: true }): PublicDayHours[] {
   return availability.days.map((day) => {
-    if (!day.enabled || day.slots.length === 0) return { label: day.label, hours: null };
-    const ranges = [...day.slots]
-      .sort((a, b) => a.start.localeCompare(b.start))
-      .map((slot) => `${slot.start} – ${slot.end}`);
-    return { label: day.label, hours: ranges.join(", ") };
+    const slots = day.enabled ? day.slots : [];
+    const cabinet = offered.cabinet ? slots.filter((slot) => slot.cabinet) : [];
+    const home = offered.home ? slots.filter((slot) => slot.home) : [];
+    return { label: day.label, hours: rangesLabel([...cabinet, ...home]), cabinet: rangesLabel(cabinet), home: rangesLabel(home) };
   });
+}
+
+/**
+ * Horaires à montrer : cabinet et domicile séparés seulement
+ * quand ils diffèrent. Un seul lieu, ou les mêmes horaires : une liste sans titre.
+ */
+export function openingHoursByPlace(rows: PublicDayHours[]): { title: string | null; rows: GroupedHoursRow[] }[] {
+  const cabinet = groupOpeningHours(rows.map((row) => ({ label: row.label, hours: row.cabinet })));
+  const home = groupOpeningHours(rows.map((row) => ({ label: row.label, hours: row.home })));
+  const same = rows.every((row) => row.cabinet === row.home);
+  if (same || cabinet.length === 0 || home.length === 0) {
+    const all = groupOpeningHours(rows);
+    return all.length > 0 ? [{ title: null, rows: all }] : [];
+  }
+  return [{ title: "Consultations au cabinet", rows: cabinet }, { title: "Consultations à domicile", rows: home }];
 }

@@ -1,6 +1,6 @@
 import type { PracticeMode } from "@/lib/practice-mode";
 import type { ServiceArea } from "@/lib/service-area";
-import type { PublicHoursRow } from "@/lib/public-hours";
+import type { PublicDayHours } from "@/lib/public-hours";
 
 export type BookingMode = "CABINET" | "HOME";
 export type PublicAnimalType = "Chien" | "Chat" | "Cheval" | "NAC" | "Petit ruminant";
@@ -115,7 +115,7 @@ export type PublicProfessional = {
   showHoursPublicly: boolean;
   showSocialsPublicly: boolean;
   showPaymentsPublicly: boolean;
-  openingHours: PublicHoursRow[];
+  openingHours: PublicDayHours[];
   /**
    * Message libre écrit par le praticien dans le gestionnaire de
    * disponibilités (« fermé cette semaine », « absence exceptionnelle »).

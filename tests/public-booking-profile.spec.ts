@@ -62,6 +62,35 @@ test.describe("Page publique de réservation — profil professionnel", () => {
     await expect(page.getByRole("heading", { name: "Quelle consultation souhaitez-vous ?" })).toBeVisible();
   });
 
+  test("horaires différents au cabinet et à domicile : chacun sous son titre", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    const [saved] = await sql`SELECT availability, "practiceMode"::text AS mode, "cabinetAvailable", "homeAvailable" FROM "BusinessProfile" WHERE id = ${original!.id}`;
+    const days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"].map((label, index) => ({
+      id: label, label, enabled: index < 6,
+      slots: index === 6 ? [] : [
+        { id: `${label}-d`, start: index === 5 ? "09:00" : "08:00", end: index === 5 ? "16:00" : "19:00", cabinet: false, home: true },
+        ...(index === 0 ? [] : [{ id: `${label}-c`, start: "10:00", end: "19:00", cabinet: true, home: false }]),
+      ],
+    }));
+    await sql`UPDATE "BusinessProfile" SET availability = ${JSON.stringify({ ...(saved.availability as object | null), days })}::jsonb, "practiceMode" = 'BOTH', "cabinetAvailable" = true, "homeAvailable" = true WHERE id = ${original!.id}`;
+    try {
+      await page.goto(`/reserver/${original!.slug}`);
+      const card = page.getByRole("heading", { name: "Horaires" }).locator("..");
+      await expect(card.getByText("Consultations au cabinet", { exact: true })).toBeVisible();
+      await expect(card.getByText("Consultations à domicile", { exact: true })).toBeVisible();
+      await expect(card.getByRole("listitem").filter({ hasText: "Mardi" }), "le lecteur d'écran a les deux lieux").toHaveText("Mardi : au cabinet 10:00 – 19:00, à domicile 08:00 – 19:00");
+      await expect(card.getByText("Mardi au samedi")).toBeVisible();
+      if (process.env.SHOTS) {
+        await card.screenshot({ path: `${process.env.SHOTS}/horaires-1280.png` });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await card.scrollIntoViewIfNeeded();
+        await card.screenshot({ path: `${process.env.SHOTS}/horaires-390.png` });
+      }
+    } finally {
+      await sql`UPDATE "BusinessProfile" SET availability = ${saved.availability === null ? null : JSON.stringify(saved.availability)}::jsonb, "practiceMode" = ${saved.mode}::"PracticeMode", "cabinetAvailable" = ${saved.cabinetAvailable}, "homeAvailable" = ${saved.homeAvailable} WHERE id = ${original!.id}`;
+    }
+  });
+
   test("copier l'adresse affiche un retour visuel", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(`/reserver/${original!.slug}`);

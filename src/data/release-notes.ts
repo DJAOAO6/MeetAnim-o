@@ -10,6 +10,10 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-horaires",
+    items: ["Page de réservation : les horaires au cabinet et à domicile s’affichent séparément quand ils sont différents."],
+  },
+  {
     id: "2026-12-22-secteurs",
     items: [
       "Secteurs : une intervention répétée tient sur une seule fiche, avec toutes ses dates.",

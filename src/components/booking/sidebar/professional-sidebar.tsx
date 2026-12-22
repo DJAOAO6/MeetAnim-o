@@ -10,9 +10,9 @@ import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 import { PAYMENT_METHODS, cleanPaymentMethods } from "@/lib/payment-methods";
 import { PaymentMethodIcon } from "@/components/ui/payment-method-icon";
 import { serviceAreaText } from "@/lib/service-area";
-import { groupOpeningHours } from "@/lib/public-hours";
+import { openingHoursByPlace } from "@/lib/public-hours";
 import { Button } from "@/components/ui/button";
-import { Check, Clock, Copy, Globe, MapPin, Navigation, ShieldCheck, Wallet } from "lucide-react";
+import { Check, Clock, Copy, Globe, House, MapPin, Navigation, ShieldCheck, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
@@ -174,7 +174,8 @@ function AddressPart({ professional, section }: { professional: PublicProfession
 const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
 function HoursPart({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
-  const groups = groupOpeningHours(professional.openingHours);
+  const groups = openingHoursByPlace(professional.openingHours);
+  const split = groups.length > 1;
   return (
     <div className={`p-5 ${partToneClassName(section.tone)}`}>
       <PartTitle section={section} fallback={DEFAULT_TITLES.hours} />
@@ -182,15 +183,27 @@ function HoursPart({ professional, section }: { professional: PublicProfessional
           d'écran : la semaine complète, jour par jour. */}
       <div aria-hidden="true">
         {groups.length > 0 ? (
-          <ul className="space-y-1.5">
-            {groups.map((group) => (
-              <li key={group.days} className="flex items-start gap-2.5 text-sm">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--theme-primary)]" />
-                <span className="min-w-0 flex-1 font-semibold text-animeo-dark">{group.days}</span>
-                <span className="shrink-0 text-right font-semibold text-animeo-dark">{group.hours}</span>
-              </li>
+          <div className="space-y-4">
+            {groups.map(({ title, rows }) => (
+              <div key={title ?? "tous"}>
+                {title ? (
+                  <p className="mb-1.5 flex items-center gap-2.5 text-sm font-[700] text-[var(--booking-ink)]">
+                    {title === "Consultations au cabinet" ? <MapPin className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" /> : <House className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" />}
+                    {title}
+                  </p>
+                ) : null}
+                <ul className="space-y-1.5">
+                  {rows.map((row) => (
+                    <li key={row.days} className={`flex items-start gap-2.5 text-sm ${title ? "pl-6.5" : ""}`}>
+                      {title ? null : <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--theme-primary)]" />}
+                      <span className="min-w-0 flex-1 font-semibold text-animeo-dark">{row.days}</span>
+                      <span className="max-w-[60%] shrink-0 text-right font-semibold tabular-nums text-animeo-dark">{row.hours}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         ) : (
           <p className="text-sm text-animeo-muted">Aucun horaire d’ouverture cette semaine.</p>
         )}
@@ -208,7 +221,7 @@ function HoursPart({ professional, section }: { professional: PublicProfessional
         ) : null}
       </div>
       <ul className="sr-only">
-        {professional.openingHours.map((row) => <li key={row.label}>{row.label} : {row.hours ?? "fermé"}</li>)}
+        {professional.openingHours.map((row) => <li key={row.label}>{row.label} : {split && row.hours ? `au cabinet ${row.cabinet ?? "fermé"}, à domicile ${row.home ?? "fermé"}` : row.hours ?? "fermé"}</li>)}
       </ul>
     </div>
   );
