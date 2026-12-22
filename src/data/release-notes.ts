@@ -10,6 +10,12 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-connexion",
+    items: [
+      "Connexion : vous restez connecté tant que vous utilisez le logiciel. Il faut se reconnecter après 7 jours sans visite, et au bout de 30 jours dans tous les cas.",
+    ],
+  },
+  {
     id: "2026-12-22-application",
     items: [
       "Téléphone et tablette : 1002 Pattes s’installe sur l’écran d’accueil et s’ouvre en plein écran. Touchez « Plus », ou votre compte sur tablette, puis « Installer l’application ».",
