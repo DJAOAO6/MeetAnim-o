@@ -53,7 +53,7 @@ export function PhoneMoreSheet({ onClose, remindersInBar }: {
                     href={href}
                     onClick={onClose}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[20px] px-1 text-center text-[13px] font-semibold transition max-[359px]:px-0 max-[359px]:text-xs ${active ? "bg-[var(--theme-sidebar-active-bg)] text-[var(--theme-sidebar-active-text)]" : "bg-animeo-soft text-animeo-dark"}`}
+                    className={`flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[20px] px-1 text-center text-[13px] font-semibold transition max-[359px]:px-0 max-[359px]:text-[11.5px] max-[359px]:tracking-tight ${active ? "bg-[var(--theme-sidebar-active-bg)] text-[var(--theme-sidebar-active-text)]" : "bg-animeo-soft text-animeo-dark"}`}
                   >
                     <TileIcon aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
                     <span className="max-w-full truncate">{label}</span>
