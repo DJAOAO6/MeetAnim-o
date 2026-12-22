@@ -30,8 +30,6 @@ type AnimalRecordProps = {
   onPhotoChange: (photo: string | null) => void;
   onAnimalUpdated: (animal: Animal) => void;
   onAnimalDeleted: (animalId: string) => void;
-  /** Glissé entre la fiche et les séances (téléphone : le prochain rappel, A15). */
-  afterIdentity?: ReactNode;
 };
 
 /**
@@ -39,7 +37,7 @@ type AnimalRecordProps = {
  * qui il est, sa santé, puis ses séances — chacune avec son compte rendu et
  * sa facture.
  */
-export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted, afterIdentity }: AnimalRecordProps) {
+export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted }: AnimalRecordProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -77,8 +75,8 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
   const sessionAppointments = new Set(animal.consultations.map((consultation) => consultation.appointmentId).filter(Boolean));
 
   return (
-    <div className={`space-y-6 ${deleting ? "opacity-60" : ""}`}>
-      <section id="fiche-identite" aria-labelledby="animal-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white">
+    <div className={`space-y-6 handheld:contents handheld:space-y-0 ${deleting ? "opacity-60" : ""}`}>
+      <section id="fiche-identite" aria-labelledby="animal-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white handheld:order-2 handheld:rounded-xl handheld:border-0">
         <div className="flex items-start gap-3 p-4 sm:gap-4 sm:p-5">
           <button type="button" onClick={() => photoInputRef.current?.click()} aria-label={photo ? `Remplacer la photo ${deNom(animal.name)}` : `Ajouter une photo ${deNom(animal.name)}`} className="group relative shrink-0 rounded-full">
             <SpeciesAvatar species={animal.species} name={animal.name} photo={photo} size={72} className="max-sm:h-14! max-sm:w-14!" />
@@ -91,26 +89,26 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
             <h2 id="animal-title" className="text-xl font-semibold text-animeo-dark">{animal.name}</h2>
             <p className="mt-0.5 text-sm text-animeo-muted">{[animal.species, animal.breed].filter(Boolean).join(" · ")}</p>
             {facts.length > 0 ? (
-              <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-animeo-dark">
+              <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-animeo-dark handheld:block">
                 {facts.map((fact, index) => (
-                  <span key={fact} className="inline-flex gap-x-1.5">
-                    {index > 0 ? <span aria-hidden="true" className="text-animeo-subtle">·</span> : null}
-                    <span>{fact}</span>
+                  <span key={fact} className="inline-flex gap-x-1.5 handheld:inline">
+                    <span>{fact.replace(/(\d) (?=\S)/g, "$1\u00a0")}</span>{" "}
+                    {index < facts.length - 1 ? <span aria-hidden="true" className="text-animeo-subtle">· </span> : null}
                   </span>
                 ))}
               </p>
             ) : null}
             {animal.place ? <p className="mt-1 text-sm text-animeo-muted">Vit au {animal.place.name}, {animal.place.city}</p> : null}
           </div>
-          <div className="flex shrink-0 items-center gap-1 max-sm:flex-col">
-            <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche ${deNom(animal.name)}`} icon={<Pencil aria-hidden="true" className="h-4 w-4" />}>
-              <span className="max-sm:sr-only">Modifier</span>
+          <div className="flex shrink-0 items-center gap-1 handheld:-mr-2 handheld:gap-0">
+            <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche ${deNom(animal.name)}`} icon={<Pencil aria-hidden="true" className="h-4 w-4 handheld:h-5 handheld:w-5" />} className="handheld:w-11 handheld:border-0 handheld:bg-transparent handheld:px-0">
+              <span className="handheld:sr-only">Modifier</span>
             </Button>
-            <ActionMenuButton label={`Plus d’actions pour ${animal.name}`} items={menu} />
+            <ActionMenuButton label={`Plus d’actions pour ${animal.name}`} items={menu} className="handheld:[&>button]:border-0 handheld:[&>button]:bg-transparent" />
           </div>
         </div>
 
-        <dl className="grid border-t border-animeo-border-soft sm:grid-cols-2">
+        <dl className="grid border-t border-animeo-border-soft sm:grid-cols-2 handheld:mx-4 handheld:block handheld:divide-y handheld:divide-animeo-border-soft">
           <HealthField label="Antécédents" value={animal.history} />
           <HealthField label="Pathologies, sensibilités" value={animal.conditions} />
           <HealthField label="Traitements" value={animal.treatments} />
@@ -118,9 +116,7 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
         </dl>
       </section>
 
-      {afterIdentity}
-
-      <section id="fiche-seances" aria-labelledby="sessions-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white">
+      <section id="fiche-seances" aria-labelledby="sessions-title" className="scroll-mt-32 rounded-lg border border-animeo-border bg-white handheld:order-5 handheld:scroll-mt-[calc(var(--page-bar-h)+0.75rem)] handheld:rounded-xl handheld:border-0">
         <div className="border-b border-animeo-border-soft px-4 py-3 sm:px-5">
           <h2 id="sessions-title" className="text-base font-semibold text-animeo-dark">
             Séances{animal.consultations.length > 0 ? <span className="ml-1.5 font-normal text-animeo-muted">{animal.consultations.length}</span> : null}
@@ -177,9 +173,9 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
 function HealthField({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
   const filled = value.trim() !== "";
   return (
-    <div className={`border-animeo-border-soft px-4 py-3 sm:px-5 max-sm:border-t max-sm:first:border-t-0 sm:[&:nth-child(n+3)]:border-t sm:odd:border-r ${highlight && filled ? "bg-animeo-warning-soft/60" : ""}`}>
-      <dt className={`text-xs font-medium ${highlight && filled ? "text-animeo-warning" : "text-animeo-muted"}`}>{label}</dt>
-      <dd className={`mt-1 whitespace-pre-line text-sm ${filled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{filled ? value : "Rien de noté"}</dd>
+    <div className={`border-animeo-border-soft px-4 py-3 sm:px-5 max-sm:border-t max-sm:first:border-t-0 sm:[&:nth-child(n+3)]:border-t sm:odd:border-r handheld:flex handheld:flex-wrap handheld:items-baseline handheld:justify-between handheld:gap-x-4 handheld:border-x-0! handheld:px-0 ${highlight && filled ? "bg-animeo-warning-soft/60 handheld:-mx-2 handheld:rounded-lg handheld:px-2" : ""}`}>
+      <dt className={`text-xs font-medium handheld:text-[15px] handheld:font-normal ${highlight && filled ? "text-animeo-warning" : "text-animeo-muted"}`}>{label}</dt>
+      <dd className={`mt-1 whitespace-pre-line text-sm handheld:mt-0 handheld:min-w-0 handheld:text-[15px] handheld:[overflow-wrap:anywhere] ${filled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{filled ? value : "Rien de noté"}</dd>
     </div>
   );
 }

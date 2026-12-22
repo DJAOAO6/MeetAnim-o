@@ -53,13 +53,13 @@ export function DayDetailPanel({ date, appointments: allAppointments, tours, ava
           <p className="text-xs font-medium text-animeo">Détail du jour</p>
           <h3 className="mt-1 text-sm font-black text-animeo-dark">{formatDayTitle(date)}</h3>
           <p className="mt-0.5 text-xs font-bold text-animeo-muted">
-            {agenda.isClosed ? "Journée fermée" : `${agenda.count} rendez-vous`}
+            {agenda.isClosed ? `Journée fermée${agenda.count > 0 ? `, ${agenda.count} rendez-vous` : ""}` : `${agenda.count} rendez-vous`}
           </p>
         </div>
         <CloseButton onClick={onClose} label="Fermer le détail du jour" className="-mr-1 -mt-1" />
       </div>
 
-      {agenda.isClosed ? (
+      {agenda.isClosed && agenda.items.length === 0 ? (
         <p className="mt-4 text-sm text-animeo-muted">Aucun rendez-vous : le cabinet est fermé ce jour-là.</p>
       ) : agenda.items.length === 0 ? (
         <p className="mt-4 text-sm text-animeo-muted">Aucun rendez-vous prévu ce jour-là.</p>

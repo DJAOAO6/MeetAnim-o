@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ChevronLeft, UsersRound } from "lucide-react";
 import { MergeClientsModal } from "@/components/clients/merge-clients-modal";
+import { HandheldBackBar } from "@/components/layout/handheld-back-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { mergePreviewAction, type MergeSide } from "@/lib/clients-actions";
@@ -79,11 +80,14 @@ export function DuplicatePairs({ pairs }: { pairs: DuplicatePairView[] }) {
 
   return (
     <>
+      <HandheldBackBar title="Doublons à vérifier" href="/dashboard/clients" backLabel="Retour aux clients" />
+      <div className="contents handheld:[&_h1]:hidden handheld:[&>a]:hidden handheld:[&>header]:mb-3">
       <Link href="/dashboard/clients" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-animeo-muted transition hover:text-animeo-dark sm:min-h-0">
         <ChevronLeft aria-hidden="true" className="h-4 w-4" />
         Clients
       </Link>
       <PageHeader title="Doublons à vérifier" description="Des fiches qui semblent être le même client. Fusionnez-les, ou écartez la paire si ce sont deux personnes." />
+      </div>
 
       <section aria-label="Doublons à vérifier" className="space-y-3">
         {visible.length === 0 ? (

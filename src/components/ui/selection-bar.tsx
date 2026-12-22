@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
  *   à sa place (`inline`, carte). Téléphone : posée au-dessus de la barre
  *   d'onglets ; la page prévoit un dégagement (SelectionBarSpacer).
  */
-export function SelectionBar({ count, noun, plural, detail, onClear, children, placement = "sticky", testId }: {
+export function SelectionBar({ count, noun, plural, detail, onClear, children, placement = "sticky", narrow = false, testId }: {
   count: number;
   /** « client », « rappel » : accordé selon le nombre. */
   noun: string;
@@ -27,6 +27,8 @@ export function SelectionBar({ count, noun, plural, detail, onClear, children, p
   /** Actions de la page, l'action principale en dernier. */
   children?: ReactNode;
   placement?: "sticky" | "inline";
+  /** Sur tablette au doigt, la liste est une colonne étroite : deux rangées, icônes seules. */
+  narrow?: boolean;
   testId?: string;
 }) {
   const many = count > 1;
@@ -41,15 +43,15 @@ export function SelectionBar({ count, noun, plural, detail, onClear, children, p
       aria-label="Sélection"
       data-testid={testId}
       data-selection-bar={placement === "sticky" ? "" : undefined}
-      className={`z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] md:justify-between md:px-4 md:py-3 ${position}`}
+      className={`z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] md:justify-between md:px-4 md:py-3 ${position} ${narrow ? "md:handheld:flex-wrap md:handheld:px-3 md:handheld:py-2" : ""}`}
     >
       <p className="min-w-0 flex-1 truncate text-sm font-medium md:flex-none md:text-base">
         {count} {many ? (plural ?? `${noun}s`) : noun} sélectionné{many ? "s" : ""}
         {detail ? <span className="font-normal text-white/80"> · {detail}</span> : null}
       </p>
       <div className="flex shrink-0 flex-wrap justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onClear} aria-label="Désélectionner" icon={<X aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
-          <span className="max-md:hidden">Désélectionner</span>
+        <Button type="button" variant="secondary" onClick={onClear} aria-label="Désélectionner" icon={<X aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3 handheld:min-w-11">
+          <span className={`max-md:hidden ${narrow ? "md:handheld:hidden" : ""}`}>Désélectionner</span>
         </Button>
         {children}
       </div>

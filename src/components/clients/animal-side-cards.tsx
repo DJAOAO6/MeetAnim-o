@@ -24,7 +24,7 @@ export function AnimalSideCards({ animal, onScheduleReminder, showReminder = tru
   if (!showReminder) return null;
   const planned = animal.reminder.date !== "-";
   return (
-    <section aria-labelledby={titleId} className="rounded-lg border border-animeo-border bg-white">
+    <section aria-labelledby={titleId} className="rounded-lg border border-animeo-border bg-white handheld:rounded-xl handheld:border-0">
       <div className="flex items-start gap-3 px-4 py-3">
         <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${planned ? "bg-animeo-warning-soft text-animeo-warning" : "bg-animeo-bg text-animeo-muted"}`}>
           <Bell aria-hidden="true" className="h-4 w-4" />
@@ -36,7 +36,7 @@ export function AnimalSideCards({ animal, onScheduleReminder, showReminder = tru
         </div>
       </div>
       <div className="border-t border-animeo-border-soft px-4 py-3">
-        <Button type="button" variant="secondary" size="sm" onClick={onScheduleReminder} className="w-full max-sm:min-h-11">
+        <Button type="button" variant="secondary" size="sm" onClick={onScheduleReminder} className="w-full max-sm:min-h-11 handheld:min-h-12">
           Programmer un rappel
         </Button>
       </div>

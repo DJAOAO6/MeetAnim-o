@@ -110,6 +110,13 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 6. **La fiche est une feuille du bas** (`useBottomSheet`) : tirée vers le haut pour tout voir, vers le bas pour fermer. Trois boutons en tête : Appeler, Itinéraire (domicile) ou Fiche client (cabinet), Modifier.
 7. **Accueil** : prochaine visite, demandes (2 sur téléphone, 3 sur tablette, « Accepter » avec confirmation), suite de la journée, relances. Les blocs équivalents de l'accueil sont masqués au doigt.
 
+## 7 quater. Clients et fiches au doigt (lot 3)
+
+1. **Liste** : titre et nombre dans la barre, recherche et filtres dessous, lignes d'au moins 68 px entièrement cliquables. « Sélectionner » et « Importer » dans le « ⋯ ».
+2. **Fiche, dans l'ordre d'une visite** : Appeler et Itinéraire, animaux, dernière séance, animal, coordonnées, rappel, documents, séances. Le rendez-vous est dans le « + » ; « Modifier les coordonnées » en tête du « ⋯ ». Une action impossible (pas de téléphone, pas d'adresse) n'est pas affichée.
+3. **Tablette : liste et fiche côte à côte.** La liste vit dans l'emplacement parallèle `clients/@liste` : elle garde sa recherche et son défilement d'une fiche à l'autre, et un seul retour ramène à la liste. Fiche ouverte directement : la liste n'est lue que si l'écran est une tablette (RGPD-08).
+4. **Barre de retour** (`HandheldBackBar`) pour toute page ouverte depuis une autre.
+
 ## 8. États obligatoires
 
 Chaque écran refait montre : chargement, vide (avec l'action pour en sortir), erreur (avec quoi faire), contenu long (noms à 40 caractères, 500 clients), droits limités (secrétariat, module fermé, sans Finances). Chaque contrôle montre : repos, survol, focus visible (contour 2 px), appui, désactivé, sélectionné.

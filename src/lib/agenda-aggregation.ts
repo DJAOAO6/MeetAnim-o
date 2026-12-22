@@ -41,8 +41,6 @@ export function dateId(date: Date): string {
  */
 export function getDayAgenda(date: Date, appointments: Appointment[], tours: Tour[], availability: AvailabilitySettings): DayAgenda {
   const { open } = getDayAvailability(date, availability);
-  if (!open) return { items: [], count: 0, isClosed: true };
-
   const id = dateId(date);
   const weekday = weekdayLabelFor(date);
   const items: DayItem[] = [];
@@ -61,7 +59,9 @@ export function getDayAgenda(date: Date, appointments: Appointment[], tours: Tou
     });
   }
 
-  for (const tour of tours) {
+  // Jour fermé : une intervention répétée n'y passe pas, mais un rendez-vous
+  // posé quand même reste visible.
+  for (const tour of open ? tours : []) {
     if (tour.status !== "Active") continue;
     if (!tourRunsOnDate(tour, id, weekday)) continue;
     items.push({
@@ -77,7 +77,7 @@ export function getDayAgenda(date: Date, appointments: Appointment[], tours: Tou
 
   items.sort((a, b) => a.start.localeCompare(b.start));
 
-  return { items, count: items.length, isClosed: false };
+  return { items, count: items.length, isClosed: !open };
 }
 
 function extractCity(location: string): string | null {

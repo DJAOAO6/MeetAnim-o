@@ -137,7 +137,9 @@ test("sur mobile (390 px), la loupe ouvre la même recherche en plein écran", a
   await page.waitForURL(`**/dashboard/clients/${CLIENT_ID}`);
   await expect(dialog, "refermée après le choix").toHaveCount(0);
 
-  // Échap referme et rend le focus à la loupe.
+  // Échap referme et rend le focus à la loupe (la fiche au doigt n'a plus la
+  // barre du haut depuis le lot 3 du chantier téléphone : retour à l'accueil).
+  await page.goto("/dashboard");
   await page.getByRole("button", { name: "Rechercher un client, un animal" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

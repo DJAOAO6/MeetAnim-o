@@ -14,6 +14,7 @@ import { MergeClientsModal } from "@/components/clients/merge-clients-modal";
 import { ReminderScheduleModal, type ReminderFormValue } from "@/components/reminders/reminder-schedule-modal";
 import { PageHeader } from "@/components/layout/page-header";
 import { Archive, ArchiveRestore, ChevronLeft, Download, FilePlus, Mail, MapPin, Merge, Navigation, PawPrint, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { HandheldBackBar } from "@/components/layout/handheld-back-bar";
 import { usePageActions } from "@/components/layout/page-actions";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import { archiveConfirmationMessage, archivedOnLabel, CLIENT_ERASURE_EFFECTS } f
 import { toTelHref } from "@/lib/phone";
 import { saveReminderAction } from "@/lib/reminders-actions";
 import { notify } from "@/lib/notify";
-import type { Animal, Client, ClientDocument } from "@/data/clients";
+import type { Animal, Client, ClientDocument, Consultation } from "@/data/clients";
 import { hasModule } from "@/lib/modules";
 import { deNom, pluralizeAnimals } from "@/lib/format";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
@@ -234,12 +235,9 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
     { id: "add-animal", label: "Ajouter un animal", icon: <PawPrint aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setAddingAnimal(true) },
     { id: "add-document", label: "Ajouter un document", icon: <FilePlus aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setAddingDocument(true) },
   ]);
-  const sections = [
-    { id: "fiche-identite", label: "Identité" },
-    { id: "fiche-seances", label: `Séances · ${selectedAnimal?.consultations.length ?? 0}` },
-    { id: "fiche-documents", label: `Documents · ${documents.length}` },
-    ...(showReminder ? [{ id: "fiche-rappel", label: "Rappel" }] : []),
-  ];
+  // Du plus récent au plus ancien ; une séance annulée ne dit rien de l'animal.
+  const lastSession = selectedAnimal?.consultations.find((consultation) => consultation.status !== "Annulé");
+  const directions = clientInfo.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(clientInfo.address)}` : null;
 
   const moreActions: ActionMenuItem[] = [
     clientInfo.archivedAt
@@ -255,30 +253,39 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
 
   return (
     <>
-      <Link href="/dashboard/clients" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-animeo-muted transition hover:text-animeo-dark sm:min-h-0">
-        <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-        Clients
-      </Link>
+      {/* Au doigt (chantier téléphone et tablette, lot 3) : le nom et le
+          retour sur une rangée, puis de quoi appeler et s'y rendre. */}
+      <HandheldBackBar title={fullName} href="/dashboard/clients" backLabel="Retour aux clients" backClassName="md:hidden">
+        <ActionMenuButton
+          label={`Plus d’actions pour ${fullName}`}
+          variant="quiet"
+          items={[
+            { label: "Modifier les coordonnées", icon: <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setEditingClient(true) },
+            ...moreActions,
+          ]}
+        />
+      </HandheldBackBar>
+      {phoneHref || directions ? (
+        <div className="mb-3 mt-1 hidden auto-cols-fr grid-flow-col gap-2 handheld:grid" data-testid="client-quick-actions">
+          {phoneHref ? <a href={phoneHref} className={quickActionClassName}><Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Appeler</a> : null}
+          {directions ? <a href={directions} target="_blank" rel="noopener noreferrer" className={quickActionClassName}><Navigation aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Itinéraire</a> : null}
+        </div>
+      ) : null}
 
-      <PageHeader
-        title={fullName}
-        description={`${capitalizeFirst(pluralizeAnimals(animals.length))} · ${clientInfo.status === "Actif" ? "client actif" : "client inactif"}`}
-      />
+      <div className="contents handheld:hidden">
+        <Link href="/dashboard/clients" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-animeo-muted transition hover:text-animeo-dark sm:min-h-0">
+          <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+          Clients
+        </Link>
 
-      {/* A15 : sur téléphone, les trois gestes d'une fiche ouverte sur le
-          terrain, en tête et à portée de pouce. */}
-      <div className="-mt-3 mb-4 grid grid-cols-3 gap-2 md:hidden" data-testid="client-quick-actions">
-        {phoneHref ? (
-          <a href={phoneHref} className={quickActionClassName}><Phone aria-hidden="true" className="h-4 w-4" />Appeler</a>
-        ) : <span aria-disabled="true" className={`${quickActionClassName} opacity-50`}><Phone aria-hidden="true" className="h-4 w-4" />Appeler</span>}
-        {clientInfo.address ? (
-          <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(clientInfo.address)}`} target="_blank" rel="noopener noreferrer" className={quickActionClassName}><Navigation aria-hidden="true" className="h-4 w-4" />Itinéraire</a>
-        ) : <span aria-disabled="true" className={`${quickActionClassName} opacity-50`}><Navigation aria-hidden="true" className="h-4 w-4" />Itinéraire</span>}
-        <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />} aria-label="Nouveau rendez-vous" className="px-2">RDV</Button>
+        <PageHeader
+          title={fullName}
+          description={`${capitalizeFirst(pluralizeAnimals(animals.length))} · ${clientInfo.status === "Actif" ? "client actif" : "client inactif"}`}
+        />
       </div>
 
       {clientInfo.archivedAt ? (
-        <div role="status" className="mb-6 flex flex-col gap-3 rounded-lg border border-animeo-border bg-animeo-bg px-4 py-3 text-sm text-animeo-dark sm:flex-row sm:items-center sm:justify-between">
+        <div role="status" className="mb-6 flex flex-col gap-3 rounded-lg handheld:mb-3 handheld:rounded-xl border border-animeo-border bg-animeo-bg px-4 py-3 text-sm text-animeo-dark sm:flex-row sm:items-center sm:justify-between">
           <p>
             <strong className="font-semibold">{archivedOnLabel(clientInfo.archivedAt)}.</strong>{" "}
             Il n’apparaît plus dans la liste, la recherche, la carte ni les relances. Son historique est conservé.
@@ -290,14 +297,14 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
       ) : null}
 
       {/* Les coordonnées et ce qu'on fait de la fiche, sur une seule bande. */}
-      <section aria-label="Coordonnées" className="mb-6 flex flex-col gap-4 rounded-lg max-md:flex-row max-md:items-start max-md:justify-between border border-animeo-border bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+      <section aria-label="Coordonnées" className="mb-6 flex flex-col gap-4 rounded-lg handheld:hidden border border-animeo-border bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <ul className="flex min-w-0 flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
           <ContactItem icon={<Phone aria-hidden="true" className="h-4 w-4" />} label="Téléphone" value={clientInfo.phone} href={toTelHref(clientInfo.phone) ?? undefined} />
           <ContactItem icon={<Mail aria-hidden="true" className="h-4 w-4" />} label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
           <ContactItem icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label="Adresse" value={clientInfo.address} />
         </ul>
-        <div className="flex shrink-0 items-center gap-2 max-md:flex-col">
-          <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />} className="handheld:hidden">
+        <div className="flex shrink-0 items-center gap-2">
+          <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}>
             Nouveau rendez-vous
           </Button>
           <Button type="button" variant="secondary" onClick={() => setEditingClient(true)} icon={<Pencil aria-hidden="true" className="h-4 w-4" />} aria-label={`Modifier les coordonnées ${deNom(fullName)}`}>
@@ -308,7 +315,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
       </section>
 
       {/* Un onglet par animal : la fiche suit l'animal choisi. */}
-      <div className="mb-6 flex items-end gap-3 border-b border-animeo-border">
+      <div className={`mb-6 flex items-end gap-3 border-b border-animeo-border handheld:mb-3 ${animals.length === 1 ? "handheld:hidden" : ""}`}>
         {animals.length > 0 ? (
           <Tabs
             label="Animaux"
@@ -329,18 +336,13 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
         </Button>
       </div>
 
-      {/* A15 : sur téléphone, la fiche est longue — un sommaire reste en haut. */}
-      {selectedAnimal ? (
-        <nav aria-label="Sections de la fiche" className="sticky top-16 z-20 -mx-4 -mt-4 mb-4 flex gap-5 overflow-x-auto border-b border-animeo-border bg-animeo-bg px-4 text-sm md:hidden">
-          {sections.map((section) => (
-            <a key={section.id} href={`#${section.id}`} className="flex min-h-11 shrink-0 items-center whitespace-nowrap text-animeo-muted hover:text-animeo-dark">{section.label}</a>
-          ))}
-        </nav>
-      ) : null}
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      {/* Au doigt, une seule colonne, dans l'ordre d'une visite : la dernière
+          séance, l'animal, les coordonnées, puis rappel, documents et
+          séances. `contents` et `order` : rien n'est dessiné deux fois. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px] handheld:flex handheld:flex-col handheld:items-stretch handheld:gap-3">
+        {lastSession ? <LastSessionCard session={lastSession} count={selectedAnimal?.consultations.length ?? 0} /> : null}
         {selectedAnimal ? (
-          <div role="tabpanel" id={`animal-panel-${selectedAnimal.id}`} aria-labelledby={`animal-tab-${selectedAnimal.id}`} className="min-w-0">
+          <div role="tabpanel" id={`animal-panel-${selectedAnimal.id}`} aria-labelledby={`animal-tab-${selectedAnimal.id}`} className="min-w-0 handheld:contents">
             <AnimalRecord
               key={selectedAnimal.id}
               animal={selectedAnimal}
@@ -352,15 +354,10 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
               onPhotoChange={(photo) => updateAnimalPhoto(selectedAnimal.id, photo)}
               onAnimalUpdated={handleAnimalUpdated}
               onAnimalDeleted={handleAnimalDeleted}
-              afterIdentity={showReminder ? (
-                <div id="fiche-rappel" className="scroll-mt-32 md:hidden">
-                  <AnimalSideCards animal={selectedAnimal} onScheduleReminder={() => setSchedulingReminder(true)} titleId="animal-reminder-title-phone" />
-                </div>
-              ) : null}
             />
           </div>
         ) : (
-          <div className="rounded-lg border border-animeo-border bg-white p-8 text-center">
+          <div className="rounded-lg border border-animeo-border bg-white p-8 text-center handheld:order-2 handheld:rounded-xl handheld:border-0">
             <p className="font-semibold text-animeo-dark">Aucun animal associé à ce client.</p>
             <div className="mt-4 flex justify-center">
               <Button type="button" variant="secondary" onClick={() => setAddingAnimal(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>Ajouter un animal</Button>
@@ -368,12 +365,25 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
           </div>
         )}
 
-        <aside className="grid min-w-0 grid-cols-1 gap-6 xl:sticky xl:top-[calc(var(--content-top)+0.5rem)]" aria-label="Documents et rappel">
-          <div id="fiche-documents" className="scroll-mt-32">
+        <section aria-label="Coordonnées" className="order-3 hidden rounded-xl bg-animeo-surface px-4 py-1 handheld:block" data-testid="client-contact-card">
+          <ul className="divide-y divide-animeo-border-soft">
+            <ContactRow icon={<Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} label="Téléphone" value={clientInfo.phone} href={phoneHref} />
+            <ContactRow icon={<Mail aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
+            <ContactRow icon={<MapPin aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} label="Adresse" value={clientInfo.address} />
+            {!clientInfo.phone && !clientInfo.email && !clientInfo.address ? (
+              <li>
+                <button type="button" onClick={() => setEditingClient(true)} className="flex min-h-12 w-full items-center text-left text-[15px] font-semibold text-[var(--theme-sidebar-active-text)]">Ajouter ses coordonnées</button>
+              </li>
+            ) : null}
+          </ul>
+        </section>
+
+        <aside className="grid min-w-0 grid-cols-1 gap-6 xl:sticky xl:top-[calc(var(--content-top)+0.5rem)] handheld:order-4 handheld:gap-3" aria-label="Documents et rappel">
+          <div className="handheld:order-2">
             <ClientDocumentsCard controller={documentsController} animals={animals} consultationLabels={consultationLabels} selectedAnimalId={selectedAnimal?.id} adding={addingDocument} onAddingChange={setAddingDocument} />
           </div>
           {selectedAnimal ? (
-            <div className="max-md:hidden">
+            <div className="handheld:order-1 handheld:empty:hidden">
               <AnimalSideCards animal={selectedAnimal} onScheduleReminder={() => setSchedulingReminder(true)} showReminder={showReminder} />
             </div>
           ) : null}
@@ -442,7 +452,39 @@ function ContactItem({ icon, label, value, href }: { icon: React.ReactNode; labe
   );
 }
 
-const quickActionClassName = "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-animeo-border bg-animeo-surface px-2 text-sm font-medium text-animeo-dark transition hover:border-animeo";
+/** Ligne de la carte des coordonnées, au doigt : toute la ligne appelle ou écrit. */
+function ContactRow({ icon, label, value, href }: { icon: React.ReactNode; label: string; value: string; href?: string }) {
+  if (!value) return null;
+  const content = (
+    <>
+      <span className="shrink-0 text-animeo-dark">{icon}</span>
+      <span className="sr-only">{label} :</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+    </>
+  );
+  const rowClassName = "flex min-h-12 items-center gap-3 py-2.5 text-[15px] text-animeo-dark";
+  return <li>{href ? <a href={href} className={`${rowClassName} active:bg-animeo-bg`}>{content}</a> : <p className={rowClassName}>{content}</p>}</li>;
+}
+
+/** Ce qui s'est passé la dernière fois, avant de frapper à la porte. */
+function LastSessionCard({ session, count }: { session: Consultation; count: number }) {
+  return (
+    <section aria-labelledby="last-session-title" className="order-1 hidden rounded-xl bg-animeo-surface p-4 handheld:block" data-testid="last-session">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="last-session-title" className="shrink-0 text-base font-semibold text-animeo-dark">Dernière séance</h2>
+        <p className="text-sm text-animeo-muted">{session.date}</p>
+      </div>
+      <p className={`mt-2 whitespace-pre-line text-[15px] ${session.summary ? "line-clamp-5 text-animeo-dark" : "text-animeo-muted"}`}>{session.summary || session.service}</p>
+      {count > 1 || (session.summary?.length ?? 0) > 200 ? (
+        <a href="#fiche-seances" className="mt-3.5 flex min-h-12 items-center justify-center rounded-lg bg-[var(--theme-sidebar-active-bg)] px-3 text-[15px] font-semibold text-[var(--theme-sidebar-active-text)] transition active:scale-[0.98]">
+          {count > 1 ? `Toutes les séances (${count})` : "Lire la suite"}
+        </a>
+      ) : null}
+    </section>
+  );
+}
+
+const quickActionClassName = "flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--theme-sidebar-active-bg)] px-2 text-[15px] font-semibold text-[var(--theme-sidebar-active-text)] transition active:scale-[0.98]";
 
 function capitalizeFirst(text: string): string {
   return text.charAt(0).toLocaleUpperCase("fr-FR") + text.slice(1);

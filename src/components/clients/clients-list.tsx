@@ -4,9 +4,11 @@ import { candidateWords, queryWords, scoreMatch } from "@/lib/fuzzy-match";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { HandheldPageBar } from "@/components/layout/handheld-page-bar";
 import { usePageActions } from "@/components/layout/page-actions";
+import { useOpenedClientId } from "@/components/clients/use-opened-client";
 import { ActionMenuButton } from "@/components/ui/action-menu";
-import { ChevronRight, FolderArchive, Plus, Trash2, Upload, UserPlus, Users } from "lucide-react";
+import { ChevronRight, FolderArchive, ListChecks, Plus, Trash2, Upload, UserPlus, Users } from "lucide-react";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { NewClientModal } from "@/components/clients/new-client-modal";
 import { ClientImportModal } from "@/components/clients/client-import-modal";
@@ -53,6 +55,8 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
   const currentUser = useCurrentUser();
   const canDelete = hasPermission(currentUser, "DELETE_CLIENTS");
   const router = useRouter();
+  // Sur tablette, la liste reste à côté de la fiche ouverte.
+  const openedId = useOpenedClientId() ?? null;
 
   const [localClients, setLocalClients] = useState(clients);
   // Les créations/suppressions individuelles s'appliquent en optimiste sur
@@ -256,19 +260,45 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
     router.push(`/dashboard/clients/${client.id}`);
   }
 
-  usePageActions([
+  // À côté d'une fiche, le « + » porte les actions de la fiche ; « Nouveau
+  // client » passe alors dans le « ⋯ » de la liste.
+  usePageActions(openedId ? [] : [
     { id: "new-client", label: "Nouveau client", icon: <UserPlus aria-hidden="true" className="h-[22px] w-[22px]" />, run: () => setCreatingClient(true) },
   ]);
 
   const activeCount = localClients.length - archivedCount;
   const filtering = query.trim() !== "" || speciesFilter !== "Tous" || statusFilter !== "Tous les statuts";
 
+  const countLabel = filtering
+    ? `${filteredClients.length} sur ${activeCount} client${activeCount > 1 ? "s" : ""}`
+    : `${filteredClients.length} client${filteredClients.length > 1 ? "s" : ""}`;
+
   return (
     <>
+      <HandheldPageBar className="pl-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[22px] font-semibold leading-tight tracking-tight text-animeo-dark">Clients</h1>
+          <p className="truncate text-[13px] leading-tight text-animeo-muted">{countLabel}</p>
+        </div>
+        {selectionMode ? (
+          <Button type="button" variant="ghost" active onClick={exitSelectionMode} className="shrink-0">Terminé</Button>
+        ) : (
+          <ActionMenuButton
+            label="Plus d’actions sur les clients"
+            variant="quiet"
+            items={[
+              ...(openedId ? [{ label: "Nouveau client", icon: <UserPlus aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setCreatingClient(true) }] : []),
+              { label: "Sélectionner des clients", icon: <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setSelectionMode(true), disabled: filteredClients.length === 0 },
+              ...(hasModule(currentUser?.modules, "CLIENT_IMPORT") ? [{ label: "Importer des clients", icon: <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setImportingClients(true) }] : []),
+            ]}
+          />
+        )}
+      </HandheldPageBar>
       {/* Une seule ligne sur ordinateur : titre | recherche | Filtres |
           Nouveau client. Espèce, statut et tri sont rangés dans « Filtres »
           (refonte de décembre 2026) : trois listes toujours affichées pour
           un usage occasionnel. */}
+      <div className="contents handheld:mb-3 handheld:mt-1 handheld:block handheld:[&_h1]:hidden handheld:[&_p]:hidden handheld:[&>header]:mb-0 handheld:[&>header]:gap-0">
       <PageHeader
         title="Clients"
         description="Vos propriétaires et leurs animaux."
@@ -279,9 +309,10 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
               value={query}
               onChange={setQuery}
               placeholder="Nom, animal, ville ou téléphone…"
-              className="flex-1 basis-48 lg:max-w-md"
+              className="flex-1 basis-48 lg:max-w-md handheld:basis-0 handheld:max-w-none handheld:[&_input]:h-12 handheld:[&_input]:rounded-lg handheld:[&_input]:border-transparent handheld:[&_input]:text-base handheld:[&_input]:text-ellipsis"
             />
             <FiltersButton
+              handheldSheet
               activeCount={activeFilterCount}
               canReset={activeFilterCount > 0 || sortBy !== "name"}
               onReset={() => { setSpeciesFilter("Tous"); changeStatusFilter("Tous les statuts"); setSortBy("name"); }}
@@ -321,12 +352,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
             {/* Une seule action pleine. L'import, plus rare, est rangé dans le
                 menu accolé — quand le module est ouvert ; sinon, un simple
                 bouton, un menu vide n'ayant pas de sens. Au doigt, « Nouveau
-                client » est dans le « + » et l'import derrière « ⋯ ». */}
-            {hasModule(currentUser?.modules, "CLIENT_IMPORT") ? (
-              <div className="hidden handheld:block">
-                <ActionMenuButton label="Plus d’actions sur les clients" items={[{ label: "Importer des clients", icon: <Upload aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => setImportingClients(true) }]} />
-              </div>
-            ) : null}
+                client » est dans le « + » et l'import dans le « ⋯ » de la barre. */}
             <div className="handheld:hidden">
               {hasModule(currentUser?.modules, "CLIENT_IMPORT") ? (
                 <SplitButton
@@ -347,6 +373,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
           </>
         )}
       />
+      </div>
 
       {canDelete ? <DuplicatesNotice keys={duplicateKeys} /> : null}
 
@@ -380,7 +407,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
           d'onglets, sur une ligne, et la liste gagne un dégagement en bas :
           elle ne recouvre plus ni l'en-tête ni les dernières fiches. */}
       {selectionMode && selectedIds.size > 0 ? (
-        <SelectionBar count={selectedIds.size} noun="client" onClear={() => setSelectedIds(new Set())} testId="clients-selection-bar">
+        <SelectionBar narrow count={selectedIds.size} noun="client" onClear={() => setSelectedIds(new Set())} testId="clients-selection-bar">
           {/* Archiver : réversible, ouvert à tous. Supprimer : définitif, sur permission. */}
           {statusFilter === "Archivés" ? (
             <Button type="button" variant="secondary" onClick={restoreSelected} disabled={archiving}>
@@ -392,15 +419,15 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
             </Button>
           )}
           {canDelete ? (
-            <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={deletingSelected} aria-label="Supprimer" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3">
-              <span className="max-md:hidden">{deletingSelected ? "Suppression…" : "Supprimer"}</span>
+            <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} disabled={deletingSelected} aria-label="Supprimer" icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} className="max-md:px-3 handheld:min-w-11">
+              <span className="max-md:hidden md:handheld:hidden">{deletingSelected ? "Suppression…" : "Supprimer"}</span>
             </Button>
           ) : null}
         </SelectionBar>
       ) : null}
 
-      <section aria-labelledby="clients-count" className="overflow-hidden rounded-lg border border-animeo-border bg-white">
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-animeo-border-soft px-4 py-2">
+      <section aria-labelledby="clients-count" className="overflow-hidden rounded-lg border border-animeo-border bg-white handheld:rounded-xl handheld:border-0">
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-animeo-border-soft px-4 py-2 handheld:hidden">
           <h2 id="clients-count" className="text-sm text-animeo-muted">
             {filtering ? (
               <><span className="font-semibold text-animeo-dark">{filteredClients.length}</span> sur {activeCount} client{activeCount > 1 ? "s" : ""}</>
@@ -418,7 +445,7 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
         {filteredClients.length > 0 ? (
           <>
             {/* Tableau à partir de lg ; en dessous, une liste à une colonne. */}
-            <table className="hidden w-full table-fixed border-collapse text-left lg:table">
+            <table className="hidden w-full table-fixed border-collapse text-left lg:table handheld:hidden!">
               <thead className="text-xs text-animeo-muted">
                 <tr className="border-b border-animeo-border-soft">
                   {selectionMode ? (
@@ -453,11 +480,12 @@ export function ClientsList({ clients, inactiveIds = [], initialQuery = "", init
               </tbody>
             </table>
 
-            <ul className="divide-y divide-animeo-border-soft lg:hidden">
+            <ul className="divide-y divide-animeo-border-soft lg:hidden handheld:block!">
               {filteredClients.map((client) => (
                 <ClientListItem
                   key={client.id}
                   client={client}
+                  openedId={openedId}
                   selectionMode={selectionMode}
                   selected={selectedIds.has(client.id)}
                   onToggleSelected={() => toggleSelected(client.id)}
@@ -557,29 +585,34 @@ function ClientTableRow({ client, selectionMode, selected, onToggleSelected }: {
 }
 
 /** Téléphone et tablette : une ligne par client, qui ouvre la fiche. */
-function ClientListItem({ client, selectionMode, selected, onToggleSelected }: { client: Client; selectionMode: boolean; selected: boolean; onToggleSelected: () => void }) {
+function ClientListItem({ client, openedId, selectionMode, selected, onToggleSelected }: { client: Client; /** Fiche affichée à côté (tablette). */ openedId: string | null; selectionMode: boolean; selected: boolean; onToggleSelected: () => void }) {
   const name = `${client.firstName} ${client.lastName}`;
+  const opened = client.id === openedId;
+  // Au doigt, un seul animal : son espèce à côté de son nom.
+  const only = client.animals.length === 1 ? client.animals[0] : null;
   return (
     <li
       onClick={selectionMode ? onToggleSelected : undefined}
-      className={`relative flex items-center gap-3 px-4 py-3 ${selectionMode ? "cursor-pointer" : ""} ${selected ? "bg-animeo-soft/55" : ""}`}
+      className={`relative flex items-center gap-3 px-4 py-3 handheld:min-h-[68px] handheld:active:bg-animeo-bg ${selectionMode ? "cursor-pointer" : ""} ${selected ? "bg-animeo-soft/55" : opened ? "bg-[var(--theme-sidebar-active-bg)]" : ""}`}
     >
       {selectionMode ? (
         <input type="checkbox" checked={selected} onChange={onToggleSelected} onClick={(event) => event.stopPropagation()} aria-label={`Sélectionner ${name}`} className="relative z-10 h-4 w-4 shrink-0 accent-animeo-brand" />
       ) : null}
-      <AnimalAvatarStack animals={client.animals} size={36} />
+      <AnimalAvatarStack animals={client.animals} size={36} className="handheld:hidden" />
+      <span className="hidden shrink-0 handheld:flex"><SpeciesAvatar species={client.animals[0]?.species} name={client.animals[0]?.name} photo={client.animals[0]?.photo} size={44} /></span>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center">
           {selectionMode ? (
             <span className="truncate font-medium text-animeo-dark">{name}</span>
           ) : (
-            <Link href={`/dashboard/clients/${client.id}`} className="truncate font-medium text-animeo-dark outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline">{name}</Link>
+            // D'une fiche à l'autre sur tablette : le retour ramène à la liste, pas à chaque fiche.
+            <Link href={`/dashboard/clients/${client.id}`} replace={openedId !== null} aria-current={opened ? "page" : undefined} className="truncate font-medium text-animeo-dark outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline">{name}</Link>
           )}
           <StatusTag client={client} />
         </div>
-        <p className="truncate text-sm text-animeo-muted">{[animalNames(client), client.city].filter(Boolean).join(" · ")}</p>
+        <p className="truncate text-sm text-animeo-muted">{animalNames(client)}{only ? <span className="hidden handheld:inline">, {only.species.toLocaleLowerCase("fr-FR")}</span> : null}{client.city ? ` · ${client.city}` : ""}</p>
       </div>
-      {selectionMode ? null : <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-subtle" />}
+      {selectionMode ? null : <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-subtle handheld:hidden" />}
     </li>
   );
 }
@@ -589,10 +622,10 @@ function ClientListItem({ client, selectionMode, selected, onToggleSelected }: {
  * noms des clients restent alignés d'une ligne à l'autre. Le nombre exact
  * est écrit à côté.
  */
-function AnimalAvatarStack({ animals, size }: { animals: Animal[]; size: number }) {
+function AnimalAvatarStack({ animals, size, className = "" }: { animals: Animal[]; size: number; className?: string }) {
   const visible = animals.slice(0, 2);
   return (
-    <div className="flex shrink-0 -space-x-2" style={{ width: size * 2 - 8 }}>
+    <div className={`flex shrink-0 -space-x-2 ${className}`} style={{ width: size * 2 - 8 }}>
       {visible.length === 0 ? <SpeciesAvatar size={size} /> : visible.map((animal) => (
         <SpeciesAvatar key={animal.id} species={animal.species} name={animal.name} photo={animal.photo} size={size} className="border-2 border-animeo-surface" />
       ))}

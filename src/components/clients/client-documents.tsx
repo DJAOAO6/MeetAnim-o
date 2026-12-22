@@ -171,7 +171,7 @@ export function SessionDocuments({ controller, animals, animalId, consultationId
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {attached.map((document) => (
-        <span key={document.id} className="inline-flex min-h-11 sm:min-h-9 max-w-full items-center rounded-md border border-animeo-border bg-white pl-2.5 text-sm text-animeo-dark">
+        <span key={document.id} className="inline-flex min-h-11 sm:min-h-9 handheld:min-h-11 max-w-full items-center rounded-md border border-animeo-border bg-white pl-2.5 text-sm text-animeo-dark">
           <a href={documentUrl(document)} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-2 py-1.5 hover:underline" title={document.name}>
             <DocumentIcon document={document} className="h-4 w-4 shrink-0 text-animeo" />
             <span className="shrink-0 font-medium">{clientDocumentKindLabels[document.kind]}</span>
@@ -224,7 +224,7 @@ function QuickAttachButton({ controller, kind, link, sessionLabel }: { controlle
         onClick={() => inputRef.current?.click()}
         disabled={sending}
         aria-label={`Joindre ${kind === "FACTURE" ? "la facture" : "le compte rendu"} de la ${sessionLabel}`}
-        className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-md border border-dashed border-animeo-border-strong px-2.5 text-sm font-medium text-animeo-muted transition hover:border-animeo hover:text-animeo-dark disabled:opacity-60"
+        className="inline-flex min-h-11 sm:min-h-9 handheld:min-h-11 items-center gap-1.5 rounded-md border border-dashed border-animeo-border-strong px-2.5 text-sm font-medium text-animeo-muted transition hover:border-animeo hover:text-animeo-dark disabled:opacity-60"
       >
         {sending ? <Upload aria-hidden="true" className="h-4 w-4 animate-pulse" /> : <Plus aria-hidden="true" className="h-4 w-4" />}
         {sending ? "Envoi…" : label}
@@ -251,12 +251,12 @@ export function ClientDocumentsCard({ controller, animals, consultationLabels, s
   const animalName = new Map(animals.map((animal) => [animal.id, animal.name]));
 
   return (
-    <section aria-labelledby="client-documents-title" className="rounded-lg border border-animeo-border bg-white">
+    <section aria-labelledby="client-documents-title" className="rounded-lg border border-animeo-border bg-white handheld:rounded-xl handheld:border-0">
       <div className="flex items-center justify-between gap-3 border-b border-animeo-border-soft px-4 py-3">
         <h2 id="client-documents-title" className="text-base font-semibold text-animeo-dark">
           Documents{controller.documents.length > 0 ? <span className="ml-1.5 font-normal text-animeo-muted">{controller.documents.length}</span> : null}
         </h2>
-        <Button type="button" variant="secondary" size="sm" onClick={() => onAddingChange(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="max-sm:min-h-11">
+        <Button type="button" variant="secondary" size="sm" onClick={() => onAddingChange(true)} icon={<Plus aria-hidden="true" className="h-4 w-4" />} className="max-sm:min-h-11 handheld:min-h-11">
           Ajouter
         </Button>
       </div>

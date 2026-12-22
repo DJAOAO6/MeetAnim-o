@@ -73,19 +73,23 @@ test.describe("A18 — relances", () => {
 });
 
 test.describe("A15 — fiche client téléphone", () => {
-  test("gestes en tête, sommaire collant, rappel sous l'animal", async ({ page }) => {
+  test("gestes en tête, puis tout sur une colonne, rappel avant les documents", async ({ page }) => {
     const [client] = await sql`SELECT c.id FROM "Client" c WHERE c.phone IS NOT NULL AND c.address <> '' AND c."archivedAt" IS NULL AND EXISTS (SELECT 1 FROM "Animal" a WHERE a."clientId" = c.id) ORDER BY c."createdAt" LIMIT 1`;
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/dashboard/clients/${client.id}`, { waitUntil: "networkidle" });
     const quick = page.getByTestId("client-quick-actions");
     await expect(quick.getByRole("link", { name: "Appeler" })).toHaveAttribute("href", /^tel:/);
     await expect(quick.getByRole("link", { name: "Itinéraire" })).toHaveAttribute("href", /google\.com\/maps\/dir/);
-    await expect(quick.getByRole("button", { name: "Nouveau rendez-vous" })).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "Sections de la fiche" });
-    await expect(nav.getByRole("link", { name: /Séances/ })).toBeVisible();
+    // Chantier téléphone, lot 3 : le rendez-vous est dans le « + », et l'ordre
+    // de la page remplace le sommaire collant.
+    await page.getByRole("button", { name: /^Actions rapides/ }).click();
+    await expect(page.getByRole("menuitem", { name: /^Rendez-vous pour / })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.screenshot(shot("fiche-telephone"));
-    await nav.getByRole("link", { name: /Documents/ }).click();
-    await expect(nav).toBeInViewport();
+    const reminder = page.getByRole("region", { name: /^Prochain rappel/ });
+    const documents = page.getByRole("region", { name: /^Documents( \d+)?$/ });
+    expect((await reminder.boundingBox())!.y).toBeLessThan((await documents.boundingBox())!.y);
+    await documents.scrollIntoViewIfNeeded();
     await page.screenshot(shot("fiche-telephone-documents"));
   });
 });
@@ -134,7 +138,9 @@ test.describe("A14 — sélection multiple des clients", () => {
   test("sur téléphone, la barre se pose au-dessus des onglets sans couvrir la liste", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard/clients", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Sélectionner", exact: true }).click();
+    // Au doigt, la sélection est dans le « ⋯ » de la page (lot 3).
+    await page.getByRole("button", { name: "Plus d’actions sur les clients" }).click();
+    await page.getByRole("menuitem", { name: "Sélectionner des clients" }).click();
     await page.getByRole("checkbox").filter({ visible: true }).first().check();
     const bar = page.getByTestId("clients-selection-bar");
     await expect(bar).toBeVisible();

@@ -250,13 +250,15 @@ export function shouldOpenUpward(container: HTMLElement, itemCount: number): boo
  * `label` nomme le bouton pour les lecteurs d'écran (« Actions pour le
  * rendez-vous de Rex ») et sert d'infobulle.
  */
-export function ActionMenuButton({ label, items, icon, align = "end", sheetTitle, className = "" }: {
+export function ActionMenuButton({ label, items, icon, align = "end", sheetTitle, variant, className = "" }: {
   label: string;
   items: ActionMenuItem[];
   /** L'icône du déclencheur ; « ⋯ » par défaut. */
   icon?: ReactNode;
   align?: "start" | "end";
   sheetTitle?: string;
+  /** `quiet` : sans cadre, dans la barre d'une page. */
+  variant?: "secondary" | "quiet";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -274,13 +276,14 @@ export function ActionMenuButton({ label, items, icon, align = "end", sheetTitle
       <IconButton
         ref={triggerRef}
         label={label}
+        variant={variant}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
         onKeyDown={(event) => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); toggle(); } }}
         tooltipAlign={align}
         // Menu ouvert : l'infobulle se tait, elle le recouvrirait.
-        className={open ? "[&>[data-tooltip]]:hidden!" : ""}
+        className={`${variant === "quiet" ? "border-0" : ""} ${open ? "[&>[data-tooltip]]:hidden!" : ""}`}
       >
         {icon ?? <MoreHorizontal aria-hidden="true" className="h-5 w-5" />}
       </IconButton>

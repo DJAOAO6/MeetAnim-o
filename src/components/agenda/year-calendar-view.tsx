@@ -16,7 +16,7 @@ function sameDay(first: Date, second: Date) {
 }
 
 function densityClass(count: number, isClosed: boolean) {
-  if (isClosed) return "bg-animeo-border-soft text-animeo-subtle";
+  if (isClosed && count === 0) return "bg-animeo-border-soft text-animeo-subtle";
   if (count === 0) return "bg-animeo-border-soft text-animeo-muted";
   if (count <= 2) return "bg-animeo-soft text-animeo-dark";
   if (count <= 5) return "bg-animeo-soft-strong text-white";

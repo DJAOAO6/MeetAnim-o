@@ -102,12 +102,13 @@ export function MonthDayCell({ date, monthDate, appointments, tours, availabilit
 
       {agenda.isClosed ? (
         <span className="mt-1 text-[11px] font-medium text-animeo-subtle max-sm:mt-0 max-sm:text-center max-sm:text-[10px] handheld:sr-only">Fermé</span>
-      ) : (
+      ) : null}
+      {items.length > 0 ? (
         <div className="flex flex-col gap-0.5 max-xl:min-w-0 handheld:gap-[3px]">
           {visibleItems.map((item) => <CompactAppointment key={item.id} item={item} />)}
           {hiddenCount > 0 ? <span className="px-1.5 text-[11px] font-extrabold text-animeo max-sm:px-1 max-sm:text-center handheld:text-center handheld:font-semibold handheld:leading-[14px] handheld:text-animeo-muted">+<span className="max-sm:hidden handheld:hidden"> </span>{hiddenCount}<span className="max-sm:hidden handheld:hidden"> autre{hiddenCount > 1 ? "s" : ""}</span></span> : null}
         </div>
-      )}
+      ) : null}
     </button>
   );
 }

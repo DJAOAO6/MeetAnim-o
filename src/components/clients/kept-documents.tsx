@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, FolderArchive } from "lucide-react";
 import { DocumentActions, DocumentIcon, documentUrl } from "@/components/clients/client-documents";
+import { HandheldBackBar } from "@/components/layout/handheld-back-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { clientDocumentKindLabels } from "@/lib/client-documents";
@@ -30,11 +31,14 @@ export function KeptDocuments({ documents: initial }: { documents: ClientDocumen
 
   return (
     <>
+      <HandheldBackBar title="Documents conservés" href="/dashboard/clients" backLabel="Retour aux clients" />
+      <div className="contents handheld:[&_h1]:hidden handheld:[&>a]:hidden handheld:[&>header]:mb-3">
       <Link href="/dashboard/clients" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-animeo-muted transition hover:text-animeo-dark sm:min-h-0">
         <ChevronLeft aria-hidden="true" className="h-4 w-4" />
         Clients
       </Link>
       <PageHeader title="Documents conservés" description="Comptes rendus et factures des clients supprimés. Une facture se garde 10 ans." />
+      </div>
 
       <section aria-label="Documents conservés" className="overflow-hidden rounded-lg border border-animeo-border bg-white">
         {documents.length === 0 ? (
