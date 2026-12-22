@@ -4,11 +4,13 @@ import { appointmentLabels } from "@/components/appointments/appointment-labels"
 import type { Appointment } from "@/data/appointments";
 import { RequestExpiryBadge, RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
+import { AgendaHandheldBar } from "@/components/agenda/agenda-handheld-bar";
+import { usePeriodSwipe } from "@/components/agenda/use-period-swipe";
 import { AgendaFocusBar } from "@/components/agenda/agenda-focus-bar";
 import { AgendaViewSwitcher, type AgendaViewMode } from "@/components/agenda/agenda-view-switcher";
 import { isSectorVisit } from "@/lib/agenda-aggregation";
@@ -360,6 +362,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       species: appointment.animalSpecies ?? undefined,
       client: appointment.clientName,
       location: appointment.mode === "cabinet" ? "Cabinet" : `Domicile · ${appointment.location}`,
+      city: appointment.city ?? undefined,
       visit: visitPositionOf(appointment, appointments),
     })), [appointments, activeDates]);
   // Indépendant de activeDates/view : une demande en attente doit rester
@@ -626,10 +629,44 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     else setYearOffset(0);
   }
 
+  /** Au doigt : l'heure en cours, seulement si elle est hors de l'écran. */
+  function showCurrentTime() {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const line = document.querySelector<HTMLElement>("[data-now-line]");
+      if (!line || !window.matchMedia("(max-width: 767.98px), (pointer: coarse)").matches) return;
+      const { top } = line.getBoundingClientRect();
+      if (top > 180 && top < window.innerHeight - 180) return;
+      line.scrollIntoView({ block: "center", behavior: "instant" });
+    }));
+  }
+  const showCurrentTimeOnOpen = useEffectEvent(() => { if (!dateParam && !rdvParam && !openRequestsParam) showCurrentTime(); });
+  useEffect(() => {
+    // Après le passage en vue Jour, et le premier relevé de l'heure.
+    const timer = window.setTimeout(() => showCurrentTimeOnOpen(), 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  /** Un jour choisi dans le calendrier du mois : la vue reste, elle change de période. */
+  function pickDate(date: Date) {
+    leaveRdv();
+    if (view === "day") setDayOffset(dayOffsetOf(date));
+    else if (view === "week") setWeekOffset(weekOffsetOf(date));
+    else { setMonthOffset(monthOffsetFor(date.getFullYear(), date.getMonth())); setSelectedDay(null); }
+  }
+
+  const swipePeriod = (delta: 1 | -1) => (delta === 1 ? goToNext() : goToPrevious());
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const startCalendarSwipe = usePeriodSwipe(calendarRef, swipePeriod);
+
   function handleViewChange(nextView: AgendaViewMode) {
     leaveRdv();
     setView(nextView);
     setSelectedDay(null);
+    // Au doigt : le mois se lit depuis le haut, la journée près de maintenant.
+    if (window.matchMedia("(max-width: 767.98px), (pointer: coarse)").matches) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if (nextView === "day" || nextView === "week") showCurrentTime();
+    }
   }
 
   // « Voir sur l'agenda » depuis le panneau des demandes (lot 2, demande de
@@ -717,7 +754,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       // Ordinateur (phase 6) : plus de carte autour des commandes. Une ligne
       // pour la période et les actions, une ligne fine pour la légende, puis
       // la grille — contre quatre rangées encadrées auparavant.
-      <div className="@container mb-4" data-testid="agenda-toolbar">
+      <div className="@container mb-4 handheld:hidden" data-testid="agenda-toolbar">
         {/* Une ou deux rangées selon la largeur réellement disponible (la
             barre latérale ouverte ou non compte), jamais selon la longueur du
             titre : changer de vue ne fait plus sauter les boutons. 67rem :
@@ -807,7 +844,22 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     <>
       {/* Pas de phrase d'introduction : sur l'écran le plus ouvert du
           logiciel, chaque ligne gagnée est une heure de plus à l'écran. */}
-      <PageHeader hiddenOnMobile title="Agenda" />
+      <div className="handheld:sr-only"><PageHeader hiddenOnMobile title="Agenda" /></div>
+
+      {/* Au doigt : une seule barre, à la place du bandeau et de la barre d'outils. */}
+      <AgendaHandheldBar
+        view={view}
+        onViewChange={handleViewChange}
+        dates={isGridView ? [activeDates[0], activeDates[activeDates.length - 1]] : [monthDate, monthDate]}
+        year={yearValue}
+        onShiftYear={(delta) => setYearOffset((current) => current + delta)}
+        onPickDate={pickDate}
+        onToday={() => { goToToday(); showCurrentTime(); }}
+        display={display}
+        onDisplayChange={setDisplay}
+        filter={filter}
+        onFilterChange={setFilter}
+      />
 
       {isGridView ? (
         <>
@@ -849,8 +901,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               onClearSlot={() => setSlotSelection(null)}
               activeSlot={slotSelection?.selection ?? null}
               onShiftDay={view === "day" ? (delta) => { leaveRdv(); setDayOffset((current) => current + delta); } : undefined}
+              onSwipePeriod={swipePeriod}
             />
-            <AgendaSidePanel weekDates={weekDates} tours={tours} tourAppointments={tourAppointments} onSelectDate={jumpToDay} />
+            {/* Au doigt, le calendrier est derrière le nom du mois, et le prochain rendez-vous à l'accueil. */}
+            <div className="contents handheld:hidden"><AgendaSidePanel weekDates={weekDates} tours={tours} tourAppointments={tourAppointments} onSelectDate={jumpToDay} /></div>
           </div>
         </>
       ) : view === "month" ? (
@@ -860,12 +914,14 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
           {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
-          <Card className="overflow-hidden p-0 max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none sm:p-4">
+          <Card className="overflow-hidden p-0 handheld:overflow-visible handheld:bg-transparent! handheld:p-0 max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none sm:p-4">
             <div
+              ref={calendarRef}
+              onPointerDown={startCalendarSwipe}
               tabIndex={0}
               role="region"
               aria-label="Planning du mois"
-              className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2"
+              className="swipe-region overflow-x-auto outline-none handheld:-mx-2 handheld:overflow-x-clip focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-2"
             >
               <div className="xl:min-w-[720px]">
                 <MonthCalendarView
@@ -898,10 +954,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
           {toolbarCard}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
-          <div className="flex flex-col gap-4">
+          <div ref={calendarRef} onPointerDown={startCalendarSwipe} className="swipe-region flex flex-col gap-4">
             {/* Sur grand écran, « Résumé annuel » à droite donne déjà ces chiffres. */}
             <div className="xl:hidden"><YearStatsRibbon year={yearValue} appointments={appointments} tours={tours} /></div>
-            <Card className="p-4 sm:p-5">
+            <Card className="swipe-follow p-4 sm:p-5">
               <YearCalendarView year={yearValue} appointments={appointments} tours={tours} availability={availability} onSelectMonth={jumpToMonth} />
             </Card>
           </div>
@@ -1023,7 +1079,7 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="mb-4 flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark transition hover:brightness-[0.98]"
+        className="mb-4 flex min-h-12 w-full handheld:hidden items-center gap-2.5 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark transition hover:brightness-[0.98]"
       >
         {/* Le point bat doucement tant qu'une demande attend (demande de
             Loïc, 2026-12-17) ; immobile si l'appareil réduit les animations. */}

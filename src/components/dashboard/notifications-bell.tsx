@@ -10,6 +10,7 @@ import { dateId, referenceDate, relativeDayLabel } from "@/components/dashboard/
 import { useReminders } from "@/components/dashboard/reminders-context";
 import { Bell, CalendarClock, CalendarDays, Clock, Send } from "lucide-react";
 import { SpeciesAvatar } from "@/components/ui/species-avatar";
+import { useHandheld } from "@/components/ui/use-handheld";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import type { Appointment } from "@/data/appointments";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
@@ -20,8 +21,8 @@ import { CloseButton } from "@/components/ui/close-button";
 import { useConfirmCancellation } from "@/components/appointments/use-confirm-cancellation";
 
 type NotificationsBellProps = {
-  /** "surface" : bouton blanc sur fond clair (barre du haut). "onDark" : bouton translucide sur le bandeau mobile de la sidebar. */
-  variant?: "surface" | "onDark";
+  /** "surface" : bouton blanc sur fond clair (barre du haut). "plain" : sans cadre, dans la barre d'une page au doigt. "onDark" : bouton translucide sur le bandeau mobile de la sidebar. */
+  variant?: "surface" | "onDark" | "plain";
 };
 
 const HIDDEN_STORAGE_KEY = "animeo:notifications:hidden";
@@ -127,12 +128,15 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
       .sort((first, second) => first.dueDate.localeCompare(second.dueDate)),
     [reminders, hiddenIds],
   );
+  // Au doigt, le « + » et l'accueil annoncent déjà les demandes : une seule
+  // annonce, la cloche garde les relances (chantier téléphone, lot 2).
+  const handheld = useHandheld();
   const pendingAppointments = useMemo(
-    () =>
+    () => handheld ? [] :
       appointments
         .filter((appointment) => appointment.status === "pending" && !hiddenIds.has(`pending:${appointment.id}`))
         .sort((first, second) => `${first.date} ${first.start}`.localeCompare(`${second.date} ${second.start}`)),
-    [appointments, hiddenIds],
+    [appointments, hiddenIds, handheld],
   );
   // Aucun troncage ici : la liste rendue ci-dessous est exhaustive (panneau
   // défilant), donc ce total correspond toujours à ce qui est réellement
@@ -184,7 +188,9 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
     setOpen(false);
   }
 
-  const triggerClassName = variant === "onDark"
+  const triggerClassName = variant === "plain"
+    ? "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-animeo-dark transition active:bg-animeo-soft"
+    : variant === "onDark"
     ? "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[var(--theme-sidebar-hover)] text-[var(--theme-sidebar-text-strong)] transition hover:opacity-80"
     : "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-animeo-border bg-white text-animeo-dark transition hover:border-animeo hover:text-animeo";
 
@@ -199,9 +205,9 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
         aria-expanded={open}
         className={triggerClassName}
       >
-        <Bell aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+        <Bell aria-hidden="true" className={variant === "plain" ? "h-6 w-6" : "h-5 w-5"} strokeWidth={1.75} />
         {notificationCount > 0 ? (
-          <span className={`absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-semibold leading-none tabular-nums text-white ring-2 ring-animeo-surface ${unreadCount > 0 ? "bg-[#C1533C]" : "bg-animeo-muted"}`}>
+          <span className={`absolute ${hasMounted ? "" : "handheld:hidden"} ${variant === "plain" ? "right-0 top-0" : "-right-1.5 -top-1.5"} flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-semibold leading-none tabular-nums text-white ring-2 ring-animeo-surface ${unreadCount > 0 ? "bg-[#C1533C]" : "bg-animeo-muted"}`}>
             {badgeLabel}
           </span>
         ) : null}
@@ -231,7 +237,7 @@ export function NotificationsBell({ variant = "surface" }: NotificationsBellProp
           {notificationCount > 0 ? <span className="font-normal text-animeo-muted">· {notificationCount}</span> : null}
         </p>
 
-        <div className="max-h-[70vh] overflow-y-auto">
+        <div className="max-h-[70vh] overflow-y-auto handheld:max-h-[calc(100dvh-var(--bottom-nav-top)-13rem)]">
           {notificationCount === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-animeo-muted">Aucune notification pour le moment.</p>
           ) : (

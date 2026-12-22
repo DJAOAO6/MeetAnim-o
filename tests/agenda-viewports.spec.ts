@@ -34,8 +34,10 @@ for (const viewport of VIEWPORTS) {
     // ordinateur (son chevron doit être à l'écran), celui du « + » flottant
     // sous 1280 px — où la barre ne porte plus aucune action d'ajout.
     const compact = viewport.width < 1280;
-    const actions = compact ? [/^Actions rapides/, /^Affichage$/] : [/^Nouveau rendez-vous$/, /^Autres actions d’ajout$/, /^Affichage$/];
-    if (compact) {
+    // Sous 768 px, une seule barre : l'affichage est derrière son premier bouton (lot 2 du chantier téléphone).
+    const actions = phone ? [/^Actions rapides/, /^Vues et affichage de l’agenda$/] : compact ? [/^Actions rapides/, /^Affichage$/] : [/^Nouveau rendez-vous$/, /^Autres actions d’ajout$/, /^Affichage$/];
+    if (phone) await expect(page.getByTestId("agenda-toolbar")).toBeHidden();
+    else if (compact) {
       const toolbar = page.getByTestId("agenda-toolbar");
       await expect(toolbar).toBeVisible();
       await expect(toolbar.getByRole("button", { name: /^(Nouveau|Bloquer)/ }).filter({ visible: true })).toHaveCount(0);

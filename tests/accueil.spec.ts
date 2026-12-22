@@ -85,6 +85,22 @@ test.describe("phase 4 — planning du jour", () => {
       await page.clock.setFixedTime(at);
       await page.setViewportSize({ width, height });
       await page.goto("/dashboard", { waitUntil: "networkidle" });
+      if (width < 768) {
+        // L'accueil au doigt (chantier téléphone et tablette, lot 2) : la
+        // prochaine visite en grand, la suite dessous, le passé n'y est plus.
+        const overview = page.getByTestId("dashboard-handheld");
+        const card = overview.getByRole("region", { name: "Prochain rendez-vous" });
+        await expect(card).toContainText("Prochaine visite, dans 20 min");
+        await expect(card).toContainText("07:00");
+        await expect(card).toContainText("Brume");
+        await expect(card).toContainText("Prune Prochaine, à domicile, Rouen");
+        await expect(card.getByRole("link", { name: "Itinéraire" })).toBeVisible();
+        await expect(overview.getByRole("button", { name: /Voir le rendez-vous de Cirrus/ })).toContainText("Domicile, Bois-Guillaume");
+        await expect(page.getByRole("button", { name: /Voir le rendez-vous d’Aube/ })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: /^Actions rapides/ })).toBeVisible();
+        await page.screenshot(shot(`planning-${width}`));
+        return;
+      }
       const past = page.getByRole("button", { name: /Voir le rendez-vous d’Aube/ });
       await expect(past).toHaveAttribute("data-past", "true");
       const next = page.getByRole("button", { name: /Voir le rendez-vous de Brume/ });
@@ -94,8 +110,7 @@ test.describe("phase 4 — planning du jour", () => {
       const following = page.getByRole("button", { name: /Voir le rendez-vous de Cirrus/ });
       await expect(following).toContainText(/Bois-Guillaume · ≈ \d+ min de route/);
       await expect(following).not.toHaveAttribute("data-highlighted", "true");
-      // Sur téléphone, l'action est dans le « + » (chantier téléphone et tablette, lot 1).
-      await expect(page.getByRole("button", { name: width < 768 ? /^Actions rapides/ : /^Nouveau rendez-vous$/ }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Nouveau rendez-vous$/ }).first()).toBeVisible();
       await next.scrollIntoViewIfNeeded();
       await page.screenshot(shot(`planning-${width}`));
     });
@@ -144,6 +159,25 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/dashboard", { waitUntil: "networkidle" });
 
+      if (width < 768) {
+        // L'accueil au doigt (lot 2) : accepter ou voir depuis la carte.
+        const overview = page.getByTestId("dashboard-handheld");
+        const row = overview.getByTestId("handheld-request").filter({ hasText: "Câline" });
+        await expect(row).toContainText("Câline · chat");
+        await expect(row).toContainText(/14:00, cabinet, Odile Quenouille/);
+        await expect(row.getByRole("button", { name: "Accepter la demande de Câline" })).toBeVisible();
+        await page.screenshot(shot(`demandes-${width}`));
+        await row.getByRole("button", { name: "Voir la demande de Câline" }).click();
+        const sheet = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+        await expect(sheet.locator("aside")).toContainText("Câline");
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        // La plus en retard ouvre la liste.
+        await expect(overview.locator("section", { hasText: "Relances à envoyer" }).getByRole("listitem").first()).toContainText("Câline");
+        await expect(page.getByTestId("tour-departure")).toHaveText(/^Départ \S+ \d{1,2} \S+ · \d{2}:\d{2}$/);
+        return;
+      }
       const request = page.getByTestId("dashboard-request").filter({ hasText: "Câline" });
       await expect(request).toContainText("Câline (chat) · Odile Quenouille");
       await expect(request).toContainText(/· 14:00 · Cabinet/);

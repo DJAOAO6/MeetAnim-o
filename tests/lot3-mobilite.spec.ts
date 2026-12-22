@@ -29,7 +29,8 @@ test.describe("A12 — accueil téléphone", () => {
     evening.setHours(23, 0, 0, 0);
     await page.clock.setFixedTime(evening);
     await page.goto("/dashboard", { waitUntil: "networkidle" });
-    const glance = page.getByTestId("dashboard-phone-glance");
+    // L’accueil au doigt (chantier téléphone et tablette, lot 2).
+    const glance = page.getByTestId("dashboard-handheld");
     await expect(glance.getByRole("region", { name: "Prochain rendez-vous" })).toContainText("23:30");
     await expect(glance.getByRole("link", { name: "Appeler" })).toHaveAttribute("href", /^tel:/);
     await expect(page.getByTestId("dashboard-availability").getByRole("button", { name: "Gérer" })).toBeVisible();
@@ -40,7 +41,7 @@ test.describe("A12 — accueil téléphone", () => {
   test("à 1440 px, rien ne change", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("dashboard-phone-glance")).toBeHidden();
+    await expect(page.getByTestId("dashboard-handheld")).toBeHidden();
     await expect(page.getByRole("button", { name: "Gérer les disponibilités" })).toBeVisible();
   });
 });

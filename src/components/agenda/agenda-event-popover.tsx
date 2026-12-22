@@ -7,7 +7,10 @@ import { createPortal } from "react-dom";
 import { overlayRoot } from "@/components/ui/overlay-portal";
 import { useClosingTransition } from "@/components/ui/use-presence";
 import { AppointmentForm } from "@/components/appointments/appointment-form";
+import { AppointmentSheet } from "@/components/appointments/appointment-sheet";
 import { AppointmentSummary } from "@/components/appointments/appointment-summary";
+import { useBottomSheet } from "@/components/ui/use-bottom-sheet";
+import { useHandheld } from "@/components/ui/use-handheld";
 import { CancelAppointmentDialog } from "@/components/appointments/visit-dialogs";
 import type { Appointment } from "@/data/appointments";
 import type { SaveAppointmentInput } from "@/lib/appointments-actions";
@@ -40,6 +43,9 @@ export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: A
   useBackToClose(onClose);
   const [mode, setMode] = useState<"view" | "edit">("view");
   const popoverRef = useRef<HTMLDivElement>(null);
+  // Au doigt, la fiche est une feuille du bas ; la modification, elle, garde tout l'écran.
+  const asSheet = useHandheld() && mode === "view";
+  const sheet = useBottomSheet(popoverRef, onClose);
   // Confirmation d'annulation ouverte : la fiche ne se referme ni au clic
   // dans la confirmation, ni à Échap (qui ne ferme que la confirmation).
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -99,15 +105,20 @@ export function AgendaEventPopover({ appointment, onSave, onClose: closeNow }: A
   }
 
   return createPortal(
-    <div data-closing={closing || undefined} className="anim-veil fixed inset-0 z-[70] bg-animeo-veil/20" role="presentation">
+    <div data-closing={closing || undefined} className={`anim-veil fixed inset-0 z-[70] ${asSheet ? "bg-animeo-veil/45" : "bg-animeo-veil/20"}`} role="presentation">
       <div
         ref={popoverRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Rendez-vous ${deNom(appointment.animalName)}`}
-        className="anim-panel absolute inset-y-0 right-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-animeo-surface shadow-[-16px_0_40px_rgb(var(--theme-shadow-rgb)/0.18)] sm:w-[440px] sm:border-l sm:border-animeo-border"
+        {...(asSheet ? sheet.sheetProps : {})}
+        className={asSheet
+          ? `anim-rise absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[560px] flex-col overflow-hidden rounded-t-[28px] bg-animeo-surface shadow-[0_-16px_40px_rgb(var(--theme-shadow-rgb)/0.2)] ${sheet.expanded ? "max-h-[92dvh]" : "max-h-[68dvh]"}`
+          : "anim-panel absolute inset-y-0 right-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-animeo-surface shadow-[-16px_0_40px_rgb(var(--theme-shadow-rgb)/0.18)] sm:w-[440px] sm:border-l sm:border-animeo-border"}
       >
-        {mode === "view" ? (
+        {asSheet ? (
+          <AppointmentSheet appointment={appointment} expanded={sheet.expanded} onToggle={sheet.toggle} onEdit={() => setMode("edit")} onBack={onClose} onCancel={() => setConfirmingCancel(true)} />
+        ) : mode === "view" ? (
           <AppointmentSummary appointment={appointment} onEdit={() => setMode("edit")} onBack={onClose} onCancel={() => setConfirmingCancel(true)} />
         ) : (
           <AppointmentFormWithDirectory appointment={appointment} onSave={handleSave} onBack={() => setMode("view")} backLabel="Retour à la fiche" />

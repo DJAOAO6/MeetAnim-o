@@ -61,10 +61,11 @@ async function touchPoint(page: Page) {
  * à juste titre, et le test échouerait pour de mauvaises raisons.
  */
 async function openAgenda(page: Page) {
-  await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  const daysAhead = ((3 - new Date().getDay() + 7) % 7) + 28;
-  const next = page.getByRole("button", { name: "Jour suivant", exact: true });
-  for (let day = 0; day < daysAhead; day += 1) await next.click();
+  const day = new Date();
+  day.setDate(day.getDate() + ((3 - day.getDay() + 7) % 7) + 28);
+  // Par l'adresse : les flèches jour par jour ont laissé la place au
+  // glissement (lot 2 du chantier téléphone, testé dans agenda-gestes).
+  await page.goto(`/dashboard/agenda?date=${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1200);
 }
 

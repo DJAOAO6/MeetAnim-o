@@ -41,8 +41,6 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
  */
 export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, unavailable = false }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void; unavailable?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<DisplayTab>("colors");
-  const [saving, startSaving] = useTransition();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -65,18 +63,6 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
-
-  function set<K extends keyof AgendaDisplay>(key: K, next: AgendaDisplay[K]) {
-    onChange({ ...value, [key]: next });
-  }
-
-  function saveAsDefault() {
-    startSaving(async () => {
-      const result = await saveAgendaDisplayAction(value);
-      if (result.ok) notify.success("Affichage enregistré : il sera retrouvé à chaque ouverture de l’agenda.");
-      else notify.error(result.error);
-    });
-  }
 
   const panel = usePresence(open && !unavailable);
 
@@ -110,94 +96,122 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 
-          {filter && onFilterChange ? (
-            // Jusqu'à 1279 px, la barre des types n'est plus sous l'agenda : le
-            // filtre passe ici (téléphone, puis tablette depuis le lot 1, A07).
-            <div className="mt-4 xl:hidden">
-              <p id={`${titleId}-types`} className="mb-2 text-xs font-extrabold text-animeo-muted">Rendez-vous affichés</p>
-              <div role="group" aria-labelledby={`${titleId}-types`} className="flex flex-wrap gap-1.5">
-                {filterOptions.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={filter === option.id}
-                    onClick={() => onFilterChange(option.id)}
-                    className={`min-h-10 rounded-full border px-3 text-xs font-extrabold transition ${filter === option.id ? "border-animeo bg-animeo text-white" : "border-animeo-border bg-white text-animeo-dark"}`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <AgendaDisplaySettings value={value} onChange={onChange} filter={filter} onFilterChange={onFilterChange} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
-          <div
-            role="tablist"
-            aria-labelledby={titleId}
-            className="mt-4 flex gap-1 rounded-xl bg-animeo-bg p-1"
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-              const next: DisplayTab = tab === "colors" ? "grid" : "colors";
-              setTab(next);
-              document.getElementById(`${panelId}-${next}-tab`)?.focus();
-            }}
-          >
-            {DISPLAY_TABS.map(({ id, label }) => (
+/**
+ * Le contenu du panneau : sous le bouton « Affichage » à la souris, dans la
+ * feuille « Heures affichées et couleurs » au doigt.
+ */
+export function AgendaDisplaySettings({ value, onChange, filter, onFilterChange }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void }) {
+  const [tab, setTab] = useState<DisplayTab>("colors");
+  const [saving, startSaving] = useTransition();
+  const panelId = useId();
+
+  function set<K extends keyof AgendaDisplay>(key: K, next: AgendaDisplay[K]) {
+    onChange({ ...value, [key]: next });
+  }
+
+  function saveAsDefault() {
+    startSaving(async () => {
+      const result = await saveAgendaDisplayAction(value);
+      if (result.ok) notify.success("Affichage enregistré : il sera retrouvé à chaque ouverture de l’agenda.");
+      else notify.error(result.error);
+    });
+  }
+
+  return (
+    <div className="handheld:[&>:first-child]:mt-0">
+      {filter && onFilterChange ? (
+        // Jusqu'à 1279 px, la barre des types n'est plus sous l'agenda : le
+        // filtre passe ici (téléphone, puis tablette depuis le lot 1, A07).
+        <div className="mt-4 xl:hidden">
+          <p id={`${panelId}-types`} className="mb-2 text-xs font-extrabold text-animeo-muted">Rendez-vous affichés</p>
+          <div role="group" aria-labelledby={`${panelId}-types`} className="flex flex-wrap gap-1.5">
+            {filterOptions.map((option) => (
               <button
-                key={id}
-                id={`${panelId}-${id}-tab`}
+                key={option.id}
                 type="button"
-                role="tab"
-                aria-selected={tab === id}
-                aria-controls={`${panelId}-tabpanel`}
-                tabIndex={tab === id ? 0 : -1}
-                onClick={() => setTab(id)}
-                className={`min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold transition ${tab === id ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+                aria-pressed={filter === option.id}
+                onClick={() => onFilterChange(option.id)}
+                className={`min-h-10 rounded-full border px-3 text-xs handheld:min-h-11 handheld:px-4 handheld:text-sm font-extrabold transition ${filter === option.id ? "border-animeo bg-animeo text-white" : "border-animeo-border bg-white text-animeo-dark"}`}
               >
-                {label}
+                {option.label}
               </button>
             ))}
           </div>
-
-          <div id={`${panelId}-tabpanel`} role="tabpanel" aria-labelledby={`${panelId}-${tab}-tab`}>
-          {tab === "colors" ? <PlaceColorsPanel /> : (
-          <>
-          <Segmented
-            label="Intervalle de temps"
-            options={SLOT_MINUTES.map((minutes) => ({ value: minutes, label: SLOT_LABELS[minutes] }))}
-            value={value.slotMinutes}
-            onChange={(next) => set("slotMinutes", next)}
-          />
-          <Segmented
-            label="Densité d’affichage"
-            options={(["compact", "comfortable"] as const).map((density) => ({ value: density, label: DENSITY_LABELS[density] }))}
-            value={value.density}
-            onChange={(next) => set("density", next)}
-          />
-
-          <fieldset className="mt-4">
-            <legend className="mb-2 text-xs font-extrabold text-animeo-muted">Horaires visibles</legend>
-            <div className="flex items-center gap-2">
-              <HourSelect label="Début" value={value.dayStart} hours={HOURS.filter((hour) => hour < value.dayEnd)} onChange={(next) => set("dayStart", next)} />
-              <span aria-hidden="true" className="text-animeo-muted">→</span>
-              <HourSelect label="Fin" value={value.dayEnd} hours={HOURS.filter((hour) => hour > value.dayStart)} onChange={(next) => set("dayEnd", next)} />
-            </div>
-          </fieldset>
-
-          <div className="mt-4 space-y-2">
-            <SwitchRow label="Afficher le samedi" checked={value.showSaturday} onChange={(next) => set("showSaturday", next)} />
-            <SwitchRow label="Afficher le dimanche" checked={value.showSunday} onChange={(next) => set("showSunday", next)} />
-            <SwitchRow label="Afficher les zones fermées" checked={value.showClosedZones} onChange={(next) => set("showClosedZones", next)} />
-          </div>
-
-          <Button type="button" variant="secondary" onClick={saveAsDefault} disabled={saving} className="mt-4 w-full">
-            {saving ? "Enregistrement…" : "Définir comme affichage par défaut"}
-          </Button>
-          </>
-          )}
-          </div>
         </div>
       ) : null}
+
+      <div
+        role="tablist"
+        aria-label="Affichage de l’agenda"
+        className="mt-4 flex gap-1 rounded-xl bg-animeo-bg p-1"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          const next: DisplayTab = tab === "colors" ? "grid" : "colors";
+          setTab(next);
+          document.getElementById(`${panelId}-${next}-tab`)?.focus();
+        }}
+      >
+        {DISPLAY_TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            id={`${panelId}-${id}-tab`}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls={`${panelId}-tabpanel`}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}
+            className={`min-h-11 flex-1 rounded-lg px-2 text-sm font-semibold transition ${tab === id ? "bg-white text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div id={`${panelId}-tabpanel`} role="tabpanel" aria-labelledby={`${panelId}-${tab}-tab`}>
+      {tab === "colors" ? <PlaceColorsPanel /> : (
+      <>
+      <Segmented
+        label="Intervalle de temps"
+        options={SLOT_MINUTES.map((minutes) => ({ value: minutes, label: SLOT_LABELS[minutes] }))}
+        value={value.slotMinutes}
+        onChange={(next) => set("slotMinutes", next)}
+      />
+      <Segmented
+        label="Densité d’affichage"
+        options={(["compact", "comfortable"] as const).map((density) => ({ value: density, label: DENSITY_LABELS[density] }))}
+        value={value.density}
+        onChange={(next) => set("density", next)}
+      />
+
+      <fieldset className="mt-4">
+        <legend className="mb-2 text-xs font-extrabold text-animeo-muted">Horaires visibles</legend>
+        <div className="flex items-center gap-2">
+          <HourSelect label="Début" value={value.dayStart} hours={HOURS.filter((hour) => hour < value.dayEnd)} onChange={(next) => set("dayStart", next)} />
+          <span aria-hidden="true" className="text-animeo-muted">→</span>
+          <HourSelect label="Fin" value={value.dayEnd} hours={HOURS.filter((hour) => hour > value.dayStart)} onChange={(next) => set("dayEnd", next)} />
+        </div>
+      </fieldset>
+
+      <div className="mt-4 space-y-2">
+        <SwitchRow label="Afficher le samedi" checked={value.showSaturday} onChange={(next) => set("showSaturday", next)} />
+        <SwitchRow label="Afficher le dimanche" checked={value.showSunday} onChange={(next) => set("showSunday", next)} />
+        <SwitchRow label="Afficher les zones fermées" checked={value.showClosedZones} onChange={(next) => set("showClosedZones", next)} />
+      </div>
+
+      <Button type="button" variant="secondary" onClick={saveAsDefault} disabled={saving} className="mt-4 w-full">
+        {saving ? "Enregistrement…" : "Définir comme affichage par défaut"}
+      </Button>
+      </>
+      )}
+      </div>
     </div>
   );
 }

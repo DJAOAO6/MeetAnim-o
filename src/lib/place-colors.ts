@@ -101,6 +101,20 @@ export function placeInkShare(color: string): number {
   return 0;
 }
 
+/**
+ * Part de la couleur dans l'aplat plein de l'agenda au doigt : assez de noir
+ * pour que le texte blanc y garde 4,5:1. Une couleur foncée reste telle quelle.
+ */
+export function placeSolidShare(color: string): number {
+  for (let share = 100; share > 0; share -= 2) if (solidContrast(color, share) >= 4.6) return share;
+  return 0;
+}
+
+/** Contraste du blanc sur la couleur assombrie. */
+export function solidContrast(color: string, share: number): number {
+  return contrast(mix(rgb(color), share / 100, [0, 0, 0]), [255, 255, 255]);
+}
+
 /** Variables CSS à poser sur la surface de thème ; rien pour une couleur d'origine. */
 export function placeColorVariables(colors: PlaceColors): Record<string, string> {
   const variables: Record<string, string> = {};
@@ -109,6 +123,7 @@ export function placeColorVariables(colors: PlaceColors): Record<string, string>
     if (!color) continue;
     variables[`--place-${key}`] = color;
     variables[`--place-${key}-ink`] = `${placeInkShare(color)}%`;
+    variables[`--place-${key}-shade`] = `${placeSolidShare(color)}%`;
   }
   return variables;
 }

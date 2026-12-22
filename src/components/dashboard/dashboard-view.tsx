@@ -9,6 +9,7 @@ import { AvailabilityStatusCard } from "@/components/availability/availability-s
 import { DashboardActivityChart } from "@/components/dashboard/dashboard-activity-chart";
 import { DashboardActivitySummary } from "@/components/dashboard/dashboard-activity-summary";
 import { DashboardAnimals } from "@/components/dashboard/dashboard-animals";
+import { DashboardHandheldBar, DashboardHandheldOverview } from "@/components/dashboard/dashboard-handheld";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardNextTour } from "@/components/dashboard/dashboard-next-tour";
 import { DashboardPlanning } from "@/components/dashboard/dashboard-planning";
@@ -46,6 +47,9 @@ type DashboardViewProps = DashboardOverviewData & {
    */
   startEditing?: boolean;
 };
+
+/** Blocs que la journée au doigt montre déjà, en haut de l'accueil. */
+const HANDHELD_OVERVIEW = new Set<DashboardWidgetId>(["planning", "requests", "reminders"]);
 
 /**
  * Largeur réelle d'un bloc selon l'écran.
@@ -180,7 +184,7 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
             id={widget.id}
             editing={editing}
             label={definition.label}
-            className={spanClassName[widget.span]}
+            className={`${spanClassName[widget.span]} ${!editing && HANDHELD_OVERVIEW.has(widget.id) ? "handheld:hidden" : ""}`}
             toolbar={
               <div className="flex flex-wrap items-center gap-1.5">
                 <div className="flex items-center gap-1 rounded-xl bg-animeo-surface px-2 py-1 shadow-sm" role="group" aria-label={`Largeur du bloc ${definition.label}`}>
@@ -224,6 +228,10 @@ export function DashboardView({ clients, tours, zones, tourAppointments, reminde
     // Les deux cartes d'ouverture partagent un même état : une fermeture
     // « Tout fermer » saisie depuis l'une doit se voir sur l'autre.
     <AvailabilityStateProvider cabinetAvailable={cabinetAvailable} homeAvailable={homeAvailable} practiceMode={practiceMode} availability={availability}>
+      {/* Au doigt : la barre de la page, puis la journée. Les blocs qu'elle
+          reprend (planning, demandes, relances) s'effacent plus bas. */}
+      <DashboardHandheldBar />
+      <DashboardHandheldOverview reminders={visibleWidgets.some((widget) => widget.id === "reminders") ? reminders : null} />
       <DashboardHeader />
 
       {editing ? (

@@ -793,16 +793,30 @@
   --place-cabinet-ink: 52%;
   --place-cabinet-soft: color-mix(in srgb, var(--place-cabinet) 15%, var(--theme-surface));
   --place-cabinet-text: color-mix(in srgb, var(--place-cabinet) var(--place-cabinet-ink), var(--theme-heading));
+  --place-cabinet-shade: 84%;
+  --place-cabinet-solid: color-mix(in srgb, var(--place-cabinet) var(--place-cabinet-shade), black);
   --place-home-original: var(--theme-home);
   --place-home: var(--place-home-original);
   --place-home-ink: 52%;
   --place-home-soft: color-mix(in srgb, var(--place-home) 15%, var(--theme-surface));
   --place-home-text: color-mix(in srgb, var(--place-home) var(--place-home-ink), var(--theme-heading));
+  --place-home-shade: 80%;
+  --place-home-solid: color-mix(in srgb, var(--place-home) var(--place-home-shade), black);
   --place-sector-original: var(--theme-tour);
   --place-sector: var(--place-sector-original);
   --place-sector-ink: 52%;
   --place-sector-soft: color-mix(in srgb, var(--place-sector) 15%, var(--theme-surface));
   --place-sector-text: color-mix(in srgb, var(--place-sector) var(--place-sector-ink), var(--theme-heading));
+  --place-sector-shade: 88%;
+  --place-sector-solid: color-mix(in srgb, var(--place-sector) var(--place-sector-shade), black);
+}
+/* Aplats de l'agenda au doigt (`-solid`), sous un texte blanc : la part de noir
+   garde 4,5:1 dans les neuf thèmes, dont les teintes sont plus claires en
+   sombre (tests-unit/place-colors.test.ts). */
+[data-dashboard-theme][data-theme="dark"] {
+  --place-cabinet-shade: 64%;
+  --place-home-shade: 70%;
+  --place-sector-shade: 74%;
 }
 
 @theme {
@@ -878,6 +892,9 @@
   --color-place-cabinet: var(--place-cabinet);
   --color-place-cabinet-soft: var(--place-cabinet-soft);
   --color-place-cabinet-text: var(--place-cabinet-text);
+  --color-place-cabinet-solid: var(--place-cabinet-solid);
+  --color-place-home-solid: var(--place-home-solid);
+  --color-place-sector-solid: var(--place-sector-solid);
   --color-place-home: var(--place-home);
   --color-place-home-soft: var(--place-home-soft);
   --color-place-home-text: var(--place-home-text);
@@ -1039,6 +1056,22 @@ body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *),
   opacity: 0;
 }
 
+/* Page qui a sa propre barre (handheld-page-bar.tsx) : au doigt, ni bandeau du
+   logo ni barre du haut ; les éléments collants se rangent sous la sienne. */
+:root {
+  --page-bar-h: calc(3.5rem + env(safe-area-inset-top));
+}
+@media (max-width: 767.98px), (pointer: coarse) {
+  body:has([data-page-bar]) {
+    --content-top: var(--page-bar-h);
+    --topbar-bottom: 0px;
+  }
+  body:has([data-page-bar]) :is(.dashboard-mobile-header, [data-testid="dashboard-top-bar"], [data-testid="dashboard-top-band"]) {
+    display: none !important;
+  }
+  body:has([data-page-bar]) :is([data-app-shell], [data-page-content]) { padding-top: 0; }
+}
+
 /* Fin de page au doigt : la dernière ligne s'arrête au-dessus de la barre du
    bas, et du « + » quand la page en a un. */
 @media (max-width: 767.98px) {
@@ -1055,6 +1088,14 @@ body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *),
 [data-keyboard] :is([data-bottom-nav], [data-floating-mobile]),
 body:has([data-selection-bar], [data-testid="map-sheet"]:not([data-snap="compact"])) [data-floating-mobile] {
   display: none;
+}
+
+/* Changer de période au doigt (use-period-swipe.ts) : ce qui suit le doigt lit
+   `--swipe-x` ; le défilement vertical et le zoom restent au navigateur. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .swipe-region { touch-action: pan-y pinch-zoom; }
+  .swipe-region .swipe-region { --swipe-x: initial; --swipe-ms: initial; }
+  .swipe-follow { translate: var(--swipe-x, none); transition: translate var(--swipe-ms, 0ms) ease-out; }
 }
 
 button,
@@ -1186,6 +1227,8 @@ a:focus-visible {
 @keyframes anim-dialog-out { to { opacity: 0; } }
 @keyframes anim-fold-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes anim-sheet-in { from { transform: translateY(100%); } }
+@keyframes anim-drop-in { from { transform: translateY(-100%); } }
+@keyframes anim-drop-out { to { transform: translateY(-100%); } }
 @keyframes anim-sheet-out { to { transform: translateY(100%); } }
 @keyframes anim-panel-in { from { transform: translateX(100%); } }
 @keyframes anim-panel-out { to { transform: translateX(100%); } }
@@ -1198,6 +1241,10 @@ a:focus-visible {
 .anim-dialog { animation: anim-dialog-in 130ms ease-out; }
 .anim-panel { animation: anim-panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 .anim-sheet { animation: anim-sheet-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* Calendrier de l'agenda au doigt : il descend de sa barre. */
+/* Fiche au doigt : du bas, à toutes les largeurs. */
+.anim-rise { animation: anim-sheet-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-drop { animation: anim-drop-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (min-width: 640px) {
   /* La feuille redevient une fenêtre centrée sur écran large. */
   .anim-sheet { animation-name: anim-dialog-in; animation-duration: 130ms; }
@@ -1209,12 +1256,15 @@ a:focus-visible {
 [data-closing].anim-dialog, [data-closing] .anim-dialog { animation: anim-dialog-out 110ms ease-in forwards; }
 [data-closing].anim-panel, [data-closing] .anim-panel { animation: anim-panel-out 140ms ease-in forwards; }
 [data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-sheet-out 140ms ease-in forwards; }
+[data-closing] .anim-drop { animation: anim-drop-out 140ms ease-in forwards; }
+[data-closing] .anim-rise { animation: anim-sheet-out 140ms ease-in forwards; }
 @media (min-width: 640px) {
   [data-closing].anim-sheet, [data-closing] .anim-sheet { animation: anim-dialog-out 140ms ease-in forwards; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-veil, .anim-pop, .anim-dialog, .anim-panel, .anim-sheet, .anim-fold, details[open] > :not(summary),
+  .anim-veil, .anim-pop, .anim-dialog, .anim-panel, .anim-sheet, .anim-drop, .anim-rise, .anim-fold, details[open] > :not(summary),
+  [data-closing] .anim-drop, [data-closing] .anim-rise,
   [data-closing].anim-veil, [data-closing] .anim-veil,
   [data-closing].anim-pop, [data-closing] .anim-pop,
   [data-closing].anim-dialog, [data-closing] .anim-dialog,

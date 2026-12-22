@@ -59,6 +59,7 @@
     "src/components/availability/manual-availability.ts",
     "src/components/booking/information-steps.tsx",
     "src/components/dashboard/dashboard-activity.tsx",
+    "src/components/dashboard/dashboard-phone-glance.tsx",
     "src/components/dashboard/dashboard-top-bar.tsx",
     "src/components/dashboard/live-clock.tsx",
     "src/components/layout/header-actions.tsx",

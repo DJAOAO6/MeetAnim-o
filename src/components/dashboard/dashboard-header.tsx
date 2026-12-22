@@ -2,10 +2,6 @@
 
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { AvailabilityStatusCard } from "@/components/dashboard/availability-status-card";
-import { DashboardPhoneGlance } from "@/components/dashboard/dashboard-phone-glance";
-import { useHasMounted } from "@/components/ui/use-has-mounted";
-
-const todayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 /**
  * En-tête du tableau de bord : la ligne d'actions partagée, puis le bonjour.
@@ -20,26 +16,19 @@ const todayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "nu
  */
 export function DashboardHeader() {
   const user = useCurrentUser();
-  // La date du jour dépend du fuseau du navigateur : elle n'est écrite
-  // qu'après montage, pour que le rendu serveur et le navigateur concordent.
-  const mounted = useHasMounted();
 
   return (
     <header className="mb-[var(--dashboard-gap)]">
       {/* Version sobre (décembre 2026) : le bonjour sans cadre ni
           illustration. La date est dans la carte date et heure, en haut à
-          droite ; sur téléphone, où cette carte n'est pas, elle reste ici. */}
+          droite. Au doigt, les deux sont dans la barre de la page
+          (dashboard-handheld.tsx). */}
       <section className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-animeo-dark handheld:hidden">
           Bonjour {user?.firstName ?? ""}
         </h1>
-        {/* La date sur sa propre ligne, sur téléphone seulement : sur
-            ordinateur, la petite carte de l'en-tête la donne déjà. */}
-        <p className="text-sm text-animeo-muted first-letter:uppercase md:hidden">{mounted ? todayFormat.format(new Date()) : "Aujourd’hui"}</p>
-        {/* Téléphone (lot 3, A12) : le prochain rendez-vous et ce qui attend. */}
-        <DashboardPhoneGlance />
         {/* Ouverture du jour, cabinet et domicile, en tuiles (7 décembre 2026). */}
-        <div className="mt-3">
+        <div className="mt-3 handheld:mt-0">
           <AvailabilityStatusCard />
         </div>
       </section>

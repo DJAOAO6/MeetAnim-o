@@ -21,6 +21,8 @@ import { notify } from "@/lib/notify";
 import type { AvailabilitySettings } from "@/data/settings";
 import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, rowHeightFor, type AgendaDisplay } from "@/lib/agenda-display";
 import { deNom } from "@/lib/format";
+import { useHandheld } from "@/components/ui/use-handheld";
+import { usePeriodSwipe } from "@/components/agenda/use-period-swipe";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
 
 type EventKind = "cabinet" | "domicile" | "pending" | "unavailable" | "tournee";
@@ -41,6 +43,8 @@ export type CalendarEvent = {
   species?: string;
   client?: string;
   location?: string;
+  /** Ville du domicile : la carte du téléphone la montre à la place de l'adresse entière. */
+  city?: string;
   title?: string;
   /** Visite multi-animaux (chantier C6) : « 1/2 », « 2/2 ». */
   visit?: { index: number; count: number };
@@ -71,6 +75,8 @@ type WeekPlannerProps = {
   display?: AgendaDisplay;
   /** Vue Jour : passer au jour d'avant ou d'après depuis l'en-tête (téléphone). */
   onShiftDay?: (delta: number) => void;
+  /** Glissement du doigt : période suivante ou précédente. */
+  onSwipePeriod?: (delta: 1 | -1) => void;
   /**
    * Rendez-vous à entourer (« Voir sur l'agenda » depuis les demandes, lot 2,
    * ou depuis Gestion des rendez-vous, chantier 8). Un identifiant de carte
@@ -85,7 +91,7 @@ type WeekPlannerProps = {
 
 const TIME_COLUMN_WIDTH = 56;
 /** La colonne des heures, plus étroite sur téléphone : la semaine y tient en entier. */
-const TIME_COLUMN_CLASS = "[--time-column:56px] max-sm:[--time-column:40px]";
+const TIME_COLUMN_CLASS = "[--time-column:56px] max-sm:[--time-column:44px] handheld:[--tile-trim:2px]";
 const TIME_COLUMN_VAR = "var(--time-column)";
 /** Sa largeur réelle, pour convertir la position du doigt en jour. */
 function timeColumnWidth(grid: HTMLElement): number {
@@ -107,6 +113,12 @@ const DRAG_THRESHOLD_PX = 4;
 // Il faut un appui maintenu, immobile, avant que le déplacement devienne
 // possible ; le défilement garde la priorité pendant tout ce délai.
 const TOUCH_HOLD_MS = 500;
+/** Bords de l'écran où un rendez-vous tenu au doigt fait défiler la grille, puis change de jour. */
+const DRAG_SCROLL_EDGE_PX = 72;
+const DRAG_SCROLL_MAX_PX = 12;
+const DRAG_SIDE_EDGE_PX = 36;
+/** Temps à tenir au bord avant de passer au jour voisin. */
+const DRAG_SIDE_HOLD_MS = 700;
 // Tolérance de tremblement pendant l'appui : au-delà, c'est un défilement.
 const TOUCH_HOLD_TOLERANCE_PX = 8;
 
@@ -183,11 +195,11 @@ const eventModes: Record<EventKind, { icon: typeof PawPrint; label: string }> = 
 };
 
 const eventStyles: Record<EventKind, string> = {
-  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text max-xl:bg-[color-mix(in_srgb,var(--place-cabinet)_24%,var(--theme-surface))]",
-  domicile: "border-place-home bg-place-home-soft text-place-home-text max-xl:bg-[color-mix(in_srgb,var(--place-home)_24%,var(--theme-surface))]",
-  pending: "border-dashed border-animeo-accent bg-animeo-warning-soft/55 text-animeo-warning backdrop-blur-[1px]",
+  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text max-xl:bg-[color-mix(in_srgb,var(--place-cabinet)_24%,var(--theme-surface))] handheld:border-l-0 handheld:bg-place-cabinet-solid handheld:text-white",
+  domicile: "border-place-home bg-place-home-soft text-place-home-text max-xl:bg-[color-mix(in_srgb,var(--place-home)_24%,var(--theme-surface))] handheld:border-l-0 handheld:bg-place-home-solid handheld:text-white",
+  pending: "border-dashed border-animeo-accent bg-animeo-warning-soft/55 text-animeo-warning backdrop-blur-[1px] handheld:border-[1.5px] handheld:bg-animeo-warning-soft",
   unavailable: "border-animeo-subtle bg-animeo-surface-alt text-animeo-muted",
-  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text max-xl:bg-[color-mix(in_srgb,var(--place-sector)_24%,var(--theme-surface))]",
+  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text max-xl:bg-[color-mix(in_srgb,var(--place-sector)_24%,var(--theme-surface))] handheld:border-l-0 handheld:bg-place-sector-solid handheld:text-white",
 };
 
 /** Un rendez-vous pris en secteur se montre aux couleurs du secteur, pas à celles du domicile. */
@@ -244,16 +256,25 @@ function useCurrentTime(): Date | null {
 }
 
 type DragState =
-  | { kind: "move"; event: CalendarEvent; originDay: number; originStartMinutes: number; grabOffsetMinutes: number; currentDay: number; currentStartMinutes: number }
+  | { kind: "move"; event: CalendarEvent; originDateId: string; originStartMinutes: number; grabOffsetMinutes: number; currentDay: number; currentStartMinutes: number }
   | { kind: "resize"; event: CalendarEvent; originDuration: number; currentDuration: number };
 
-export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay, highlightedAppointmentId = null, focusHighlighted = false, onSelectAppointment }: WeekPlannerProps) {
+export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay, onSwipePeriod, highlightedAppointmentId = null, focusHighlighted = false, onSelectAppointment }: WeekPlannerProps) {
   const { appointments, saveAppointment, moveVisit } = useAppointments();
   const confirm = useConfirm();
   // Déplacement d'un rendez-vous d'une visite (chantier C6) : en attente du choix « toute la visite » ou « seulement lui ».
   const [pendingVisitMove, setPendingVisitMove] = useState<{ appointmentId: string; day: number; startMinutes: number } | null>(null);
   const [selection, setSelection] = useState<{ event: CalendarEvent; anchorRect: DOMRect } | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const handheld = useHandheld();
+  // Au doigt : la poignée de durée apparaît après un appui long relâché sur place.
+  const [resizableEventId, setResizableEventId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!resizableEventId) return;
+    const dismiss = (event: PointerEvent) => { if (!(event.target as Element).closest?.("[data-resize-handle]")) setResizableEventId(null); };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [resizableEventId]);
   const isDayView = dates.length === 1;
   const gridTemplateColumns = `${TIME_COLUMN_VAR} repeat(${dates.length}, minmax(0,1fr))`;
   const minGridWidth = isDayView ? undefined : TIME_COLUMN_WIDTH + dates.length * MIN_DAY_COLUMN_WIDTH;
@@ -333,6 +354,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
   // ou Espace ouvre les mêmes actions qu'un clic.
   const [keyboardCursor, setKeyboardCursor] = useState<{ day: number; minutes: number } | null>(null);
   const regionRef = useRef<HTMLDivElement>(null);
+  const startSwipe = usePeriodSwipe(regionRef, (delta) => onSwipePeriod?.(delta));
   // Menu ouvert au clavier : à sa fermeture (Échap), le focus revient dans la
   // grille plutôt que de se perdre — sauf si une fenêtre l'a pris entre-temps —
   // et sur la case d'où le menu est parti, pas sur l'heure courante.
@@ -428,6 +450,10 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     return () => observer.disconnect();
   }, [dates.length]);
   const dragRef = useRef<DragState | null>(null);
+  // Le jour affiché peut changer pendant le geste : le relâchement lit le
+  // dernier rendu, pas celui où le doigt s'est posé.
+  const finishDragRef = useRef<() => Promise<void>>(async () => {});
+  const shiftDayRef = useRef(onShiftDay);
   const justDraggedRef = useRef(false);
   // Seul le clic émis au relâchement est ignoré : un rendez-vous lâché
   // ailleurs ne doit pas faire ignorer, bien plus tard, le clic sur une carte.
@@ -474,6 +500,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
 
     const startClientX = pointerEvent.clientX;
     const startClientY = pointerEvent.clientY;
+    const card = pointerEvent.target as HTMLElement;
     let settled = false;
 
     function cleanup() {
@@ -498,7 +525,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       cleanup();
       if (settled) return;
       setArmedEventId(event.id);
-      lockTouchScroll();
+      lockTouchScroll(card);
       // Un appui long n'a aucun signal visible par lui-même : vibration
       // courte quand l'appareil la propose, en plus du retour visuel porté
       // par armedEventId.
@@ -520,11 +547,15 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
    * écouteur touchmove non passif qui refuse l'événement est le seul moyen
    * fiable de figer le défilement pendant un déplacement armé.
    */
-  function lockTouchScroll() {
+  function lockTouchScroll(target: HTMLElement | null) {
     const prevent = (touchEvent: TouchEvent) => { if (touchEvent.cancelable) touchEvent.preventDefault(); };
     window.addEventListener("touchmove", prevent, { passive: false });
+    // Sur la carte aussi : si elle quitte la page pendant le geste (jour
+    // voisin), ses événements ne remontent plus jusqu'à la fenêtre.
+    target?.addEventListener("touchmove", prevent, { passive: false });
     releaseTouchScrollRef.current = () => {
       window.removeEventListener("touchmove", prevent);
+      target?.removeEventListener("touchmove", prevent);
       releaseTouchScrollRef.current = null;
     };
   }
@@ -541,15 +572,53 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     const gridTop = gridRef.current.getBoundingClientRect().top;
     const pointerAbsoluteMinutesAtStart = startHour * 60 + ((startClientY - gridTop) / hourHeight) * 60;
     const grabOffsetMinutes = pointerAbsoluteMinutesAtStart - toMinutes(event.start);
+    const originDateId = dateIdOf(dates[event.day]);
+    const touch = pointerEvent.pointerType !== "mouse";
     let started = false;
+    let edgeFrame = 0;
+    let sideSince = 0;
 
     function handleMove(moveEvent: PointerEvent) {
-      if (!gridRef.current) return;
       if (!started) {
         if (Math.abs(moveEvent.clientX - startClientX) < DRAG_THRESHOLD_PX && Math.abs(moveEvent.clientY - startClientY) < DRAG_THRESHOLD_PX) return;
         started = true;
         justDraggedRef.current = true;
       }
+      last = { clientX: moveEvent.clientX, clientY: moveEvent.clientY };
+      place(last);
+      if (touch && !edgeFrame) edgeFrame = requestAnimationFrame(followEdges);
+    }
+
+    let last = { clientX: startClientX, clientY: startClientY };
+
+    /**
+     * Au doigt, on ne voit qu'une partie de la journée : tenu près du haut ou
+     * du bas, le rendez-vous fait défiler la grille ; tenu sur un côté en vue
+     * Jour, il passe au jour voisin (chantier téléphone, lot 2).
+     */
+    function followEdges(time: number) {
+      edgeFrame = requestAnimationFrame(followEdges);
+      const header = regionRef.current?.querySelector("[data-testid='agenda-day-header']")?.getBoundingClientRect().bottom ?? 0;
+      const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
+      const bottomBar = nav?.height ? window.innerHeight - nav.top : 0;
+      const above = Math.max(0, header + DRAG_SCROLL_EDGE_PX - last.clientY);
+      const below = Math.max(0, last.clientY - (window.innerHeight - bottomBar - DRAG_SCROLL_EDGE_PX));
+      if (above || below) {
+        const depth = Math.min(1, (above || below) / DRAG_SCROLL_EDGE_PX);
+        window.scrollBy({ top: (above ? -1 : 1) * Math.max(2, depth * DRAG_SCROLL_MAX_PX), behavior: "instant" });
+        place(last);
+      }
+      const side = last.clientX < DRAG_SIDE_EDGE_PX ? -1 : last.clientX > window.innerWidth - DRAG_SIDE_EDGE_PX ? 1 : 0;
+      if (!side || !shiftDayRef.current) { sideSince = 0; return; }
+      if (!sideSince) { sideSince = time; return; }
+      if (time - sideSince < DRAG_SIDE_HOLD_MS) return;
+      sideSince = time;
+      shiftDayRef.current(side);
+      navigator.vibrate?.(15);
+    }
+
+    function place(moveEvent: { clientX: number; clientY: number }) {
+      if (!gridRef.current) return;
       const gridRect = gridRef.current.getBoundingClientRect();
       const timeColumn = timeColumnWidth(gridRef.current);
       const columnWidth = (gridRect.width - timeColumn) / dates.length;
@@ -559,7 +628,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       const rawMinutes = pointerAbsoluteMinutes - grabOffsetMinutes;
       const snapped = Math.round(rawMinutes / SNAP_MINUTES) * SNAP_MINUTES;
       const clamped = Math.min(endHour * 60 - event.duration, Math.max(startHour * 60, snapped));
-      const next: DragState = { kind: "move", event, originDay: event.day, originStartMinutes: toMinutes(event.start), grabOffsetMinutes, currentDay: day, currentStartMinutes: clamped };
+      const next: DragState = { kind: "move", event, originDateId, originStartMinutes: toMinutes(event.start), grabOffsetMinutes, currentDay: day, currentStartMinutes: clamped };
       dragRef.current = next;
       setDrag(next);
     }
@@ -568,11 +637,14 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     // parfois la main sur le geste (défilement, menu système) et annule le
     // pointeur sans jamais émettre pointerup — les écouteurs restaient alors
     // attachés et le rendez-vous figé en cours de déplacement.
-    function handleUp() {
+    function handleUp(upEvent: PointerEvent) {
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
       window.removeEventListener("pointercancel", handleUp);
-      void finishDrag();
+      cancelAnimationFrame(edgeFrame);
+      // Appui long relâché sur place : on montre la poignée de durée.
+      if (touch && !started && upEvent.type === "pointerup") setResizableEventId(event.id);
+      void finishDragRef.current();
     }
 
     withTouchArming(event, pointerEvent, () => {
@@ -610,14 +682,17 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
       window.removeEventListener("pointercancel", handleUp);
-      void finishDrag();
+      void finishDragRef.current();
     }
 
-    withTouchArming(event, pointerEvent, () => {
+    function start() {
       window.addEventListener("pointermove", handleMove);
       window.addEventListener("pointerup", handleUp);
       window.addEventListener("pointercancel", handleUp);
-    });
+    }
+    // La poignée du doigt ne se montre qu'après un appui long : elle répond aussitôt.
+    if ((pointerEvent.target as HTMLElement).closest("[data-resize-handle]")) start();
+    else withTouchArming(event, pointerEvent, start);
   }
 
   async function finishDrag() {
@@ -627,12 +702,13 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     disarmTouch();
     dragEndedAtRef.current = elapsedSince(0);
     if (!state) return;
+    if (state.kind === "resize") setResizableEventId(null);
 
     const original = appointments.find((item) => item.id === state.event.appointmentId);
     if (!original) return;
 
     if (state.kind === "move") {
-      if (state.currentDay === state.originDay && state.currentStartMinutes === state.originStartMinutes) return;
+      if (dateIdOf(dates[state.currentDay]) === state.originDateId && state.currentStartMinutes === state.originStartMinutes) return;
       if (visitOf(original).length > 1) {
         setPendingVisitMove({ appointmentId: original.id, day: state.currentDay, startMinutes: state.currentStartMinutes });
         return;
@@ -697,6 +773,11 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
     }
   }
 
+  useEffect(() => {
+    finishDragRef.current = finishDrag;
+    shiftDayRef.current = onShiftDay;
+  });
+
   /**
    * Choix fait pour une visite : toute la visite (ses rendez-vous restent
    * enchaînés, celui qu'on a glissé tombe là où on l'a lâché), ou seulement
@@ -732,6 +813,9 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
   }
 
   // Recalculé à chaque rendu du glisser : quelques comparaisons, pas de quoi mémoriser.
+  // Tenu au doigt sur un autre jour que le sien : il n'est plus dans la liste du
+  // jour affiché, sa carte reste pourtant là, invisible, pour porter le geste.
+  const heldEvent = drag?.kind === "move" && !allEvents.some((event) => event.id === drag.event.id) ? drag.event : null;
   const dragValid = (() => {
     if (!drag || drag.kind !== "move") return true;
     const targetDate = dates[drag.currentDay];
@@ -745,7 +829,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
       {/* overflow-clip et non overflow-hidden : les deux découpent les coins
           arrondis, mais seul le second crée un conteneur de défilement — qui
           empêcherait l'en-tête des jours de rester collé en haut de la page. */}
-      <Card className="overflow-clip max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none">
+      <Card className="overflow-clip max-sm:-mx-2 handheld:bg-transparent! max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none">
         {/* Défilement vertical : celui de la page, pour que l'en-tête des
             jours reste collé en haut (sous la barre du téléphone). Défilement
             latéral : seulement quand les colonnes passeraient sous
@@ -757,6 +841,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
           aria-describedby={keyboardHintId}
           tabIndex={0}
           onPointerDownCapture={() => { pointerFocusRef.current = true; }}
+          onPointerDown={onSwipePeriod ? startSwipe : undefined}
           onFocus={(event) => {
             const fromPointer = pointerFocusRef.current;
             pointerFocusRef.current = false;
@@ -766,13 +851,13 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
           }}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setKeyboardCursor(null); }}
           onKeyDown={handleGridKeyDown}
-          className={`relative outline-none ${TIME_COLUMN_CLASS}`}
+          className={`relative outline-none ${onSwipePeriod ? "swipe-region" : ""} ${TIME_COLUMN_CLASS}`}
         >
           <p id={keyboardHintId} className="sr-only">Flèches : passer d’un créneau à l’autre. Entrée : actions du créneau.</p>
           <p aria-live="polite" className="sr-only">{keyboardCursor ? describeCursor(keyboardCursor) : ""}</p>
           <div>
             <div
-              className="sticky top-16 z-[32] overflow-clip border-b border-animeo-border bg-animeo-surface-alt md:top-[var(--topbar-bottom)] max-xl:border-b-0 max-xl:bg-animeo-bg"
+              className="sticky top-16 z-[32] overflow-clip border-b border-animeo-border bg-animeo-surface-alt md:top-[var(--topbar-bottom)] max-xl:border-b-0 max-xl:bg-animeo-bg handheld:top-[var(--page-bar-h)]"
               data-testid="agenda-day-header"
             >
               {isDayView && onShiftDay ? <DayStrip date={dates[0]} onShift={onShiftDay} /> : null}
@@ -789,7 +874,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                 const active = isReferenceDay(date);
 
                 return (
-                  <div key={date.toISOString()} className="border-r border-animeo-border px-2 py-3 text-center last:border-r-0 max-xl:min-w-0 max-xl:border-r-0 sm:max-xl:px-1 max-xl:py-2 max-sm:px-0.5" data-testid="agenda-day-heading">
+                  <div key={date.toISOString()} className="swipe-follow border-r border-animeo-border px-2 py-3 text-center last:border-r-0 max-xl:min-w-0 max-xl:border-r-0 sm:max-xl:px-1 max-xl:py-2 max-sm:px-0.5" data-testid="agenda-day-heading">
                     <p className={`text-xs font-medium text-animeo-muted max-xl:lowercase ${active ? "max-xl:font-bold max-xl:text-animeo" : ""}`}>
                       {dayFormatter.format(date).replace(".", "")}
                     </p>
@@ -824,7 +909,14 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
               />
               {dates.map((date, dayIndex) => (
                 <DayColumn
-                  key={date.toISOString()}
+                  // Vue Jour : la même colonne d'un jour à l'autre, pour que le
+                  // rendez-vous tenu au doigt garde son élément en changeant de jour.
+                  key={isDayView ? "day" : date.toISOString()}
+                  heldEvent={dayIndex === 0 ? heldEvent : null}
+                  handheld={handheld}
+                  isDayView={isDayView}
+                  resizableEventId={resizableEventId}
+                  resizeDuration={drag?.kind === "resize" ? drag.currentDuration : null}
                   date={date}
                   now={now}
                   availability={availability}
@@ -966,10 +1058,14 @@ function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => v
     counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   const title = stripDateFormatter.format(date);
+  const stripRef = useRef<HTMLElement>(null);
+  const startSwipe = usePeriodSwipe(stripRef, (delta) => onShift(delta * 7));
   return (
-    <nav aria-label="Changer de jour" className="space-y-1.5 px-1.5 py-1.5 xl:hidden" data-testid="agenda-day-strip">
+    <nav ref={stripRef} onPointerDown={startSwipe} aria-label="Changer de jour" className="swipe-region space-y-1.5 px-1.5 py-1.5 xl:hidden handheld:px-0 handheld:pt-0" data-testid="agenda-day-strip">
       {/* Tablette : la barre de l'agenda porte déjà la date et les flèches. */}
-      <div className="flex items-center gap-1 md:hidden">
+      {/* Au doigt : la bande et le glissement suffisent, la date reste lue. */}
+      <p aria-live="polite" className="sr-only">{title}</p>
+      <div className="flex items-center gap-1 handheld:hidden md:hidden">
         <IconButton label="Jour précédent" onClick={() => onShift(-1)} tooltipSide="bottom" tooltipAlign="start">
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
         </IconButton>
@@ -980,7 +1076,7 @@ function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => v
           <ChevronRight aria-hidden="true" className="h-5 w-5" />
         </IconButton>
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="swipe-follow grid grid-cols-7 gap-1 handheld:gap-0">
         {days.map(({ delta, day }) => {
           const current = delta === 0;
           const weekday = stripWeekdayFormatter.format(day).replace(".", "");
@@ -991,13 +1087,14 @@ function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => v
               key={delta}
               type="button"
               aria-pressed={current}
+              aria-current={current ? "date" : undefined}
               aria-label={`Afficher ${stripDateFormatter.format(day)}${count ? `, ${count} rendez-vous` : ""}`}
               onClick={() => { if (!current) onShift(delta); }}
               className={`flex min-h-[3.75rem] flex-col items-center justify-center rounded-lg transition ${current ? "" : "hover:bg-animeo-soft"}`}
             >
               {/* Choisi : pastille pleine. Aujourd'hui : numéro cerclé et jour en couleur. */}
-              <span className={`text-[11px] lowercase ${today ? "font-bold text-animeo" : "text-animeo-muted"}`}>{weekday}</span>
-              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[15px] font-bold tabular-nums ${current ? "bg-animeo text-white" : today ? "text-animeo ring-2 ring-inset ring-animeo" : "text-animeo-dark"}`}>{day.getDate()}</span>
+              <span className={`text-[11px] lowercase handheld:text-xs handheld:uppercase ${today ? "font-bold text-animeo" : "text-animeo-muted"}`}>{weekday.charAt(0)}<span className="handheld:hidden">{weekday.slice(1)}</span></span>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[15px] handheld:h-[38px] handheld:w-[38px] handheld:text-base font-bold tabular-nums ${current ? "bg-animeo text-white" : today ? "text-animeo ring-2 ring-inset ring-animeo" : "text-animeo-dark"}`}>{day.getDate()}</span>
               <span aria-hidden="true" className="mt-0.5 flex h-1 justify-center gap-0.5">
                 {Array.from({ length: Math.min(3, count) }, (_, index) => <span key={index} className="h-1 w-1 rounded-full bg-animeo-muted" />)}
               </span>
@@ -1034,7 +1131,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
       {timeLabels(startHour, endHour).map((minutes, index, all) => (
         <span
           key={minutes}
-          className={`absolute right-3 max-sm:right-1 text-[11px] font-bold text-animeo-muted ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
+          className={`absolute right-3 max-sm:right-1 text-[11px] font-bold text-animeo-muted handheld:text-xs handheld:font-medium handheld:tabular-nums ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
           style={{ top: (minutes - startHour * 60) * pxPerMinute }}
         >
           {minutesToTime(minutes)}
@@ -1044,7 +1141,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
           qu'elle recouvre, pour rester lisible. */}
       {showNow ? (
         <span
-          className="absolute right-1.5 max-sm:right-0 max-sm:px-1 z-10 -translate-y-1/2 rounded-md bg-animeo-accent px-1.5 py-0.5 text-[11px] font-black tabular-nums text-animeo-on-accent shadow-sm"
+          className="absolute right-1.5 max-sm:right-0 max-sm:px-1 z-10 -translate-y-1/2 rounded-md bg-animeo-accent px-1.5 py-0.5 text-[11px] font-black tabular-nums text-animeo-on-accent shadow-sm handheld:hidden"
           style={{ top: (nowMinutes - startHour * 60) * pxPerMinute }}
           data-testid="agenda-now-label"
         >
@@ -1055,7 +1152,15 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   );
 }
 
-function DayColumn({ date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, narrow, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
+function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDuration, date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, narrow, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
+  /** Rendez-vous d'un autre jour, tenu au doigt : gardé, invisible, le temps du geste. */
+  heldEvent: CalendarEvent | null;
+  handheld: boolean;
+  isDayView: boolean;
+  /** Rendez-vous dont la poignée de durée est montrée (appui long, au doigt). */
+  resizableEventId: string | null;
+  /** Durée en cours de réglage : la poignée suit le doigt. */
+  resizeDuration: number | null;
   date: Date;
   now: Date | null;
   availability: AvailabilitySettings;
@@ -1102,6 +1207,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
     return dayEvents.filter((event) => !hidden.has(event.id));
   }, [dayEvents, outside]);
   const layout = useMemo(() => computeEventColumns(visibleEvents), [visibleEvents]);
+  const resizable = resizableEventId ? visibleEvents.find((event) => event.id === resizableEventId && event.appointmentId && !event.option) : undefined;
 
   /**
    * Ce qui empêche de sélectionner : tout ce qui occupe déjà la colonne —
@@ -1119,26 +1225,27 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
 
   return (
     <div
-      className="relative border-r border-animeo-border last:border-r-0 [background-image:var(--grid-lines)] [background-size:var(--grid-size)] max-xl:border-r-0 max-xl:bg-none!"
+      className="swipe-follow relative border-r border-animeo-border last:border-r-0 [background-image:var(--grid-lines)] [background-size:var(--grid-size)] max-xl:border-r-0 max-xl:bg-none!"
       style={{ height: plannerHeight, ...gridLines(rowHeight, slotMinutes, pxPerMinute) }}
     >
       {/* Sous 1280 px : une case arrondie par heure, sur le fond de la page.
           Décor seulement, l'appui passe à la couche de sélection. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 xl:hidden">
         {Array.from({ length: Math.max(0, endHour - startHour) }, (_, index) => (
-          <div key={index} className="absolute inset-x-px rounded-lg bg-animeo-surface sm:inset-x-0.5" style={{ top: index * pxPerMinute * 60 + 1, height: pxPerMinute * 60 - 2 }} />
+          <div key={index} className="absolute inset-x-px rounded-lg bg-animeo-surface sm:inset-x-0.5 handheld:my-px handheld:rounded-[10px]" style={{ top: index * pxPerMinute * 60 + 1, height: `calc(${pxPerMinute * 60 - 2}px - var(--tile-trim, 0px))` }} />
         ))}
       </div>
       {showTimeLine ? (
         <div
           aria-hidden="true"
+          data-now-line
           className="pointer-events-none absolute inset-x-0 z-30 flex items-center"
           style={{ top: (nowMinutes - startHour * 60) * pxPerMinute }}
         >
           {/* Accent assombri vers le brun du texte : 3,4:1 sur la grille,
               quand l'accent pur n'atteint pas le contraste d'un repère. */}
-          <span className="-ml-[4px] h-2 w-2 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] ring-2 ring-animeo-surface" />
-          <div className="h-[2px] flex-1 bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))]" />
+          <span className="-ml-[4px] h-2 w-2 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] ring-2 ring-animeo-surface handheld:h-2.5 handheld:w-2.5 handheld:bg-animeo-dark handheld:ring-0" />
+          <div className="h-[2px] flex-1 bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] handheld:bg-animeo-dark" />
         </div>
       ) : null}
 
@@ -1148,7 +1255,7 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           aria-hidden="true"
           // Zones fermées masquées dans l'affichage : un simple voile, sans
           // hachures. Les horaires, eux, ne changent pas.
-          className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-[repeating-linear-gradient(135deg,var(--theme-surface-alt),var(--theme-surface-alt)_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_16px)]" : "bg-animeo-surface-alt/45"}`}
+          className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-[repeating-linear-gradient(135deg,var(--theme-surface-alt),var(--theme-surface-alt)_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_16px)] handheld:bg-none handheld:bg-animeo-bg/75" : "bg-animeo-surface-alt/45"}`}
           data-closed-zone={showClosedZones ? "hatched" : "muted"}
           style={{ top: (range.start - startHour * 60) * pxPerMinute, height: (range.end - range.start) * pxPerMinute }}
         >
@@ -1184,9 +1291,12 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
       <OutsideRangeMarker position="before" items={outside.before.map((item) => item.event)} hour={startHour} onSelectEvent={onSelectEvent} />
       <OutsideRangeMarker position="after" items={outside.after.map((item) => item.event)} hour={endHour} onSelectEvent={onSelectEvent} />
 
-      {visibleEvents.map((event) => (
+      {(heldEvent ? [...visibleEvents, heldEvent] : visibleEvents).map((event) => (
         <CalendarEventCard
           key={event.id}
+          handheld={handheld}
+          isDayView={isDayView}
+          isHeld={event === heldEvent}
           event={event}
           startHour={startHour}
           plannerHeight={plannerHeight}
@@ -1199,11 +1309,27 @@ function DayColumn({ date, now, availability, startHour, endHour, plannerHeight,
           isArmed={armedEventId === event.id}
           onBeginMove={onBeginMove}
           onBeginResize={onBeginResize}
-          isSelected={event.id === selectedEventId}
+          isSelected={event.id === selectedEventId || event.id === resizableEventId}
           isHighlighted={Boolean(highlightedAppointmentId) && (event.id === highlightedAppointmentId || event.appointmentId === highlightedAppointmentId)}
           focusHighlighted={focusHighlighted}
         />
       ))}
+
+      {/* Poignée de durée, au doigt : 44 px, à cheval sur le bas de la carte
+          (qui coupe ce qui la dépasse, d'où sa place ici). Même geste en
+          bouton : Modifier › Durée. */}
+      {resizable ? (
+        <div
+          aria-hidden="true"
+          data-resize-handle
+          data-testid="agenda-resize-handle"
+          onPointerDown={(pointerEvent) => { pointerEvent.stopPropagation(); onBeginResize(resizable, pointerEvent); }}
+          className="absolute left-1/2 z-[35] flex h-11 w-16 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center"
+          style={{ top: (toMinutes(resizable.start) + (resizeDuration ?? resizable.duration) - startHour * 60) * pxPerMinute }}
+        >
+          <span className="h-3.5 w-10 rounded-full border-2 border-animeo-surface bg-animeo shadow-md" />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1240,7 +1366,11 @@ function OutsideRangeMarker({ position, items, hour, onSelectEvent }: {
   );
 }
 
-function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, columnLayout, narrow, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false, focusHighlighted = false }: {
+function CalendarEventCard({ handheld, isDayView, isHeld, event, startHour, plannerHeight, pxPerMinute, columnLayout, narrow, isDragging, isArmed, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, isSelected, isHighlighted = false, focusHighlighted = false }: {
+  handheld: boolean;
+  isDayView: boolean;
+  /** Tenu au doigt sur un autre jour : invisible, son contour suit le doigt. */
+  isHeld: boolean;
   event: CalendarEvent;
   startHour: number;
   plannerHeight: number;
@@ -1306,7 +1436,8 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   // Partagée avec un autre rendez-vous, la carte est trop étroite pour trois
   // boutons lisibles : un clic l'ouvre, comme les autres.
   // Un horaire en option (C8) n'a pas ces boutons : on en retient un dans la demande.
-  const showPendingActions = isPending && !event.option && height >= PENDING_ACTIONS_MIN_HEIGHT && columnLayout.columns === 1 && !narrow;
+  // Au doigt, un appui ouvre la fiche : ces boutons y sont en grand.
+  const showPendingActions = isPending && !handheld && !event.option && height >= PENDING_ACTIONS_MIN_HEIGHT && columnLayout.columns === 1 && !narrow;
   const optionLabel = event.option ? `Option ${event.option.rank}/${event.option.count}` : null;
   const selectableLabel = event.option
     ? `Ouvrir la demande ${deNom(event.client ?? "ce client")} : option ${event.option.rank} sur ${event.option.count} à ${event.start}`
@@ -1345,6 +1476,9 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
   // Une ligne n'apparaît que si elle tient entière, boutons d'une demande compris.
   const showClient = !narrow && visualHeight >= 54 && (!showPendingActions || visualHeight >= 86);
   const showLocation = !narrow && visualHeight >= 68 && !showPendingActions;
+  // Téléphone et tablette, vue Jour : l'animal, puis où, puis quand et chez qui.
+  const roomy = handheld && isDayView && columns === 1 && visualHeight >= 40;
+  const place = event.location?.startsWith("Domicile") ? `${event.sector ? "En secteur" : "Domicile"} · ${event.city || event.location.replace(/^Domicile · /, "")}` : event.location;
   // Tout ce que la carte ne montre pas faute de place, en bulle au survol.
   const summary = [`${event.start} – ${end}`, name, event.species, event.client, mode.label, event.location].filter(Boolean).join(" · ");
 
@@ -1391,9 +1525,9 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
       data-option={event.option ? `${event.option.rank}/${event.option.count}` : undefined}
       title={size === "full" && showLocation && columnLayout.columns === 1 ? undefined : summary}
       data-size={size}
-      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight max-sm:border-l-[3px] ${size === "tiny" ? "rounded-md px-1.5" : `rounded-lg py-1 ${narrow ? "px-1 max-sm:pl-0.5 max-sm:pr-0" : "px-1.5"}`} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[lookOf(event)]} ${
+      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight max-sm:border-l-[3px] handheld:shadow-none ${size === "tiny" ? "rounded-md px-1.5" : `rounded-lg ${isDayView ? "handheld:rounded-xl" : ""} py-1 ${narrow ? "px-1 max-sm:pl-0.5 max-sm:pr-0" : "px-1.5"}`} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[lookOf(event)]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
-      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
+      } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isHeld ? "invisible" : isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}
       data-testid="agenda-event"
       style={{
@@ -1420,7 +1554,16 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
         touchAction: "manipulation",
       }}
     >
-      {size === "tiny" ? (
+      {roomy ? (
+        <div className={visualHeight >= 52 ? "px-1.5 py-1" : "px-1.5"}>
+          <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight">
+            <span className="truncate">{name}{event.species && !isUnavailable && !event.option ? ` · ${event.species.toLocaleLowerCase("fr-FR")}` : ""}</span>
+            {event.visit ? <VisitBadge visit={event.visit} /> : null}
+          </p>
+          <p className="mt-0.5 truncate text-[13px] leading-tight">{isPending ? `Demande en attente · ${place ?? ""}` : place}</p>
+          {visualHeight >= 68 ? <p className="mt-0.5 truncate text-[13px] leading-tight tabular-nums">{event.start} – {end}{event.client && !event.option ? ` · ${event.client}` : ""}</p> : null}
+        </div>
+      ) : size === "tiny" ? (
         <p className="flex h-full items-center gap-1 truncate text-[11px] font-extrabold">
           {/* Carte étroite : le nom d'abord, l'heure se lit sur la grille. */}
           <span className="hidden font-black tabular-nums @min-[5.5rem]:inline">{event.start}</span>
@@ -1477,7 +1620,7 @@ function CalendarEventCard({ event, startHour, plannerHeight, pxPerMinute, colum
         <div
           onPointerDown={handleResizePointerDown}
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 z-10 flex h-3 cursor-ns-resize items-end justify-center opacity-0 transition group-hover:opacity-100"
+          className="absolute inset-x-0 bottom-0 z-10 flex h-3 handheld:hidden cursor-ns-resize items-end justify-center opacity-0 transition group-hover:opacity-100"
         >
           <div className="mb-0.5 h-[3px] w-6 rounded-full bg-current opacity-60" />
         </div>

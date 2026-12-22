@@ -1771,3 +1771,19 @@ export async function attachRequestToClientAction(appointmentId: string, clientI
   revalidatePath("/dashboard/clients");
   return { ok: true, appointments: await withSectorVisits(db, rows.map(toAppointment)) };
 }
+
+/**
+ * Date de la dernière séance de l'animal avant ce jour, pour la fiche du
+ * rendez-vous au doigt. La date seule : ni compte rendu ni prestation.
+ */
+export async function lastSessionDateAction(animalId: string, before: string): Promise<string | null> {
+  const user = await getCurrentUser();
+  if (!user || typeof animalId !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(before)) return null;
+  const db = await currentDb();
+  const last = await db.consultation.findFirst({
+    where: { animalId, status: "TERMINE", date: { lt: toDate(before) } },
+    orderBy: { date: "desc" },
+    select: { date: true },
+  });
+  return last ? last.date.toISOString().slice(0, 10) : null;
+}
