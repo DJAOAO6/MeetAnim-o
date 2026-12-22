@@ -91,11 +91,11 @@ export function SectorModal({ sector, interventions, upcoming, clients, cabinet,
             <ModalSection title="Interventions déjà programmées">
               <p className="mb-3 text-sm text-animeo-muted">Elles gardent le périmètre avec lequel elles ont été programmées, sauf celles que vous choisissez.</p>
               <div className="space-y-2">
-                <label className="flex items-center gap-2.5 text-sm text-animeo-dark">
+                <label className="flex items-center gap-2.5 text-sm text-animeo-dark handheld:min-h-11">
                   <input type="radio" checked={scope === "new-only"} onChange={() => { setScope("new-only"); setWarnings(null); }} className="accent-animeo" />
                   Seulement les prochaines programmations
                 </label>
-                <label className="flex items-center gap-2.5 text-sm text-animeo-dark">
+                <label className="flex items-center gap-2.5 text-sm text-animeo-dark handheld:min-h-11">
                   <input type="radio" checked={scope === "chosen"} onChange={() => { setScope("chosen"); setWarnings(null); }} className="accent-animeo" />
                   Aussi ces interventions à venir :
                 </label>
@@ -103,7 +103,7 @@ export function SectorModal({ sector, interventions, upcoming, clients, cabinet,
                   <ul className="space-y-1.5 pl-7">
                     {future.map((item) => (
                       <li key={item.id}>
-                        <label className="flex items-center gap-2.5 text-sm text-animeo-dark">
+                        <label className="flex items-center gap-2.5 text-sm text-animeo-dark handheld:min-h-11">
                           <input
                             type="checkbox"
                             checked={chosen.includes(item.id)}

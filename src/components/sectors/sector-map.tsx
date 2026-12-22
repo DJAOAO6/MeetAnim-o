@@ -140,11 +140,11 @@ export function SectorMap({ focus, others = [], clients, summaries = [], cabinet
             <p className="truncate text-sm font-bold text-animeo-dark">{selected.name}</p>
             {selected.detail ? <p className="truncate text-xs text-animeo-muted">{selected.detail}</p> : null}
           </div>
-          <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer" className="-m-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-animeo-muted hover:bg-animeo-surface-alt hover:text-animeo-dark">
+          <button type="button" onClick={() => setSelectedId(null)} aria-label="Fermer" className="-m-1 flex h-9 w-9 handheld:h-11 handheld:w-11 shrink-0 items-center justify-center rounded-lg text-animeo-muted hover:bg-animeo-surface-alt hover:text-animeo-dark">
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
-        <Link href={`/dashboard/clients/${selected.clientId}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-animeo underline-offset-2 hover:underline">Ouvrir la fiche</Link>
+        <Link href={`/dashboard/clients/${selected.clientId}`} className="mt-2 inline-flex min-h-10 handheld:min-h-11 items-center text-sm font-semibold text-animeo underline-offset-2 hover:underline">Ouvrir la fiche</Link>
       </div>
     ) : null}
     </div>

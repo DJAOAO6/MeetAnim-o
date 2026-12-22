@@ -5,11 +5,13 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useRouter } from "next/navigation";
 import { CalendarPlus, CalendarRange, ChevronDown, Crosshair, EyeOff, List, Lock, Map as MapIcon, MapPin, Maximize2, Minimize2, Plus, Repeat, Star, TriangleAlert } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
+import { HandheldPageBar } from "@/components/layout/handheld-page-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { usePageActions } from "@/components/layout/page-actions";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
+import { useTablet } from "@/components/ui/use-handheld";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { SectorMap } from "@/components/sectors/sector-map";
 import { PlanInterventionModal, type PlanPrefill } from "@/components/sectors/plan-intervention-modal";
@@ -42,6 +44,8 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
   const [showPast, setShowPast] = useState(false);
   const [phoneMap, setPhoneMap] = useState(false);
   const wide = useIsWide();
+  // Tablette au doigt : la carte et la liste ensemble, quelle que soit la largeur.
+  const tablet = useTablet();
   const [plan, setPlan] = useState<(PlanPrefill & { duplicate?: boolean }) | null>(null);
   const [sectorEdit, setSectorEdit] = useState<SectorView | "new" | null>(null);
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null);
@@ -153,14 +157,27 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
           <Crosshair aria-hidden="true" className="h-5 w-5" />
         </IconButton>
       ) : null}
+      {/* Pas de plein écran au téléphone : la carte l'occupe déjà, et l'iPhone ne le permet pas. */}
+      <span className="max-md:hidden">
       <IconButton variant="quiet" label={fullscreen ? "Quitter le plein écran" : "Plein écran"} aria-pressed={fullscreen} onClick={toggleFullscreen} tooltipSide="left" className="map-glass map-glass-button">
         {fullscreen ? <Minimize2 aria-hidden="true" className="h-5 w-5" /> : <Maximize2 aria-hidden="true" className="h-5 w-5" />}
       </IconButton>
+      </span>
     </div>
   );
 
   return (
-    <div className="md:pb-24 lg:pb-0 handheld:pb-0">
+    <div className="md:pb-24 lg:pb-0 handheld:pb-0 md:handheld:-mb-24">
+      <HandheldPageBar className="pl-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[22px] font-semibold leading-tight tracking-tight text-animeo-dark">Secteurs<span className="max-[359px]:sr-only"> d’intervention</span></h1>
+        </div>
+        {/* Téléphone : la carte ou la liste, l'une après l'autre. */}
+        <Button type="button" variant="secondary" className="shrink-0 md:hidden" aria-label={phoneMap ? "Voir la liste" : "Voir la carte"} icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
+          {phoneMap ? "Liste" : "Carte"}
+        </Button>
+      </HandheldPageBar>
+      <div className="contents handheld:hidden">
       <PageHeader
         title="Secteurs d’intervention"
         description="Où vous allez, quand, et ce que vos clients peuvent réserver."
@@ -168,6 +185,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
           <Button type="button" className="max-lg:hidden handheld:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier une intervention</Button>
         )}
       />
+      </div>
 
       {notice ? (
         <p role={notice.tone === "error" ? "alert" : "status"} className={`mb-4 rounded-lg border px-3.5 py-2.5 text-sm ${notice.tone === "error" ? "border-animeo-danger-border bg-animeo-danger-soft text-animeo-danger" : "border-animeo-border bg-animeo-surface text-animeo-dark"}`}>{notice.text}</p>
@@ -181,11 +199,11 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
       <section
         ref={sectionRef}
         aria-label={tab === "interventions" ? "Carte et liste des interventions" : "Carte et liste des secteurs"}
-        className={`flex flex-col overflow-hidden max-lg:-mt-4 lg:flex-row lg:rounded-2xl lg:border lg:border-animeo-border lg:bg-animeo-surface lg:shadow-raised ${fullscreen ? "h-dvh bg-animeo-surface" : "lg:h-[max(34rem,calc(100dvh-var(--content-top)-6.25rem))]"}`}
+        className={`flex flex-col overflow-hidden max-lg:-mt-4 handheld:mt-0! lg:flex-row lg:rounded-2xl lg:border lg:border-animeo-border lg:bg-animeo-surface lg:shadow-raised ${fullscreen ? "h-dvh bg-animeo-surface" : "lg:h-[max(34rem,calc(100dvh-var(--content-top)-6.25rem))] md:handheld:h-[max(34rem,calc(100dvh-var(--page-bar-h)-1.5rem))]!"}`}
       >
-        <div className={`relative min-h-0 min-w-0 flex-1 max-lg:order-2 ${phoneMap || fullscreen ? "max-lg:mt-3" : "max-lg:hidden"}`}>
-          <div className={`min-h-[320px] lg:h-full ${focus ? "h-[50dvh]" : "h-[calc(100dvh-19.5rem)]"}`}>
-            {wide || phoneMap ? (
+        <div className={`relative min-h-0 min-w-0 flex-1 max-lg:order-2 ${phoneMap || fullscreen ? "max-lg:mt-3" : "max-lg:hidden md:handheld:block!"} md:handheld:max-lg:mt-3 md:handheld:max-lg:h-[44%] md:handheld:max-lg:flex-none`}>
+          <div className={`min-h-[320px] lg:h-full ${focus ? "h-[50dvh]" : "h-[calc(100dvh-19.5rem)] max-md:h-[max(18rem,calc(100dvh-var(--page-bar-h)-var(--bottom-nav-top)-10rem))]"} md:handheld:h-full`}>
+            {wide || phoneMap || tablet ? (
               <SectorMap
                 focus={focus}
                 others={others}
@@ -210,7 +228,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
             <Tabs tabs={tabs} value={tab} onChange={(next) => { setTab(next); setPhoneMap(false); }} label="Secteurs d’intervention" idPrefix="secteurs" variant="underline" stretch />
           </div>
           {/* Carte seule sur téléphone : la liste ne dépasse pas derrière les boutons du bas. */}
-          <div role="tabpanel" id={`secteurs-panel-${tab}`} aria-labelledby={`secteurs-tab-${tab}`} className={`max-lg:order-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3 lg:pb-24 ${phoneMap && !focus ? "max-lg:hidden" : ""}`}>
+          <div role="tabpanel" id={`secteurs-panel-${tab}`} aria-labelledby={`secteurs-tab-${tab}`} className={`max-lg:order-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3 lg:pb-24 md:handheld:min-h-0 md:handheld:flex-1 md:handheld:overflow-y-auto md:handheld:pb-24 ${phoneMap && !focus ? "max-lg:hidden" : ""}`}>
             {tab === "interventions" ? (
               <section aria-label={showPast ? "Interventions passées" : "Interventions à venir"}>
                 <div className="flex min-h-12 items-center justify-between gap-2 lg:px-1">
@@ -223,7 +241,7 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
                   <EmptyState
                     title={showPast ? "Aucune intervention ces deux derniers mois" : "Aucune intervention planifiée"}
                     text={showPast ? "Les interventions passées apparaissent ici." : "Planifiez un déplacement dans un secteur : ses créneaux s’ouvrent à domicile sur votre page de réservation."}
-                    action={null}
+                    action={showPast ? null : <p className="hidden text-sm font-semibold text-animeo-dark handheld:block">Appuyez sur « + » pour planifier.</p>}
                   />
                 ) : (
                   <ul className="space-y-2">
@@ -283,12 +301,12 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
         </aside>
       </section>
 
-      {/* Téléphone et tablette étroite : la carte sous le pouce, à gauche du « + ». */}
-      <div className="pointer-events-none fixed inset-x-0 z-30 flex gap-2 px-4 max-md:bottom-[calc(var(--bottom-nav-top)+1.5rem)] md:bottom-4 md:left-[120px] lg:hidden handheld:pr-[92px] md:handheld:bottom-8">
-        <Button type="button" variant="secondary" className="pointer-events-auto flex-1 shadow-md md:handheld:flex-none" icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
+      {/* Fenêtre étroite à la souris. Au doigt : la barre du haut et le « + ». */}
+      <div className="pointer-events-none fixed inset-x-0 z-30 flex gap-2 px-4 md:bottom-4 md:left-[120px] lg:hidden handheld:hidden">
+        <Button type="button" variant="secondary" className="pointer-events-auto flex-1 shadow-md" icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
           {phoneMap ? "Voir la liste" : "Voir la carte"}
         </Button>
-        <Button type="button" className="pointer-events-auto flex-1 shadow-md handheld:hidden" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier</Button>
+        <Button type="button" className="pointer-events-auto flex-1 shadow-md" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier</Button>
       </div>
 
       {plan ? (
@@ -434,7 +452,7 @@ function SectorItem({ sector, selected, nextDateId, clients, onSelect, onPlan, m
         <div className="anim-fold border-t border-animeo-border-soft px-3 pb-3 pt-2">
           <ZoneClientList clients={clients} />
           <div className="mt-2 flex">
-            <Button type="button" size="sm" className="flex-1" onClick={onPlan}>Programmer ici</Button>
+            <Button type="button" size="sm" className="flex-1 handheld:min-h-11" onClick={onPlan}>Programmer ici</Button>
           </div>
         </div>
       ) : null}
@@ -448,11 +466,11 @@ function ZoneClientList({ clients }: { clients: ZoneClient[] }) {
   if (clients.length === 0) return null;
   return (
     <details className="mt-2 text-sm">
-      <summary className="inline-flex min-h-10 cursor-pointer items-center font-semibold text-animeo">{clients.length > 1 ? `Voir les ${clients.length} clients du secteur` : "Voir le client du secteur"}</summary>
+      <summary className="inline-flex min-h-10 handheld:min-h-11 cursor-pointer items-center font-semibold text-animeo">{clients.length > 1 ? `Voir les ${clients.length} clients du secteur` : "Voir le client du secteur"}</summary>
       <ul className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-animeo-border">
         {clients.map((client) => (
           <li key={client.clientId} className="border-b border-animeo-border last:border-b-0">
-            <Link href={`/dashboard/clients/${client.clientId}`} className="flex min-h-10 items-center px-3 text-animeo-dark transition hover:bg-animeo-surface-alt">{client.name}</Link>
+            <Link href={`/dashboard/clients/${client.clientId}`} className="flex min-h-10 handheld:min-h-11 items-center px-3 text-animeo-dark transition hover:bg-animeo-surface-alt">{client.name}</Link>
           </li>
         ))}
       </ul>
@@ -472,7 +490,7 @@ function EmptyState({ title, text, action }: { title: string; text: string; acti
 
 function Legend({ chosen, others }: { chosen: boolean; others: boolean }) {
   return (
-    <ul className="map-glass flex flex-wrap gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-xs font-semibold text-animeo-dark" aria-label="Légende de la carte">
+    <ul className="map-glass handheld:mb-2.5 flex flex-wrap gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-xs font-semibold text-animeo-dark" aria-label="Légende de la carte">
       {chosen ? <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-4 rounded-sm border-2 border-animeo-brand bg-animeo-brand/20" />Secteur choisi</li> : null}
       {others ? <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-4 rounded-sm border border-dashed border-animeo-muted" />{chosen ? "Autres secteurs" : "Vos secteurs"}</li> : null}
       {chosen ? <li className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-animeo-brand opacity-35" />Clients hors secteur</li> : null}

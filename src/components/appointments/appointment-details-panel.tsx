@@ -65,18 +65,18 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
   return (
     <article ref={articleRef} tabIndex={-1} aria-label={`Fiche du rendez-vous : ${appointment.animalName}`} className="flex h-full min-h-0 flex-col outline-none">
       <header className="flex shrink-0 items-center gap-2 border-b border-animeo-border-soft px-4 py-3 min-[1100px]:border-b-0 min-[1100px]:px-6 min-[1100px]:pb-0 min-[1100px]:pt-5">
-        <button type="button" onClick={onClose} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-animeo-dark outline-none hover:underline focus-visible:ring-2 focus-visible:ring-animeo min-[1100px]:hidden">
+        <button type="button" onClick={onClose} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-animeo-dark outline-none hover:underline focus-visible:ring-2 focus-visible:ring-animeo min-[1100px]:hidden md:handheld:hidden">
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           Retour à la liste
         </button>
-        <span className="ml-auto flex flex-wrap items-center gap-2 min-[1100px]:ml-0 min-[1100px]:mr-auto">
+        <span className="ml-auto flex flex-wrap items-center gap-2 min-[1100px]:ml-0 min-[1100px]:mr-auto md:handheld:ml-0 md:handheld:mr-auto">
           <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-extrabold ${tone.chip}`}>
             <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
             {tone.label}
           </span>
         </span>
         <ActionMenuButton label={`Plus d’actions : ${appointment.animalName}`} sheetTitle={`${appointment.animalName} · ${appointment.start}`} items={menuItems} />
-        <CloseButton onClick={onClose} className="max-[1099px]:hidden" />
+        <CloseButton onClick={onClose} className="max-[1099px]:hidden md:handheld:inline-flex!" />
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 min-[1100px]:px-6">
@@ -161,8 +161,8 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
               <Button type="button" onClick={() => onAction("confirm")} icon={<Check aria-hidden="true" className="h-4 w-4" />}>{appointmentLabels.acceptRequest}</Button>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="secondary" onClick={() => onAction("reschedule")} icon={<CalendarClock aria-hidden="true" className="h-4 w-4" />} className="px-2">{appointmentLabels.proposeOtherTime}</Button>
-              <Button type="button" variant="secondary" onClick={() => onAction("decline")} icon={<X aria-hidden="true" className="h-4 w-4" />} className="border-animeo-danger-border px-2 text-animeo-danger hover:bg-animeo-danger-soft">{appointmentLabels.declineRequest}</Button>
+              <Button type="button" variant="secondary" onClick={() => onAction("reschedule")} icon={<CalendarClock aria-hidden="true" className="h-4 w-4" />} className="px-2 handheld:[&_svg]:shrink-0">{appointmentLabels.proposeOtherTime}</Button>
+              <Button type="button" variant="secondary" onClick={() => onAction("decline")} icon={<X aria-hidden="true" className="h-4 w-4" />} className="border-animeo-danger-border px-2 handheld:[&_svg]:shrink-0 text-animeo-danger hover:bg-animeo-danger-soft">{appointmentLabels.declineRequest}</Button>
             </div>
           </>
         ) : null}

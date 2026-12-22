@@ -46,7 +46,9 @@ export function SelectionBar({ count, noun, plural, detail, onClear, children, p
       className={`z-30 flex items-center gap-2 rounded-lg bg-animeo-dark px-3 py-2 text-white shadow-[0_12px_32px_rgb(var(--theme-shadow-rgb)/0.22)] md:justify-between md:px-4 md:py-3 ${position} ${narrow ? "md:handheld:flex-wrap md:handheld:px-3 md:handheld:py-2" : ""}`}
     >
       <p className="min-w-0 flex-1 truncate text-sm font-medium md:flex-none md:text-base">
-        {count} {many ? (plural ?? `${noun}s`) : noun} sélectionné{many ? "s" : ""}
+        {count} <span className="max-[359px]:sr-only">{many ? (plural ?? `${noun}s`) : noun}</span>
+        {/* Téléphone étroit : le nombre entier plutôt qu'un mot coupé. */}
+        <span className="max-[429px]:sr-only"> sélectionné{many ? "s" : ""}</span>
         {detail ? <span className="font-normal text-white/80"> · {detail}</span> : null}
       </p>
       <div className="flex shrink-0 flex-wrap justify-end gap-2">

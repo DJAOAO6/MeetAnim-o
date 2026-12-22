@@ -33,7 +33,7 @@ function PlaceIcon({ appointment, className }: { appointment: Appointment; class
 
 // Pas de « display » ici : chaque bouton dit lui-même quand il est affiché
 // (une classe inline-flex de base l'emporterait sur « hidden »).
-const smallButton = "min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition enabled:active:scale-[0.97]";
+const smallButton = "handheld:[&>svg]:shrink-0 min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition enabled:active:scale-[0.97]";
 const outlineButton = `${smallButton} border border-animeo-border-strong bg-animeo-surface text-animeo-dark hover:bg-animeo-soft`;
 const primaryButton = `${smallButton} bg-animeo text-white hover:bg-animeo-hover`;
 const dangerButton = `${smallButton} border border-animeo-danger-border bg-animeo-surface text-animeo-danger hover:bg-animeo-danger-soft`;
@@ -98,7 +98,7 @@ const RequestRow = forwardRef<HTMLLIElement, {
           aria-current={selected ? "true" : undefined}
           data-row-button
           aria-label={`${appointment.animalName}, ${appointment.clientName}, ${multi ? when : `${when} ${hours}`}, en attente`}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-animeo-dark"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none handheld:min-h-11 focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-animeo-dark"
         >
           <SpeciesAvatar species={appointment.animalSpecies} photo={appointment.animalPhoto} size={40} />
           {/* Ordinateur : animal / client, date / heures, prestation / lieu en colonnes. */}
@@ -117,7 +117,7 @@ const RequestRow = forwardRef<HTMLLIElement, {
           {/* Téléphone : « animal · client » sur une ligne, la date dessous (après les colonnes : le texte visible d'abord dans le code). */}
           <span className="min-w-0 flex-1 @min-[40rem]:hidden">
             <span className="block truncate text-sm font-extrabold text-animeo-dark">{appointment.animalName} · {appointment.clientName}</span>
-            <span className="block truncate text-sm text-animeo-muted">{multi ? when : `${when} · ${hours}`}</span>
+            <span className="block truncate text-sm text-animeo-muted handheld:whitespace-normal">{multi ? when : `${when} · ${hours}`}</span>
           </span>
           <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted @min-[40rem]:hidden" />
         </button>
@@ -125,7 +125,7 @@ const RequestRow = forwardRef<HTMLLIElement, {
 
         <div className="grid grid-cols-2 gap-2 @min-[40rem]:flex @min-[40rem]:shrink-0">
           {multi ? (
-            <button type="button" className={`${primaryButton} inline-flex @min-[40rem]:min-w-40`} onClick={() => onAction("choose")} aria-label={`${appointmentLabels.chooseTime} : demande ${who}`}>
+            <button type="button" className={`${primaryButton} inline-flex max-[359px]:px-2 max-[359px]:[&>svg]:hidden @min-[40rem]:min-w-40`} onClick={() => onAction("choose")} aria-label={`${appointmentLabels.chooseTime} : demande ${who}`}>
               <CalendarClock aria-hidden="true" className="h-4 w-4" />
               {appointmentLabels.chooseTime}
             </button>

@@ -117,6 +117,13 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 3. **Tablette : liste et fiche côte à côte.** La liste vit dans l'emplacement parallèle `clients/@liste` : elle garde sa recherche et son défilement d'une fiche à l'autre, et un seul retour ramène à la liste. Fiche ouverte directement : la liste n'est lue que si l'écran est une tablette (RGPD-08).
 4. **Barre de retour** (`HandheldBackBar`) pour toute page ouverte depuis une autre.
 
+## 7 quinquies. Demandes, secteurs et relances au doigt (lot 4)
+
+1. **Relances** : barre avec le nombre et la période, recherche et filtres, lignes d'au moins 68 px. La ligne ouvre une feuille (`ReminderSheet`) avec les colonnes et les gestes du tableau ; « Relancer » reste sur la ligne. « Sélectionner » est dans le « ⋯ ».
+2. **Gestion des rendez-vous** : « Nouveau rendez-vous » n'est que dans le « + ». Le lieu est dans les filtres au téléphone. Le retour du téléphone ferme la fiche, puis la fenêtre. Tablette : liste et fiche côte à côte.
+3. **Secteurs** : au téléphone, la carte ou la liste, par le bouton de la barre ; la carte s'arrête au-dessus du « + ». Tablette : carte et liste toujours ensemble, l'une sur l'autre debout, côte à côte couchée.
+4. Rien n'est coupé à 320 px : une heure passe à la ligne, elle ne finit jamais par « … ».
+
 ## 8. États obligatoires
 
 Chaque écran refait montre : chargement, vide (avec l'action pour en sortir), erreur (avec quoi faire), contenu long (noms à 40 caractères, 500 clients), droits limités (secrétariat, module fermé, sans Finances). Chaque contrôle montre : repos, survol, focus visible (contour 2 px), appui, désactivé, sélectionné.

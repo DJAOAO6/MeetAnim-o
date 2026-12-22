@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { Building2, CalendarDays, CalendarPlus, History, House, List, Search } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { FilterChoices, FiltersButton, FilterSection } from "@/components/ui/filters-popover";
+import { useBackToClose } from "@/lib/overlay-history";
 import { DayGroups, RequestsBlock, type RowAction } from "@/components/appointments/manager-rows";
 import { VISIBLE_REQUESTS, defaultManagerView, isHistory, listGroups, pendingRequests, type ManagerTab, type ManagerView } from "@/components/appointments/manager-view";
 import { AppointmentDetailsPanel, type DetailsAction } from "@/components/appointments/appointment-details-panel";
@@ -164,6 +166,8 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
   const closeDetailsRef = useRef(closeDetails);
   useEffect(() => { closeDetailsRef.current = closeDetails; });
   const hasSelection = selected !== null;
+  // Le retour du téléphone ramène à la liste avant de fermer la fenêtre.
+  useBackToClose(closeDetails, hasSelection);
   useEffect(() => {
     if (!hasSelection) return;
     function handleKeyDown(event: globalThis.KeyboardEvent) {
@@ -229,14 +233,14 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
         fill
         bare
         headerAction={(
-          <Button type="button" onClick={onCreate} icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} className="max-sm:hidden">
+          <Button type="button" onClick={onCreate} icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} className="max-sm:hidden handheld:hidden">
             Nouveau rendez-vous
           </Button>
         )}
         headerActionOnPhone="hidden"
       >
         <div data-manager-root className="flex h-full min-h-0 flex-col">
-          <div className={`flex shrink-0 flex-wrap items-center gap-3 border-b border-animeo-border-soft px-4 pb-4 pt-1 sm:px-6 ${selected ? "max-[1099px]:hidden" : ""}`}>
+          <div className={`flex shrink-0 flex-wrap items-center gap-3 border-b border-animeo-border-soft px-4 pb-4 pt-1 sm:px-6 ${selected ? "max-[1099px]:hidden md:handheld:flex!" : ""}`}>
             <Segmented
               label="Période"
               className="order-1 max-sm:w-full"
@@ -247,7 +251,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
                 { value: "history", label: "Historique", icon: <History aria-hidden="true" className="h-4 w-4" /> },
               ]}
             />
-            <label className="relative order-3 basis-full min-[820px]:order-2 min-[820px]:min-w-44 min-[820px]:flex-1 min-[820px]:basis-0">
+            <label className="relative order-3 basis-full max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 min-[820px]:order-2 min-[820px]:min-w-44 min-[820px]:flex-1 min-[820px]:basis-0">
               <span className="sr-only">Rechercher un client ou un animal</span>
               <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-animeo-muted" />
               <input
@@ -258,6 +262,12 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
                 className="h-11 w-full rounded-xl border border-animeo-border-strong bg-animeo-surface pl-10 pr-3 text-sm text-animeo-dark outline-none transition placeholder:text-animeo-subtle focus:border-animeo"
               />
             </label>
+            {/* Téléphone : le lieu dans les filtres, comme dans les autres listes. */}
+            <FiltersButton handheldSheet className="order-4 sm:hidden" activeCount={view.place === "all" ? 0 : 1} onReset={() => changeView({ place: "all" })}>
+              <FilterSection title="Lieu">
+                <FilterChoices name="gestion-lieu" value={view.place} onChange={(place) => changeView({ place })} options={[{ value: "all", label: "Tous" }, { value: "cabinet", label: "Cabinet" }, { value: "home", label: "Domicile" }]} />
+              </FilterSection>
+            </FiltersButton>
             <Segmented
               label="Lieu"
               className="order-2 ml-auto max-sm:hidden min-[820px]:order-3 min-[820px]:ml-0"
@@ -272,7 +282,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
           </div>
 
           <div className="flex min-h-0 flex-1">
-            <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 ${selected ? "max-[1099px]:hidden" : ""}`}>
+            <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 ${selected ? "max-[1099px]:hidden md:handheld:block!" : ""}`}>
               <div className="grid gap-6">
                 {view.tab === "upcoming" ? (
                   <RequestsBlock
@@ -296,7 +306,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
             </div>
 
             {selected ? (
-              <aside aria-label={`Rendez-vous ${deNom(selected.animalName)}`} className="flex min-h-0 w-full flex-col min-[1100px]:w-[400px] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:border-animeo-border-soft">
+              <aside aria-label={`Rendez-vous ${deNom(selected.animalName)}`} className="flex min-h-0 w-full flex-col md:handheld:max-[1099px]:w-[48%] md:handheld:max-[1099px]:shrink-0 md:handheld:max-[1099px]:border-l md:handheld:max-[1099px]:border-animeo-border-soft min-[1100px]:w-[400px] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:border-animeo-border-soft">
                 <AppointmentDetailsPanel
                   key={selected.id}
                   appointment={selected}
@@ -306,12 +316,6 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
                 />
               </aside>
             ) : null}
-          </div>
-
-          <div className={`shrink-0 border-t border-animeo-border-soft px-4 py-3 sm:hidden ${selected ? "hidden" : ""}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-            <Button type="button" onClick={onCreate} icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} className="w-full">
-              Nouveau rendez-vous
-            </Button>
           </div>
         </div>
       </Modal>
@@ -350,7 +354,7 @@ function Segmented<T extends string>({ label, value, options, onChange, classNam
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`inline-flex min-h-11 flex-1 sm:min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-animeo ${active ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+            className={`inline-flex min-h-11 flex-1 sm:min-h-10 handheld:min-h-11! items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-animeo ${active ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
           >
             {option.icon}
             {option.label}

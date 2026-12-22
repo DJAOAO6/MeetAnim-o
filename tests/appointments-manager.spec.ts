@@ -157,12 +157,21 @@ test("390 px : pas de bloc vide avant la liste, la fiche à l'écran, retour à 
 });
 
 for (const width of [1440, 390]) {
-  test(`depuis la cloche (${width} px) : la demande dans 40 jours est ouverte, à l'écran, entourée`, async ({ page }) => {
+  test(`${width === 390 ? "depuis le « + »" : "depuis la cloche"} (${width} px) : la demande dans 40 jours est ouverte, à l'écran, entourée`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /^Notifications/ }).first().click();
-    await page.getByRole("button", { name: "Masquer la notification de Lointaine" }).locator("xpath=ancestor::li[1]").getByRole("button", { name: "Détails" }).click();
     const dialog = page.getByRole("dialog", { name: "Gestion des rendez-vous" });
+    if (width === 390) {
+      // Au doigt, la cloche ne répète pas les demandes (chantier téléphone,
+      // lot 2) : elles s'ouvrent par le « + », derrière « Voir les N autres ».
+      await openAppointmentsManager(page);
+      const more = dialog.getByRole("button", { name: /^Voir (les \d+ autres demandes|l’autre demande)$/ });
+      if (await more.count()) await more.click();
+      await row(dialog, "far").locator("[data-row-button]").click();
+    } else {
+      await page.getByRole("button", { name: /^Notifications/ }).first().click();
+      await page.getByRole("button", { name: "Masquer la notification de Lointaine" }).locator("xpath=ancestor::li[1]").getByRole("button", { name: "Détails" }).click();
+    }
     const sheet = dialog.locator("aside");
     await expect(sheet.getByRole("heading", { name: "Lointaine" })).toBeInViewport();
     if (width >= 1100) {
@@ -237,8 +246,11 @@ test("390 px : vue Jour sur le rendez-vous, barre au-dessus", async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/dashboard/agenda?rdv=${P}far`, { waitUntil: "networkidle" });
   await expect(focusBar(page)).toContainText(`Lointaine · Marie ${TAG}`);
-  await expect(page.getByRole("button", { name: "Jour", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(currentCard(page)).toBeInViewport();
+  // Les vues sont dans leur feuille au téléphone (chantier téléphone, lot 2).
+  await page.getByRole("button", { name: "Vues et affichage de l’agenda" }).click();
+  await expect(page.getByRole("button", { name: "Jour", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });

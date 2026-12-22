@@ -143,7 +143,7 @@ export function PlanInterventionModal({ sectors, clients, cabinet, prefill, dupl
                     role="radio"
                     aria-checked={sectorMode === mode}
                     onClick={() => changed(setSectorMode)(mode)}
-                    className={`min-h-10 rounded-md px-3.5 text-sm font-semibold transition ${sectorMode === mode ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
+                    className={`min-h-10 handheld:min-h-11 rounded-md px-3.5 text-sm font-semibold transition ${sectorMode === mode ? "bg-animeo-surface text-animeo-dark shadow-sm" : "text-animeo-muted hover:text-animeo-dark"}`}
                   >
                     {mode === "saved" ? "Un secteur enregistré" : "Nouveau secteur"}
                   </button>
@@ -194,7 +194,7 @@ export function PlanInterventionModal({ sectors, clients, cabinet, prefill, dupl
                   type="button"
                   aria-pressed={presetActive(key)}
                   onClick={() => { changed(setStart)(TIME_PRESETS[key].start); setEnd(TIME_PRESETS[key].end); }}
-                  className={`min-h-10 rounded-full border px-3.5 text-sm font-medium transition ${presetActive(key) ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-animeo-surface text-animeo-muted hover:text-animeo-dark"}`}
+                  className={`min-h-10 handheld:min-h-11 rounded-full border px-3.5 text-sm font-medium transition ${presetActive(key) ? "border-animeo bg-animeo-soft text-animeo-dark" : "border-animeo-border bg-animeo-surface text-animeo-muted hover:text-animeo-dark"}`}
                 >
                   {TIME_PRESETS[key].label}
                 </button>
