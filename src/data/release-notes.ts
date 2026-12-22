@@ -10,6 +10,13 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-affichage-doigt",
+    items: [
+      "Carte des clients sur téléphone : la liste ouverte n’est plus recouverte par les boutons de la carte.",
+      "Téléphone et tablette : changer de page et ouvrir le « + » se font sans clignotement.",
+    ],
+  },
+  {
     id: "2026-12-22-telephone-tablette",
     items: [
       "Téléphone et tablette : tout le logiciel est repensé pour le doigt, avec une barre du bas, un seul bouton « + » et le reste dans « Plus ».",
