@@ -26,6 +26,15 @@ function Field({ label, name, autoComplete }: { label: string; name: string; aut
   );
 }
 
+/**
+ * L'identifiant qui va avec un champ « mot de passe », invisible à l'écran.
+ * Sans lui, le gestionnaire de mots de passe du navigateur écrit l'e-mail
+ * dans le premier champ venu : la recherche du haut de page.
+ */
+function LoginForPasswordManager({ email }: { email: string }) {
+  return <input type="text" name="username" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" className="hidden" />;
+}
+
 /** Sessions montrées avant « Voir les … connexions ». */
 const SESSIONS_SHOWN = 5;
 
@@ -177,6 +186,7 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
         {passwordOpen ? (
           <form id="account-password-form" action={changePassword} className="anim-fold mt-5 space-y-3 border-t border-animeo-border-soft pt-5">
             <p className="text-sm text-animeo-muted">10 caractères au moins, avec une minuscule, une majuscule, un chiffre et un caractère spécial. Vos autres appareils seront déconnectés.</p>
+            <LoginForPasswordManager email={overview.email} />
             <Field label="Mot de passe actuel" name="currentPassword" autoComplete="current-password" />
             <Field label="Nouveau mot de passe" name="newPassword" autoComplete="new-password" />
             <Field label="Nouveau mot de passe, encore" name="confirmPassword" autoComplete="new-password" />
@@ -193,16 +203,23 @@ export function AccountSettings({ overview }: { overview: AccountOverview }) {
             ? "Activée : un code envoyé par e-mail vous est demandé à chaque connexion. Même avec votre mot de passe, personne n’entre sans ce code."
             : "Désactivée. Activez-la : un code envoyé par e-mail sera demandé à chaque connexion, ce qui protège votre espace si votre mot de passe fuit."}
         </p>
-        <div className="mt-4 space-y-3">
+        <form
+          className="mt-4 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            toggleTwoFactor();
+          }}
+        >
+          <LoginForPasswordManager email={overview.email} />
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-animeo-muted">Mot de passe actuel, pour confirmer</span>
             <input type="password" value={twoFactorPassword} onChange={(event) => setTwoFactorPassword(event.target.value)} autoComplete="current-password" className={inputClassName} />
           </label>
           <Outcome result={twoFactorResult} />
-          <Button type="button" variant={overview.twoFactorEnabled ? "secondary" : "primary"} disabled={togglingTwoFactor || !twoFactorPassword || (overview.twoFactorEnabled && overview.platformAdmin)} onClick={toggleTwoFactor}>
+          <Button type="submit" variant={overview.twoFactorEnabled ? "secondary" : "primary"} disabled={togglingTwoFactor || !twoFactorPassword || (overview.twoFactorEnabled && overview.platformAdmin)}>
             {togglingTwoFactor ? "Enregistrement…" : overview.twoFactorEnabled ? "Désactiver" : "Activer la double authentification"}
           </Button>
-        </div>
+        </form>
       </Card>
 
       <DayCopyCard />

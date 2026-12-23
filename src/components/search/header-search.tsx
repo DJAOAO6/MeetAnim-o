@@ -359,6 +359,9 @@ export function HeaderSearch({ variant = "header", autoFocus = false, onNavigate
           enterKeyHint="search"
           value={value}
           onChange={(event) => {
+            // Rempli sans que personne ne soit dans le champ : c'est le
+            // gestionnaire de mots de passe du navigateur, pas une recherche.
+            if (document.activeElement !== event.currentTarget) return;
             setValue(event.target.value);
             setOpen(true);
             setActiveIndex(-1);
