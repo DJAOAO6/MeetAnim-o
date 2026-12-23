@@ -15,14 +15,19 @@ export function realizedConditions(now: Date): Prisma.AppointmentWhereInput[] {
 /**
  * Nouveau client : sa première séance, et non la création de sa fiche. Une
  * seule règle pour l'accueil et les statistiques. Un client importé était
- * déjà client avant le logiciel : il ne compte jamais. Rend le jour
- * (YYYY-MM-DD) de chaque première séance depuis `from`.
+ * déjà client avant le logiciel : il ne compte jamais. Rend la date de la
+ * première séance de chaque client.
  */
-export async function firstVisitsSince(db: ScopedPrismaClient, from: Date, now: Date = new Date(), clientIds?: string[]): Promise<string[]> {
+export async function firstVisits(db: ScopedPrismaClient, now: Date = new Date(), clientIds?: string[]): Promise<Map<string, Date>> {
   const rows = await db.appointment.groupBy({
     by: ["clientId"],
     where: { clientId: clientIds ? { in: clientIds } : { not: null }, client: { importId: null }, OR: realizedConditions(now) },
     _min: { date: true },
   });
-  return rows.flatMap((row) => row._min.date && row._min.date >= from ? [row._min.date.toISOString().slice(0, 10)] : []);
+  return new Map(rows.flatMap((row) => row.clientId && row._min.date ? [[row.clientId, row._min.date] as const] : []));
+}
+
+/** Le jour (YYYY-MM-DD) de chaque première séance depuis `from`. */
+export async function firstVisitsSince(db: ScopedPrismaClient, from: Date, now: Date = new Date()): Promise<string[]> {
+  return [...(await firstVisits(db, now)).values()].filter((date) => date >= from).map((date) => date.toISOString().slice(0, 10));
 }

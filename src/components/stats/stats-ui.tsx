@@ -1,131 +1,226 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Icon, type IconName } from "@/components/ui/icon";
-import {
-  periodOptions,
-  speciesOptions,
-  type StatsPeriod,
-  type StatsSpecies,
-} from "@/data/stats";
-import { DateInput } from "@/components/ui/date-time-input";
-
-const selectClassName = "h-11 w-full rounded-md border border-[var(--theme-border)] bg-animeo-bg px-3 text-sm font-bold text-animeo-dark outline-none transition focus:border-animeo handheld:border-transparent handheld:bg-animeo-surface handheld:font-medium handheld:text-ellipsis handheld:whitespace-nowrap max-md:text-base";
 
 /**
- * Regroupement de milliers manuel plutôt que toLocaleString("fr-FR") : ce
- * composant peut être rendu côté serveur (RevenueChart reçoit désormais des
- * données réelles, cf. stats.ts) — le séparateur de milliers fr-FR exact
- * (espace insécable étroite vs normale) peut différer entre l'ICU de Node
- * et celui du navigateur, provoquant une vraie erreur d'hydratation
- * (constatée en vérifiant sur /dashboard/statistiques).
+ * Milliers séparés à la main plutôt que par toLocaleString : ces composants
+ * sont aussi rendus côté serveur, et l'espace choisie par Node peut différer
+ * de celle du navigateur (erreur d'hydratation constatée sur cette page).
  */
-function formatThousands(value: number): string {
-  return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+export function formatNumber(value: number): string {
+  return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
 }
+export const formatEuros = (value: number) => `${formatNumber(value)}\u00a0€`;
 
-export function StatsFilters({ period, serviceId, species, startDate, endDate, serviceOptions, onPeriodChange, onServiceChange, onSpeciesChange, onStartDateChange, onEndDateChange }: {
-  period: StatsPeriod;
-  serviceId: string;
-  species: StatsSpecies;
-  startDate: string;
-  endDate: string;
-  serviceOptions: Array<{ id: string; name: string }>;
-  onPeriodChange: (value: StatsPeriod) => void;
-  onServiceChange: (value: string) => void;
-  onSpeciesChange: (value: StatsSpecies) => void;
-  onStartDateChange: (value: string) => void;
-  onEndDateChange: (value: string) => void;
-}) {
-  // A21 : sur téléphone, la période reste visible ; prestation et espèce se
-  // rangent derrière « Filtres », avec le nombre de filtres actifs.
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = (serviceId !== "all" ? 1 : 0) + (species !== "all" ? 1 : 0);
-  const extraFields = filtersOpen ? "" : "max-md:hidden";
+/** Les teintes des graphiques : la couleur du thème, sa version claire, et le tracé de ce qui est à venir. */
+const LIGHT = "color-mix(in srgb, var(--theme-primary) 42%, var(--theme-surface))";
+const MIDDLE = "color-mix(in srgb, var(--theme-primary) 70%, var(--theme-surface))";
+const FULL = "var(--theme-primary)";
+export const chartColors = { full: FULL, light: LIGHT, home: "var(--theme-home)" };
+const comingClassName = "border-[1.5px] border-dashed border-animeo";
+
+/** Bloc blanc sans trait, comme ceux de l'agenda. */
+export function StatBlock({ title, description, action, className = "", children }: { title: string; description?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <Card className="mb-5 p-3 handheld:mb-4 handheld:mt-1.5 handheld:border-0! handheld:bg-transparent! handheld:p-0! handheld:shadow-none! sm:p-5">
-      <div className="grid gap-3 md:grid-cols-3 md:gap-4">
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <FilterField label="Période">
-              <select value={period} onChange={(event) => onPeriodChange(event.target.value as StatsPeriod)} className={selectClassName}>
-                {periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </FilterField>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((open) => !open)}
-            aria-expanded={filtersOpen}
-            className={`flex h-11 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium text-animeo-dark md:hidden ${filtersOpen || activeFilters > 0 ? "border-animeo bg-animeo-soft" : "border-[var(--theme-border)] bg-animeo-surface"}`}
-          >
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-            Filtres{activeFilters > 0 ? ` · ${activeFilters}` : ""}
-          </button>
+    <section className={`min-w-0 rounded-[10px] bg-animeo-surface p-5 ${className}`}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold leading-snug text-animeo-dark">{title}</h2>
+          {description ? <p className="mt-0.5 text-[13px] leading-normal text-animeo-muted">{description}</p> : null}
         </div>
-        <div className={extraFields}>
-          <FilterField label="Prestation">
-            <select value={serviceId} onChange={(event) => onServiceChange(event.target.value)} className={selectClassName}>
-              <option value="all">Toutes les prestations</option>
-              {serviceOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-            </select>
-          </FilterField>
-        </div>
-        <div className={extraFields}>
-          <FilterField label="Espèce">
-            <select value={species} onChange={(event) => onSpeciesChange(event.target.value as StatsSpecies)} className={selectClassName}>
-              {speciesOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </FilterField>
-        </div>
+        {action}
       </div>
-      {period === "custom" ? (
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--theme-border)] pt-4 md:max-w-xl md:gap-4">
-          <FilterField label="Du"><DateInput value={startDate} onChange={(event) => onStartDateChange(event.target.value)} className={selectClassName} /></FilterField>
-          <FilterField label="Au"><DateInput value={endDate} onChange={(event) => onEndDateChange(event.target.value)} className={selectClassName} /></FilterField>
-        </div>
-      ) : null}
-    </Card>
+      {children}
+    </section>
   );
 }
 
-function FilterField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block"><span className="mb-1.5 block text-xs font-medium text-animeo-muted handheld:sr-only">{label}</span>{children}</label>;
-}
-
-export function MetricStrip({ children }: { children: ReactNode }) {
-  return <Card className="mb-6 grid grid-cols-2 overflow-hidden xl:grid-cols-5">{children}</Card>;
-}
-
-export function StatMetric({ label, value, detail, icon, positive = false }: { label: string; value: string; detail?: string; icon: IconName; positive?: boolean }) {
+export function KeyFigures({ items }: { items: Array<{ label: string; value: string; detail: string }> }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 border-b border-[var(--theme-border)] p-3 last:border-b-0 [&:nth-child(odd)]:border-r max-xl:[&:nth-child(n+3)]:border-b-0 sm:min-h-28 sm:p-4 xl:border-b-0 xl:border-r xl:last:border-r-0">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-animeo-soft text-animeo-dark max-sm:hidden"><Icon name={icon} className="h-4.5 w-4.5" /></span>
-      <span className="min-w-0">
-        <span className="block text-xs font-bold text-animeo-muted">{label}</span>
-        <span className="mt-1 block text-xl font-black text-animeo-dark sm:text-2xl">{value}</span>
-        {detail ? <span className={`mt-1 block text-xs font-bold ${positive ? "text-animeo-positive" : "text-animeo-muted"}`}>{detail}</span> : null}
-      </span>
+    <dl className={`grid grid-cols-2 gap-5 rounded-[10px] bg-animeo-surface p-5 ${items.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+      {items.map((item) => (
+        <div key={item.label} className="min-w-0">
+          <dt className="text-[13px] text-animeo-muted">{item.label}</dt>
+          <dd className="mt-0.5 text-2xl font-semibold leading-tight tabular-nums text-animeo-dark md:text-[28px]">{item.value}</dd>
+          <dd className="mt-0.5 text-[12.5px] leading-snug text-animeo-muted">{item.detail}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function EmptyState({ children = "Aucune donnée sur cette période." }: { children?: ReactNode }) {
+  return <p className="rounded-lg bg-animeo-bg p-5 text-center text-sm text-animeo-muted">{children}</p>;
+}
+
+/** Une ligne et sa barre : même dessin pour les prestations, les secteurs, les communes et les animaux. */
+export function BarRow({ label, value, detail, share, color = FULL }: { label: string; value: string; detail?: string; share: number; color?: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3 text-sm text-animeo-dark">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+        <span className="shrink-0 font-semibold tabular-nums">{value}</span>
+      </div>
+      {detail ? <p className="mt-0.5 text-[12.5px] text-animeo-muted">{detail}</p> : null}
+      <Bar share={share} color={color} className="mt-[7px]" />
     </div>
   );
 }
 
-/** `stacked` : une action large (onglets) passe sous le titre au lieu de l'écraser. */
-export function StatSection({ title, description, action, className = "", stacked = false, children }: { title: string; description?: string; action?: ReactNode; className?: string; stacked?: boolean; children: ReactNode }) {
+export function Bar({ share, color = FULL, className = "" }: { share: number; color?: string; className?: string }) {
   return (
-    <Card className={`p-5 sm:p-6 ${className}`}>
-      <div className={`mb-5 flex flex-col gap-3 ${stacked ? "" : "sm:flex-row sm:items-start sm:justify-between"}`}>
-        <div>
-          <h2 className="text-lg font-extrabold text-animeo-dark">{title}</h2>
-          {description ? <p className="mt-1 text-xs leading-5 text-animeo-muted">{description}</p> : null}
-        </div>
-        {action ? <div className={stacked ? "flex" : "shrink-0"}>{action}</div> : null}
-      </div>
-      {children}
-    </Card>
+    <div aria-hidden="true" className={`h-2 overflow-hidden rounded-full bg-animeo-soft ${className}`}>
+      <div className="h-full rounded-full" style={{ width: `${share > 0 ? Math.max(2, share * 100) : 0}%`, backgroundColor: color }} />
+    </div>
   );
+}
+
+export function LegendKey({ color, coming = false, children }: { color?: string; coming?: boolean; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden="true" className={`h-[11px] w-[11px] shrink-0 rounded-[3px] ${coming ? comingClassName : ""}`} style={{ backgroundColor: color }} />
+      {children}
+    </span>
+  );
+}
+
+export function Legend({ children }: { children: ReactNode }) {
+  return <div className="mt-3.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-animeo-muted">{children}</div>;
+}
+
+export type ChartColumn = {
+  id: string;
+  label: string;
+  /** Trois ou quatre lettres pour le téléphone. */
+  shortLabel: string;
+  /** Lu par les lecteurs d'écran, et montré sous le titre au survol ou à l'appui. */
+  detail: string;
+  /** De bas en haut. */
+  parts: Array<{ value: number; tone: "full" | "light" | "coming" }>;
+  /** Chiffre écrit au-dessus de la colonne. */
+  top?: string;
+  current: boolean;
+};
+
+/**
+ * Colonnes sur douze mois. Chaque colonne est un bouton : le détail se lit au
+ * survol, au clavier comme au doigt. Rien ne défile de côté.
+ */
+export function MonthColumns({ label, columns, max, formatTick, onDetail }: { label: string; columns: ChartColumn[]; max: number; formatTick: (value: number) => string; onDetail: (detail: string | null) => void }) {
+  return (
+    <div role="group" aria-label={label} onMouseLeave={() => onDetail(null)}>
+      <div className="relative h-48 md:h-60">
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 top-6">
+          {[1, 0.5].map((ratio) => (
+            <div key={ratio} className="absolute inset-x-0 border-t border-animeo-border" style={{ bottom: `${ratio * 100}%` }}>
+              <span className={`absolute bottom-0.5 left-0 text-[11.5px] tabular-nums text-animeo-muted ${ratio < 1 ? "max-md:hidden" : ""}`}>{formatTick(max * ratio)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-0 flex gap-1 border-b border-animeo-border-strong md:left-14 md:gap-2.5">
+          {columns.map((column, position) => (
+            <button
+              key={column.id}
+              type="button"
+              aria-label={column.detail}
+              onMouseEnter={() => onDetail(column.detail)}
+              onFocus={() => onDetail(column.detail)}
+              onBlur={() => onDetail(null)}
+              onClick={() => onDetail(column.detail)}
+              className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-t pt-6 outline-none focus-visible:ring-2 focus-visible:ring-animeo"
+            >
+              <span className="flex h-full w-full max-w-[38px] flex-col-reverse gap-0.5">
+                {column.parts.map((part, index) => part.value > 0 ? (
+                  <span
+                    key={index}
+                    className={`relative block shrink-0 transition-[filter] group-hover:brightness-95 ${column.parts.slice(index + 1).some((next) => next.value > 0) ? "" : "rounded-t"} ${part.tone === "coming" ? comingClassName : ""}`}
+                    style={{ height: `${(part.value / max) * 100}%`, minHeight: 3, backgroundColor: part.tone === "coming" ? undefined : part.tone === "full" ? FULL : LIGHT }}
+                  >
+                    {column.top && !column.parts.slice(index + 1).some((next) => next.value > 0) ? <span className={`absolute bottom-full mb-1 whitespace-nowrap ${position === columns.length - 1 ? "right-0 lg:right-1/2 lg:translate-x-1/2" : "left-1/2 -translate-x-1/2"} text-xs font-semibold tabular-nums text-animeo-dark`}>{column.top}</span> : null}
+                  </span>
+                ) : null)}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div aria-hidden="true" className="mt-2 flex gap-1 md:ml-14 md:gap-2.5">
+        {columns.map((column) => (
+          <span key={column.id} className={`min-w-0 flex-1 text-center text-[10.5px] md:text-[12.5px] ${column.current ? "font-semibold text-animeo-dark" : "text-animeo-muted"}`}>
+            <span className="md:hidden">{column.shortLabel}</span>
+            <span className="max-md:hidden">{column.label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const DAY_NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+
+/** Le ou les jours les plus chargés, dans une phrase ; rien quand aucun jour ne se détache. */
+export function busiestDays({ days, counts }: { days: number[]; counts: number[][] }): string | null {
+  const totals = counts.map((row) => row.reduce((sum, value) => sum + value, 0));
+  const most = Math.max(0, ...totals);
+  const names = days.filter((_, index) => most > 0 && totals[index] === most).map((day) => DAY_NAMES[day]);
+  if (names.length === 1) return `${names[0]} est votre jour le plus chargé`;
+  return names.length === 2 ? `${names[0]} et ${names[1].toLowerCase()} sont vos jours les plus chargés` : null;
+}
+
+/** Jours en lignes, heures de début en colonnes ; plus la case est foncée, plus il y a de consultations. */
+export function ScheduleGrid({ days, hours, counts }: { days: number[]; hours: number[]; counts: number[][] }) {
+  const most = Math.max(1, ...counts.flat());
+  const steps = Math.min(3, most);
+  const levelOf = (value: number) => (value === 0 ? 0 : Math.ceil((value / most) * steps));
+  const colors = steps === 1 ? [FULL] : steps === 2 ? [LIGHT, FULL] : [LIGHT, MIDDLE, FULL];
+  const legend = colors.map((color, index) => {
+    const from = Math.floor((index * most) / steps) + 1;
+    const to = Math.floor(((index + 1) * most) / steps);
+    return { color, text: from === to ? String(to) : `${from} à ${to}` };
+  });
+  return (
+    <>
+      <div className="overflow-hidden">
+        <table className="w-full table-fixed border-separate border-spacing-[3px] text-[12.5px] text-animeo-muted">
+          <caption className="sr-only">Consultations par jour et par heure de début</caption>
+          <colgroup><col className="w-9" />{hours.map((hour) => <col key={hour} />)}<col className="w-7" /></colgroup>
+          <tbody>
+            {days.map((day, row) => (
+              <tr key={day}>
+                <th scope="row" className="text-left font-normal"><span aria-hidden="true">{DAY_NAMES[day].slice(0, 3)}.</span><span className="sr-only">{DAY_NAMES[day]}</span></th>
+                {hours.map((hour, column) => {
+                  const value = counts[row][column];
+                  return (
+                    <td key={hour} title={`${DAY_NAMES[day]}, ${hour} h : ${value} consultation${value > 1 ? "s" : ""}`} className="h-6 rounded bg-animeo-soft p-0" style={value > 0 ? { backgroundColor: colors[levelOf(value) - 1] } : undefined}>
+                      <span className="sr-only">{value}</span>
+                    </td>
+                  );
+                })}
+                <td className="text-right font-semibold tabular-nums text-animeo-dark"><span className="sr-only">Total : </span>{counts[row].reduce((sum, value) => sum + value, 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td />
+              {hours.map((hour, index) => <th key={hour} scope="col" className={`p-0 text-center text-[11.5px] font-normal ${index % 2 ? "max-md:text-transparent" : ""}`}>{hour}</th>)}
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <Legend>
+        <span>Consultations :</span>
+        <LegendKey color="var(--theme-soft)">0</LegendKey>
+        {legend.map((item) => <LegendKey key={item.text} color={item.color}>{item.text}</LegendKey>)}
+      </Legend>
+    </>
+  );
+}
+
+/** Le détail de la colonne survolée ; rien tant qu'on n'en touche aucune. */
+export function useColumnDetail() {
+  return useState<string | null>(null);
 }
 
 export function SimpleBarChart({ items, formatter = (value) => `${value} %`, maxValue }: { items: ReadonlyArray<{ label: string; value: number; color?: string }>; formatter?: (value: number) => string; maxValue?: number }) {
@@ -143,98 +238,6 @@ export function SimpleBarChart({ items, formatter = (value) => `${value} %`, max
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-type PlotSize = { width: number; height: number; left: number; right: number; top: number; bottom: number; fontSize: number };
-
-/** Le tracé garde la largeur de son cadre : le texte reste lisible, rien ne défile de côté. */
-const PLOT_SIZES = {
-  wide: { width: 720, height: 250, left: 54, right: 18, top: 18, bottom: 38, fontSize: 10 },
-  tablet: { width: 620, height: 240, left: 58, right: 18, top: 14, bottom: 34, fontSize: 12 },
-  phone: { width: 330, height: 220, left: 56, right: 16, top: 12, bottom: 28, fontSize: 11.5 },
-} satisfies Record<string, PlotSize>;
-
-type RevenueChartProps = { data: ReadonlyArray<{ label: string; value: number }>; title?: string; ariaLabel?: string; valueSuffix?: string; roundStep?: number };
-
-/** À la souris, le tracé large d'origine ; au doigt, un tracé dessiné pour la largeur du téléphone ou de la tablette debout. */
-export function RevenueChart(props: RevenueChartProps) {
-  return (
-    <>
-      <div className="overflow-x-auto handheld:hidden lg:handheld:block"><RevenuePlot {...props} size={PLOT_SIZES.wide} className="min-w-[620px]" /></div>
-      <div className="hidden md:handheld:block lg:handheld:hidden"><RevenuePlot {...props} size={PLOT_SIZES.tablet} className="block h-auto w-full" /></div>
-      <div className="md:hidden"><RevenuePlot {...props} size={PLOT_SIZES.phone} className="block h-auto w-full" /></div>
-    </>
-  );
-}
-
-function RevenuePlot({ data, title = "Évolution mensuelle du chiffre d’affaires", ariaLabel = "Courbe mensuelle du chiffre d’affaires", valueSuffix = " €", roundStep = 500, size, className }: RevenueChartProps & { size: PlotSize; className: string }) {
-  const { width, height, left, right, top, bottom, fontSize } = size;
-  const chartWidth = width - left - right;
-  const chartHeight = height - top - bottom;
-  // Le haut de l'échelle est un multiple de quatre fois le pas des quarts,
-  // pour que les cinq graduations (0, ¼, ½, ¾, 1) tombent sur des valeurs
-  // entières. Avec un pas de 2 rendez-vous, l'échelle montait à 2 et les
-  // quarts (0,5 ; 1,5) étaient arrondis : l'axe affichait « 2, 2, 1, 1, 0 ».
-  const quarterUnit = Math.max(1, roundStep / 4);
-  const maxValue = Math.max(4 * quarterUnit, Math.ceil(Math.max(0, ...data.map((item) => item.value)) / (4 * quarterUnit)) * 4 * quarterUnit);
-  const points = data.map((item, index) => ({
-    ...item,
-    x: left + (index / Math.max(data.length - 1, 1)) * chartWidth,
-    y: top + chartHeight - (item.value / maxValue) * chartHeight,
-  }));
-  const line = points.map((point) => `${point.x},${point.y}`).join(" ");
-  const area = `M ${points[0]?.x ?? left} ${top + chartHeight} L ${line.replaceAll(" ", " L ")} L ${points.at(-1)?.x ?? left} ${top + chartHeight} Z`;
-  const gridValues = [0, 0.25, 0.5, 0.75, 1];
-
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={className}>
-        <title>{title}</title>
-        {gridValues.map((ratio) => {
-          const y = top + chartHeight - ratio * chartHeight;
-          return (
-            <g key={ratio}>
-              <line x1={left} x2={width - right} y1={y} y2={y} stroke="var(--theme-border)" strokeWidth="1" />
-              <text x={left - 8} y={y + 4} textAnchor="end" fill="var(--theme-muted)" fontSize={fontSize}>{formatThousands(maxValue * ratio)}{valueSuffix}</text>
-            </g>
-          );
-        })}
-        {/* Sans aucun point (données encore en chargement, période vide),
-            pas de surface : son tracé serait invalide. */}
-        {points.length > 0 ? <path d={area} fill="color-mix(in srgb, var(--theme-primary) 12%, transparent)" /> : null}
-        <polyline points={line} fill="none" stroke="var(--theme-primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        {points.map((point) => (
-          <g key={point.label}>
-            <circle cx={point.x} cy={point.y} r="4.5" fill="var(--theme-surface)" stroke="var(--theme-primary)" strokeWidth="3"><title>{`${point.label} : ${formatThousands(point.value)}${valueSuffix}`}</title></circle>
-            <text x={point.x} y={height - (bottom > 30 ? 12 : 8)} textAnchor="middle" fill="var(--theme-muted)" fontSize={fontSize} fontWeight="700">{point.label}</text>
-          </g>
-        ))}
-      </svg>
-  );
-}
-
-export function DonutChart({ items, centerLabel }: { items: ReadonlyArray<{ label: string; value: number; color: string }>; centerLabel: string }) {
-  // Sur le total des parts : arrondies, elles font parfois 99 ou 101.
-  const total = items.reduce((sum, item) => sum + item.value, 0) || 1;
-  const gradient = items.reduce<{ offset: number; parts: string[] }>(
-    (acc, item) => {
-      const start = acc.offset;
-      const end = start + (item.value / total) * 100;
-      acc.parts.push(`${item.color} ${start}% ${end}%`);
-      return { offset: end, parts: acc.parts };
-    },
-    { offset: 0, parts: [] },
-  ).parts.join(", ");
-
-  return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row">
-      <div className="relative h-36 w-36 shrink-0 rounded-full" style={{ background: `conic-gradient(${gradient})` }} role="img" aria-label={items.map((item) => `${item.label} ${item.value} %`).join(", ")}>
-        <div className="absolute inset-7 flex items-center justify-center rounded-full bg-white text-center text-xs font-extrabold text-animeo-dark">{centerLabel}</div>
-      </div>
-      <div className="w-full space-y-2.5">
-        {items.map((item) => <div key={item.label} className="flex items-center justify-between gap-4 text-sm"><span className="flex items-center gap-2 font-bold text-animeo-muted"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span><strong className="text-animeo-dark">{item.value} %</strong></div>)}
-      </div>
     </div>
   );
 }

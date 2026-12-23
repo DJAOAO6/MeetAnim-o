@@ -10,6 +10,15 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-23-statistiques",
+    items: [
+      "Statistiques : une page plus claire, en trois onglets, Activité, Clients et Animaux.",
+      "Le montant prévu en fin de mois, avec vos rendez-vous à venir.",
+      "Ce que rapporte une heure de chaque prestation, et vos jours et heures les plus chargés.",
+      "Les animaux que vous n’avez pas revus depuis plus d’un an.",
+    ],
+  },
+  {
     id: "2026-12-23-agenda-fiches",
     items: [
       "Agenda sur ordinateur : un affichage plus clair, le même que sur tablette.",

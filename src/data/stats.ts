@@ -1,16 +1,15 @@
 import type { AnimalSpecies } from "@/data/species";
 
-export type StatsPeriod = "current" | "previous" | "3months" | "6months" | "year" | "previousYear" | "custom";
+/** L'unité affichée ; les flèches passent d'un mois, d'un trimestre ou d'une année à l'autre. */
+export type StatsPeriod = "month" | "quarter" | "year" | "custom";
 export type StatsSpecies = "all" | AnimalSpecies;
+export type StatsPlace = "all" | "DOMICILE" | "CABINET";
 
 export const periodOptions: Array<{ value: StatsPeriod; label: string }> = [
-  { value: "current", label: "Ce mois-ci" },
-  { value: "previous", label: "Mois dernier" },
-  { value: "3months", label: "3 derniers mois" },
-  { value: "6months", label: "6 derniers mois" },
-  { value: "year", label: "Cette année" },
-  { value: "previousYear", label: "Année dernière" },
-  { value: "custom", label: "Période personnalisée" },
+  { value: "month", label: "Par mois" },
+  { value: "quarter", label: "Par trimestre" },
+  { value: "year", label: "Par année" },
+  { value: "custom", label: "Dates au choix" },
 ];
 
 export const speciesOptions: Array<{ value: StatsSpecies; label: string }> = [
@@ -24,31 +23,56 @@ export const speciesOptions: Array<{ value: StatsSpecies; label: string }> = [
 
 export type StatsFilters = {
   period: StatsPeriod;
+  /** Un mois (YYYY-MM) de la période affichée ; ignoré pour des dates au choix. */
+  anchor: string;
   serviceId: string; // "all" ou l'id réel d'un Service
   species: StatsSpecies;
+  place: StatsPlace;
   startDate: string; // utilisé seulement si period === "custom"
   endDate: string;
+};
+
+export type StatsSpeciesLabel = AnimalSpecies | "Autres espèces";
+/** `rest` : la ligne « Autres… » qui réunit ce qui dépasse la liste. */
+export type LabelledCount = { label: string; value: number; rest?: true };
+
+/** Une colonne des graphiques sur douze mois. `shown` : le mois fait partie de la période affichée. */
+export type StatsMonth = {
+  id: string; // YYYY-MM
+  shown: boolean;
+  revenue: number;
+  consultations: number;
+  upcomingRevenue: number;
+  upcoming: number;
+  newClients: number;
+  knownClients: number;
 };
 
 export type StatsData = {
   overview: {
     revenue: number;
-    revenueVariationPct: number | null; // null si aucune donnée sur la période précédente équivalente
-    partialPeriod: boolean; // période en cours : comparée à la même date de la précédente
+    variationPct: number | null; // null si aucune donnée sur la période précédente
+    previousRevenue: number;
+    comparedTo: string; // « par rapport au 23 novembre »
     consultations: number;
-    newClients: number;
-    homeConsultations: number;
+    averagePrice: number | null;
+    minutes: number;
   };
-  revenueSeries: Array<{ label: string; value: number }>;
-  consultationModes: Array<{ label: string; consultations: number; share: number; revenue: number }>;
-  services: Array<{ label: string; consultations: number; revenue: number }>;
-  species: Array<{ label: AnimalSpecies | "Autres espèces"; value: number }>; // value = pourcentage
-  sex: Array<{ label: string; value: number }>; // value = pourcentage
-  ages: Array<{ label: string; value: number }>; // value = pourcentage
-  breeds: Partial<Record<AnimalSpecies, { total: number; distinct: number; items: Array<{ label: string; value: number }> }>>;
-  loyalty: { newClients: number; returningClients: number; returnRate: number; averageDelayMonths: number | null };
-  cancellations: { totalBooked: number; honored: number; cancelled: number; cancellationRate: number };
-  reminders: { sent: number; bookedAgain: number; returnRate: number };
-  zones: Array<{ label: string; consultations: number; revenue: number; clients: number }>;
-  home: { consultations: number; revenue: number; averageRevenue: number };
+  months: StatsMonth[];
+  appointments: { done: number; upcoming: number; cancelled: number; upcomingRevenue: number };
+  /** Consultations par jour (0 = lundi) et par heure de début. */
+  schedule: { days: number[]; hours: number[]; counts: number[][] };
+  services: Array<{ label: string; consultations: number; revenue: number; minutes: number }>;
+  places: Array<{ mode: "DOMICILE" | "CABINET"; consultations: number; revenue: number }>;
+  zones: Array<{ label: string; consultations: number; revenue: number }>;
+  clients: { seen: number; new: number; previousNew: number; returnDays: number | null; cities: LabelledCount[] };
+  reminders: { sent: number; bookedAgain: number } | null; // null : module Relances fermé
+  /** Pas revus depuis un an, sans rendez-vous à venir : ne dépend pas de la période. */
+  overdue: { total: number; animals: Array<{ id: string; clientId: string; name: string; species: string; clientName: string; months: number }> };
+  animals: {
+    seen: number;
+    species: Array<{ label: StatsSpeciesLabel; value: number; breeds: LabelledCount[] }>;
+    ages: LabelledCount[];
+    rhythm: Array<{ species: AnimalSpecies; days: number }>;
+  };
 };

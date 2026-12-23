@@ -2,6 +2,7 @@
 
 import { requireModule } from "@/lib/module-access";
 import { getStatsData } from "@/lib/stats";
+import { hasModule } from "@/lib/modules";
 import { requireUser } from "@/lib/auth/dal";
 import { hasPermission } from "@/lib/auth/permissions";
 import type { StatsData, StatsFilters } from "@/data/stats";
@@ -16,5 +17,5 @@ export async function getStatsAction(filters: StatsFilters): Promise<StatsData |
   await requireModule("STATISTICS");
   const user = await requireUser();
   if (!hasPermission(user, "VIEW_FINANCES")) return null;
-  return getStatsData(filters);
+  return getStatsData(filters, { reminders: hasModule(user.modules, "REMINDERS") });
 }

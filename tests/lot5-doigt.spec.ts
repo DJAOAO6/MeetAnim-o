@@ -39,13 +39,13 @@ test.describe("statistiques", () => {
   });
 
   for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1180, 820]] as const) {
-    test(`${width} px : la courbe tient en entier, rien n’est coupé ni couvert`, async ({ page }) => {
+    test(`${width} px : le graphique tient en entier, rien n’est coupé ni couvert`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/dashboard/statistiques", { waitUntil: "networkidle" });
       await expect(page.locator("[data-page-bar]").getByRole("heading", { name: "Statistiques", level: 1 })).toBeVisible();
-      const chart = page.getByRole("img", { name: "Courbe mensuelle du chiffre d’affaires" });
+      const chart = page.getByRole("group", { name: "Chiffre d’affaires mois par mois" }).or(page.getByText("Votre activité s’affichera ici"));
       await expect(chart).toHaveCount(1);
-      expect(await chart.evaluate((svg) => svg.parentElement!.scrollWidth - svg.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await chart.evaluate((element) => element.parentElement!.scrollWidth - element.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
       expect(await cutElements(page)).toEqual([]);
       await expect(plus(page)).toHaveCount(0);
     });
@@ -62,7 +62,7 @@ test.describe("statistiques", () => {
     await expect(period).toHaveValue(before);
     await context.setOffline(false);
     await period.selectOption("year");
-    await expect(page.locator("[data-page-bar]")).toContainText("Cette année");
+    await expect(page.getByRole("group", { name: "Dates affichées" })).toHaveText(String(new Date().getFullYear()));
     await expect(period).toHaveValue("year");
   });
 });

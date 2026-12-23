@@ -102,7 +102,7 @@ function Body({ shape }: { shape: Shape }) {
     case "record": return <><Block className="h-28" /><Block className="h-64" /><Block className="h-48" /></>;
     case "sectors": return <><Block className="h-[45dvh]" /><Rows count={3} /></>;
     case "map": return <><Block className="h-11" /><Block className="h-[calc(100dvh-var(--content-top)-var(--bottom-nav-top)-4.5rem)] min-h-[360px]" /></>;
-    case "stats": return <><Block className="h-11" /><Block className="h-52" /><Block className="h-96" /></>;
+    case "stats": return <><Block className="h-11" /><Block className="h-11 md:hidden" /><Block className="h-[52px]" /><Block className="h-52 md:h-32" /><Block className="h-96" /></>;
     case "settings": return <><Block className="h-12 lg:hidden" /><Block className="h-[26rem]" /><Block className="h-64" /></>;
   }
 }

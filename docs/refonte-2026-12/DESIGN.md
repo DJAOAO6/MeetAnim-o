@@ -122,6 +122,15 @@ Même dessin dans l'agenda sur ordinateur et dans la gestion des rendez-vous. Pi
 5. **Pied** : un seul bouton plein (terminer, accepter), les autres à contour (déplacer, modifier, proposer un autre horaire).
 6. **Annuler, refuser** : toujours `CancelButton`, fond rouge clair et contour rouge, seul sur sa ligne, en dernier.
 
+## 7 bis-4. Statistiques (maquette validée le 23 décembre)
+
+1. **Trois onglets** (Activité, Clients, Animaux), même disposition sur tous les écrans. Onglet actif teinté (`Tabs`, `variant="soft"`), la couleur pleine reste aux graphiques.
+2. **Période** aux flèches, par mois, trimestre, année ou dates au choix ; jamais au-delà de la période en cours. Prestation, espèce et lieu derrière « Filtres ».
+3. **Blocs** blancs au rayon 10, sans trait. Chiffres clés sur une seule bande, sans icône.
+4. **Graphiques** : une seule couleur. Plein = période affichée, clair = le reste, pointillés = rendez-vous à venir. Le domicile garde `--theme-home`. Pas d'anneau, pas de courbe : colonnes et barres.
+5. **Un chiffre écrit** seulement sur le meilleur mois et le mois affiché ; les autres au survol, au clavier ou à l'appui.
+6. **Phrases** : dire ce que le chiffre veut dire (« Mardi est votre jour le plus chargé »), et quoi attendre quand il n'y a encore rien.
+
 ## 7 ter. Agenda et accueil au doigt (lot 2, maquettes validées le 22 décembre)
 
 Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne change.
@@ -151,7 +160,7 @@ Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne 
 ## 7 sexies. Paramètres, statistiques et carte au doigt (lot 5)
 
 1. **Paramètres, compte, administration, aide** : la barre, puis la liste des sections, puis le contenu. L'ordre et les noms ne changent pas. « Enregistrer » prend toute la largeur au téléphone.
-2. **Statistiques** : la courbe est dessinée pour la largeur de l'écran (`PLOT_SIZES`), elle ne défile pas. Filtres sans cadre. Sans réseau, les chiffres et leurs filtres restent, un message le dit.
+2. **Statistiques** : voir 7 bis-4 ; les graphiques tiennent dans la largeur, rien ne défile de côté. Sans réseau, les chiffres et leurs filtres restent, un message le dit.
 3. **Carte au téléphone** : elle va jusqu'à la barre du bas ; panneau refermé = poignée et nombre de clients, le « + » à côté. Pas de bouton « Plein écran ». Filtres en feuille. Tablette : disposition inchangée.
 4. **Mon compte** : cinq connexions, sur tous les écrans, le reste derrière « Voir les … connexions ».
 5. `main` coupe ce qui dépasse : une grille sans `grid-cols-1` peut donc tronquer un montant sans faire défiler la page. À vérifier élément par élément (`cutElements`, tests/lot5-doigt.spec.ts).

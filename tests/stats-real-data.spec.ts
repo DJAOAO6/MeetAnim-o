@@ -85,7 +85,7 @@ test.describe("Statistiques (réel, non simulé)", () => {
     await page.waitForTimeout(1000);
 
     await expect(page.getByText(`${knownPrice} €`).first()).toBeVisible();
-    await expect(page.getByText("Ostéopathie E2E Test")).toBeVisible();
+    await expect(page.getByText("Ostéopathie E2E Test").filter({ visible: true })).toBeVisible();
   });
 
   test("changer la période vers une plage qui ne contient pas le rendez-vous fait retomber le CA à 0", async ({ page }) => {

@@ -22,8 +22,8 @@ type TabsProps<T extends string> = {
   idPrefix?: string;
   /** `sm` : texte plus petit pour une barre déjà chargée ; la hauteur reste de 44 px. */
   size?: "md" | "sm";
-  /** `underline` : onglets soulignés, à l'intérieur d'une fenêtre (règle des fenêtres). */
-  variant?: "filled" | "underline";
+  /** `underline` : onglets soulignés, à l'intérieur d'une fenêtre (règle des fenêtres). `soft` : onglet actif teinté, comme dans le menu, dans un cadre blanc (Statistiques). */
+  variant?: "filled" | "underline" | "soft";
   /** Les onglets se partagent la largeur (deux onglets dans un cadre étroit). */
   stretch?: boolean;
   className?: string;
@@ -126,8 +126,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix,
               ? `-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 text-sm transition ${stretch ? "flex-1 justify-center" : ""} ${
                 active ? "border-animeo font-semibold text-animeo-dark" : "border-transparent font-medium text-animeo-muted hover:text-animeo-dark"
               }`
-              : `inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap font-extrabold transition ${size === "md" ? "rounded-2xl px-4 text-sm" : "rounded-xl px-3 text-xs"} ${stretch ? "flex-1" : ""} ${
-                active ? "bg-animeo text-white shadow-sm" : "text-animeo-muted hover:bg-animeo-soft hover:text-animeo-dark"
+              : `inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap font-extrabold transition ${variant === "soft" ? "rounded-lg px-2 text-sm sm:px-4" : size === "md" ? "rounded-2xl px-4 text-sm" : "rounded-xl px-3 text-xs"} ${stretch ? "flex-1" : ""} ${
+                active ? (variant === "soft" ? "bg-[var(--theme-sidebar-active-bg)] text-[var(--theme-sidebar-active-text)]" : "bg-animeo text-white shadow-sm") : "text-animeo-muted hover:bg-animeo-soft hover:text-animeo-dark"
               }`}
           >
             {tab.icon}

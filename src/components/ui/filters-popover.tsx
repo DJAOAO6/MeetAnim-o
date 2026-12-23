@@ -21,7 +21,7 @@ import { usePresence } from "@/components/ui/use-presence";
  * - Sur ordinateur, un panneau sous le bouton, fermé par Échap ou un clic
  *   ailleurs ; sur téléphone, une feuille en bas de l'écran, comme les menus.
  */
-export function FiltersButton({ compact = false, handheldSheet = false, activeCount, canReset, onReset, resultLabel, children, align = "end", className = "" }: {
+export function FiltersButton({ compact = false, handheldSheet = false, activeCount, canReset, onReset, resultLabel, children, align = "end", className = "", title = "Filtres et tri" }: {
   /** Filtres qui retirent des lignes (pas le tri). */
   activeCount: number;
   /** Quelque chose à remettre à zéro, tri compris (par défaut : un filtre actif). */
@@ -34,6 +34,8 @@ export function FiltersButton({ compact = false, handheldSheet = false, activeCo
   children: ReactNode | ((close: () => void) => ReactNode);
   align?: "start" | "end";
   className?: string;
+  /** Nom du panneau, quand la page ne propose pas de tri. */
+  title?: string;
   /** Icône seule (le nom reste pour les lecteurs d'écran) : barre de la carte sur téléphone. */
   compact?: boolean;
   /** Au doigt, tablette comprise : icône seule, et une feuille du bas plutôt qu'un panneau. */
@@ -113,7 +115,7 @@ export function FiltersButton({ compact = false, handheldSheet = false, activeCo
       </button>
 
       {phone && open ? (
-        <Modal title="Filtres et tri" onClose={() => close(true)} size="sm" footer={footer}>
+        <Modal title={title} onClose={() => close(true)} size="sm" footer={footer}>
           <div id={panelId} className="grid gap-5">{content}</div>
         </Modal>
       ) : null}
@@ -123,7 +125,7 @@ export function FiltersButton({ compact = false, handheldSheet = false, activeCo
           ref={panelRef}
           id={panelId}
           role="dialog"
-          aria-label="Filtres et tri"
+          aria-label={title}
           data-closing={closing || undefined}
           className={`anim-pop absolute top-[calc(100%+0.375rem)] z-[35] w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-animeo-border bg-animeo-surface p-4 text-left shadow-menu ${align === "end" ? "right-0 origin-top-right" : "left-0 origin-top-left"}`}
         >
