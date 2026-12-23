@@ -207,6 +207,10 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
       onClose();
       router.push(`/dashboard/clients/${appointment.clientId}`);
     }
+    if (action === "openMap" && appointment.mapHref) {
+      onClose();
+      router.push(appointment.mapHref);
+    }
     if (action === "openAnimal" && appointment.clientId && appointment.animalId) {
       onClose();
       router.push(`/dashboard/clients/${appointment.clientId}?animal=${appointment.animalId}`);

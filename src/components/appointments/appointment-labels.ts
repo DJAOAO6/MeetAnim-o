@@ -26,6 +26,7 @@ export const appointmentLabels = {
   animalRecord: "Fiche animal",
   call: "Appeler",
   showOnAgenda: "Voir sur l’agenda",
+  showOnMap: "Voir sur la carte",
   /** Rendez-vous passé (terminé ou annulé) : un nouveau, sur le même modèle. */
   resume: "Reprendre un rendez-vous",
   /**

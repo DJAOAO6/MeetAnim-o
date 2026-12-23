@@ -18,7 +18,7 @@ import { deNom } from "@/lib/format";
 
 type AgendaEventPopoverProps = {
   appointment: Appointment;
-  anchorRect: DOMRect;
+  anchorRect?: DOMRect;
   onSave: (input: SaveAppointmentInput) => Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
 };

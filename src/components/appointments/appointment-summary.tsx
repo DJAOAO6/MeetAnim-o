@@ -12,7 +12,8 @@ import { appointmentLabels } from "@/components/appointments/appointment-labels"
 import { statusBadgeOf } from "@/components/appointments/appointment-status";
 import type { Appointment } from "@/data/appointments";
 import { toTelHref } from "@/lib/phone";
-import { ArrowLeft, Check } from "lucide-react";
+import { useMapLink } from "@/components/clients/use-map-link";
+import { ArrowLeft, Check, MapPinned } from "lucide-react";
 
 type AppointmentSummaryProps = {
   appointment: Appointment;
@@ -48,6 +49,7 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
   // fait plus haut, dans RequestSlotChoices.
   const acceptable = appointment.status === "pending" && !hasSlotOptions(appointment);
   const badge = statusBadgeOf(appointment);
+  const mapHref = useMapLink(appointment.mapHref);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -107,6 +109,12 @@ export function AppointmentSummary({ appointment, onEdit, onBack, backLabel, onC
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.location)}`} target="_blank" rel="noopener noreferrer" className={contactLinkClassName}>
                 <Icon name="map" className="h-4 w-4" />
                 Itinéraire
+              </a>
+            ) : null}
+            {mapHref ? (
+              <a href={mapHref} className={contactLinkClassName}>
+                <MapPinned aria-hidden="true" className="h-4 w-4" />
+                {appointmentLabels.showOnMap}
               </a>
             ) : null}
           </div>

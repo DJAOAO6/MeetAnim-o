@@ -20,6 +20,8 @@ export type Appointment = {
    * par une action), l'agenda garde alors celle qu'il connaissait.
    */
   animalPhoto?: string | null;
+  /** Lien vers sa position sur la carte des clients ; null : inconnue ; absent : comme animalPhoto. */
+  mapHref?: string | null;
   serviceName: string;
   mode: AppointmentMode;
   location: string;

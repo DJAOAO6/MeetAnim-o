@@ -8,6 +8,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, Inbox, Lock, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
+import { AgendaEventPopover } from "@/components/agenda/agenda-event-popover";
 import { AgendaSidePanel, NextAppointment } from "@/components/agenda/agenda-side-panel";
 import { AgendaHandheldBar } from "@/components/agenda/agenda-handheld-bar";
 import { usePeriodSwipe } from "@/components/agenda/use-period-swipe";
@@ -199,7 +200,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // demande (« Définir comme affichage par défaut »).
   const [display, setDisplay] = useState<AgendaDisplay>(initialDisplay);
   const router = useRouter();
-  const { appointments, openManager, openNewAppointment, updateAppointmentStatus, acceptRequest, ensureRange } = useAppointments();
+  const { appointments, openManager, openNewAppointment, updateAppointmentStatus, acceptRequest, ensureRange, saveAppointment } = useAppointments();
   const confirmCancellation = useConfirmCancellation();
   // Fermer un créneau modifie les horaires : même droit que dans Paramètres.
   const canCloseSlots = hasPermission(useCurrentUser(), "MANAGE_PUBLIC_SETTINGS");
@@ -695,6 +696,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     window.scrollTo({ top: 0 });
   }
 
+  // Un rendez-vous du mois ouvre la même fiche qu'en Jour et Semaine.
+  const [monthAppointmentId, setMonthAppointmentId] = useState<string | null>(null);
+  const monthAppointment = view === "month" && monthAppointmentId ? appointments.find((item) => item.id === monthAppointmentId) ?? null : null;
+
   function jumpToMonth(monthIndex: number) {
     setMonthOffset(monthOffsetFor(yearValue, monthIndex));
     setView("month");
@@ -907,7 +912,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
                   availability={availability}
                   filter={filter}
                   onSelectDay={openMonthDay}
-                  onOpenAppointment={openManager}
+                  onOpenAppointment={setMonthAppointmentId}
                 />
               </div>
             </div>
@@ -916,6 +921,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           <div className="max-xl:hidden 2xl:sticky 2xl:top-[calc(var(--content-top)+0.5rem)] handheld:hidden">
             <NextAppointment />
           </div>
+          {monthAppointment ? (
+            <AgendaEventPopover key={monthAppointment.id} appointment={monthAppointment} onSave={saveAppointment} onClose={() => setMonthAppointmentId(null)} />
+          ) : null}
           </div>
         </>
       ) : (

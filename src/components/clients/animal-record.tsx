@@ -4,9 +4,10 @@ import { sexLabel } from "@/lib/animal-validation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type ReactNode } from "react";
-import { Building2, Camera, FileText, House, Pencil, Plus, Trash2 } from "lucide-react";
+import { Building2, Camera, FileText, House, MapPinned, Pencil, Plus, Trash2 } from "lucide-react";
 import { AnimalEditModal } from "@/components/clients/animal-edit-modal";
 import { SessionDocuments, type DocumentsController } from "@/components/clients/client-documents";
+import { useMapLink } from "@/components/clients/use-map-link";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -24,6 +25,8 @@ type AnimalRecordProps = {
   /** Tous les animaux du client : la fenêtre des documents propose de choisir. */
   animals: Animal[];
   clientId: string;
+  /** Sa position sur la carte des clients : son lieu, sinon celle du client. */
+  mapHref?: string | null;
   photo?: string;
   canDelete: boolean;
   documents: DocumentsController;
@@ -37,7 +40,8 @@ type AnimalRecordProps = {
  * qui il est, sa santé, puis ses séances — chacune avec son compte rendu et
  * sa facture.
  */
-export function AnimalRecord({ animal, animals, clientId, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted }: AnimalRecordProps) {
+export function AnimalRecord({ animal, animals, clientId, mapHref: knownMapHref, photo, canDelete, documents, onPhotoChange, onAnimalUpdated, onAnimalDeleted }: AnimalRecordProps) {
+  const mapHref = useMapLink(knownMapHref);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -99,6 +103,11 @@ export function AnimalRecord({ animal, animals, clientId, photo, canDelete, docu
               </p>
             ) : null}
             {animal.place ? <p className="mt-1 text-sm text-animeo-muted">Vit au {animal.place.name}, {animal.place.city}</p> : null}
+            {mapHref ? (
+              <Link href={mapHref} aria-label={`Voir ${animal.name} sur la carte des clients`} className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-animeo underline-offset-4 hover:underline handheld:min-h-11">
+                <MapPinned aria-hidden="true" className="h-4 w-4 shrink-0" />Voir sur la carte
+              </Link>
+            ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-1 handheld:-mr-2 handheld:gap-0">
             <Button type="button" variant="secondary" onClick={() => setEditing(true)} aria-label={`Modifier la fiche ${deNom(animal.name)}`} icon={<Pencil aria-hidden="true" className="h-4 w-4 handheld:h-5 handheld:w-5" />} className="handheld:w-11 handheld:border-0 handheld:bg-transparent handheld:px-0">

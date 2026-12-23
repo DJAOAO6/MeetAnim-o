@@ -356,17 +356,20 @@ function shiftDay(dateId: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Reporte la photo connue sur les rendez-vous qui reviennent sans (même animal). */
+/** Reporte la photo et la position connues sur les rendez-vous qui reviennent sans (même animal). */
 function keepAnimalPhotos(previous: Appointment[], next: Appointment[]): Appointment[] {
-  if (!next.some((item) => item.animalPhoto === undefined)) return next;
+  if (!next.some((item) => item.animalPhoto === undefined || item.mapHref === undefined)) return next;
   const known = new Map(previous.map((item) => [item.id, item]));
   let changed = false;
   const result = next.map((item) => {
-    if (item.animalPhoto !== undefined) return item;
+    if (item.animalPhoto !== undefined && item.mapHref !== undefined) return item;
     const before = known.get(item.id);
-    if (!before?.animalPhoto || before.animalId !== item.animalId) return item;
+    if (!before || before.animalId !== item.animalId || before.clientId !== item.clientId) return item;
+    const animalPhoto = item.animalPhoto === undefined ? before.animalPhoto : item.animalPhoto;
+    const mapHref = item.mapHref === undefined ? before.mapHref : item.mapHref;
+    if (animalPhoto === item.animalPhoto && mapHref === item.mapHref) return item;
     changed = true;
-    return { ...item, animalPhoto: before.animalPhoto };
+    return { ...item, animalPhoto, mapHref };
   });
   return changed ? result : next;
 }

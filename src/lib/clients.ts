@@ -1,4 +1,5 @@
 import "server-only";
+import { getClientMapLinks } from "@/lib/map-spots";
 import { animalAgeLabel } from "@/lib/animal-age";
 import { cache } from "react";
 import { currentDb } from "@/lib/organization";
@@ -206,7 +207,8 @@ export async function getClientById(id: string): Promise<Client | undefined> {
   if (!client) return undefined;
   await logAudit({ userId: user?.id, action: "CLIENT_VIEWED", entityType: "Client", entityId: client.id });
 
-  return { ...mapClient(client), documents: client.documents.map(mapClientDocument) };
+  const mapLinks = (await getClientMapLinks(db, [client.id])).get(client.id);
+  return { ...mapClient(client), mapLinks, documents: client.documents.map(mapClientDocument) };
 }
 
 /** Une fiche d'une paire « Doublons à vérifier », avec de quoi les comparer. */

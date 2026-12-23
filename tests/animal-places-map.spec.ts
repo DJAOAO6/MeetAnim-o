@@ -90,4 +90,44 @@ test.describe("Lieux des animaux sur la carte", () => {
     await expect(dialog.locator('input[value="1 route du Haras"]')).toBeVisible();
     await expect(dialog.locator(`input[value="${PLACE}"]`)).toBeVisible();
   });
+
+  test("« Voir sur la carte » : chaque animal à son endroit, rien pour un client sans position", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES ('tmp-pmap-client-c', 'Test', 'SansPositionE2E', '0600000093', 'pmap-c@example.fr', '', '', now())`;
+
+    // Le cheval : au haras.
+    await page.goto("/dashboard/clients/tmp-pmap-client-a?animal=tmp-pmap-animal-a1", { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: "Voir AlezanE2E sur la carte des clients" }).click();
+    await page.waitForURL("**/dashboard/carte**");
+    const close = page.getByRole("button", { name: "Fermer la fiche de Test DeuxLieuxE2E" });
+    await expect(close).toBeVisible();
+    await expect(page.getByText(`Au ${PLACE}, Yerville`)).toBeVisible();
+
+    // Le client : à son domicile.
+    await page.goto("/dashboard/clients/tmp-pmap-client-a", { waitUntil: "networkidle" });
+    await page.getByRole("region", { name: "Coordonnées" }).getByRole("link", { name: "Voir sur la carte" }).click();
+    await page.waitForURL("**/dashboard/carte**");
+    await expect(close).toBeVisible();
+    await expect(page.getByText(`Au ${PLACE}, Yerville`)).toHaveCount(0);
+
+    await page.goto("/dashboard/clients/tmp-pmap-client-c", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: /SansPositionE2E/ }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Voir .*sur la carte/ })).toHaveCount(0);
+  });
+
+  test("depuis la fiche d'un rendez-vous du mois, la carte s'ouvre sur son client", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    await sql`INSERT INTO "Appointment" (id, "clientId", "animalId", "clientName", "animalName", "serviceName", date, start, duration, mode, location, price, status, notes, "createdAt", "updatedAt")
+      VALUES ('tmp-pmap-rdv', 'tmp-pmap-client-a', 'tmp-pmap-animal-a2', 'Test DeuxLieuxE2E', 'RexE2E', 'Ostéopathie E2E', (now() AT TIME ZONE 'Europe/Paris')::date, '00:05', 30, 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now(), now())`;
+    try {
+      await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Mois", exact: true }).click();
+      await page.getByRole("button", { name: /^Ouvrir le rendez-vous de RexE2E/ }).click();
+      await page.getByRole("dialog", { name: "Rendez-vous de RexE2E" }).getByRole("link", { name: "Voir sur la carte" }).click();
+      await page.waitForURL("**/dashboard/carte**");
+      await expect(page.getByRole("button", { name: "Fermer la fiche de Test DeuxLieuxE2E" })).toBeVisible();
+    } finally {
+      await sql`DELETE FROM "Appointment" WHERE id = 'tmp-pmap-rdv'`;
+    }
+  });
 });

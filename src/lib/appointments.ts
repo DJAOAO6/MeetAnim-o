@@ -1,6 +1,7 @@
 import "server-only";
 import { requestExpiresAt } from "@/lib/slot-requests";
 import { currentDb } from "@/lib/organization";
+import { getClientMapLinks } from "@/lib/map-spots";
 import { withSectorVisits } from "@/lib/sector-visits";
 import { organizationIdOf } from "@/lib/db";
 import type { AnimalSpecies } from "@/data/species";
@@ -128,8 +129,11 @@ export async function getAppointments(range: AppointmentRange): Promise<Appointm
     select: { id: true, updatedAt: true },
   })).map((animal) => [animal.id, animalPhotoUrl(animal.id, animal.updatedAt)]));
 
+  const mapLinks = await getClientMapLinks(db, [...new Set(appointments.flatMap((row) => row.clientId ? [row.clientId] : []))]);
+
   return withSectorVisits(db, appointments.map((row) => {
-    const appointment = { ...toAppointment(row), animalPhoto: (row.animalId && withPhoto.get(row.animalId)) || null };
+    const links = row.clientId ? mapLinks.get(row.clientId) : undefined;
+    const appointment = { ...toAppointment(row), animalPhoto: (row.animalId && withPhoto.get(row.animalId)) || null, mapHref: (row.animalId ? links?.animals[row.animalId] : null) ?? links?.client ?? null };
     return expiredIds.has(row.id) ? { ...appointment, expired: true } : appointment;
   }));
 }

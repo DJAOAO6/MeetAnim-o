@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarClock, Check, ChevronRight, CircleCheck, MoveRight, Navigation, Phone, SquarePen, UserRound, X } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, CircleCheck, MapPinned, MoveRight, Navigation, Phone, SquarePen, UserRound, X } from "lucide-react";
+import { useMapLink } from "@/components/clients/use-map-link";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
 import { statusBadgeOf } from "@/components/appointments/appointment-status";
 import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
@@ -63,6 +64,7 @@ export function AppointmentSheet({ appointment, expanded, onToggle, onEdit, onBa
   const confirmed = appointment.status === "confirmed";
   const choices = hasSlotOptions(appointment);
   const badge = statusBadgeOf(appointment);
+  const mapHref = useMapLink(appointment.mapHref);
   const telHref = appointment.clientPhone ? toTelHref(appointment.clientPhone) : null;
   const clientHref = appointment.clientId ? `/dashboard/clients/${appointment.clientId}${appointment.animalId ? `?animal=${appointment.animalId}` : ""}` : null;
   const others = visitMembers.filter((member) => member.id !== appointment.id);
@@ -102,6 +104,7 @@ export function AppointmentSheet({ appointment, expanded, onToggle, onEdit, onBa
             {clientHref ? <Link href={clientHref} aria-label={`Fiche client de ${appointment.clientName}`} className="-my-3 inline-flex min-h-11 items-center gap-1">{appointment.clientName}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" /></Link> : appointment.clientName}
           </Row>
           <Row label="Lieu">{home ? `À domicile, ${appointment.location}` : "Au cabinet"}</Row>
+          {mapHref ? <Row label="Carte clients"><Link href={mapHref} className="-my-3 inline-flex min-h-11 items-center gap-1.5"><MapPinned aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />{appointmentLabels.showOnMap}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" /></Link></Row> : null}
           {others.length > 0 ? <Row label="Même visite">{others.map((member) => `${member.animalName} (${member.start})`).join(", ")}</Row> : null}
           <Row label="Prestation">{appointment.serviceName}, {priceFormat.format(appointment.price)}</Row>
           {lastSession ? <Row label="Dernière séance">{sessionFormat.format(new Date(`${lastSession}T12:00:00`))}</Row> : null}

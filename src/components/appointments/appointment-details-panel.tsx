@@ -5,7 +5,7 @@ import { RequestSlotChoices, hasSlotOptions } from "@/components/appointments/re
 import { RequestClientMatchNotice } from "@/components/appointments/request-client-match";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Building2, CalendarClock, CalendarDays, Check, CheckCircle, ChevronLeft, Clock, Copy, HandHeart, House, Navigation, PawPrint, Pencil, Phone, RotateCcw, User, X, XCircle } from "lucide-react";
+import { Building2, CalendarClock, CalendarDays, Check, CheckCircle, ChevronLeft, Clock, Copy, HandHeart, House, MapPinned, Navigation, PawPrint, Pencil, Phone, RotateCcw, User, X, XCircle } from "lucide-react";
 import type { AppointmentAction } from "@/components/appointments/appointment-actions-menu";
 import type { Appointment } from "@/data/appointments";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
@@ -13,6 +13,7 @@ import { statusBadgeOf } from "@/components/appointments/appointment-status";
 import { durationLabel } from "@/components/appointments/manager-view";
 import { capitalizeFirst, formatEuros } from "@/lib/format";
 import { useAppointmentActions } from "@/components/appointments/use-appointment-actions";
+import { useMapLink } from "@/components/clients/use-map-link";
 import { Button } from "@/components/ui/button";
 import { ActionMenuButton } from "@/components/ui/action-menu";
 import { CloseButton } from "@/components/ui/close-button";
@@ -20,7 +21,7 @@ import { SpeciesAvatar } from "@/components/ui/species-avatar";
 import { toTelHref } from "@/lib/phone";
 import { minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 
-export type DetailsAction = AppointmentAction | "agenda";
+export type DetailsAction = AppointmentAction | "agenda" | "openMap";
 
 const linkClassName = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm font-semibold text-animeo-dark transition hover:bg-animeo-soft";
 
@@ -49,6 +50,7 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
   const multi = hasSlotOptions(appointment);
   const telHref = appointment.clientPhone ? toTelHref(appointment.clientPhone) : null;
   const { complete, completing } = actions;
+  const mapHref = useMapLink(appointment.mapHref);
   const articleRef = useRef<HTMLElement>(null);
 
   // La fiche reçoit le focus à son ouverture : sous 1100 px, la ligne cliquée
@@ -149,6 +151,12 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
               <Navigation aria-hidden="true" className="h-4 w-4" />
               Itinéraire
             </a>
+          ) : null}
+          {mapHref ? (
+            <Link href={mapHref} className={linkClassName} onClick={(event) => { event.preventDefault(); onAction("openMap"); }}>
+              <MapPinned aria-hidden="true" className="h-4 w-4" />
+              {appointmentLabels.showOnMap}
+            </Link>
           ) : null}
         </div>
       </div>

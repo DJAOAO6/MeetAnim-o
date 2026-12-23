@@ -13,8 +13,9 @@ import { ClientEditModal } from "@/components/clients/client-edit-modal";
 import { MergeClientsModal } from "@/components/clients/merge-clients-modal";
 import { ReminderScheduleModal, type ReminderFormValue } from "@/components/reminders/reminder-schedule-modal";
 import { PageHeader } from "@/components/layout/page-header";
-import { Archive, ArchiveRestore, ChevronLeft, Download, FilePlus, Mail, MapPin, Merge, Navigation, PawPrint, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, Download, FilePlus, Mail, MapPin, MapPinned, Merge, Navigation, PawPrint, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { HandheldBackBar } from "@/components/layout/handheld-back-bar";
+import { useMapLink } from "@/components/clients/use-map-link";
 import { usePageActions } from "@/components/layout/page-actions";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
@@ -239,6 +240,9 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
   const lastSession = selectedAnimal?.consultations.find((consultation) => consultation.status !== "Annulé");
   const directions = clientInfo.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(clientInfo.address)}` : null;
 
+  // Position relue au serveur : elle suit l'adresse dès qu'elle est modifiée.
+  const mapHref = useMapLink(client.mapLinks?.client);
+
   const moreActions: ActionMenuItem[] = [
     clientInfo.archivedAt
       ? { label: "Restaurer", icon: <ArchiveRestore aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: restoreClient, disabled: archiving }
@@ -265,10 +269,11 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
           ]}
         />
       </HandheldBackBar>
-      {phoneHref || directions ? (
+      {phoneHref || directions || mapHref ? (
         <div className="mb-3 mt-1 hidden auto-cols-fr grid-flow-col gap-2 handheld:grid" data-testid="client-quick-actions">
           {phoneHref ? <a href={phoneHref} className={quickActionClassName}><Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Appeler</a> : null}
           {directions ? <a href={directions} target="_blank" rel="noopener noreferrer" className={quickActionClassName}><Navigation aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Itinéraire</a> : null}
+          {mapHref ? <Link href={mapHref} aria-label="Voir sur la carte des clients" className={quickActionClassName}><MapPinned aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Carte</Link> : null}
         </div>
       ) : null}
 
@@ -302,6 +307,11 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
           <ContactItem icon={<Phone aria-hidden="true" className="h-4 w-4" />} label="Téléphone" value={clientInfo.phone} href={toTelHref(clientInfo.phone) ?? undefined} />
           <ContactItem icon={<Mail aria-hidden="true" className="h-4 w-4" />} label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
           <ContactItem icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label="Adresse" value={clientInfo.address} />
+          {mapHref ? (
+            <li>
+              <Link href={mapHref} className="inline-flex items-center gap-2 font-medium text-animeo underline-offset-4 hover:underline"><MapPinned aria-hidden="true" className="h-4 w-4 shrink-0" />Voir sur la carte</Link>
+            </li>
+          ) : null}
         </ul>
         <div className="flex shrink-0 items-center gap-2">
           <Button type="button" onClick={newAppointment} icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}>
@@ -348,6 +358,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
               animal={selectedAnimal}
               animals={animals}
               clientId={clientInfo.id}
+              mapHref={client.mapLinks?.animals[selectedAnimal.id] ?? client.mapLinks?.client}
               photo={animalPhotos[animalPhotoKey(clientInfo.id, selectedAnimal.id)] ?? selectedAnimal.photo}
               canDelete={canDelete}
               documents={documentsController}

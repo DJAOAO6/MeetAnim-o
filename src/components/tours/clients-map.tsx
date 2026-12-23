@@ -111,6 +111,8 @@ type MapUrlState = {
   radius: number;
   territory: { type: "departement" | "region"; code: string; label: string } | null;
   selected: string | null;
+  /** Lieu d'un animal du client choisi (liens « Voir sur la carte ») : lu à l'arrivée seulement. */
+  selectedPlace: string | null;
   mode: MapMode;
   range: ActivityRange;
   visit: VisitFilter;
@@ -138,6 +140,7 @@ function parseMapUrl(params: URLSearchParams): MapUrlState {
       ? { type: territoryType, code: territoryParam[1], label: params.get("nom") ?? territoryParam[1] }
       : null,
     selected: params.get("client"),
+    selectedPlace: params.get("emplacement"),
     mode: parseMapMode(params.get("mode")),
     range: parseActivityRange(params.get("periode")),
     visit: parseVisitFilter(params.get("suivi")),
@@ -370,7 +373,7 @@ export function ClientsMap({ clients, cabinetCoordinates = null, practiceMode = 
   const [selectedId, setSelectedId] = useState<string | null>(initialUrl.selected);
   // Emplacement choisi du client (domicile ou lieu d'un animal) : c'est lui
   // que la carte montre et dont la fiche donne l'itinéraire.
-  const [selectedLocationKey, setSelectedLocationKey] = useState<string | null>(null);
+  const [selectedLocationKey, setSelectedLocationKey] = useState<string | null>(initialUrl.selected && initialUrl.selectedPlace ? `${initialUrl.selected}@${initialUrl.selectedPlace}` : null);
   // Tri de la liste et ordre de « Précédent / Suivant ». Proximité : depuis
   // le client choisi au moment du tri, sinon le lieu d'exercice — un point
   // fixe, pour que l'ordre ne bouge pas à chaque client parcouru.

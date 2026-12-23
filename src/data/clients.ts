@@ -76,6 +76,8 @@ export type Client = {
   lastConsultation: string;
   createdAt: string;
   animals: Animal[];
+  /** Liens vers la carte des clients, pour lui et par animal (getClientById seulement). */
+  mapLinks?: { client: string | null; animals: Record<string, string | null> };
   /** Documents joints : chargés seulement pour la fiche (getClientById). */
   documents?: ClientDocument[];
 };
