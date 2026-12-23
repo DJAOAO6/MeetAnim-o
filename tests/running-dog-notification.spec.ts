@@ -56,9 +56,9 @@ test("une nouvelle demande fait courir le teckel, une seule fois, et le clic l'o
   const banner = run.getByRole("button", { name: /Nouvelle demande de rendez-vous/ });
   await expect(banner).toHaveAccessibleName(new RegExp(`${CLIENT}.*${ANIMAL}.*à confirmer`));
   // Le chien est décoratif : il n'est pas annoncé.
-  await expect(run.locator("img")).toHaveAttribute("aria-hidden", "true");
+  await expect(run.locator("svg")).toHaveAttribute("aria-hidden", "true");
 
-  // La banderole se déplace sans cesse : un clic « au repos » n'arriverait
+  // La banderole bouge un peu en permanence : un clic « au repos » n’arriverait
   // jamais. On déclenche le clic sur l'élément lui-même.
   await banner.dispatchEvent("click");
   const manager = page.getByRole("dialog", { name: "Gestion des rendez-vous" });

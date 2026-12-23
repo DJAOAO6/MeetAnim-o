@@ -167,7 +167,7 @@ function NewRequestAnimationPanel() {
   }
 
   return (
-    <SettingsBlock id="new-request-animation" icon={Dog} title="Annonce des nouvelles demandes" description="Quand un client demande un rendez-vous, le teckel 1002 Pattes traverse le haut de l’écran ; un clic sur sa banderole ouvre la demande. Éteint, elle arrive toujours dans la cloche.">
+    <SettingsBlock id="new-request-animation" icon={Dog} title="Annonce des nouvelles demandes" description="Quand un client demande un rendez-vous, le teckel 1002 Pattes arrive avec sa banderole en haut de l’écran, s’arrête le temps de la lire, puis repart ; un clic sur sa banderole ouvre la demande. Éteint, elle arrive toujours dans la cloche.">
       <InfoNote icon={UserRound}>Réglage propre à votre compte, appliqué tout de suite.</InfoNote>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Toggle checked={enabled} onChange={change} disabled={pending} label={enabled ? "Animation activée" : "Animation désactivée"} labelledBy="new-request-animation-title" />

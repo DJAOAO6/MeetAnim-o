@@ -1,16 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { CalendarClock } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { notify } from "@/lib/notify";
+import { playDogScene, type DogScene } from "./running-dog-scene";
 import "./running-dog-notification.css";
 
 /**
  * Notification signature de 1002 Pattes : quand une nouvelle demande de
- * rendez-vous arrive de la page de réservation, le teckel traverse le haut
- * de l'écran en tirant une banderole. Un clic sur la banderole ouvre la
- * demande.
+ * rendez-vous arrive de la page de réservation, le teckel du logo arrive en
+ * courant en haut de l'écran avec sa banderole, s'arrête le temps qu'on la
+ * lise, puis repart. Un clic sur la banderole ouvre la demande.
  *
  * Source : les demandes en attente (statut « pending ») que le tableau de
  * bord relit déjà toutes les minutes (DashboardRealtimeRefresh) — la même
@@ -40,7 +40,6 @@ export type DogNotification = {
 
 const ENABLED = process.env.NEXT_PUBLIC_RUNNING_DOG !== "off";
 const PAUSE_BETWEEN_RUNS_MS = 600;
-const DOG_SRC = "/assets/1002pattes/dog-running.svg";
 
 const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -150,74 +149,72 @@ export function RunningDogNotifications({ requests, enabled = true }: {
   );
 }
 
-/** Une course : la couche, puis l'ensemble banderole + cordes + chien. */
+/** Une course : la couche, puis l'ensemble banderole + laisse + chien (running-dog-scene.ts). */
 function Run({ request, onOpen, onFinished }: { request: DogNotification; onOpen: () => void; onFinished: () => void }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const runnerRef = useRef<HTMLDivElement>(null);
-  const [geometry, setGeometry] = useState<{ left: string; travel: number } | null>(null);
+  const sceneRef = useRef<DogScene | null>(null);
 
-  // Mesuré une fois, au départ : largeur de la barre latérale (figée pour
-  // toute la course) et distance à parcourir.
   useEffect(() => {
     const layer = layerRef.current;
     const runner = runnerRef.current;
     if (!layer || !runner) return;
-    const left = getComputedStyle(document.body).getPropertyValue("--sidebar-width").trim() || "260px";
-    setGeometry({ left, travel: layer.clientWidth + runner.offsetWidth });
-  }, []);
-
-  // Filet de sécurité : si la fin d'animation n'arrive jamais (onglet mis
-  // en arrière-plan), la course se termine quand même.
-  useEffect(() => {
-    if (!geometry) return;
-    // La plus longue des deux : course, ou fondu du mouvement réduit (6 s).
-    const duration = parseFloat(getComputedStyle(layerRef.current!).getPropertyValue("--rdn-duration")) || 6.2;
-    const timer = window.setTimeout(onFinished, (Math.max(duration, 6) + 1.5) * 1000);
-    return () => window.clearTimeout(timer);
-  }, [geometry, onFinished]);
+    // Largeur de la barre latérale, figée pour toute la course.
+    layer.style.setProperty("--rdn-left", getComputedStyle(document.body).getPropertyValue("--sidebar-width").trim() || "260px");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scene = playDogScene({ layer, runner, reducedMotion, onFinished });
+    sceneRef.current = scene;
+    // Mouvement réduit : fin du fondu, ou ce délai si elle n'arrive jamais.
+    const timer = reducedMotion ? window.setTimeout(onFinished, 7500) : undefined;
+    return () => {
+      scene.stop();
+      window.clearTimeout(timer);
+    };
+  }, [onFinished]);
 
   const details = detailsLabel(request);
+  const who = [request.clientName, request.animalName].filter(Boolean).join(" · ");
+  const when = whenLabel(request);
 
   return (
-    <div ref={layerRef} className="rdn-layer" style={{ "--rdn-left": geometry?.left } as CSSProperties} data-testid="running-dog-notification">
+    <div ref={layerRef} className="rdn-layer" data-testid="running-dog-notification">
       <div
         ref={runnerRef}
         className="rdn-runner"
-        // Invisible tant que la distance n'est pas mesurée : pas de faux départ.
-        style={geometry ? ({ "--rdn-travel": `${geometry.travel}px` } as CSSProperties) : { visibility: "hidden", animation: "none" }}
         onAnimationEnd={(event) => {
           if (event.target === event.currentTarget) onFinished();
         }}
       >
+        <svg aria-hidden="true" data-rdn="scene" className="rdn-scene">
+          <defs>
+            <linearGradient id="rdn-fold" data-rdn="fold-gradient" gradientUnits="userSpaceOnUse" x1="0" x2="74">
+              {Array.from({ length: 11 }, (_, index) => <stop key={index} offset={index / 10} stopColor="#7A4A26" stopOpacity="0" />)}
+            </linearGradient>
+          </defs>
+          <ellipse data-rdn="shadow" fill="#000" opacity="0.1" />
+          <g data-rdn="dust" fill="#C9B8A6" />
+          <path data-rdn="leash" stroke="#D9342B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <path data-rdn="cloth" className="rdn-cloth" />
+          <path data-rdn="fold" fill="url(#rdn-fold)" />
+          <path data-rdn="bridle" stroke="#D9342B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <g data-rdn="dog" />
+        </svg>
         <button
           type="button"
-          onClick={onOpen}
+          onClick={() => {
+            sceneRef.current?.leave();
+            onOpen();
+          }}
           title="Voir la demande"
           aria-label={`Nouvelle demande de rendez-vous${details ? ` : ${details}` : ""}, à confirmer. Voir la demande.`}
-          className="rdn-banner group block rounded-[4px] text-left drop-shadow-[0_4px_10px_rgb(var(--theme-shadow-rgb)/0.14)] transition-[filter,translate] duration-200 hover:-translate-y-0.5 hover:drop-shadow-[0_8px_16px_rgb(var(--theme-shadow-rgb)/0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark"
+          className="rdn-banner"
         >
-          <span className="rdn-fabric block bg-animeo-border p-px">
-            <span className="rdn-fabric-inner flex items-center gap-3 bg-[#FFFaf3] py-2.5 pl-6 pr-4 sm:py-3 sm:pl-7 sm:pr-5">
-              <span aria-hidden="true" className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-animeo-soft text-animeo-dark sm:flex">
-                <CalendarClock className="h-[18px] w-[18px]" />
-              </span>
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap text-[13px] font-black leading-tight text-animeo-dark sm:text-sm">
-                  <span className="sm:hidden">Nouvelle demande</span>
-                  <span className="hidden sm:inline">Nouvelle demande de rendez-vous</span>
-                </span>
-                {details ? <span className="mt-0.5 hidden max-w-[17rem] truncate text-xs font-semibold text-animeo-muted md:block">{details}</span> : null}
-              </span>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-animeo-warning-soft px-2.5 py-1 text-xs font-extrabold text-animeo-dark">À confirmer</span>
-            </span>
+          <span className="rdn-text">
+            <span className="rdn-title">Nouvelle demande<span className="rdn-wide"> de rendez-vous</span></span>
+            {details ? <span className="rdn-details">{who}{when ? <span className="rdn-wide">{who ? " · " : ""}{when}</span> : null}</span> : null}
           </span>
+          <span className="rdn-status rdn-wide">À confirmer</span>
         </button>
-        <svg aria-hidden="true" className="rdn-ropes" viewBox="0 0 40 40" fill="none">
-          <path d="M0 11 Q22 14 40 21" stroke="#8A5A3B" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M0 29 Q22 26 40 22" stroke="#8A5A3B" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-        {/* eslint-disable-next-line @next/next/no-img-element -- SVG animé par ses propres styles : next/image n'apporterait rien */}
-        <img src={DOG_SRC} alt="" aria-hidden="true" className="rdn-dog" draggable={false} />
       </div>
     </div>
   );

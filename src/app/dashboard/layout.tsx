@@ -170,7 +170,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <SessionKeeper due={user.sessionRenewalDue} />
               <DayCopyKeeper loadedAt={loadedAt} enabled={offlineDayEnabled()} />
               <DashboardRealtimeRefresh version={appVersion()} releaseId={RELEASE_NOTES[0]?.id ?? null} />
-              {/* Nouvelle demande de rendez-vous : le teckel traverse le haut
+              {/* Nouvelle demande de rendez-vous : le teckel arrive en haut
                   de l'écran. Mêmes données que la cloche, relues par
                   DashboardRealtimeRefresh. */}
               <RunningDogNotifications
