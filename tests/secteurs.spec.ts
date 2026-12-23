@@ -200,9 +200,9 @@ test("un rendez-vous à domicile saisi à la main prend la couleur du secteur, p
   await login(page);
   await page.goto(`/dashboard/agenda?date=${seeded.id}`);
   const event = (name: string) => page.locator("[data-testid='agenda-event']").filter({ hasText: name }).filter({ visible: true }).first();
-  await expect(event("Dedans")).toHaveClass(/border-place-sector/);
-  await expect(event("Loin")).toHaveClass(/border-place-home/);
-  await expect(event("Avant")).toHaveClass(/border-place-home/);
+  await expect(event("Dedans")).toHaveClass(/bg-place-sector-solid/);
+  await expect(event("Loin")).toHaveClass(/bg-place-home-solid/);
+  await expect(event("Avant")).toHaveClass(/bg-place-home-solid/);
 });
 
 test("planifier une intervention dans un secteur enregistré", async ({ page }) => {

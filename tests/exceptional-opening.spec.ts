@@ -152,7 +152,7 @@ test("dans une fermeture ponctuelle, l'agenda propose de rouvrir la sélection p
 
   // La date suit le calendrier : un rendez-vous de démonstration peut occuper
   // 11:00 ce jour-là. On clique dans la première heure libre de la fermeture.
-  const busy = await sql`SELECT start, duration FROM "Appointment" WHERE date = ${wednesdayId}::date`;
+  const busy = await sql`SELECT start, duration FROM "Appointment" WHERE date::date = ${wednesdayId}::date`;
   const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
   const hour = [11, 12, 13].find((candidate) => busy.every((item) => minutes(item.start as string) >= (candidate + 1) * 60 || minutes(item.start as string) + Number(item.duration) <= candidate * 60));
   expect(hour, "une heure libre entre 11:00 et 14:00").toBeDefined();

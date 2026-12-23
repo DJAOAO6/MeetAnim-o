@@ -12,6 +12,9 @@ function accountButton(page: Page) {
   return page.getByTestId("account-menu-button");
 }
 
+// Le menu du « + » reste dans la page, `inert` quand il est fermé.
+const openMenu = (page: Page) => page.locator('[role="menu"]:not([inert])');
+
 test.describe("menu du compte", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -26,7 +29,7 @@ test.describe("menu du compte", () => {
     await expect(page.getByRole("complementary", { name: "Menu" }).getByRole("link", { name: "Paramètres" })).toHaveCount(0);
 
     await button.click();
-    const menu = page.getByRole("menu");
+    const menu = openMenu(page);
     await expect(menu).toBeVisible();
     await expect(button).toHaveAttribute("aria-expanded", "true");
     await expect(menu.getByRole("menuitem")).toHaveText(["Paramètres", "Se déconnecter"]);
@@ -53,14 +56,14 @@ test.describe("menu du compte", () => {
     await button.click();
     await menu.getByRole("menuitem", { name: "Paramètres" }).click();
     await page.waitForURL("**/dashboard/parametres");
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(openMenu(page)).toHaveCount(0);
   });
 
   test("au clavier : Entrée et Espace ouvrent, flèches entre les entrées, Échap rend le focus", async ({ page }) => {
     const button = accountButton(page);
     await button.focus();
     await page.keyboard.press("Enter");
-    const items = page.getByRole("menu").getByRole("menuitem");
+    const items = openMenu(page).getByRole("menuitem");
     await expect(items.first()).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(items.last()).toBeFocused();
@@ -69,7 +72,7 @@ test.describe("menu du compte", () => {
     await page.keyboard.press("ArrowUp");
     await expect(items.last()).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(openMenu(page)).toHaveCount(0);
     await expect(button).toBeFocused();
 
     await page.keyboard.press(" ");
@@ -91,7 +94,7 @@ test.describe("menu du compte", () => {
     await expect(button).toHaveAccessibleName(/menu du compte/);
     await button.focus();
     await page.keyboard.press("Enter");
-    const menu = page.getByRole("menu");
+    const menu = openMenu(page);
     await expect(menu).toBeVisible();
     const [menuBox, buttonBox] = [await menu.boundingBox(), await button.boundingBox()];
     expect(menuBox!.x, "à droite de l'avatar").toBeGreaterThanOrEqual(buttonBox!.x + buttonBox!.width);
