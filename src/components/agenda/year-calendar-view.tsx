@@ -18,9 +18,9 @@ function sameDay(first: Date, second: Date) {
 function densityClass(count: number, isClosed: boolean) {
   if (isClosed && count === 0) return "bg-animeo-border-soft text-animeo-subtle";
   if (count === 0) return "bg-animeo-border-soft text-animeo-muted";
-  if (count <= 2) return "bg-animeo-soft text-animeo-dark";
-  if (count <= 5) return "bg-animeo-soft-strong text-white";
-  return "bg-animeo-brand text-white";
+  if (count <= 2) return "bg-animeo/15 text-animeo-dark";
+  if (count <= 5) return "bg-animeo/40 text-animeo-dark";
+  return "bg-animeo text-white";
 }
 
 type YearCalendarViewProps = {
@@ -61,7 +61,7 @@ function YearMiniMonth({ year, monthIndex, appointments, tours, availability, on
       type="button"
       onClick={() => onSelectMonth(monthIndex)}
       aria-label={`Voir ${monthName} ${year} en vue Mois`}
-      className="rounded-2xl border border-animeo-border-soft bg-white p-3 text-left transition hover:border-animeo hover:shadow-[0_4px_16px_rgb(var(--theme-shadow-rgb)/0.06)]"
+      className="flex flex-col rounded-[10px] border border-transparent bg-white p-3 text-left transition hover:border-animeo hover:shadow-[0_4px_16px_rgb(var(--theme-shadow-rgb)/0.06)]"
     >
       <p className={`mb-2 text-sm font-extrabold capitalize ${isCurrentMonth ? "text-animeo" : "text-animeo-dark"}`}>{monthName}</p>
       <div className="grid grid-cols-7 gap-[3px]">

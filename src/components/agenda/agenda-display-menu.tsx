@@ -9,7 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { saveAgendaDisplayAction } from "@/lib/agenda-preferences-actions";
 import { MAX_DAY_HOUR, MIN_DAY_HOUR, SLOT_LABELS, SLOT_MINUTES, type AgendaDisplay, type Density } from "@/lib/agenda-display";
 import { notify } from "@/lib/notify";
-import { filterOptions, type MonthFilter } from "@/components/agenda/month-calendar-view";
+import { filterOptions, kindDotColor, type MonthFilter } from "@/components/agenda/month-calendar-view";
 import { PlaceColorsPanel } from "@/components/agenda/place-colors-panel";
 
 type DisplayTab = "colors" | "grid";
@@ -30,9 +30,9 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
  * ailleurs le referme et rend le focus au bouton.
  */
 /**
- * `filter` : sur téléphone, le filtre par type (Cabinet, Domicile…) quitte
- * la barre de l'agenda pour ce panneau — il y occupait une ligne entière
- * au-dessus de la grille. À partir de `sm`, il reste dans la barre.
+ * `filter` : en Jour et Semaine, la légende des couleurs, qui sert de filtre,
+ * vit dans ce panneau plutôt que sur une ligne au-dessus de la grille. Un
+ * point sur le bouton rappelle qu'un filtre cache des rendez-vous.
  */
 /**
  * `unavailable` : vues Mois et Année, que ces réglages ne touchent pas. Le
@@ -84,6 +84,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
         className={open ? "[&>[data-tooltip]]:hidden!" : ""}
       >
         <Settings2 aria-hidden="true" className="h-5 w-5" />
+        {filter && filter !== "all" && !unavailable ? <span data-testid="agenda-filter-dot" aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-animeo ring-2 ring-animeo-surface" /> : null}
       </IconButton>
 
       {panel.mounted ? (
@@ -92,7 +93,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
           id={panelId}
           role="group"
           aria-labelledby={titleId}
-          className="anim-pop absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(21.75rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-animeo-border bg-white p-4 shadow-menu"
+          className="anim-pop absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(21.75rem,calc(100vw-2rem))] max-h-[max(20rem,calc(100dvh-15rem))] origin-top-right overflow-y-auto overscroll-contain rounded-xl border border-animeo-border bg-white p-4 shadow-menu"
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 
@@ -127,9 +128,8 @@ export function AgendaDisplaySettings({ value, onChange, filter, onFilterChange 
   return (
     <div className="handheld:[&>:first-child]:mt-0">
       {filter && onFilterChange ? (
-        // Jusqu'à 1279 px, la barre des types n'est plus sous l'agenda : le
-        // filtre passe ici (téléphone, puis tablette depuis le lot 1, A07).
-        <div className="mt-4 xl:hidden">
+        // Légende et filtre à la fois, sur tous les écrans (2026-12-23).
+        <div className="mt-4">
           <p id={`${panelId}-types`} className="mb-2 text-xs font-extrabold text-animeo-muted">Rendez-vous affichés</p>
           <div role="group" aria-labelledby={`${panelId}-types`} className="flex flex-wrap gap-1.5">
             {filterOptions.map((option) => (
@@ -138,8 +138,9 @@ export function AgendaDisplaySettings({ value, onChange, filter, onFilterChange 
                 type="button"
                 aria-pressed={filter === option.id}
                 onClick={() => onFilterChange(option.id)}
-                className={`min-h-10 rounded-full border px-3 text-xs handheld:min-h-11 handheld:px-4 handheld:text-sm font-extrabold transition ${filter === option.id ? "border-animeo bg-animeo text-white" : "border-animeo-border bg-white text-animeo-dark"}`}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-xs handheld:min-h-11 handheld:px-4 handheld:text-sm font-extrabold transition ${filter === option.id ? "border-animeo bg-animeo text-white" : "border-animeo-border bg-white text-animeo-dark"}`}
               >
+                {option.id === "all" ? null : <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${filter === option.id ? "bg-white" : kindDotColor[option.id]}`} />}
                 {option.label}
               </button>
             ))}

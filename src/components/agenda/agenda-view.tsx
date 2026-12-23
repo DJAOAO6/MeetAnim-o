@@ -14,7 +14,7 @@ import { usePeriodSwipe } from "@/components/agenda/use-period-swipe";
 import { AgendaFocusBar } from "@/components/agenda/agenda-focus-bar";
 import { AgendaViewSwitcher, type AgendaViewMode } from "@/components/agenda/agenda-view-switcher";
 import { isSectorVisit } from "@/lib/agenda-aggregation";
-import { AgendaFilterBar } from "@/components/agenda/agenda-filter-bar";
+import { AgendaFilterBar, AgendaHelp } from "@/components/agenda/agenda-filter-bar";
 import { BlockedSlotModal } from "@/components/agenda/blocked-slot-modal";
 import { SlotActionMenu, type SlotAction } from "@/components/agenda/slot-action-menu";
 import { ExceptionalOpeningModal } from "@/components/agenda/exceptional-opening-modal";
@@ -745,23 +745,30 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // car sa position change selon la vue : juste au-dessus du planning en
   // Jour/Semaine, toujours en tête
   // en Mois/Année.
+  const helpLines = [
+    `Horaires affichés de ${String(display.dayStart).padStart(2, "0")}:00 à ${String(display.dayEnd).padStart(2, "0")}:00 — à régler dans « Affichage ».`,
+    "Cliquez sur une case vide pour créer un rendez-vous ou bloquer le créneau.",
+    "Glissez un rendez-vous pour le replanifier ; sur téléphone, appuyez longuement avant de le déplacer.",
+    // Ce rappel n'a de sens qu'avec les deux modes : sans cabinet, il n'y a rien à concilier.
+    ...(hasCabinet(practiceMode) && visitsHomes(practiceMode) ? ["Agenda unique : un créneau pris au cabinet l’est aussi à domicile, et inversement."] : []),
+  ];
+
   const toolbarCard = (
       // Téléphone (refonte de décembre 2026) : deux lignes au lieu de quatre
       // avant la grille. 1) la date et « Aujourd'hui » — en vue Jour, les
       // flèches s'effacent, le bandeau des jours de la grille les porte déjà ;
       // 2) les vues et « Affichage », où passe aussi le filtre par type.
       //
-      // Ordinateur (phase 6) : plus de carte autour des commandes. Une ligne
-      // pour la période et les actions, une ligne fine pour la légende, puis
-      // la grille — contre quatre rangées encadrées auparavant.
-      <div className="@container mb-4 handheld:hidden" data-testid="agenda-toolbar">
+      // Ordinateur (maquette validée le 2026-12-23) : le titre et les actions
+      // comme sur les autres pages, puis une ligne pour la période à gauche et
+      // les vues à droite, puis la grille, comme sur tablette.
+      <div className="@container mb-3 handheld:hidden" data-testid="agenda-toolbar">
         {/* Une ou deux rangées selon la largeur réellement disponible (la
             barre latérale ouverte ou non compte), jamais selon la longueur du
-            titre : changer de vue ne fait plus sauter les boutons. 76rem :
-            période, vues, « Affichage » et « Nouveau rendez-vous » côte à
-            côte ; le titre se tronque s'il le faut. */}
-        <div className="flex flex-col gap-3 @min-[76rem]:flex-row @min-[76rem]:items-center @min-[76rem]:justify-between @min-[76rem]:gap-4">
-          <div className="flex min-w-0 items-center gap-2 @min-[76rem]:flex-1">
+            titre : changer de vue ne fait plus sauter les boutons. Sous
+            64rem, « Aujourd'hui » se réduit à son icône. */}
+        <div className="flex flex-col gap-3 @min-[56rem]:flex-row @min-[56rem]:items-center @min-[56rem]:justify-between @min-[56rem]:gap-4">
+          <div className="flex min-w-0 items-center gap-2 @min-[56rem]:flex-1">
             {/* Les flèches sont des icônes universelles : seules, à 44 px, leur
                 intitulé en infobulle. */}
             <span className={`contents ${view === "day" ? "max-sm:hidden" : ""}`}>
@@ -774,12 +781,12 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
             </span>
             {/* Une icône de calendrier avec le jour, seule sous 1280 px. Le texte
                 reste le nom du bouton, et l'horloge du serveur peut différer. */}
-            <Button type="button" variant="secondary" onClick={goToToday} className="max-xl:order-last max-xl:h-11 max-xl:w-11 max-xl:shrink-0 max-xl:border-transparent max-xl:bg-transparent max-xl:p-0">
-              <span aria-hidden="true" className="relative flex h-6 w-6 items-center justify-center xl:-ml-1">
+            <Button type="button" variant="secondary" onClick={goToToday} className="@max-[64rem]:w-11 @max-[64rem]:px-0 max-xl:order-last max-xl:h-11 max-xl:w-11 max-xl:shrink-0 max-xl:border-transparent max-xl:bg-transparent max-xl:p-0">
+              <span aria-hidden="true" className="relative flex h-6 w-6 items-center justify-center @min-[64rem]:-ml-1">
                 <Calendar className="absolute inset-0 h-6 w-6" strokeWidth={1.75} />
                 <span suppressHydrationWarning className="relative mt-[7px] text-[10px] font-extrabold leading-none tabular-nums">{new Date().getDate()}</span>
               </span>
-              <span className="max-xl:sr-only">Aujourd’hui</span>
+              <span className="@max-[64rem]:sr-only max-xl:sr-only">Aujourd’hui</span>
             </Button>
             <h2 className="ml-1 min-w-0 truncate text-xl font-semibold text-animeo-dark max-xl:order-first max-xl:ml-0 max-xl:flex-1 max-xl:first-letter:uppercase sm:text-lg">
               {/* Téléphone, vue Jour : le mois ; la bande des jours nomme déjà le jour. */}
@@ -794,49 +801,16 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               trois éléments ne tiennent pas sur une ligne. Sans retour à la
               ligne, « Nouveau rendez-vous » sortait de l'écran — rogné, donc
               inatteignable, alors que la page ne défilait pas latéralement. */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 @min-[76rem]:shrink-0 @min-[76rem]:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 @min-[56rem]:shrink-0 @min-[56rem]:flex-nowrap">
             <AgendaViewSwitcher value={view} onChange={handleViewChange} />
             <AgendaDisplayMenu value={display} onChange={setDisplay} filter={filter} onFilterChange={setFilter} unavailable={!isGridView} />
-
-            {/* Une seule action pleine dans la barre. « Bloquer un créneau »,
-                plus rare, est rangé dans le menu accolé. Sous 1280 px, ces
-                deux actions sont derrière le « + » flottant
-                (usePageActions, plus haut). */}
-            {/* Enveloppe : `hidden` posé sur le bouton double lui-même se
-                heurterait à son propre `inline-flex`. */}
-            <div className="hidden xl:block">
-            <SplitButton
-              icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}
-              onClick={() => openNewAppointment(smartDefaultDateId())}
-              menuLabel="Autres actions d’ajout"
-              items={[
-                { label: "Nouveau rendez-vous", icon: <CalendarPlus aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => openNewAppointment(smartDefaultDateId()) },
-                { label: "Bloquer un créneau", icon: <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: openBlockSlotModal },
-              ]}
-            >
-              Nouveau rendez-vous
-            </SplitButton>
-            </div>
+            {isGridView ? <span className="max-xl:hidden"><AgendaHelp lines={helpLines} /></span> : null}
           </div>
         </div>
 
-        {view !== "year" ? (
-          // Tablette comprise (lot 1, A07) : en Jour et Semaine, la barre des
-          // types passe dans « Affichage » ; la grille gagne une ligne.
-          <div className={`mt-3 ${isGridView ? "max-xl:hidden" : ""}`}>
-            <AgendaFilterBar
-              value={filter}
-              onChange={setFilter}
-              help={isGridView ? [
-                `Horaires affichés de ${String(display.dayStart).padStart(2, "0")}:00 à ${String(display.dayEnd).padStart(2, "0")}:00 — à régler dans « Affichage ».`,
-                "Cliquez sur une case vide pour créer un rendez-vous ou bloquer le créneau.",
-                "Glissez un rendez-vous pour le replanifier ; sur téléphone, appuyez longuement avant de le déplacer.",
-                // Ce rappel n'a de sens qu'avec les deux modes : sans cabinet, il n'y a rien à concilier.
-                ...(hasCabinet(practiceMode) && visitsHomes(practiceMode) ? ["Agenda unique : un créneau pris au cabinet l’est aussi à domicile, et inversement."] : []),
-              ] : []}
-            />
-          </div>
-        ) : null}
+        {/* Jour et Semaine : la légende est dans « Affichage ». Mois : ce
+            bouton n'y sert pas, elle reste sous la barre. */}
+        {view === "month" ? <div className="mt-3"><AgendaFilterBar value={filter} onChange={setFilter} /></div> : null}
       </div>
   );
 
@@ -848,7 +822,27 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         <PageHeader
           hiddenOnMobile
           title="Agenda"
-          toolbar={<PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />}
+          toolbar={(
+            <>
+              <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
+              {/* Sous 1280 px, ces deux actions sont derrière le « + »
+                  (usePageActions, plus haut). Enveloppe : `hidden` posé sur le
+                  bouton double heurterait son propre `inline-flex`. */}
+              <div className="hidden xl:block">
+                <SplitButton
+                  icon={<Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />}
+                  onClick={() => openNewAppointment(smartDefaultDateId())}
+                  menuLabel="Autres actions d’ajout"
+                  items={[
+                    { label: "Nouveau rendez-vous", icon: <CalendarPlus aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: () => openNewAppointment(smartDefaultDateId()) },
+                    { label: "Bloquer un créneau", icon: <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />, onSelect: openBlockSlotModal },
+                  ]}
+                >
+                  Nouveau rendez-vous
+                </SplitButton>
+              </div>
+            </>
+          )}
         />
       </div>
 
@@ -916,7 +910,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
           {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
-          <Card className="overflow-hidden p-0 handheld:overflow-visible handheld:bg-transparent! handheld:p-0 max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none sm:p-4">
+          <div>
             <div
               ref={calendarRef}
               onPointerDown={startCalendarSwipe}
@@ -937,7 +931,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
                 />
               </div>
             </div>
-          </Card>
+          </div>
 
           {selectedDay ? (
             <div className="2xl:sticky 2xl:top-[calc(var(--content-top)+0.5rem)]">
@@ -957,9 +951,9 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
           <div ref={calendarRef} onPointerDown={startCalendarSwipe} className="swipe-region flex flex-col gap-4">
             {/* Sur grand écran, « Résumé annuel » à droite donne déjà ces chiffres. */}
             <div className="xl:hidden"><YearStatsRibbon year={yearValue} appointments={appointments} tours={tours} /></div>
-            <Card className="swipe-follow p-4 sm:p-5">
+            <div className="swipe-follow">
               <YearCalendarView year={yearValue} appointments={appointments} tours={tours} availability={availability} onSelectMonth={jumpToMonth} />
-            </Card>
+            </div>
           </div>
           <div className="xl:sticky xl:top-[calc(var(--content-top)+0.5rem)]">
             <YearSidePanel year={yearValue} appointments={appointments} tours={tours} />

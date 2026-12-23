@@ -7,7 +7,6 @@ import { SlotSelectionLayer } from "@/components/agenda/slot-selection-layer";
 import { selectionFromClick, toMinutes as slotToMinutes, type SelectionBounds, type SlotSelection } from "@/lib/agenda-selection";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useConfirm } from "@/components/ui/confirm-provider";
-import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import { ArrowLeftRight, Ban, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Home, MapPin, PawPrint, X } from "lucide-react";
@@ -19,7 +18,7 @@ import { computeEventColumns } from "@/lib/event-layout";
 import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import type { AvailabilitySettings } from "@/data/settings";
-import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, rowHeightFor, type AgendaDisplay } from "@/lib/agenda-display";
+import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, type AgendaDisplay } from "@/lib/agenda-display";
 import { deNom } from "@/lib/format";
 import { useHandheld } from "@/components/ui/use-handheld";
 import { usePeriodSwipe } from "@/components/agenda/use-period-swipe";
@@ -91,7 +90,7 @@ type WeekPlannerProps = {
 
 const TIME_COLUMN_WIDTH = 56;
 /** La colonne des heures, plus étroite sur téléphone : la semaine y tient en entier. */
-const TIME_COLUMN_CLASS = "[--time-column:56px] max-sm:[--time-column:44px] handheld:[--tile-trim:2px]";
+const TIME_COLUMN_CLASS = "[--time-column:56px] max-sm:[--time-column:44px]";
 const TIME_COLUMN_VAR = "var(--time-column)";
 /** Sa largeur réelle, pour convertir la position du doigt en jour. */
 function timeColumnWidth(grid: HTMLElement): number {
@@ -136,27 +135,6 @@ const STACKED_EVENT_HEIGHT = 36;
 const FULL_EVENT_HEIGHT = 48;
 
 /**
- * Lignes de la grille, dessinées en fond plutôt qu'avec un élément par
- * créneau (même à 15 min) : une ligne claire par intervalle, une plus
- * marquée à chaque heure quand l'intervalle est plus court qu'une heure.
- */
-function gridLines(rowHeight: number, slotMinutes: number, pxPerMinute: number): React.CSSProperties {
-  const lines = fullGridLines(rowHeight, slotMinutes, pxPerMinute);
-  // En variables : sous 1280 px, des cases d'une heure remplacent ces lignes.
-  return { "--grid-lines": lines.backgroundImage, "--grid-size": lines.backgroundSize } as React.CSSProperties;
-}
-
-function fullGridLines(rowHeight: number, slotMinutes: number, pxPerMinute: number): { backgroundImage: string; backgroundSize: string } {
-  const row = `linear-gradient(to bottom, transparent ${rowHeight - 1}px, var(--theme-border-soft) ${rowHeight - 1}px)`;
-  if (slotMinutes >= 60) return { backgroundImage: row, backgroundSize: `100% ${rowHeight}px` };
-  const hour = pxPerMinute * 60;
-  return {
-    backgroundImage: `linear-gradient(to bottom, transparent ${hour - 1}px, var(--theme-border) ${hour - 1}px), ${row}`,
-    backgroundSize: `100% ${hour}px, 100% ${rowHeight}px`,
-  };
-}
-
-/**
  * Ce qui empêche de sélectionner : tout ce qui occupe déjà la colonne —
  * rendez-vous, tournées et créneaux bloqués. Un créneau tracé par-dessus
  * l'un d'eux serait refusé par le serveur ensuite ; autant ne pas le laisser
@@ -194,12 +172,13 @@ const eventModes: Record<EventKind, { icon: typeof PawPrint; label: string }> = 
   unavailable: { icon: Ban, label: "Indisponible" },
 };
 
+/** Aplats sous un texte blanc sur tous les écrans (2026-12-23) ; une demande reste claire, en pointillés. */
 const eventStyles: Record<EventKind, string> = {
-  cabinet: "border-place-cabinet bg-place-cabinet-soft text-place-cabinet-text max-xl:bg-[color-mix(in_srgb,var(--place-cabinet)_24%,var(--theme-surface))] handheld:border-l-0 handheld:bg-place-cabinet-solid handheld:text-white",
-  domicile: "border-place-home bg-place-home-soft text-place-home-text max-xl:bg-[color-mix(in_srgb,var(--place-home)_24%,var(--theme-surface))] handheld:border-l-0 handheld:bg-place-home-solid handheld:text-white",
-  pending: "border-dashed border-animeo-accent bg-animeo-warning-soft/55 text-animeo-warning backdrop-blur-[1px] handheld:border-[1.5px] handheld:bg-animeo-warning-soft",
-  unavailable: "border-animeo-subtle bg-animeo-surface-alt text-animeo-muted",
-  tournee: "border-place-sector bg-place-sector-soft text-place-sector-text max-xl:bg-[color-mix(in_srgb,var(--place-sector)_24%,var(--theme-surface))] handheld:border-l-0 handheld:bg-place-sector-solid handheld:text-white",
+  cabinet: "bg-place-cabinet-solid text-white",
+  domicile: "bg-place-home-solid text-white",
+  pending: "border-[1.5px] border-dashed border-animeo-accent bg-animeo-warning-soft text-animeo-warning",
+  unavailable: "border-l-4 border-animeo-subtle bg-animeo-surface-alt text-animeo-muted max-sm:border-l-[3px]",
+  tournee: "bg-place-sector-solid text-white",
 };
 
 /** Un rendez-vous pris en secteur se montre aux couleurs du secteur, pas à celles du domicile. */
@@ -829,7 +808,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
       {/* overflow-clip et non overflow-hidden : les deux découpent les coins
           arrondis, mais seul le second crée un conteneur de défilement — qui
           empêcherait l'en-tête des jours de rester collé en haut de la page. */}
-      <Card className="overflow-clip max-sm:-mx-2 handheld:bg-transparent! max-xl:border-0 max-xl:bg-transparent max-xl:shadow-none">
+      <div className="overflow-clip max-sm:-mx-2">
         {/* Défilement vertical : celui de la page, pour que l'en-tête des
             jours reste collé en haut (sous la barre du téléphone). Défilement
             latéral : seulement quand les colonnes passeraient sous
@@ -857,7 +836,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
           <p aria-live="polite" className="sr-only">{keyboardCursor ? describeCursor(keyboardCursor) : ""}</p>
           <div>
             <div
-              className="sticky top-16 z-[32] overflow-clip border-b border-animeo-border bg-animeo-surface-alt md:top-[var(--topbar-bottom)] max-xl:border-b-0 max-xl:bg-animeo-bg handheld:top-[var(--page-bar-h)]"
+              className="sticky top-16 z-[32] overflow-clip bg-animeo-bg md:top-[var(--topbar-bottom)] handheld:top-[var(--page-bar-h)]"
               data-testid="agenda-day-header"
             >
               {isDayView && onShiftDay ? <DayStrip date={dates[0]} onShift={onShiftDay} /> : null}
@@ -869,16 +848,16 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                 className={`grid will-change-transform xl:min-w-[var(--grid-min)] ${isDayView && onShiftDay ? "max-xl:hidden" : ""}`}
                 style={gridStyle}
               >
-              <div ref={headerCornerRef} className="relative z-[1] border-r border-animeo-border bg-animeo-surface-alt max-xl:border-r-0 max-xl:bg-animeo-bg" />
+              <div ref={headerCornerRef} className="relative z-[1] bg-animeo-bg" />
               {dates.map((date, dayIndex) => {
                 const active = isReferenceDay(date);
 
                 return (
-                  <div key={date.toISOString()} className="swipe-follow border-r border-animeo-border px-2 py-3 text-center last:border-r-0 max-xl:min-w-0 max-xl:border-r-0 sm:max-xl:px-1 max-xl:py-2 max-sm:px-0.5" data-testid="agenda-day-heading">
-                    <p className={`text-xs font-medium text-animeo-muted max-xl:lowercase ${active ? "max-xl:font-bold max-xl:text-animeo" : ""}`}>
+                  <div key={date.toISOString()} className="swipe-follow min-w-0 px-1 py-2 text-center max-sm:px-0.5" data-testid="agenda-day-heading">
+                    <p className={`text-xs lowercase ${active ? "font-bold text-animeo" : "font-medium text-animeo-muted"}`}>
                       {dayFormatter.format(date).replace(".", "")}
                     </p>
-                    <span className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black max-xl:mt-0.5 max-xl:h-9 max-xl:w-9 max-xl:rounded-full max-xl:text-lg max-xl:tabular-nums ${active ? "bg-animeo text-white" : "text-animeo-dark"}`}>
+                    <span className={`mx-auto mt-0.5 flex h-9 w-9 items-center justify-center rounded-full text-lg font-black tabular-nums ${active ? "bg-animeo text-white" : "text-animeo-dark"}`}>
                       {date.getDate()}
                     </span>
                     <TourBand events={tourBandEvents.filter((event) => event.day === dayIndex)} onSelect={onSelectTour} />
@@ -925,7 +904,6 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                   plannerHeight={plannerHeight}
                   pxPerMinute={pxPerMinute}
                   slotMinutes={display.slotMinutes}
-                  rowHeight={rowHeightFor(display)}
                   showClosedZones={display.showClosedZones}
                   narrow={narrow}
                   keyboardCursor={keyboardCursor && keyboardCursor.day === dayIndex ? keyboardCursor.minutes : null}
@@ -972,7 +950,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
             </div>
           </div>
         </div>
-      </Card>
+      </div>
 
       {pendingVisitMove ? (() => {
         const original = appointments.find((item) => item.id === pendingVisitMove.appointmentId);
@@ -1121,7 +1099,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   // modeste : au-dessus des colonnes, sous les rendez-vous sélectionnés.
   return (
     <div
-      className="sticky left-0 z-20 border-r border-animeo-border bg-animeo-surface-alt max-xl:border-r-0 max-xl:bg-animeo-bg"
+      className="sticky left-0 z-20 bg-animeo-bg"
       style={{ height: plannerHeight }}
       data-testid="agenda-time-column"
     >
@@ -1131,7 +1109,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
       {timeLabels(startHour, endHour).map((minutes, index, all) => (
         <span
           key={minutes}
-          className={`absolute right-3 max-sm:right-1 text-[11px] font-bold text-animeo-muted handheld:text-xs handheld:font-medium handheld:tabular-nums ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
+          className={`absolute right-3 max-sm:right-1 text-xs font-medium tabular-nums text-animeo-muted ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
           style={{ top: (minutes - startHour * 60) * pxPerMinute }}
         >
           {minutesToTime(minutes)}
@@ -1141,7 +1119,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
           qu'elle recouvre, pour rester lisible. */}
       {showNow ? (
         <span
-          className="absolute right-1.5 max-sm:right-0 max-sm:px-1 z-10 -translate-y-1/2 rounded-md bg-animeo-accent px-1.5 py-0.5 text-[11px] font-black tabular-nums text-animeo-on-accent shadow-sm handheld:hidden"
+          className="absolute right-1.5 max-sm:right-0 max-sm:px-1 z-10 -translate-y-1/2 rounded-md bg-[var(--theme-heading)] px-1.5 py-0.5 text-[11px] font-black tabular-nums text-animeo-surface handheld:hidden"
           style={{ top: (nowMinutes - startHour * 60) * pxPerMinute }}
           data-testid="agenda-now-label"
         >
@@ -1152,7 +1130,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
   );
 }
 
-function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDuration, date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, rowHeight, showClosedZones, narrow, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
+function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDuration, date, now, availability, startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, showClosedZones, narrow, keyboardCursor, events: dayEvents, draggedEventId, armedEventId, onPendingAction, onSelectEvent, onBeginMove, onBeginResize, selectedEventId, highlightedAppointmentId, focusHighlighted, dayIndex, slotInterval, activeSlot, onSelectSlot, onClearSlot }: {
   /** Rendez-vous d'un autre jour, tenu au doigt : gardé, invisible, le temps du geste. */
   heldEvent: CalendarEvent | null;
   handheld: boolean;
@@ -1169,7 +1147,6 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
   plannerHeight: number;
   pxPerMinute: number;
   slotMinutes: number;
-  rowHeight: number;
   showClosedZones: boolean;
   narrow: boolean;
   /** Case active au clavier dans cette colonne (minutes), sinon null. */
@@ -1225,14 +1202,14 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
 
   return (
     <div
-      className="swipe-follow relative border-r border-animeo-border last:border-r-0 [background-image:var(--grid-lines)] [background-size:var(--grid-size)] max-xl:border-r-0 max-xl:bg-none!"
-      style={{ height: plannerHeight, ...gridLines(rowHeight, slotMinutes, pxPerMinute) }}
+      className="swipe-follow relative"
+      style={{ height: plannerHeight }}
     >
-      {/* Sous 1280 px : une case arrondie par heure, sur le fond de la page.
+      {/* Une case arrondie par heure, sur le fond de la page.
           Décor seulement, l'appui passe à la couche de sélection. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 xl:hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         {Array.from({ length: Math.max(0, endHour - startHour) }, (_, index) => (
-          <div key={index} className="absolute inset-x-px rounded-lg bg-animeo-surface sm:inset-x-0.5 handheld:my-px handheld:rounded-[10px]" style={{ top: index * pxPerMinute * 60 + 1, height: `calc(${pxPerMinute * 60 - 2}px - var(--tile-trim, 0px))` }} />
+          <div key={index} className="absolute inset-x-px rounded-[10px] bg-animeo-surface sm:inset-x-0.5" style={{ top: index * pxPerMinute * 60 + 2, height: pxPerMinute * 60 - 4 }} />
         ))}
       </div>
       {showTimeLine ? (
@@ -1242,10 +1219,8 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
           className="pointer-events-none absolute inset-x-0 z-30 flex items-center"
           style={{ top: (nowMinutes - startHour * 60) * pxPerMinute }}
         >
-          {/* Accent assombri vers le brun du texte : 3,4:1 sur la grille,
-              quand l'accent pur n'atteint pas le contraste d'un repère. */}
-          <span className="-ml-[4px] h-2 w-2 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] ring-2 ring-animeo-surface handheld:h-2.5 handheld:w-2.5 handheld:bg-animeo-dark handheld:ring-0" />
-          <div className="h-[2px] flex-1 bg-[color-mix(in_srgb,var(--theme-accent)_70%,var(--theme-text))] handheld:bg-animeo-dark" />
+          <span className="-ml-[4px] h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--theme-heading)]" />
+          <div className="h-[2px] flex-1 bg-[var(--theme-heading)]" />
         </div>
       ) : null}
 
@@ -1253,9 +1228,8 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
         <div
           key={`${range.start}-${range.end}`}
           aria-hidden="true"
-          // Zones fermées masquées dans l'affichage : un simple voile, sans
-          // hachures. Les horaires, eux, ne changent pas.
-          className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-[repeating-linear-gradient(135deg,var(--theme-surface-alt),var(--theme-surface-alt)_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_8px,color-mix(in_srgb,var(--theme-soft)_60%,var(--theme-surface-alt))_16px)] handheld:bg-none handheld:bg-animeo-bg/75" : "bg-animeo-surface-alt/45"}`}
+          // Zones fermées masquées dans l'affichage : un voile plus léger. Les horaires, eux, ne changent pas.
+          className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-animeo-bg/75" : "bg-animeo-surface-alt/45"}`}
           data-closed-zone={showClosedZones ? "hatched" : "muted"}
           style={{ top: (range.start - startHour * 60) * pxPerMinute, height: (range.end - range.start) * pxPerMinute }}
         >
@@ -1525,7 +1499,7 @@ function CalendarEventCard({ handheld, isDayView, isHeld, event, startHour, plan
       data-option={event.option ? `${event.option.rank}/${event.option.count}` : undefined}
       title={size === "full" && showLocation && columnLayout.columns === 1 ? undefined : summary}
       data-size={size}
-      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden border-l-4 leading-tight max-sm:border-l-[3px] handheld:shadow-none ${size === "tiny" ? "rounded-md px-1.5" : `rounded-lg ${isDayView ? "handheld:rounded-xl" : ""} py-1 ${narrow ? "px-1 max-sm:pl-0.5 max-sm:pr-0" : "px-1.5"}`} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} shadow-[0_4px_12px_rgb(var(--theme-shadow-rgb)/0.08)] transition ${eventStyles[lookOf(event)]} ${
+      className={`@container group absolute scroll-mb-24 scroll-mt-[calc(var(--content-top)+7rem)] md:scroll-mb-6 overflow-hidden leading-tight ${size === "tiny" ? "rounded-md px-1.5" : `rounded-lg ${isDayView ? "handheld:rounded-xl" : ""} py-1 ${narrow ? "px-1 max-sm:pl-0.5 max-sm:pr-0" : "px-1.5"}`} ${clippedTop ? "rounded-t-none" : ""} ${clippedBottom ? "rounded-b-none" : ""} transition ${eventStyles[lookOf(event)]} ${
         isSelectable ? "outline-none hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgb(var(--theme-shadow-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-animeo-dark" : ""
       } ${isDraggable ? "cursor-grab active:cursor-grabbing" : isSelectable ? "cursor-pointer" : ""} ${isSelected ? "-translate-y-0.5 scale-[1.02] ring-2 ring-animeo-dark ring-offset-1" : ""} ${isHighlighted ? `ring-[3px] ring-animeo-accent ring-offset-2 ${isCurrent ? "" : "motion-safe:animate-pulse"}` : ""} ${isHeld ? "invisible" : isDragging ? "opacity-30" : ""} ${isArmed ? "scale-[1.04] shadow-[0_14px_28px_rgb(var(--theme-shadow-rgb)/0.28)] ring-2 ring-animeo ring-offset-2" : ""}`}
       data-drag-armed={isArmed ? "true" : undefined}

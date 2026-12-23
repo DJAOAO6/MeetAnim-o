@@ -8,8 +8,6 @@ import { tooltipBubbleClassName } from "@/components/ui/tooltip";
 type AgendaFilterBarProps = {
   value: MonthFilter;
   onChange: (value: MonthFilter) => void;
-  /** Lignes d'aide, derrière l'icône « ? » (vide : pas d'icône). */
-  help?: string[];
 };
 
 /**
@@ -17,10 +15,7 @@ type AgendaFilterBarProps = {
  * que lui, un second clic revient à tout afficher. « Fermé » n'est qu'une
  * légende — les zones fermées se règlent dans « Affichage ».
  */
-export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarProps) {
-  const tooltipId = useId();
-  // Échap referme l'aide sans avoir à déplacer la souris (WCAG 1.4.13).
-  const [helpDismissed, setHelpDismissed] = useState(false);
+export function AgendaFilterBar({ value, onChange }: AgendaFilterBarProps) {
   const chips = filterOptions.filter((option): option is { id: Exclude<MonthFilter, "all">; label: string } => option.id !== "all");
 
   return (
@@ -53,30 +48,37 @@ export function AgendaFilterBar({ value, onChange, help = [] }: AgendaFilterBarP
         </span>
       </div>
 
-      {help.length ? (
-        <span
-          className="group relative inline-flex shrink-0"
-          onKeyDown={(event) => { if (event.key === "Escape") setHelpDismissed(true); }}
-          onPointerLeave={() => setHelpDismissed(false)}
-          onBlur={() => setHelpDismissed(false)}
-        >
-          <button
-            type="button"
-            aria-label="Aide sur l’agenda"
-            aria-describedby={tooltipId}
-            className="flex h-11 w-11 items-center justify-center rounded-lg sm:h-8 sm:w-8 text-animeo-muted transition hover:bg-animeo-bg hover:text-animeo-dark focus-visible:outline-2 focus-visible:outline-animeo"
-          >
-            <CircleHelp aria-hidden="true" className="h-[18px] w-[18px]" />
-          </button>
-          <span
-            id={tooltipId}
-            role="tooltip"
-            className={`pointer-events-none invisible absolute right-0 top-[calc(100%+0.375rem)] z-50 w-72 max-w-[calc(100vw-2rem)] ${tooltipBubbleClassName} leading-5 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 ${helpDismissed ? "!invisible !opacity-0" : ""}`}
-          >
-            {help.map((line) => <span key={line} className="block">{line}</span>)}
-          </span>
-        </span>
-      ) : null}
     </div>
+  );
+}
+
+/** L'aide de la grille, derrière un « ? » à côté du bouton d'affichage. */
+export function AgendaHelp({ lines }: { lines: string[] }) {
+  const tooltipId = useId();
+  // Échap referme l'aide sans avoir à déplacer la souris (WCAG 1.4.13).
+  const [dismissed, setDismissed] = useState(false);
+  return (
+    <span
+      className="group relative inline-flex shrink-0"
+      onKeyDown={(event) => { if (event.key === "Escape") setDismissed(true); }}
+      onPointerLeave={() => setDismissed(false)}
+      onBlur={() => setDismissed(false)}
+    >
+      <button
+        type="button"
+        aria-label="Aide sur l’agenda"
+        aria-describedby={tooltipId}
+        className="flex h-11 w-9 items-center justify-center rounded-lg text-animeo-muted transition hover:bg-animeo-soft hover:text-animeo-dark focus-visible:outline-2 focus-visible:outline-animeo"
+      >
+        <CircleHelp aria-hidden="true" className="h-[18px] w-[18px]" />
+      </button>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className={`pointer-events-none invisible absolute right-0 top-[calc(100%+0.375rem)] z-50 w-72 max-w-[calc(100vw-2rem)] ${tooltipBubbleClassName} leading-5 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${dismissed ? "!invisible !opacity-0" : ""}`}
+      >
+        {lines.map((line) => <span key={line} className="block">{line}</span>)}
+      </span>
+    </span>
   );
 }

@@ -97,6 +97,17 @@ Demande de Loïc : mêmes boutons et mêmes fonctions partout. Le « + » a remp
 
 **Le retour du téléphone** ferme d'abord ce qui est ouvert (`lib/overlay-history.ts`, déjà dans `useModalFocusTrap`) ; une saisie commencée pose sa question. Aucun geste sans bouton équivalent, pas de pincement, et la barre du bas ne rétrécit pas au défilement.
 
+## 7 bis-2. Agenda sur ordinateur (maquette validée le 23 décembre)
+
+Même dessin que la tablette ; les fonctions ne changent pas.
+
+1. **Deux lignes** : titre, « Demandes à traiter » et « Nouveau rendez-vous » ; puis période, vues avec icônes, Affichage et aide.
+2. **Grille** sans cadre, ligne ni hachure : cases blanches au rayon 10 pour les heures ouvertes, fond de page pour les heures fermées, aujourd'hui dans un rond.
+3. **Rendez-vous** en couleur pleine ; demandes en clair avec pointillés ; créneau bloqué gris avec filet à gauche.
+4. **Filtre et légende** dans Affichage (Jour, Semaine) ; un point sur le bouton signale un filtre actif. Le Mois garde sa ligne de légende.
+5. **Heure actuelle** : `--theme-heading`, foncée en clair et blanche en sombre (`bg-animeo-dark` serait invisible en sombre).
+6. **Année** : l'intensité des jours est une teinte d'orange, chiffres foncés sauf sur la teinte pleine.
+
 ## 7 ter. Agenda et accueil au doigt (lot 2, maquettes validées le 22 décembre)
 
 Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne change.
