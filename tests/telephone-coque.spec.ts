@@ -205,7 +205,6 @@ test("grand écran tactile : version tablette, menu étroit et « + » unique", 
   for (const path of ["/dashboard", "/dashboard/agenda", "/dashboard/clients"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     await expect.poll(async () => (await page.locator("aside.dashboard-sidebar").boundingBox())?.width, path).toBe(88);
-    await expect(page.locator("[data-floating-actions]")).toBeHidden();
     await expect(bar(page)).toBeHidden();
     const box = (await plus(page).boundingBox())!;
     expect([1366 - box.x - box.width, 1024 - box.y - box.height], path).toEqual([24, 24]);
@@ -219,11 +218,13 @@ test.describe("à la souris", () => {
     await page.setViewportSize({ width: 1366, height: 1024 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });
     await expect.poll(async () => (await page.locator("aside.dashboard-sidebar").boundingBox())?.width).toBe(260);
-    await expect(page.locator("[data-floating-actions]")).toBeVisible();
-    await expect(page.locator("[data-floating-mobile]")).toBeHidden();
+    // Le même « + » qu'au doigt (2026-12-23).
+    const box = (await plus(page).boundingBox())!;
+    expect([box.width, box.height, 1024 - box.y - box.height]).toEqual([60, 60, 24]);
     // « Précédent » garde son sens : aucune étape ajoutée par une fenêtre.
     const before = await page.evaluate(() => window.history.length);
-    await page.locator("[data-floating-actions]").getByRole("button", { name: "Nouveau rendez-vous" }).click();
+    await plus(page).click();
+    await menu(page).getByRole("menuitem", { name: "Nouveau rendez-vous" }).click();
     await expect(page.getByRole("dialog", { name: /Nouveau rendez-vous/ })).toBeVisible();
     expect(await page.evaluate(() => window.history.length)).toBe(before);
   });

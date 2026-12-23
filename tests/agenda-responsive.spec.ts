@@ -106,12 +106,12 @@ test("ordinateur : un jour du mois montre son détail à côté, sans quitter le
   await expect(page.getByText("Cliquez sur un jour pour voir")).toHaveCount(0);
 });
 
-test("ordinateur : pas de « + » flottant, la pile et le bouton double restent", async ({ page }) => {
+test("ordinateur : le même « + » qu’au doigt, et le bouton double reste", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  await expect(page.getByRole("button", { name: /^Actions rapides/ })).toHaveCount(0);
-  await expect(page.locator("[data-floating-actions]")).toBeVisible();
   await expect(page.getByRole("button", { name: "Autres actions d’ajout" })).toBeVisible();
+  await page.getByRole("button", { name: /^Actions rapides/ }).click();
+  await expect(page.getByRole("menu", { name: "Actions rapides" }).getByRole("menuitem")).toHaveCount(3);
 });
 
 test("bureau : la semaine tient sans défilement latéral", async ({ page }) => {

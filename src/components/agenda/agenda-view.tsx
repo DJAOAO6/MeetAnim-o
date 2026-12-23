@@ -5,7 +5,7 @@ import type { Appointment } from "@/data/appointments";
 import { RequestExpiryBadge, RequestSlotChoices, hasSlotOptions } from "@/components/appointments/request-slot-choices";
 import { outsideServiceArea, type ServiceArea } from "@/lib/service-area";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, Inbox, Lock, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { AgendaSidePanel } from "@/components/agenda/agenda-side-panel";
@@ -743,7 +743,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
 
   // Extrait en variable (plutôt que rendu directement dans le JSX ci-dessous)
   // car sa position change selon la vue : juste au-dessus du planning en
-  // Jour/Semaine (les demandes en attente passent avant), toujours en tête
+  // Jour/Semaine, toujours en tête
   // en Mois/Année.
   const toolbarCard = (
       // Téléphone (refonte de décembre 2026) : deux lignes au lieu de quatre
@@ -757,11 +757,11 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       <div className="@container mb-4 handheld:hidden" data-testid="agenda-toolbar">
         {/* Une ou deux rangées selon la largeur réellement disponible (la
             barre latérale ouverte ou non compte), jamais selon la longueur du
-            titre : changer de vue ne fait plus sauter les boutons. 67rem :
+            titre : changer de vue ne fait plus sauter les boutons. 76rem :
             période, vues, « Affichage » et « Nouveau rendez-vous » côte à
             côte ; le titre se tronque s'il le faut. */}
-        <div className="flex flex-col gap-3 @min-[67rem]:flex-row @min-[67rem]:items-center @min-[67rem]:justify-between @min-[67rem]:gap-4">
-          <div className="flex min-w-0 items-center gap-2 @min-[67rem]:flex-1">
+        <div className="flex flex-col gap-3 @min-[76rem]:flex-row @min-[76rem]:items-center @min-[76rem]:justify-between @min-[76rem]:gap-4">
+          <div className="flex min-w-0 items-center gap-2 @min-[76rem]:flex-1">
             {/* Les flèches sont des icônes universelles : seules, à 44 px, leur
                 intitulé en infobulle. */}
             <span className={`contents ${view === "day" ? "max-sm:hidden" : ""}`}>
@@ -772,10 +772,10 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
                 <ChevronRight aria-hidden="true" className="h-5 w-5" />
               </IconButton>
             </span>
-            {/* Sous 1280 px : une icône de calendrier avec le jour. Le texte reste
-                le nom du bouton, et l'horloge du serveur peut différer. */}
+            {/* Une icône de calendrier avec le jour, seule sous 1280 px. Le texte
+                reste le nom du bouton, et l'horloge du serveur peut différer. */}
             <Button type="button" variant="secondary" onClick={goToToday} className="max-xl:order-last max-xl:h-11 max-xl:w-11 max-xl:shrink-0 max-xl:border-transparent max-xl:bg-transparent max-xl:p-0">
-              <span aria-hidden="true" className="relative flex h-6 w-6 items-center justify-center xl:hidden">
+              <span aria-hidden="true" className="relative flex h-6 w-6 items-center justify-center xl:-ml-1">
                 <Calendar className="absolute inset-0 h-6 w-6" strokeWidth={1.75} />
                 <span suppressHydrationWarning className="relative mt-[7px] text-[10px] font-extrabold leading-none tabular-nums">{new Date().getDate()}</span>
               </span>
@@ -794,7 +794,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               trois éléments ne tiennent pas sur une ligne. Sans retour à la
               ligne, « Nouveau rendez-vous » sortait de l'écran — rogné, donc
               inatteignable, alors que la page ne défilait pas latéralement. */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 @min-[67rem]:shrink-0 @min-[67rem]:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 @min-[76rem]:shrink-0 @min-[76rem]:flex-nowrap">
             <AgendaViewSwitcher value={view} onChange={handleViewChange} />
             <AgendaDisplayMenu value={display} onChange={setDisplay} filter={filter} onFilterChange={setFilter} unavailable={!isGridView} />
 
@@ -844,7 +844,13 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     <>
       {/* Pas de phrase d'introduction : sur l'écran le plus ouvert du
           logiciel, chaque ligne gagnée est une heure de plus à l'écran. */}
-      <div className="handheld:sr-only"><PageHeader hiddenOnMobile title="Agenda" /></div>
+      <div className="handheld:sr-only">
+        <PageHeader
+          hiddenOnMobile
+          title="Agenda"
+          toolbar={<PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />}
+        />
+      </div>
 
       {/* Au doigt : une seule barre, à la place du bandeau et de la barre d'outils. */}
       <AgendaHandheldBar
@@ -871,8 +877,6 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
               onOpenRecord={() => router.push(`/dashboard/clients/${rdvAppointment.clientId}?animal=${rdvAppointment.animalId}`)}
             />
           ) : null}
-
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
 
           {toolbarCard}
 
@@ -909,8 +913,6 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </>
       ) : view === "month" ? (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
-
           {toolbarCard}
           <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_310px]">
           {/* Le mois est déjà nommé dans la barre : pas de second titre. */}
@@ -950,8 +952,6 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
         </>
       ) : (
         <>
-          <PendingRequestsPanel requests={pendingRequests} onAction={handlePendingAction} onShow={showOnAgenda} initialOpen={openRequestsParam} />
-
           {toolbarCard}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
           <div ref={calendarRef} onPointerDown={startCalendarSwipe} className="swipe-region flex flex-col gap-4">
@@ -1069,28 +1069,24 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
   const dateFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
   const countLabel = `${requests.length} ${requests.length > 1 ? "demandes" : "demande"} à traiter`;
 
-  // Une ligne au-dessus de l'agenda, sur toutes les largeurs (lot 2, A04) :
-  // la grille apparaît toujours au premier écran. Le détail s'ouvre à la
-  // demande, dans un panneau à droite ; les demandes restent visibles dans
-  // la grille, en pointillés.
+  // Un bouton sur la ligne du titre (demande de Loïc, 2026-12-23) : la bande
+  // orange en pleine largeur attirait l'œil avant le planning. Le détail
+  // s'ouvre dans un panneau à droite ; les demandes restent visibles dans la
+  // grille, en pointillés.
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        icon={<Inbox aria-hidden="true" className="h-[18px] w-[18px]" />}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="mb-4 flex min-h-12 w-full handheld:hidden items-center gap-2.5 rounded-lg border border-animeo-warning-border bg-animeo-warning-soft px-4 text-left text-sm text-animeo-dark transition hover:brightness-[0.98]"
+        aria-label={countLabel}
+        className="handheld:hidden"
       >
-        {/* Le point bat doucement tant qu'une demande attend (demande de
-            Loïc, 2026-12-17) ; immobile si l'appareil réduit les animations. */}
-        <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
-          <span className="absolute inset-0 rounded-full bg-animeo-warning opacity-70 motion-safe:animate-ping" />
-          <span className="relative h-2.5 w-2.5 rounded-full bg-animeo-warning" />
-        </span>
-        <span className="shrink-0 font-semibold">{countLabel}</span>
-        <span className="min-w-0 flex-1 truncate text-animeo-muted max-sm:hidden">{requests.map((request) => request.animal).join(", ")}</span>
-        <span className="ml-auto shrink-0 font-semibold">Traiter</span>
-      </button>
+        {requests.length > 1 ? "Demandes à traiter" : "Demande à traiter"}
+        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-animeo-accent px-1.5 text-xs font-black tabular-nums text-animeo-on-accent">{requests.length}</span>
+      </Button>
 
       {open ? (
         <SidePanel title="Demandes à traiter" meta={`${requests.length} en attente`} onClose={() => setOpen(false)}>

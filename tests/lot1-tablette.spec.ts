@@ -78,29 +78,27 @@ test("A07 — agenda en tablette : demandes repliées, grille en haut", async ({
   await expect(page.locator('button[aria-controls="pending-requests-list"]')).toBeHidden();
 });
 
-test("A06 — boutons flottants : absents des Paramètres, effacés sous un menu", async ({ page }) => {
+test("A06 — le « + » : absent des Paramètres, effacé sous un menu", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/parametres", { waitUntil: "networkidle" });
-  await expect(page.locator("[data-floating-actions]")).toHaveCount(0);
+  await expect(page.locator("[data-floating-mobile]")).toHaveCount(0);
 
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
-  const pile = page.locator("[data-floating-actions]");
-  await expect(pile).toBeVisible();
+  const plus = page.getByRole("button", { name: /^Actions rapides/ });
+  await expect(plus).toBeVisible();
   await page.getByRole("button", { name: "Autres actions d’ajout" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
-  await expect(pile, "un menu ouvert efface la pile").toBeHidden();
+  await expect(plus, "un menu ouvert efface le « + »").toBeHidden();
   await page.keyboard.press("Escape");
-  await expect(pile).toBeVisible();
+  await expect(plus).toBeVisible();
 });
 
 test.describe("au doigt", () => {
   test.use({ hasTouch: true, isMobile: false });
 
-  // Depuis le 2026-12-22, le « + » unique remplace la pile au doigt.
   test("A06 — un seul « + », un premier appui déplie ses actions nommées", async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto("/dashboard", { waitUntil: "networkidle" });
-    await expect(page.locator("[data-floating-actions]")).toBeHidden();
     const trigger = page.getByRole("button", { name: /^Actions rapides/ });
     await expect.poll(async () => (await trigger.boundingBox())?.height).toBe(60);
     await page.screenshot(shot("plus-replie-820"));

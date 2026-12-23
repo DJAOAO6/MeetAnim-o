@@ -81,7 +81,7 @@ Méthode décidée : **trois pistes de design présentées en maquettes**, Loïc
 
 - Cahier des charges de la refonte : `docs/refonte-2026-12/05-CAHIER-DES-CHARGES-V3.md`. Direction proposée : « Ardoise affinée » (logo, terre cuite `#A9531C`, Inter et thèmes gardés ; clarifier plutôt qu'orner).
 - Documents et Studio **retirés** : ne pas les proposer ni les refaire. Les pièces jointes des fiches clients et animaux restent.
-- Les deux boutons flottants restent sur ordinateur.
+- Un seul bouton flottant « + », le même sur téléphone, tablette et ordinateur (2026-12-23).
 
 ## Documents de référence
 

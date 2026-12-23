@@ -34,8 +34,8 @@ async function recorded(page: Page) {
 }
 
 const WAYS = [
-  { name: "bouton flottant Nouveau rendez-vous", path: "/dashboard/clients", floating: true, button: /^Nouveau rendez-vous$/ },
-  { name: "bouton flottant Gestion des rendez-vous", path: "/dashboard/clients", floating: true, button: /^Gestion des rendez-vous/ },
+  { name: "« + », Nouveau rendez-vous", path: "/dashboard/clients", floating: true, button: /^Nouveau rendez-vous$/ },
+  { name: "« + », Gestion des rendez-vous", path: "/dashboard/clients", floating: true, button: /^Gestion des rendez-vous/ },
   { name: "bouton de l’accueil", path: "/dashboard", floating: false, button: /^Nouveau rendez-vous$/ },
   { name: "bouton de l’agenda", path: "/dashboard/agenda", floating: false, button: /^Nouveau rendez-vous$/ },
 ];
@@ -44,18 +44,18 @@ for (const way of WAYS) {
   test(`la fenêtre ne bouge pas en s’ouvrant ni en se fermant : ${way.name}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(way.path, { waitUntil: "networkidle" });
-    const pile = page.locator("[data-floating-actions]");
-    if (way.floating) await pile.hover();
-    const scope = way.floating ? pile : page.locator("main");
+    const plus = page.locator("[data-floating-mobile]");
+    if (way.floating) await page.getByRole("button", { name: /^Actions rapides/ }).click();
+    const scope = way.floating ? plus : page.locator("main");
     await record(page);
-    await scope.getByRole("button", { name: way.button }).first().click();
+    await scope.getByRole(way.floating ? "menuitem" : "button", { name: way.button }).first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(pile).toHaveCSS("opacity", "0");
+    await expect(plus).toHaveCSS("opacity", "0");
     await page.waitForTimeout(500);
     await dialog.getByRole("button", { name: /^Fermer/ }).first().click();
     await expect(dialog).toHaveCount(0);
     expect(await recorded(page)).toHaveLength(1);
-    await expect(pile).toHaveCSS("opacity", "1");
+    await expect(plus).toHaveCSS("opacity", "1");
   });
 }

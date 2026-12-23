@@ -63,26 +63,25 @@ Le contenu des pages vit dans `<main class="isolate">` : rien de ce qu'il contie
 
 ## 7. Boutons flottants (A06)
 
-### Au doigt : un seul « + » (22 décembre)
+### Un seul « + » (22 décembre)
 
 Même place, même forme, même geste sur tout l'espace professionnel, téléphone et tablette (`dashboard-floating-actions.tsx`, jamais un second composant).
 
-1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette. Ouvert, il devient une croix ronde sous un voile de la couleur du fond. Ses actions apparaissent en fondu, d'un seul bloc et sans glissement : un texte qui bouge scintille à l'arrivée. Même règle pour les menus (`.anim-pop`) et la cloche.
+1. **Forme** : 60 px, rayon 20 ; à 16 px du bord et 16 px au-dessus de la barre du bas sur téléphone, à 24 px du coin sur tablette et ordinateur. Ouvert, il devient une croix ronde sous un voile de la couleur du fond. Ses actions apparaissent en fondu, d'un seul bloc et sans glissement : un texte qui bouge scintille à l'arrivée. Même règle pour les menus (`.anim-pop`) et la cloche.
 2. **Actions** : quatre au plus, icône et nom, « Nouveau rendez-vous » toujours en bas, « Gestion des rendez-vous » toujours en haut. La page déclare les siennes avec `usePageActions` (page-actions.ts) : ce que le compte n'a pas le droit de faire n'est pas déclaré, donc pas affiché.
 3. **Demandes** : leur nombre est sur le « + » fermé et sur « Gestion des rendez-vous ».
 4. **Pas de doublon** : l'action portée par le « + » quitte le haut de la page au doigt (`handheld:hidden`), sauf dans un état vide. Gardé tel quel : « RDV » en tête de la fiche client.
 5. **Fermeture** : un appui ailleurs, Échap ou le retour du téléphone.
 6. **Absent** des Statistiques (chiffres alignés à droite), des Paramètres, du compte, de l'aide, de l'administration et du premier réglage ; effacé quand une fenêtre, un menu, une sélection, le clavier ou la liste de la carte dépliée est là. La fin de page lui réserve sa place (`data-page-content`).
 
-### À la souris : la pile de deux boutons
+### À la souris : le même « + » (23 décembre)
 
-Décisions des 3 et 7 décembre, inchangées : « Nouveau rendez-vous » et « Gestion des rendez-vous » avec le nombre de demandes.
+Demande de Loïc : mêmes boutons et mêmes fonctions partout. Le « + » a remplacé la pile de deux boutons des 3 et 7 décembre, à 24 px du coin.
 
-1. **Fin de page dégagée** : `main` réserve le bas de page quand ils sont là (`has-[~[data-floating-actions]]`).
-2. **Pile repliée** : un seul bouton visible ; au survol ou au clavier elle se déplie.
-3. **Absente** sur Paramètres, Secteurs, Tournées et le premier réglage.
-4. **Effacée** dès qu'un menu, une liste de suggestions ou une fenêtre est ouvert.
-5. Agenda à la souris sous 1280 px : le « + », décidé le 21 décembre.
+1. Les actions du haut de page restent à la souris (« Nouveau client », « Planifier une intervention »…) : la règle 4 ne vaut qu'au doigt.
+2. Présent aussi sur les Statistiques et Secteurs. Absent des mêmes réglages qu'au doigt.
+3. Fenêtre de Secteurs entre 768 et 1023 px : la barre du bas ne garde que « Voir la carte », à gauche du « + ».
+4. Agenda : les demandes sont un bouton blanc « Demandes à traiter » avec leur nombre, sur la ligne du titre ; plus de bande de couleur en pleine largeur.
 
 ## 7 bis. Règles de cohérence au doigt (validées le 22 décembre)
 

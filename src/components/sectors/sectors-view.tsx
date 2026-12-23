@@ -301,12 +301,11 @@ export function SectorsView({ data }: { data: SectorsPageData }) {
         </aside>
       </section>
 
-      {/* Fenêtre étroite à la souris. Au doigt : la barre du haut et le « + ». */}
-      <div className="pointer-events-none fixed inset-x-0 z-30 flex gap-2 px-4 md:bottom-4 md:left-[120px] lg:hidden handheld:hidden">
+      {/* Fenêtre étroite à la souris, à gauche du « + » qui porte « Planifier une intervention ». Au doigt : la barre du haut. */}
+      <div className="pointer-events-none fixed inset-x-0 z-30 flex gap-2 px-4 md:bottom-4 md:left-[120px] md:right-[92px] lg:hidden handheld:hidden">
         <Button type="button" variant="secondary" className="pointer-events-auto flex-1 shadow-md" icon={phoneMap ? <List aria-hidden="true" className="h-4 w-4" /> : <MapIcon aria-hidden="true" className="h-4 w-4" />} onClick={() => setPhoneMap((current) => !current)}>
           {phoneMap ? "Voir la liste" : "Voir la carte"}
         </Button>
-        <Button type="button" className="pointer-events-auto flex-1 shadow-md" icon={<CalendarPlus aria-hidden="true" className="h-4 w-4" />} onClick={() => setPlan({})}>Planifier</Button>
       </div>
 
       {plan ? (

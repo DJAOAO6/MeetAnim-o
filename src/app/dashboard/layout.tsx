@@ -139,11 +139,10 @@ export default async function DashboardLayout({ children }: { children: ReactNod
                   collants), il ne passe jamais au-dessus du menu latéral,
                   de l'en-tête mobile ni de la barre du bas. Les fenêtres
                   superposées sortent de ce plan par OverlayPortal.
-                  À partir de md, même dégagement pour les deux boutons
-                  flottants quand ils sont affichés (`:has`) : en bas de
-                  page, ils recouvraient le coin droit du contenu — « Enregistrer
-                  les rappels », les menus « Plus d’actions »… */}
-              <main data-page-content className="isolate mx-auto min-h-screen max-w-[1600px] p-4 sm:p-7 lg:p-10 md:pt-2 lg:pt-2 md:pb-7 lg:pb-10 md:has-[~[data-floating-actions]]:pb-48">
+                  Même dégagement partout pour le « + » (globals.css,
+                  `data-page-content`) : en bas de page, il recouvrirait le
+                  coin droit du contenu. */}
+              <main data-page-content className="isolate mx-auto min-h-screen max-w-[1600px] p-4 sm:p-7 lg:p-10 md:pt-2 lg:pt-2 md:pb-7 lg:pb-10">
                 {user.assistance ? (
                   <AssistanceBanner
                     assistedName={`${user.firstName} ${user.lastName}`.trim()}

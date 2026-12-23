@@ -308,7 +308,7 @@ test("panneau des demandes ouvert : la barre du haut et le bouton flottant ne bo
   const topBar = page.locator(".dashboard-top-bar");
   const boxes = async () => {
     const bar = await topBar.boundingBox();
-    const fab = await page.locator(".group\\/fab").boundingBox();
+    const fab = await page.locator("[data-floating-mobile]").boundingBox();
     return { barLeft: bar?.x, barRight: (bar?.x ?? 0) + (bar?.width ?? 0), fabRight: fab ? fab.x + fab.width : null };
   };
   const before = await boxes();

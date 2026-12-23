@@ -1047,11 +1047,11 @@ body {
   }
 }
 
-/* Boutons flottants (lot 1, A06, règle 4) : un menu, une liste de
-   suggestions ou une fenêtre ouverte les efface. Le contenu de la page vit
+/* Bouton « + » (lot 1, A06, règle 4) : un menu, une liste de
+   suggestions ou une fenêtre ouverte l'efface. Le contenu de la page vit
    dans <main class="isolate"> : aucun z-index de menu ne peut passer
-   au-dessus d'eux, il faut donc qu'ils s'écartent. */
-body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *), [role="dialog"], [aria-modal="true"]) :is([data-floating-actions], [data-floating-mobile]:not([data-open])) {
+   au-dessus de lui, il faut donc qu'il s'écarte. */
+body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *), [role="dialog"], [aria-modal="true"]) [data-floating-mobile]:not([data-open]) {
   visibility: hidden;
   opacity: 0;
 }
@@ -1072,13 +1072,13 @@ body:has([role="menu"]:not([inert]), [role="listbox"]:not([hidden], [hidden] *),
   body:has([data-page-bar]) :is([data-app-shell], [data-page-content]) { padding-top: 0; }
 }
 
-/* Fin de page au doigt : la dernière ligne s'arrête au-dessus de la barre du
+/* Fin de page : la dernière ligne s'arrête au-dessus de la barre du
    bas, et du « + » quand la page en a un. */
 @media (max-width: 767.98px) {
   [data-page-content] { padding-bottom: calc(var(--bottom-nav-top) + 1.5rem); }
   [data-page-content]:has(~ * [data-floating-mobile]) { padding-bottom: calc(var(--bottom-nav-top) + 6rem); }
 }
-@media (min-width: 768px) and (pointer: coarse) {
+@media (min-width: 768px) {
   [data-page-content]:has(~ * [data-floating-mobile]) { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
 }
 
@@ -1273,12 +1273,6 @@ a:focus-visible {
     animation: none;
   }
 }
-
-/* Pile de boutons flottants : une fenêtre ouverte la recouvre, elle perd le
-   survol et se repliait sous les yeux. Elle s'efface, puis se replie cachée. */
-[data-floating-actions] { transition: opacity 110ms ease-out; }
-[data-page-locked] [data-floating-actions] { opacity: 0; pointer-events: none; }
-[data-page-locked] [data-floating-actions] > div { transition: transform 0s 130ms; }
 
 /* Rejoué à chaque changement de valeur via un remount (key={valeur}) plutôt
    qu'un état React dédié : un compteur de résultats filtrés (carte clients)
