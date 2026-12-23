@@ -179,7 +179,7 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
               place="HOME"
               title="À domicile"
               ariaLabel="Consultation à domicile"
-              detail={service.travelFeeMode === "zone" ? "+ déplacement selon votre secteur" : service.travelFeeMode === "fixed" && service.fixedTravelFee > 0 ? `Chez vous, trajet compris (${service.fixedTravelFee} €)` : "Chez vous"}
+              detail="Chez vous"
               price={priceFor(service, "HOME")}
               selected={mode === "HOME"}
               disabled={!homeOpen}
@@ -188,9 +188,6 @@ export function ConsultationStep({ professional, serviceId, mode, onServiceChang
             />
             ) : null}
           </div>
-          {mode === "HOME" && service.travelFeeMode === "zone" ? (
-            <p className="mt-2 text-xs leading-5 text-animeo-muted">Des frais de déplacement s’ajoutent selon votre secteur ; le total s’affiche une fois l’adresse saisie.</p>
-          ) : null}
 
           {mode === "HOME" && hasTours ? (
             <div className="mt-4 rounded-lg border border-animeo-border bg-animeo-bg p-4">
