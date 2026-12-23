@@ -10,6 +10,16 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-23-agenda-fiches",
+    items: [
+      "Agenda sur ordinateur : un affichage plus clair, le même que sur tablette.",
+      "Agenda en vue Mois : cliquez sur un jour pour l’ouvrir, ou sur un rendez-vous pour voir sa fiche.",
+      "Fiche d’un rendez-vous : l’heure en grand, un petit plan de l’adresse et des boutons plus faciles à distinguer.",
+      "« Voir sur la carte » : depuis un rendez-vous, un client ou un animal, la carte s’ouvre au bon endroit.",
+      "Ordinateur : le bouton « + » est le même que sur téléphone et tablette.",
+    ],
+  },
+  {
     id: "2026-12-22-chiffres-justes",
     items: [
       "Statistiques : le mois en cours se compare à la même date du mois précédent, et toutes les espèces apparaissent.",
