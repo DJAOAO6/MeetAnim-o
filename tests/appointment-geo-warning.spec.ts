@@ -136,6 +136,20 @@ test.describe("Avertissement d'incompatibilité géographique (Phase 3.3)", () =
     expect(row!.longitude).toBeCloseTo(FAR_AWAY_ADDRESS.longitude, 3);
   });
 
+  test("une heure tapée égale à l'heure proposée reste celle choisie", async ({ page }) => {
+    // Dimanche fermé, 10 h 12 : le formulaire propose 10:15, l'heure tapée.
+    await page.clock.setFixedTime(new Date(2026, 11, 27, 10, 12));
+    await login(page);
+    const dialog = await openNewAppointmentForm(page);
+    const time = dialog.locator('input[type="time"]');
+    await expect(time).toHaveValue("10:15");
+    await time.fill("10:15");
+    await dialog.locator('input[type="date"]').fill(TEST_DATE);
+    await expect(dialog.getByText(/^Heures libres pour/)).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(time).toHaveValue("10:15");
+  });
+
   test("n'affiche aucun avertissement sans rendez-vous voisin le même jour", async ({ page }) => {
     await mockAddressSearch(page);
     await login(page);

@@ -215,6 +215,10 @@ export function AppointmentWhenSection({ date, start, duration, mode, availabili
           <TimeInput
             aria-label="Heure"
             value={start}
+            // Retaper l'heure déjà proposée ne déclenche pas onChange : c'est
+            // pourtant un choix, à ne plus remplacer.
+            onInput={markPicked}
+            onKeyDown={(event) => { if (/^\d$/.test(event.key)) markPicked(); }}
             onChange={(event) => { markPicked(); onUpdate({ start: event.target.value }); }}
             className="bg-transparent text-sm font-medium tabular-nums text-animeo-dark outline-none"
             required
