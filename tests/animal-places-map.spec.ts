@@ -130,4 +130,30 @@ test.describe("Lieux des animaux sur la carte", () => {
       await sql`DELETE FROM "Appointment" WHERE id = 'tmp-pmap-rdv'`;
     }
   });
+
+  test("fiche d'un rendez-vous à domicile : le plan montre l'adresse du client, pas celle d'un autre endroit", async ({ page }) => {
+    const sql = neon(process.env.DATABASE_URL!);
+    // Sans position enregistrée : adresse du client pour l'un, une autre pour l'autre.
+    for (const [id, animal, start, location] of [["chez", "ChezLuiE2E", "00:05", "2 rue Test, 76970 Motteville"], ["ailleurs", "AilleursE2E", "00:45", "8 rue Inconnue, 76970 Motteville"]]) {
+      await sql`INSERT INTO "Appointment" (id, "clientId", "clientName", "animalName", "serviceName", date, start, duration, mode, location, price, status, notes, "createdAt", "updatedAt")
+        VALUES (${`tmp-pmap-rdv-${id}`}, 'tmp-pmap-client-a', 'Test DeuxLieuxE2E', ${animal}, 'Ostéopathie E2E', (now() AT TIME ZONE 'Europe/Paris')::date, ${start}, 30, 'DOMICILE', ${location}, 60, 'CONFIRMED', '', now(), now())`;
+    }
+    try {
+      await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Mois", exact: true }).click();
+      for (const [animal, pins] of [["ChezLuiE2E", 1], ["AilleursE2E", 0]] as const) {
+        await page.getByRole("button", { name: new RegExp(`^Ouvrir le rendez-vous de ${animal}`) }).click();
+        const sheet = page.getByRole("dialog", { name: new RegExp(animal) });
+        const place = sheet.getByRole("region", { name: "Lieu du rendez-vous" });
+        await expect(place).toContainText("76970 Motteville");
+        await expect(place.locator(".leaflet-marker-icon")).toHaveCount(pins);
+        await expect(sheet.getByRole("link", { name: "Itinéraire" })).toHaveAttribute("href", /maps\/dir/);
+        await expect(sheet.getByRole("button", { name: "Annuler le rendez-vous" })).toBeInViewport();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+      }
+    } finally {
+      await sql`DELETE FROM "Appointment" WHERE id LIKE 'tmp-pmap-rdv-%'`;
+    }
+  });
 });

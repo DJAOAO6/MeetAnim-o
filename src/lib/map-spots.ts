@@ -5,7 +5,7 @@ import { clientMapHref } from "@/lib/map-href";
 type Db = Awaited<ReturnType<typeof currentDb>>;
 
 /** Liens vers la carte d'un client : le sien, et celui de chacun de ses animaux (null : aucune position connue). */
-export type ClientMapLinks = { client: string | null; animals: Record<string, string | null> };
+export type ClientMapLinks = { client: string | null; animals: Record<string, string | null>; address: string | null; point: { lat: number; lng: number } | null };
 
 /**
  * Où la carte des clients montre chaque client, avec les mêmes règles qu'elle
@@ -19,7 +19,7 @@ export async function getClientMapLinks(db: Db, clientIds: string[]): Promise<Ma
   const clients = await db.client.findMany({
     where: { id: { in: clientIds }, archivedAt: null },
     select: {
-      id: true, latitude: true, longitude: true,
+      id: true, latitude: true, longitude: true, address: true,
       animals: { select: { id: true, place: { select: { id: true, latitude: true, longitude: true } } } },
       appointments: { where: { mode: "DOMICILE", latitude: { not: null }, longitude: { not: null } }, take: 1, select: { id: true } },
     },
@@ -33,6 +33,6 @@ export async function getClientMapLinks(db: Db, clientIds: string[]): Promise<Ma
       place ??= located;
       animals[animal.id] = located ?? home;
     }
-    return [client.id, { client: home ?? place, animals }];
+    return [client.id, { client: home ?? place, animals, address: client.address, point: client.latitude != null && client.longitude != null ? { lat: client.latitude, lng: client.longitude } : null }];
   }));
 }

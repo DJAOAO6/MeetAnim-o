@@ -22,6 +22,12 @@ export type Appointment = {
   animalPhoto?: string | null;
   /** Lien vers sa position sur la carte des clients ; null : inconnue ; absent : comme animalPhoto. */
   mapHref?: string | null;
+  /**
+   * À domicile, sans position propre (adresse non choisie dans la liste) :
+   * celle du client, si c'est bien son adresse. Pour le petit plan seulement,
+   * jamais enregistrée sur le rendez-vous.
+   */
+  clientPoint?: { lat: number; lng: number } | null;
   serviceName: string;
   mode: AppointmentMode;
   location: string;

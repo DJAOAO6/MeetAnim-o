@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CalendarClock, Check, ChevronRight, CircleCheck, MapPinned, MoveRight, Navigation, Phone, SquarePen, UserRound, X } from "lucide-react";
 import { useMapLink } from "@/components/clients/use-map-link";
+import { useLastSession } from "@/components/appointments/appointment-card-parts";
 import { appointmentLabels } from "@/components/appointments/appointment-labels";
 import { statusBadgeOf } from "@/components/appointments/appointment-status";
 import { focusMoveTarget } from "@/components/appointments/appointment-when-section";
@@ -13,12 +14,10 @@ import { useAppointmentActions } from "@/components/appointments/use-appointment
 import { useVisitMembers } from "@/components/appointments/visit-dialogs";
 import { Button } from "@/components/ui/button";
 import type { Appointment } from "@/data/appointments";
-import { lastSessionDateAction } from "@/lib/appointments-actions";
 import { capitalizeFirst } from "@/lib/format";
 import { toTelHref } from "@/lib/phone";
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const sessionFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const priceFormat = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
 
 function endOf(appointment: Appointment): string {
@@ -49,15 +48,7 @@ export function AppointmentSheet({ appointment, expanded, onToggle, onEdit, onBa
   const { complete, completing, reminderDialog } = useAppointmentActions(onBack);
   const { acceptRequest } = useAppointments();
   const visitMembers = useVisitMembers(appointment);
-  const [lastSession, setLastSession] = useState<string | null>(null);
-  const animalId = appointment.animalId;
-  useEffect(() => {
-    if (!animalId) return;
-    let live = true;
-    // Un confort : sans réponse (hors ligne…), la ligne n'apparaît pas.
-    lastSessionDateAction(animalId, appointment.date).then((date) => { if (live) setLastSession(date); }, () => {});
-    return () => { live = false; };
-  }, [animalId, appointment.date]);
+  const lastSession = useLastSession(appointment);
 
   const home = appointment.mode === "home";
   const pending = appointment.status === "pending";
@@ -107,7 +98,7 @@ export function AppointmentSheet({ appointment, expanded, onToggle, onEdit, onBa
           {mapHref ? <Row label="Carte clients"><Link href={mapHref} className="-my-3 inline-flex min-h-11 items-center gap-1.5"><MapPinned aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" />{appointmentLabels.showOnMap}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-animeo-muted" /></Link></Row> : null}
           {others.length > 0 ? <Row label="Même visite">{others.map((member) => `${member.animalName} (${member.start})`).join(", ")}</Row> : null}
           <Row label="Prestation">{appointment.serviceName}, {priceFormat.format(appointment.price)}</Row>
-          {lastSession ? <Row label="Dernière séance">{sessionFormat.format(new Date(`${lastSession}T12:00:00`))}</Row> : null}
+          {lastSession ? <Row label="Dernière séance">{lastSession}</Row> : null}
           {appointment.notes.trim() ? <Row label="Notes" long>{appointment.notes.trim()}</Row> : null}
         </dl>
         {appointment.status === "completed" && appointment.completedAutomatically ? (

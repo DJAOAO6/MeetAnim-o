@@ -367,9 +367,11 @@ function keepAnimalPhotos(previous: Appointment[], next: Appointment[]): Appoint
     if (!before || before.animalId !== item.animalId || before.clientId !== item.clientId) return item;
     const animalPhoto = item.animalPhoto === undefined ? before.animalPhoto : item.animalPhoto;
     const mapHref = item.mapHref === undefined ? before.mapHref : item.mapHref;
-    if (animalPhoto === item.animalPhoto && mapHref === item.mapHref) return item;
+    // La position du client ne vaut que pour la même adresse.
+    const clientPoint = item.clientPoint === undefined && before.location === item.location ? before.clientPoint : item.clientPoint;
+    if (animalPhoto === item.animalPhoto && mapHref === item.mapHref && clientPoint === item.clientPoint) return item;
     changed = true;
-    return { ...item, animalPhoto, mapHref };
+    return { ...item, animalPhoto, mapHref, clientPoint };
   });
   return changed ? result : next;
 }

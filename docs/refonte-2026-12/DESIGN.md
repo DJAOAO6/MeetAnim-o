@@ -111,6 +111,17 @@ Même dessin que la tablette ; les fonctions ne changent pas.
 8. **Année** : l'intensité des jours est une teinte d'orange, chiffres foncés sauf sur la teinte pleine. Mois en cours : fond teinté, cadre et nom en couleur pleine ; mois ouvert en vue Mois : cadre seul.
 9. **Affichage** reste actif dans les quatre vues ; en Mois et Année, « Grille » précise qu’elle concerne Jour et Semaine.
 
+## 7 bis-3. Fiche d'un rendez-vous (maquette validée le 23 décembre)
+
+Même dessin dans l'agenda sur ordinateur et dans la gestion des rendez-vous. Pièces communes : `appointment-card-parts.tsx`. Chaque genre de geste a sa forme, pour ne pas se perdre entre des boutons identiques.
+
+1. **Date et heure** en grand, dans la couleur du rendez-vous sur l'agenda ; demande en clair avec pointillés ; annulé en gris barré.
+2. **Raccourcis** (Appeler, Itinéraire, Fiche client ou Voir sur l'agenda) : tuiles teintées, icône au-dessus du mot.
+3. **Lieu** : petit plan fixe quand la position est connue, adresse et « Voir sur la carte » dessous. Jamais la position du client si le rendez-vous est à une autre adresse.
+4. **Aller vers une fiche**, dans la gestion : une ligne avec une flèche.
+5. **Pied** : un seul bouton plein (terminer, accepter), les autres à contour (déplacer, modifier, proposer un autre horaire).
+6. **Annuler, refuser** : toujours `CancelButton`, fond rouge clair et contour rouge, seul sur sa ligne, en dernier.
+
 ## 7 ter. Agenda et accueil au doigt (lot 2, maquettes validées le 22 décembre)
 
 Sous 768 px, ou écran tactile sans souris (`handheld:`). À la souris, rien ne change.
