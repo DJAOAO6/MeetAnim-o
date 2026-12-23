@@ -10,6 +10,12 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-23-teckel",
+    items: [
+      "Nouvelle demande de rendez-vous : le teckel du logo arrive en courant, s’arrête le temps de lire sa banderole, puis repart. Cliquez dessus pour ouvrir la demande.",
+    ],
+  },
+  {
     id: "2026-12-23-statistiques",
     items: [
       "Statistiques : une page plus claire, en trois onglets, Activité, Clients et Animaux.",
