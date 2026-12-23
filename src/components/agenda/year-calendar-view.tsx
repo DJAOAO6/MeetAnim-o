@@ -28,14 +28,16 @@ type YearCalendarViewProps = {
   appointments: Appointment[];
   tours: Tour[];
   availability: AvailabilitySettings;
+  /** Le mois ouvert en vue Mois, repéré ici aussi. */
+  selectedMonth: Date;
   onSelectMonth: (monthIndex: number) => void;
 };
 
-export function YearCalendarView({ year, appointments, tours, availability, onSelectMonth }: YearCalendarViewProps) {
+export function YearCalendarView({ year, appointments, tours, availability, selectedMonth, onSelectMonth }: YearCalendarViewProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: 12 }, (_, monthIndex) => (
-        <YearMiniMonth key={monthIndex} year={year} monthIndex={monthIndex} appointments={appointments} tours={tours} availability={availability} onSelectMonth={onSelectMonth} />
+        <YearMiniMonth key={monthIndex} year={year} monthIndex={monthIndex} appointments={appointments} tours={tours} availability={availability} isSelected={selectedMonth.getFullYear() === year && selectedMonth.getMonth() === monthIndex} onSelectMonth={onSelectMonth} />
       ))}
     </div>
   );
@@ -47,10 +49,11 @@ type YearMiniMonthProps = {
   appointments: Appointment[];
   tours: Tour[];
   availability: AvailabilitySettings;
+  isSelected: boolean;
   onSelectMonth: (monthIndex: number) => void;
 };
 
-function YearMiniMonth({ year, monthIndex, appointments, tours, availability, onSelectMonth }: YearMiniMonthProps) {
+function YearMiniMonth({ year, monthIndex, appointments, tours, availability, isSelected, onSelectMonth }: YearMiniMonthProps) {
   const monthDate = new Date(year, monthIndex, 1, 12);
   const days = getMonthGridDays(monthDate);
   const isCurrentMonth = new Date().getFullYear() === year && new Date().getMonth() === monthIndex;
@@ -61,9 +64,12 @@ function YearMiniMonth({ year, monthIndex, appointments, tours, availability, on
       type="button"
       onClick={() => onSelectMonth(monthIndex)}
       aria-label={`Voir ${monthName} ${year} en vue Mois`}
-      className="flex flex-col rounded-[10px] border border-transparent bg-white p-3 text-left transition hover:border-animeo hover:shadow-[0_4px_16px_rgb(var(--theme-shadow-rgb)/0.06)]"
+      aria-current={isCurrentMonth ? "date" : undefined}
+      // Le mois en cours : fond teinté, cadre et nom en couleur pleine. Le
+      // mois ouvert en vue Mois : le cadre seul.
+      className={`flex flex-col rounded-[10px] p-3 text-left transition hover:ring-2 hover:ring-animeo ${isCurrentMonth ? "bg-animeo/10 ring-2 ring-animeo" : isSelected ? "bg-white ring-1 ring-animeo" : "bg-white"} hover:shadow-[0_4px_16pxrgb(var(--theme-shadow-rgb)/0.06)]`}
     >
-      <p className={`mb-2 text-sm font-extrabold capitalize ${isCurrentMonth ? "text-animeo" : "text-animeo-dark"}`}>{monthName}</p>
+      <p className={`mb-2 w-fit text-sm font-extrabold capitalize ${isCurrentMonth ? "-ml-1 rounded-md bg-animeo px-2 py-0.5 text-white" : isSelected ? "text-animeo" : "text-animeo-dark"}`}>{monthName}</p>
       <div className="grid grid-cols-7 gap-[3px]">
         {weekDayLetters.map((label, index) => (
           <span key={`${label}-${index}`} className="text-center text-[8px] font-black text-animeo-muted">{label}</span>
@@ -79,7 +85,7 @@ function YearMiniMonth({ year, monthIndex, appointments, tours, availability, on
           return (
             <span
               key={date.toISOString()}
-              className={`relative flex h-4 w-4 items-center justify-center rounded-[3px] text-[8px] font-bold ${densityClass(agenda.count, agenda.isClosed)} ${isToday ? "ring-1 ring-animeo-dark" : ""}`}
+              className={`relative flex h-4 w-4 items-center justify-center rounded-[3px] text-[8px] font-bold ${densityClass(agenda.count, agenda.isClosed)} ${isToday ? "ring-2 ring-animeo-dark" : ""}`}
             >
               {date.getDate()}
               {hasTournee ? <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border border-animeo-surface bg-place-sector" /> : null}
@@ -136,7 +142,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="p-4">
+      <Card className="rounded-[10px]! border-transparent! p-4">
         <p className="text-xs font-medium text-animeo">Résumé annuel</p>
         <dl className="mt-3 flex flex-col gap-2 text-sm">
           <SummaryRow icon="document" label="Consultations" value={String(stats.consultations)} />
@@ -148,7 +154,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
         </dl>
       </Card>
 
-      <Card className="p-4">
+      <Card className="rounded-[10px]! border-transparent! p-4">
         <p className="text-xs font-medium text-animeo">Top zones</p>
         {topZones.length > 0 ? (
           <ul className="mt-3 flex flex-col gap-2.5">
@@ -164,7 +170,7 @@ export function YearSidePanel({ year, appointments, tours }: YearSidePanelProps)
         )}
       </Card>
 
-      <Card className="p-4">
+      <Card className="rounded-[10px]! border-transparent! p-4">
         <p className="text-xs font-medium text-animeo">Top espèces</p>
         {topSpecies.length > 0 ? (
           <ul className="mt-3 flex flex-col gap-2.5">

@@ -52,6 +52,7 @@
     "src/components/appointments/appointment-filters.tsx",
     "src/components/appointments/appointment-list.tsx",
     "src/app/dashboard/documents/[...rest]/page.tsx",
+    "src/components/agenda/day-detail-panel.tsx",
     "src/components/agenda/slot-action-sheet.tsx",
     "src/components/agenda/tour-detail-modal.tsx",
     "src/components/appointments/appointment-summary-panel.tsx",

@@ -35,11 +35,11 @@ const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
  * point sur le bouton rappelle qu'un filtre cache des rendez-vous.
  */
 /**
- * `unavailable` : vues Mois et Année, que ces réglages ne touchent pas. Le
- * bouton reste à sa place, grisé, plutôt que de disparaître — sa disparition
- * faisait glisser toute la barre à chaque changement de vue.
+ * Le bouton sert dans les quatre vues (demande de Loïc, 2026-12-23).
+ * `gridView` : faux en Mois et Année, où « Grille » prévient que ces réglages
+ * s'appliquent aux vues Jour et Semaine.
  */
-export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, unavailable = false }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void; unavailable?: boolean }) {
+export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, gridView = true }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void; gridView?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
     };
   }, [open]);
 
-  const panel = usePresence(open && !unavailable);
+  const panel = usePresence(open);
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -73,8 +73,6 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
       <IconButton
         ref={buttonRef}
         label="Affichage"
-        tooltip={unavailable ? "Affichage — réglages des vues Jour et Semaine" : undefined}
-        disabled={unavailable}
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-controls={panelId}
@@ -84,7 +82,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
         className={open ? "[&>[data-tooltip]]:hidden!" : ""}
       >
         <Settings2 aria-hidden="true" className="h-5 w-5" />
-        {filter && filter !== "all" && !unavailable ? <span data-testid="agenda-filter-dot" aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-animeo ring-2 ring-animeo-surface" /> : null}
+        {filter && filter !== "all" ? <span data-testid="agenda-filter-dot" aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-animeo ring-2 ring-animeo-surface" /> : null}
       </IconButton>
 
       {panel.mounted ? (
@@ -97,7 +95,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
         >
           <p id={titleId} className="text-sm font-black text-animeo-dark">Affichage de l’agenda</p>
 
-          <AgendaDisplaySettings value={value} onChange={onChange} filter={filter} onFilterChange={onFilterChange} />
+          <AgendaDisplaySettings value={value} onChange={onChange} filter={filter} onFilterChange={onFilterChange} gridView={gridView} />
         </div>
       ) : null}
     </div>
@@ -108,7 +106,7 @@ export function AgendaDisplayMenu({ value, onChange, filter, onFilterChange, una
  * Le contenu du panneau : sous le bouton « Affichage » à la souris, dans la
  * feuille « Heures affichées et couleurs » au doigt.
  */
-export function AgendaDisplaySettings({ value, onChange, filter, onFilterChange }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void }) {
+export function AgendaDisplaySettings({ value, onChange, filter, onFilterChange, gridView = true }: { value: AgendaDisplay; onChange: (next: AgendaDisplay) => void; filter?: MonthFilter; onFilterChange?: (next: MonthFilter) => void; gridView?: boolean }) {
   const [tab, setTab] = useState<DisplayTab>("colors");
   const [saving, startSaving] = useTransition();
   const panelId = useId();
@@ -179,6 +177,7 @@ export function AgendaDisplaySettings({ value, onChange, filter, onFilterChange 
       <div id={`${panelId}-tabpanel`} role="tabpanel" aria-labelledby={`${panelId}-${tab}-tab`}>
       {tab === "colors" ? <PlaceColorsPanel /> : (
       <>
+      {gridView ? null : <p className="mt-4 text-xs text-animeo-muted">Ces réglages s’appliquent aux vues Jour et Semaine.</p>}
       <Segmented
         label="Intervalle de temps"
         options={SLOT_MINUTES.map((minutes) => ({ value: minutes, label: SLOT_LABELS[minutes] }))}

@@ -101,12 +101,15 @@ Demande de Loïc : mêmes boutons et mêmes fonctions partout. Le « + » a remp
 
 Même dessin que la tablette ; les fonctions ne changent pas.
 
-1. **Deux lignes** : titre, « Demandes à traiter » et « Nouveau rendez-vous » ; puis période, vues avec icônes, Affichage et aide.
+1. **Deux lignes** : titre, « Demandes à traiter » et « Nouveau rendez-vous » ; puis période, vues avec icônes et Affichage. Pas de « ? » : les boutons de vue gardent la même place partout.
 2. **Grille** sans cadre, ligne ni hachure : cases blanches au rayon 10 pour les heures ouvertes, fond de page pour les heures fermées, aujourd'hui dans un rond.
 3. **Rendez-vous** en couleur pleine ; demandes en clair avec pointillés ; créneau bloqué gris avec filet à gauche.
 4. **Filtre et légende** dans Affichage (Jour, Semaine) ; un point sur le bouton signale un filtre actif. Le Mois garde sa ligne de légende.
 5. **Heure actuelle** : `--theme-heading`, foncée en clair et blanche en sombre (`bg-animeo-dark` serait invisible en sombre).
-6. **Année** : l'intensité des jours est une teinte d'orange, chiffres foncés sauf sur la teinte pleine.
+6. **Colonne de droite** : mêmes blocs blancs sans trait ; calendrier toujours là, « Prochain rendez-vous » et « Intervention du jour » seulement s’il y en a.
+7. **Mois** : la case ouvre la journée, l’étiquette d’un rendez-vous ouvre ce rendez-vous (au doigt, toute la case ouvre la journée).
+8. **Année** : l'intensité des jours est une teinte d'orange, chiffres foncés sauf sur la teinte pleine. Mois en cours : fond teinté, cadre et nom en couleur pleine ; mois ouvert en vue Mois : cadre seul.
+9. **Affichage** reste actif dans les quatre vues ; en Mois et Année, « Grille » précise qu’elle concerne Jour et Semaine.
 
 ## 7 ter. Agenda et accueil au doigt (lot 2, maquettes validées le 22 décembre)
 

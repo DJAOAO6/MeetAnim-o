@@ -55,11 +55,16 @@ function sameDay(first: Date, second: Date) {
   return first.getFullYear() === second.getFullYear() && first.getMonth() === second.getMonth() && first.getDate() === second.getDate();
 }
 
-export function CompactAppointment({ item }: { item: DayItem }) {
+/** `onOpen` : l'étiquette devient un bouton qui ouvre le rendez-vous. */
+export function CompactAppointment({ item, onOpen }: { item: DayItem; onOpen?: () => void }) {
+  const Tag = onOpen ? "button" : "div";
   return (
-    <div className={`truncate rounded-[5px] px-1.5 py-0.5 text-[11px] font-semibold leading-tight max-sm:text-clip max-sm:px-1 max-sm:text-[10px] handheld:h-[18px] handheld:shrink-0 handheld:px-1 handheld:text-clip handheld:text-[11px] handheld:leading-[14px] ${compactEventStyles[item.sector ? "tournee" : item.kind]}`}>
+    <Tag
+      {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": `Ouvrir le rendez-vous de ${item.title}, ${item.start}` } : {})}
+      className={`${onOpen ? "pointer-events-auto text-left transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-1" : ""} truncate rounded-[5px] px-1.5 py-0.5 text-[11px] font-semibold leading-tight max-sm:text-clip max-sm:px-1 max-sm:text-[10px] handheld:h-[18px] handheld:shrink-0 handheld:px-1 handheld:text-clip handheld:text-[11px] handheld:leading-[14px] ${compactEventStyles[item.sector ? "tournee" : item.kind]}`}
+    >
       <span className="font-black max-lg:hidden handheld:hidden">{item.start}</span> {item.title}
-    </div>
+    </Tag>
   );
 }
 
@@ -70,13 +75,14 @@ type MonthDayCellProps = {
   tours: Tour[];
   availability: AvailabilitySettings;
   filter: MonthFilter;
-  isSelected: boolean;
   onSelect: (date: Date) => void;
+  /** Absent au doigt : une étiquette de 18 px y est trop petite, toute la case ouvre la journée. */
+  onOpenAppointment?: (appointmentId: string) => void;
   /** Étiquettes montrées avant « +N ». */
   limit?: number;
 };
 
-export function MonthDayCell({ date, monthDate, appointments, tours, availability, filter, isSelected, onSelect, limit = 3 }: MonthDayCellProps) {
+export function MonthDayCell({ date, monthDate, appointments, tours, availability, filter, onSelect, onOpenAppointment, limit = 3 }: MonthDayCellProps) {
   const inCurrentMonth = date.getMonth() === monthDate.getMonth();
   const isToday = sameDay(date, new Date());
   const agenda = getDayAgenda(date, appointments, tours, availability);
@@ -85,15 +91,19 @@ export function MonthDayCell({ date, monthDate, appointments, tours, availabilit
   const hiddenCount = items.length - visibleItems.length;
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(date)}
-      aria-label={`Voir le détail du ${date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}`}
-      className={`flex min-h-[104px] min-w-0 flex-col gap-1 rounded-[10px] p-1.5 text-left transition max-sm:gap-0.5 max-sm:p-0.5 max-sm:pt-1 handheld:min-h-[108px] handheld:gap-[3px] handheld:p-[3px] handheld:pt-1 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark ${
-        isSelected ? "bg-animeo-soft ring-2 ring-inset ring-animeo" : agenda.isClosed ? "bg-animeo-surface/45 hover:bg-animeo-soft" : "bg-white hover:bg-animeo-soft"
+    <div
+      className={`relative flex min-h-[104px] min-w-0 flex-col gap-1 rounded-[10px] p-1.5 text-left transition max-sm:gap-0.5 max-sm:p-0.5 max-sm:pt-1 handheld:min-h-[108px] handheld:gap-[3px] handheld:p-[3px] handheld:pt-1 ${
+        agenda.isClosed ? "bg-animeo-surface/45 hover:bg-animeo-soft" : "bg-white hover:bg-animeo-soft"
       } ${!inCurrentMonth ? "opacity-45" : ""}`}
     >
-      <div className="relative flex items-center justify-center gap-1">
+      {/* Le bouton de la journée couvre la case ; les étiquettes passent dessus. */}
+      <button
+        type="button"
+        onClick={() => onSelect(date)}
+        aria-label={`Ouvrir la journée du ${date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}`}
+        className="absolute inset-0 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-animeo-dark"
+      />
+      <div className="pointer-events-none relative flex items-center justify-center gap-1">
         <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-black tabular-nums ${isToday ? "bg-animeo text-white" : "text-animeo-dark"}`}>
           {date.getDate()}
         </span>
@@ -101,15 +111,18 @@ export function MonthDayCell({ date, monthDate, appointments, tours, availabilit
       </div>
 
       {agenda.isClosed ? (
-        <span className="text-center text-[11px] font-medium text-animeo-muted max-sm:text-[10px] handheld:sr-only">Fermé</span>
+        <span className="pointer-events-none relative text-center text-[11px] font-medium text-animeo-muted max-sm:text-[10px] handheld:sr-only">Fermé</span>
       ) : null}
       {items.length > 0 ? (
-        <div className="flex min-w-0 flex-col gap-0.5 handheld:gap-[3px]">
-          {visibleItems.map((item) => <CompactAppointment key={item.id} item={item} />)}
+        <div className="pointer-events-none relative flex min-w-0 flex-col gap-0.5 handheld:gap-[3px]">
+          {visibleItems.map((item) => {
+            const { appointmentId } = item;
+            return <CompactAppointment key={item.id} item={item} onOpen={onOpenAppointment && appointmentId ? () => onOpenAppointment(appointmentId) : undefined} />;
+          })}
           {hiddenCount > 0 ? <span className="px-1.5 text-[11px] font-extrabold text-animeo max-sm:px-1 max-sm:text-center handheld:text-center handheld:font-semibold handheld:leading-[14px] handheld:text-animeo-muted">+<span className="max-sm:hidden handheld:hidden"> </span>{hiddenCount}<span className="max-sm:hidden handheld:hidden"> autre{hiddenCount > 1 ? "s" : ""}</span></span> : null}
         </div>
       ) : null}
-    </button>
+    </div>
   );
 }
 
@@ -119,11 +132,11 @@ type MonthCalendarViewProps = {
   tours: Tour[];
   availability: AvailabilitySettings;
   filter: MonthFilter;
-  selectedDay: Date | null;
   onSelectDay: (date: Date) => void;
+  onOpenAppointment: (appointmentId: string) => void;
 };
 
-export function MonthCalendarView({ monthDate, appointments, tours, availability, filter, selectedDay, onSelectDay }: MonthCalendarViewProps) {
+export function MonthCalendarView({ monthDate, appointments, tours, availability, filter, onSelectDay, onOpenAppointment }: MonthCalendarViewProps) {
   const days = getMonthGridDays(monthDate);
   const handheld = useHandheld();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -158,8 +171,8 @@ export function MonthCalendarView({ monthDate, appointments, tours, availability
             tours={tours}
             availability={availability}
             filter={filter}
-            isSelected={Boolean(selectedDay && sameDay(date, selectedDay))}
             onSelect={onSelectDay}
+            onOpenAppointment={handheld ? undefined : onOpenAppointment}
             limit={handheld ? limit : 3}
           />
         ))}
