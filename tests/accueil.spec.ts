@@ -134,7 +134,13 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
   tomorrow.setDate(tomorrow.getDate() + 1);
   const TOMORROW = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
 
+  // Les demandes d'exemple plus proches que la nôtre : selon le jour, elles la
+  // repoussaient au-delà des deux que l'accueil du téléphone montre.
+  let setAside: string[] = [];
+
   async function cleanup() {
+    for (const id of setAside) await sql`UPDATE "Appointment" SET status = 'PENDING' WHERE id = ${id}`;
+    setAside = [];
     await sql`DELETE FROM "Appointment" WHERE id = ${REQUEST_ID}`;
     await sql`DELETE FROM "Reminder" WHERE id = ${REMINDER_ID}`;
     await sql`DELETE FROM "Animal" WHERE id = ${ANIMAL_ID}`;
@@ -143,6 +149,8 @@ test.describe("phase 5 — demandes, relances, tournée", () => {
 
   test.beforeAll(async () => {
     await cleanup();
+    const earlier = await sql`UPDATE "Appointment" SET status = 'CANCELLED' WHERE status = 'PENDING' AND date <= ${`${TOMORROW}T00:00:00.000Z`} RETURNING id`;
+    setAside = earlier.map((row) => row.id as string);
     await sql`INSERT INTO "Client" (id, "firstName", "lastName", phone, email, city, address, "updatedAt") VALUES (${CLIENT_ID}, 'Odile', 'Quenouille', '06 11 22 33 44', 'odile.quenouille@example.test', 'Rouen', '', now())`;
     await sql`INSERT INTO "Animal" (id, "clientId", name, species, breed, age, weight, sex, avatar, "avatarBackground", history, conditions, treatments, notes, "updatedAt") VALUES (${ANIMAL_ID}, ${CLIENT_ID}, 'Câline', 'Chat', '', '', '', '', '', '', '', '', '', '', now())`;
     await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientId", "animalId", "clientName", "animalName", "serviceName", mode, location, price, status, notes, "createdAt", "updatedAt")
