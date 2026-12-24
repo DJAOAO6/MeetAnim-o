@@ -81,6 +81,10 @@ export type SelectionBounds = {
   busy: BusyInterval[];
 };
 
+/** Les cases se comptent depuis le début de la grille, comme elles sont dessinées (45 min : 08:00, 08:45…). */
+const cellFloor = (minutes: number, bounds: SelectionBounds) => bounds.dayStart + snapDown(minutes - bounds.dayStart, bounds.step);
+const cellCeil = (minutes: number, bounds: SelectionBounds) => bounds.dayStart + snapUp(minutes - bounds.dayStart, bounds.step);
+
 /** En deçà d'un quart d'heure, un créneau ne veut plus rien dire. */
 const MIN_SELECTION_MINUTES = 15;
 
@@ -99,7 +103,7 @@ export function selectionFromClick(day: number, minutes: number, bounds: Selecti
   if (at >= bounds.dayEnd) return null;
   if (overlapsBusy(bounds.busy, at, at + 1)) return null;
 
-  const cellStart = Math.max(bounds.dayStart, snapDown(at, bounds.step));
+  const cellStart = Math.max(bounds.dayStart, cellFloor(at, bounds));
   const cellEnd = Math.min(bounds.dayEnd, cellStart + (bounds.step > 0 ? bounds.step : MIN_SELECTION_MINUTES));
   let start = cellStart;
   for (const interval of bounds.busy) {
@@ -128,7 +132,7 @@ export function selectionFromDrag(day: number, anchorMinutes: number, pointerMin
 
   if (pointer >= origin.startMinutes) {
     const ceiling = Math.min(bounds.dayEnd, nextBusyStart(bounds.busy, origin.startMinutes) ?? bounds.dayEnd);
-    const end = Math.min(Math.max(snapUp(pointer, bounds.step), origin.endMinutes), ceiling);
+    const end = Math.min(Math.max(cellCeil(pointer, bounds), origin.endMinutes), ceiling);
     return { day, startMinutes: origin.startMinutes, endMinutes: end };
   }
 
@@ -138,7 +142,7 @@ export function selectionFromDrag(day: number, anchorMinutes: number, pointerMin
   for (const interval of bounds.busy) {
     if (interval.end <= origin.startMinutes && interval.end > floor) floor = interval.end;
   }
-  const start = Math.max(floor, Math.min(snapDown(pointer, bounds.step), origin.startMinutes));
+  const start = Math.max(floor, Math.min(cellFloor(pointer, bounds), origin.startMinutes));
   return { day, startMinutes: start, endMinutes: origin.endMinutes };
 }
 

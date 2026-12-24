@@ -87,7 +87,8 @@ test.describe("phase 4 — planning du jour", () => {
       await page.goto("/dashboard", { waitUntil: "networkidle" });
       if (width < 768) {
         // L'accueil au doigt (chantier téléphone et tablette, lot 2) : la
-        // prochaine visite en grand, la suite dessous, le passé n'y est plus.
+        // prochaine visite en grand, puis le planning du jour, comme à l'ordinateur
+        // (demande de Loïc, 2026-12-24).
         const overview = page.getByTestId("dashboard-handheld");
         const card = overview.getByRole("region", { name: "Prochain rendez-vous" });
         await expect(card).toContainText("Prochaine visite, dans 20 min");
@@ -95,8 +96,8 @@ test.describe("phase 4 — planning du jour", () => {
         await expect(card).toContainText("Brume");
         await expect(card).toContainText("Prune Prochaine, à domicile, Rouen");
         await expect(card.getByRole("link", { name: "Itinéraire" })).toBeVisible();
-        await expect(overview.getByRole("button", { name: /Voir le rendez-vous de Cirrus/ })).toContainText("Domicile, Bois-Guillaume");
-        await expect(page.getByRole("button", { name: /Voir le rendez-vous d’Aube/ })).toHaveCount(0);
+        await expect(overview.getByRole("button", { name: /Voir le rendez-vous de Cirrus/ })).toContainText(/Bois-Guillaume · ≈ \d+ min de route/);
+        await expect(overview.getByRole("button", { name: /Voir le rendez-vous d’Aube/ })).toHaveAttribute("data-past", "true");
         await expect(page.getByRole("button", { name: /^Actions rapides/ })).toBeVisible();
         await page.screenshot(shot(`planning-${width}`));
         return;
@@ -273,7 +274,9 @@ test.describe("phase 6 — chiffres clés et rendez-vous de la semaine", () => {
       expect(count).toBeGreaterThanOrEqual(4);
       // Chaque chiffre se compare à la même date le mois dernier.
       await expect(stats.getByTestId("kpi-comparison")).toHaveCount(count);
-      await expect(cards.nth(0).getByTestId("kpi-comparison")).toHaveText(/^(↗ ?\+\d+|↘ ?−\d+|=) vs \d{1,2} \S+$/);
+      await expect(cards.nth(0).getByTestId("kpi-comparison")).toHaveText(/^(\+\d+|−\d+|=) vs \d{1,2} \S+$/);
+      // La flèche est une icône (l'iPad dessinait « ↗ » en émoji) : présente dès qu'il y a un écart.
+      for (const item of await stats.getByTestId("kpi-comparison").all()) await expect(item.locator("svg")).toHaveCount(await item.getAttribute("data-trend") === "equal" ? 0 : 1);
       await expect(cards.nth(1).getByTestId("kpi-comparison")).toContainText(/vs sem\. du \d{1,2} /);
       await expect(cards.nth(2).getByTestId("kpi-comparison")).toContainText(/vs 1(–\d{1,2})? /);
       for (const trend of await stats.getByTestId("kpi-comparison").evaluateAll((items) => items.map((item) => item.getAttribute("data-trend")))) {

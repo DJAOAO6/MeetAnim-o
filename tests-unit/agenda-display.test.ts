@@ -1,10 +1,10 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, isWeekdayShown, normalizeAgendaDisplay, pixelsPerMinute } from "../src/lib/agenda-display";
+import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, gridCellMinutes, isWeekdayShown, normalizeAgendaDisplay, pixelsPerMinute } from "../src/lib/agenda-display";
 
 test("valeurs inconnues ou absentes : celles par défaut", () => {
   assert.deepEqual(normalizeAgendaDisplay(null), DEFAULT_AGENDA_DISPLAY);
-  const odd = normalizeAgendaDisplay({ slotMinutes: 20, density: "huge", dayStart: 5, dayEnd: 30, showSunday: "oui" });
+  const odd = normalizeAgendaDisplay({ slotMinutes: 7, density: "huge", dayStart: 5, dayEnd: 30, showSunday: "oui" });
   assert.equal(odd.slotMinutes, 30);
   assert.equal(odd.density, "comfortable");
   assert.equal(odd.dayStart, 8);
@@ -19,8 +19,9 @@ test("une plage horaire à l'envers est refusée, pas retournée", () => {
   assert.deepEqual([same.dayStart, same.dayEnd], [8, 21]);
   const valid = normalizeAgendaDisplay({ dayStart: 6, dayEnd: 23, slotMinutes: 60, density: "compact" });
   assert.deepEqual([valid.dayStart, valid.dayEnd, valid.slotMinutes, valid.density], [6, 23, 60, "compact"]);
-  // Les cases de 1 h 30 n'existent plus : un ancien réglage reprend 30 min.
-  assert.equal(normalizeAgendaDisplay({ slotMinutes: 90 }).slotMinutes, 30);
+  // Intervalle libre (2026-12-24) : 15 min à 2 h, par pas de 5 ; le reste reprend 30 min.
+  for (const slotMinutes of [15, 20, 50, 90, 120]) assert.equal(normalizeAgendaDisplay({ slotMinutes }).slotMinutes, slotMinutes);
+  for (const slotMinutes of [0, 5, 10, 22, 125, 32.5, "30"]) assert.equal(normalizeAgendaDisplay({ slotMinutes }).slotMinutes, 30);
 });
 
 test("une case plus longue est un peu plus haute, et le compact reste plus serré", () => {
@@ -31,6 +32,14 @@ test("une case plus longue est un peu plus haute, et le compact reste plus serr�
   for (const slotMinutes of [15, 30, 45, 60] as const) {
     assert.ok(pixelsPerMinute({ slotMinutes, density: "compact" }) < pixelsPerMinute({ slotMinutes, density: "comfortable" }));
   }
+});
+
+test("intervalle libre : hauteurs régulières, cases à l'heure ou à l'intervalle", () => {
+  for (const density of ["compact", "comfortable"] as const) {
+    const heights = Array.from({ length: 22 }, (_, index) => 15 + index * 5).map((slotMinutes) => pixelsPerMinute({ slotMinutes, density }) * slotMinutes);
+    assert.ok(heights.every((height, index) => index === 0 || height >= heights[index - 1]), density);
+  }
+  assert.deepEqual([15, 20, 30, 60, 45, 50, 90].map(gridCellMinutes), [60, 60, 60, 60, 45, 50, 90]);
 });
 
 test("un rendez-vous garde sa vraie durée : 45 min en grille d'une heure = 75 % d'une ligne", () => {

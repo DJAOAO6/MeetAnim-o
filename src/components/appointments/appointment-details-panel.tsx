@@ -30,10 +30,12 @@ export type DetailsAction = AppointmentAction | "agenda" | "openMap";
  * qu'un champ ne puisse pas changer par mégarde pendant qu'on lit. Les
  * actions restent en bas, toujours en vue.
  */
-export function AppointmentDetailsPanel({ appointment, onClose, onAction, actions }: {
+export function AppointmentDetailsPanel({ appointment, onClose, onLeave, onAction, actions }: {
   appointment: Appointment;
   /** Croix (grand écran) ou « Retour à la liste » (en dessous de 1100 px). */
   onClose: () => void;
+  /** Ferme toute la fenêtre de gestion (départ vers l'agenda). */
+  onLeave: () => void;
   onAction: (action: DetailsAction) => void;
   /**
    * Gestes de fin de consultation, fournis par la fenêtre : une seconde
@@ -97,7 +99,7 @@ export function AppointmentDetailsPanel({ appointment, onClose, onAction, action
         <div className="space-y-3.5">
           <RequestClientMatchNotice appointment={appointment} />
           <AppointmentTimeBlock appointment={appointment} />
-          {multi ? <RequestSlotChoices appointment={appointment} /> : null}
+          {multi ? <RequestSlotChoices appointment={appointment} onLeave={onLeave} /> : null}
 
           <ActionTiles>
             {telHref ? <ActionTile href={telHref} icon={<Phone aria-hidden="true" />} label={appointmentLabels.call} ariaLabel={`${appointmentLabels.call} ${appointment.clientName} (${appointment.clientPhone})`} /> : null}

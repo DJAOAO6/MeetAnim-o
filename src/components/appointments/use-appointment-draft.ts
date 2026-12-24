@@ -7,13 +7,15 @@ import type { ClientPickerAnimal, ClientPickerOption } from "@/data/clients";
 import type { ServiceSettings } from "@/data/settings";
 import type { AnimalSpecies } from "@/data/species";
 import { toLocalDateId } from "@/lib/booking-validation";
-import { hasCabinet, type PracticeMode } from "@/lib/practice-mode";
+import { hasCabinet, visitsHomes, type PracticeMode } from "@/lib/practice-mode";
 
 /** Où le rendez-vous se déroule, du point de vue de l'utilisateur. */
 export type AppointmentPlace = "cabinet" | "home";
 
 export type AppointmentDraft = {
   place: AppointmentPlace;
+  /** Lieu choisi à la main ou au départ : il revient quand la prestation ne l'interdit plus. */
+  wantedPlace?: AppointmentPlace;
   date: string;
   start: string;
   duration: number;
@@ -89,6 +91,34 @@ function placeAddress(animal: ClientPickerAnimal | undefined): Partial<Appointme
   };
 }
 
+/** La prestation se fait-elle à cet endroit ? Réglé dans Paramètres › Prestations. */
+export function servicePlaceAllowed(service: ServiceSettings | undefined, place: AppointmentPlace): boolean {
+  if (!service || (!service.cabinetEnabled && !service.homeEnabled)) return true;
+  return place === "cabinet" ? service.cabinetEnabled : service.homeEnabled;
+}
+
+const priceAt = (service: ServiceSettings, place: AppointmentPlace) => (place === "cabinet" ? service.cabinetPrice : service.homePrice);
+
+/**
+ * La prestation de cet animal : celle déjà choisie si elle accepte son
+ * espèce, sinon la première prestation active qui l'accepte.
+ */
+export function serviceForSpecies(services: ServiceSettings[], currentName: string, species: string | undefined): ServiceSettings | undefined {
+  const current = services.find((service) => service.name === currentName);
+  const accepts = (service: ServiceSettings) => service.animals.some((animal) => animal === species);
+  if (!species || (current && accepts(current))) return current;
+  return services.find((service) => service.active && accepts(service)) ?? current;
+}
+
+/** Le lieu imposé par les prestations choisies (un cheval ne se reçoit qu'à domicile), sinon celui demandé. */
+function placeFor(services: ServiceSettings[], names: string[], wanted: AppointmentPlace, practiceMode: PracticeMode): AppointmentPlace {
+  const chosen = names.map((name) => services.find((service) => service.name === name));
+  const other: AppointmentPlace = wanted === "cabinet" ? "home" : "cabinet";
+  const practised = other === "cabinet" ? hasCabinet(practiceMode) : visitsHomes(practiceMode);
+  const refused = chosen.some((service) => !servicePlaceAllowed(service, wanted));
+  return refused && practised && chosen.every((service) => servicePlaceAllowed(service, other)) ? other : wanted;
+}
+
 export function modeOf(place: AppointmentPlace): AppointmentMode {
   return place === "cabinet" ? "cabinet" : "home";
 }
@@ -126,6 +156,36 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
   /** Mode d'exercice : décide du lieu proposé par défaut. */
   practiceMode: PracticeMode;
 }) {
+  /**
+   * Accorde les prestations aux animaux, puis le lieu et les tarifs aux
+   * prestations (demande de Pauline, 2026-12-24). Une prestation déjà bonne,
+   * sa durée et son prix ne changent pas. `keepDuration` : durée tracée dans
+   * l'agenda, qui prime.
+   */
+  const syncServices = useCallback((next: AppointmentDraft, keepDuration = false): AppointmentDraft => {
+    const lines = visitLines(next);
+    // Espèce choisie avant le nom (saisie libre) : pas encore de ligne, mais déjà une prestation à accorder.
+    if (lines.length === 0) {
+      const service = serviceForSpecies(services, next.serviceName, next.animalSpecies);
+      if (!service) return next;
+      const place = placeFor(services, [service.name], next.wantedPlace ?? next.place, practiceMode);
+      if (service.name === next.serviceName && place === next.place) return next;
+      return { ...next, place, serviceName: service.name, duration: keepDuration || service.name === next.serviceName ? next.duration : service.duration, price: priceAt(service, place) };
+    }
+    const matched = lines.map((line) => {
+      const service = serviceForSpecies(services, line.serviceName, line.animalSpecies);
+      return service && service.name !== line.serviceName
+        ? { ...line, serviceName: service.name, duration: keepDuration ? line.duration : service.duration, price: priceAt(service, next.place) }
+        : line;
+    });
+    const place = placeFor(services, matched.map((line) => line.serviceName), next.wantedPlace ?? next.place, practiceMode);
+    const priced = place === next.place ? matched : matched.map((line) => {
+      const service = services.find((item) => item.name === line.serviceName);
+      return service ? { ...line, price: priceAt(service, place) } : line;
+    });
+    return { ...withLines(next, priced), place };
+  }, [services, practiceMode]);
+
   const [draft, setDraft] = useState<AppointmentDraft>(() => {
     const seed = appointment ?? template;
     if (seed) {
@@ -173,8 +233,9 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
     const client = prefillClient;
     // L'animal affiché sur la fiche d'où l'on vient, sinon le premier.
     const firstAnimal = client?.animals.find((animal) => animal.id === prefill?.animalId) ?? client?.animals[0];
-    return {
+    const initial: AppointmentDraft = {
       place,
+      wantedPlace: place,
       date: prefill?.date ?? defaultDate ?? toLocalDateId(new Date()),
       start: prefill?.start ?? "09:00",
       duration: prefill?.duration ?? firstService?.duration ?? 60,
@@ -198,7 +259,11 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
       extraAnimals: [],
       ...placeAddress(firstAnimal),
     };
+    return syncServices(initial, prefill?.duration !== undefined);
   });
+
+  // Créneau tracé dans l'agenda : sa durée reste, même si la prestation change.
+  const keepDuration = prefill?.duration !== undefined;
 
   const update = useCallback((change: Partial<AppointmentDraft>) => {
     setDraft((current) => ({ ...current, ...change }));
@@ -207,7 +272,7 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
   /** Sélection d'un client : ses coordonnées, son premier animal, son adresse. */
   const selectClient = useCallback((client: ClientPickerOption) => {
     const firstAnimal = client.animals[0];
-    setDraft((current) => ({
+    setDraft((current) => syncServices({
       ...current,
       clientId: client.id,
       clientName: `${client.firstName} ${client.lastName}`,
@@ -223,8 +288,8 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
       city: current.city || client.city,
       // Un animal qui vit ailleurs (haras…) : c'est là qu'on se rend.
       ...(current.addressLine ? null : placeAddress(firstAnimal)),
-    }));
-  }, []);
+    }, keepDuration));
+  }, [syncServices, keepDuration]);
 
   /**
    * Client saisi à la volée, sans fiche.
@@ -249,15 +314,15 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
   }, []);
 
   const setFreeformAnimal = useCallback((name: string, species: AnimalSpecies) => {
-    setDraft((current) => ({
+    setDraft((current) => syncServices({
       ...current,
       extraAnimals: [],
       animalId: undefined,
       animalName: name,
       animalSpecies: species,
       animalDetail: species,
-    }));
-  }, []);
+    }, keepDuration));
+  }, [syncServices, keepDuration]);
 
   const clearClient = useCallback(() => {
     setDraft((current) => ({
@@ -274,7 +339,7 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
   }, []);
 
   const selectAnimal = useCallback((animal: { id: string; name: string; species: string; breed?: string; age?: string; place?: ClientPickerAnimal["place"] }) => {
-    setDraft((current) => ({
+    setDraft((current) => syncServices({
       ...current,
       animalId: animal.id,
       animalName: animal.name,
@@ -283,27 +348,26 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
       // Choisir un animal qui vit dans un lieu y place le rendez-vous
       // (adresse toujours modifiable ensuite).
       ...placeAddress(animal as ClientPickerAnimal),
-    }));
-  }, []);
+    }, keepDuration));
+  }, [syncServices, keepDuration]);
 
   /**
    * Prestation choisie : durée et tarif suivent, le tarif dépendant du lieu
    * (une visite à domicile n'est pas facturée comme une venue au cabinet).
    * Les deux restent modifiables ensuite — un cas particulier arrive.
    */
-  const selectService = useCallback((service: ServiceSettings, place: AppointmentPlace) => {
-    setDraft((current) => ({
-      ...current,
-      serviceName: service.name,
-      duration: service.duration,
-      price: place === "cabinet" ? service.cabinetPrice : service.homePrice,
-    }));
-  }, []);
+  const selectService = useCallback((service: ServiceSettings) => {
+    setDraft((current) => {
+      const place = placeFor(services, [service.name], current.wantedPlace ?? current.place, practiceMode);
+      return { ...current, place, serviceName: service.name, duration: service.duration, price: priceAt(service, place) };
+    });
+  }, [services, practiceMode]);
 
   const selectPlace = useCallback((place: AppointmentPlace, service: ServiceSettings | undefined) => {
     setDraft((current) => ({
       ...current,
       place,
+      wantedPlace: place,
       // Le tarif suit le lieu, comme il suit la prestation — pour chaque animal de la visite.
       price: service ? (place === "cabinet" ? service.cabinetPrice : service.homePrice) : current.price,
       extraAnimals: current.extraAnimals.map((line) => {
@@ -321,9 +385,9 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
   const toggleVisitAnimal = useCallback((animal: { id: string; name: string; species: string; breed?: string; age?: string; place?: ClientPickerAnimal["place"] }) => {
     setDraft((current) => {
       const lines = visitLines(current);
-      if (lines.some((line) => line.animalId === animal.id)) return withLines(current, lines.filter((line) => line.animalId !== animal.id));
+      if (lines.some((line) => line.animalId === animal.id)) return syncServices(withLines(current, lines.filter((line) => line.animalId !== animal.id)), keepDuration);
       if (lines.length === 0) {
-        return { ...current, animalId: animal.id, animalName: animal.name, animalSpecies: animal.species as AnimalSpecies, animalDetail: animalDetailOf(animal), ...placeAddress(animal as ClientPickerAnimal) };
+        return syncServices({ ...current, animalId: animal.id, animalName: animal.name, animalSpecies: animal.species as AnimalSpecies, animalDetail: animalDetailOf(animal), ...placeAddress(animal as ClientPickerAnimal) }, keepDuration);
       }
       const service = services.find((item) => item.name === current.serviceName);
       const line: VisitLine = {
@@ -335,9 +399,9 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
         duration: service?.duration ?? current.duration,
         price: service ? (current.place === "cabinet" ? service.cabinetPrice : service.homePrice) : current.price,
       };
-      return { ...current, extraAnimals: [...current.extraAnimals, line] };
+      return syncServices({ ...current, extraAnimals: [...current.extraAnimals, line] });
     });
-  }, [services]);
+  }, [services, syncServices, keepDuration]);
 
   /** Régler le rendez-vous d'un animal de la visite (durée, tarif). */
   const updateVisitLine = useCallback((index: number, change: Partial<VisitLine>) => {
@@ -345,10 +409,16 @@ export function useAppointmentDraft({ appointment, template, defaultDate, prefil
   }, []);
 
   const selectVisitLineService = useCallback((index: number, service: ServiceSettings) => {
-    setDraft((current) => withLines(current, visitLines(current).map((line, position) => (position === index
-      ? { ...line, serviceName: service.name, duration: service.duration, price: current.place === "cabinet" ? service.cabinetPrice : service.homePrice }
-      : line))));
-  }, []);
+    setDraft((current) => {
+      const lines = visitLines(current).map((line, position) => (position === index ? { ...line, serviceName: service.name, duration: service.duration, price: priceAt(service, current.place) } : line));
+      const place = placeFor(services, lines.map((line) => line.serviceName), current.wantedPlace ?? current.place, practiceMode);
+      if (place === current.place) return withLines(current, lines);
+      return { ...withLines(current, lines.map((line) => {
+        const lineService = services.find((item) => item.name === line.serviceName);
+        return lineService ? { ...line, price: priceAt(lineService, place) } : line;
+      })), place };
+    });
+  }, [services, practiceMode]);
 
   /** Monter ou descendre un animal dans le déroulé. */
   const moveVisitLine = useCallback((index: number, delta: -1 | 1) => {

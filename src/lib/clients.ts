@@ -23,14 +23,18 @@ export const clientInclude = {
     include: {
       consultations: { orderBy: { date: "desc" as const } },
       place: { select: { id: true, name: true, kind: true, city: true } },
+      // Les rappels encore à faire, le plus proche d'abord (carte « Prochain rappel »).
+      reminders: { where: { status: { in: ["DUE" as const, "UPCOMING" as const] } }, orderBy: { dueDate: "asc" as const }, select: { dueDate: true, note: true } },
     },
   },
 };
 
 type DbPlaceRef = { id: string; name: string; kind: string; city: string } | null;
 
+type DbReminderRef = { dueDate: Date; note: string | null };
+
 type DbClientWithAnimals = DbClient & {
-  animals: Array<DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef }>;
+  animals: Array<DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef; reminders?: DbReminderRef[] }>;
 };
 
 function mapConsultation(consultation: DbConsultation): Consultation {
@@ -90,7 +94,7 @@ export async function getKeptDocumentCount(): Promise<number> {
   return db.clientDocument.count({ where: { clientId: null, ...visibleDocumentsWhere(user) } });
 }
 
-export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef }): Animal {
+export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; place?: DbPlaceRef; reminders?: DbReminderRef[] }): Animal {
   return {
     id: animal.id,
     name: animal.name,
@@ -109,10 +113,7 @@ export function mapAnimal(animal: DbAnimal & { consultations: DbConsultation[]; 
     conditions: animal.conditions,
     treatments: animal.treatments,
     notes: animal.notes,
-    reminder: {
-      label: animal.reminderLabel ?? "Aucun rappel programmé",
-      date: animal.reminderDate ? formatFrenchDate(animal.reminderDate) : "-",
-    },
+    reminders: (animal.reminders ?? []).map((reminder) => ({ dueDate: reminder.dueDate.toISOString().slice(0, 10), note: reminder.note ?? "" })),
     consultations: animal.consultations.map(mapConsultation),
     place: animal.place ? { id: animal.place.id, name: animal.place.name, kind: animal.place.kind as AnimalPlaceKind, city: animal.place.city } : null,
   };

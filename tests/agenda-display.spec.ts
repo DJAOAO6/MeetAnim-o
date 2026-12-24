@@ -28,7 +28,20 @@ test("les réglages s'appliquent aussitôt et ne s'enregistrent que sur demande"
   await page.getByRole("tab", { name: "Grille" }).click();
   await expect(page.getByRole("button", { name: "30 min" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "1 h 30" }), "plus de cases de 1 h 30").toHaveCount(0);
+  // Une séparation par intervalle : 13 h affichées, donc 13 demi-heures par jour (retour de Loïc, 2026-12-24).
+  const lines = page.getByTestId("agenda-slot-line");
+  await expect(lines).toHaveCount(7 * 13);
+  await page.getByRole("button", { name: "15 min" }).click();
+  await expect(lines).toHaveCount(7 * 39);
+  // Un intervalle à soi ; hors bornes, la grille ne bouge pas.
+  await page.getByLabel("Autre durée").fill("20");
+  await expect(lines).toHaveCount(7 * 26);
+  await page.getByLabel("Autre durée").fill("7");
+  await expect(page.getByLabel("Autre durée")).toHaveAttribute("aria-invalid", "true");
+  await expect(lines).toHaveCount(7 * 26);
   await page.getByRole("button", { name: "1 h", exact: true }).click();
+  await expect(lines).toHaveCount(0);
+  await page.getByRole("tab", { name: "Afficher" }).click();
   await page.getByRole("switch", { name: "Afficher le dimanche" }).click();
   await expect(dayHeaders, "dimanche masqué aussitôt").toHaveCount(6);
   // Cases d'une heure : 13 cases de 56 px entre 08:00 et 21:00.
@@ -67,7 +80,6 @@ test("9 h – 21 h, c'est 9 h – 21 h : ce qui en sort est signalé, et s'ouvre
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Affichage" }).click();
-  await page.getByRole("tab", { name: "Grille" }).click();
   await page.getByLabel("Début des horaires visibles").selectOption("9");
   await page.keyboard.press("Escape");
 
@@ -98,6 +110,7 @@ test("la couleur d'un lieu s'applique aussitôt, partout, et reste propre au com
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   const original = await placeColor(page, "home");
   await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("tab", { name: "Couleurs" }).click();
   const home = page.getByRole("group", { name: "Couleur : À domicile" });
   await expect(home.getByRole("button", { name: "Bleu canard" }), "la couleur d'origine est cochée").toHaveAttribute("aria-pressed", "true");
   await home.getByRole("button", { name: "Rose" }).click();
@@ -126,6 +139,7 @@ test("la couleur d'un lieu s'applique aussitôt, partout, et reste propre au com
   // Retour à l'origine.
   await page.goto("/dashboard/agenda", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Affichage" }).click();
+  await page.getByRole("tab", { name: "Couleurs" }).click();
   await page.getByRole("button", { name: "Rétablir les couleurs d’origine" }).click();
   await expect.poll(stored).toMatchObject({ homeColor: null, sectorColor: null });
   expect(await placeColor(page, "home")).toBe(original);

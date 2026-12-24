@@ -10,9 +10,9 @@ import { hasCabinet, visitsHomes } from "@/lib/practice-mode";
 import { PAYMENT_METHODS, cleanPaymentMethods } from "@/lib/payment-methods";
 import { PaymentMethodIcon } from "@/components/ui/payment-method-icon";
 import { serviceAreaText } from "@/lib/service-area";
-import { openingHoursByPlace } from "@/lib/public-hours";
+import { openingHoursByPlace, type HoursPlace } from "@/lib/public-hours";
 import { Button } from "@/components/ui/button";
-import { Check, Clock, Copy, Globe, House, MapPin, Navigation, ShieldCheck, Wallet } from "lucide-react";
+import { Building2, Check, Copy, Globe, House, MapPin, Navigation, ShieldCheck, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 const RealMap = dynamic(() => import("@/components/tours/real-map").then((mod) => mod.RealMap), {
@@ -171,6 +171,12 @@ function AddressPart({ professional, section }: { professional: PublicProfession
   );
 }
 
+/** Mêmes icônes que le choix du lieu, au début de la réservation. */
+const HOURS_PLACE: Record<HoursPlace, { icon: LucideIcon; label: string }> = {
+  cabinet: { icon: Building2, label: "Au cabinet" },
+  home: { icon: House, label: "À domicile" },
+};
+
 const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
 function HoursPart({ professional, section }: { professional: PublicProfessional; section: PublicSection }) {
@@ -184,18 +190,21 @@ function HoursPart({ professional, section }: { professional: PublicProfessional
       <div aria-hidden="true">
         {groups.length > 0 ? (
           <div className="space-y-4">
-            {groups.map(({ title, rows }) => (
-              <div key={title ?? "tous"}>
-                {title ? (
-                  <p className="mb-1.5 flex items-center gap-2.5 text-sm font-[700] text-[var(--booking-ink)]">
-                    {title === "Consultations au cabinet" ? <MapPin className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" /> : <House className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" />}
-                    {title}
-                  </p>
-                ) : null}
-                <ul className="space-y-1.5">
+            {groups.map(({ places, rows }) => (
+              <div key={places.join("-")} data-hours-place={places.join("-")} className="flex items-start gap-3">
+                <span className="flex shrink-0 gap-1">
+                  {places.map((place) => {
+                    const { icon: PlaceIcon, label } = HOURS_PLACE[place];
+                    return (
+                      <span key={place} title={label} className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--booking-tint)]">
+                        <PlaceIcon className="h-[18px] w-[18px] text-[var(--theme-primary)]" strokeWidth={1.75} />
+                      </span>
+                    );
+                  })}
+                </span>
+                <ul className="min-w-0 flex-1 space-y-1.5 pt-1.5">
                   {rows.map((row) => (
-                    <li key={row.days} className={`flex items-start gap-2.5 text-sm ${title ? "pl-6.5" : ""}`}>
-                      {title ? null : <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--theme-primary)]" />}
+                    <li key={row.days} className="flex items-start gap-2.5 text-sm">
                       <span className="min-w-0 flex-1 font-semibold text-animeo-dark">{row.days}</span>
                       <span className="max-w-[60%] shrink-0 text-right font-semibold tabular-nums text-animeo-dark">{row.hours}</span>
                     </li>

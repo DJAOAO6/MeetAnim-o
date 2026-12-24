@@ -11,8 +11,12 @@
  * l'affichage.
  */
 
+/** Les intervalles proposés d'un appui ; tout autre se tape (demande de Loïc, 2026-12-24). */
 export const SLOT_MINUTES = [15, 30, 45, 60] as const;
-export type SlotMinutes = (typeof SLOT_MINUTES)[number];
+/** Bornes d'un intervalle tapé : en dessous, la journée n'en finit plus ; au-dessus, la grille ne dit plus rien. */
+export const MIN_SLOT_MINUTES = 15;
+export const MAX_SLOT_MINUTES = 120;
+export const SLOT_MINUTES_STEP = 5;
 
 export const DENSITIES = ["compact", "comfortable"] as const;
 export type Density = (typeof DENSITIES)[number];
@@ -21,7 +25,8 @@ export const MIN_DAY_HOUR = 6;
 export const MAX_DAY_HOUR = 23;
 
 export type AgendaDisplay = {
-  slotMinutes: SlotMinutes;
+  /** Durée d'une case, en minutes (15 à 120, par pas de 5). */
+  slotMinutes: number;
   density: Density;
   /** Première heure affichée, entière (6 à 22). */
   dayStart: number;
@@ -49,7 +54,7 @@ export const DEFAULT_AGENDA_DISPLAY: AgendaDisplay = {
  * son heure et son nom, sans que la grille au quart d'heure devienne
  * interminable.
  */
-const ROW_HEIGHTS: Record<Density, Record<SlotMinutes, number>> = {
+const ROW_HEIGHTS: Record<Density, Record<(typeof SLOT_MINUTES)[number], number>> = {
   // Normal : environ 96 px par heure (lot 2, demande de Loïc : « des cases
   // plus larges pour bien voir le rendez-vous »). Avant : 56 px à l'heure.
   comfortable: { 15: 28, 30: 48, 45: 72, 60: 96 },
@@ -57,13 +62,30 @@ const ROW_HEIGHTS: Record<Density, Record<SlotMinutes, number>> = {
 };
 
 export function rowHeightFor(display: Pick<AgendaDisplay, "slotMinutes" | "density">): number {
-  return ROW_HEIGHTS[display.density][display.slotMinutes];
+  const heights = ROW_HEIGHTS[display.density];
+  const minutes = display.slotMinutes;
+  // Au-delà d'une heure : la hauteur de l'heure, au prorata.
+  if (minutes >= 60) return Math.round((heights[60] * minutes) / 60);
+  // Entre deux intervalles proposés : la hauteur entre les deux leurs.
+  const upper = SLOT_MINUTES.find((step) => step >= minutes) ?? 60;
+  const lower = [...SLOT_MINUTES].reverse().find((step) => step <= minutes) ?? 15;
+  if (upper === lower) return heights[lower];
+  return Math.round(heights[lower] + ((heights[upper] - heights[lower]) * (minutes - lower)) / (upper - lower));
 }
 
-export const SLOT_LABELS: Record<SlotMinutes, string> = { 15: "15 min", 30: "30 min", 45: "45 min", 60: "1 h" };
+export const SLOT_LABELS: Record<(typeof SLOT_MINUTES)[number], string> = { 15: "15 min", 30: "30 min", 45: "45 min", 60: "1 h" };
 
-function isSlotMinutes(value: unknown): value is SlotMinutes {
-  return typeof value === "number" && (SLOT_MINUTES as readonly number[]).includes(value);
+export function isSlotMinutes(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_SLOT_MINUTES && value <= MAX_SLOT_MINUTES && value % SLOT_MINUTES_STEP === 0;
+}
+
+/**
+ * Cases dessinées : une par heure tant que l'intervalle y tombe juste (les
+ * séparations se tracent dedans) ; sinon une par intervalle, comptée depuis
+ * le début de la journée (45 min : 08:00, 08:45, 09:30…).
+ */
+export function gridCellMinutes(slotMinutes: number): number {
+  return 60 % slotMinutes === 0 ? 60 : slotMinutes;
 }
 
 function isDensity(value: unknown): value is Density {

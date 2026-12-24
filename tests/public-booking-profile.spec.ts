@@ -62,7 +62,7 @@ test.describe("Page publique de réservation — profil professionnel", () => {
     await expect(page.getByRole("heading", { name: "Quelle consultation souhaitez-vous ?" })).toBeVisible();
   });
 
-  test("horaires différents au cabinet et à domicile : chacun sous son titre", async ({ page }) => {
+  test("horaires différents au cabinet et à domicile : chacun avec son icône", async ({ page }) => {
     const sql = neon(process.env.DATABASE_URL!);
     const [saved] = await sql`SELECT availability, "practiceMode"::text AS mode, "cabinetAvailable", "homeAvailable" FROM "BusinessProfile" WHERE id = ${original!.id}`;
     const days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"].map((label, index) => ({
@@ -76,8 +76,8 @@ test.describe("Page publique de réservation — profil professionnel", () => {
     try {
       await page.goto(`/reserver/${original!.slug}`);
       const card = page.getByRole("heading", { name: "Horaires" }).locator("..");
-      await expect(card.getByText("Consultations au cabinet", { exact: true })).toBeVisible();
-      await expect(card.getByText("Consultations à domicile", { exact: true })).toBeVisible();
+      await expect(card.locator('[data-hours-place="cabinet"]').first(), "une icône par lieu (retour de Pauline, 2026-12-24)").toBeVisible();
+      await expect(card.locator('[data-hours-place="home"]').first()).toBeVisible();
       await expect(card.getByRole("listitem").filter({ hasText: "Mardi" }), "le lecteur d'écran a les deux lieux").toHaveText("Mardi : au cabinet 10:00 – 19:00, à domicile 08:00 – 19:00");
       await expect(card.getByText("Mardi au samedi")).toBeVisible();
       if (process.env.SHOTS) {

@@ -315,6 +315,7 @@ export function AppointmentsManagerModal({ appointments, initialSelectedId, init
                   key={selected.id}
                   appointment={selected}
                   onClose={closeDetails}
+                  onLeave={onClose}
                   onAction={(action) => handleAction(action, selected)}
                   actions={actions}
                 />

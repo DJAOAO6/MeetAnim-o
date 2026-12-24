@@ -38,7 +38,7 @@ export function toAppointment(row: {
   postalCode?: string | null; city?: string | null; latitude?: number | null; longitude?: number | null; interventionId?: string | null; visitGroupId?: string | null; completedAutomatically?: boolean;
   slotOptions?: Array<{ id: string; date: Date; start: string; rank: number }>;
   createdAt?: Date;
-  client?: { phone: string } | null;
+  client?: { phone: string; email?: string } | null;
 }): Appointment {
   return {
     id: row.id,
@@ -48,6 +48,7 @@ export function toAppointment(row: {
     clientId: row.clientId ?? undefined,
     clientName: row.clientName,
     clientPhone: row.client?.phone ?? undefined,
+    clientHasEmail: Boolean(row.client?.email?.trim()) || undefined,
     animalId: row.animalId ?? undefined,
     animalName: row.animalName,
     animalSpecies: (row.animal?.species ?? row.animalSpecies ?? undefined) as AnimalSpecies | undefined,
@@ -101,7 +102,7 @@ export async function getAppointments(range: AppointmentRange): Promise<Appointm
   const appointments = await db.appointment.findMany({
     where: { date: { gte: new Date(`${range.from}T00:00:00.000Z`), lte: new Date(`${range.to}T00:00:00.000Z`) } },
     orderBy: { date: "asc" },
-    include: { animal: { select: { species: true } }, client: { select: { phone: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } },
+    include: { animal: { select: { species: true } }, client: { select: { phone: true, email: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } },
   });
 
   // Demandes annulées par expiration : la tâche planifiée l'écrit dans le

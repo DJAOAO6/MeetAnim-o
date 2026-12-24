@@ -9,7 +9,7 @@ import { animalSpeciesList, type AnimalSpecies } from "@/data/species";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 import { DurationInput } from "@/components/appointments/duration-input";
 import { ClientSearch } from "@/components/appointments/client-search";
-import { visitLines, type AppointmentDraft, type AppointmentPlace, type VisitLine } from "@/components/appointments/use-appointment-draft";
+import { servicePlaceAllowed, visitLines, type AppointmentDraft, type AppointmentPlace, type VisitLine } from "@/components/appointments/use-appointment-draft";
 import { chainVisitStarts, minutesToTime, timeToMinutes } from "@/lib/booking-validation";
 import { appointmentStatusLabels, type AppointmentStatus } from "@/data/appointments";
 import { initialsFor } from "@/lib/format";
@@ -339,13 +339,20 @@ const places: Array<{ value: AppointmentPlace; label: string; icon: typeof Build
   { value: "home", label: "Domicile", icon: House, dot: "bg-place-home" },
 ];
 
-export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode, onSelectPlace, onUpdate }: {
+export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode, services = [], onSelectPlace, onUpdate }: {
   draft: AppointmentDraft;
   cabinetAddress: string;
   practiceMode: PracticeMode;
+  /** Prestations du rendez-vous : elles disent où il peut avoir lieu. */
+  services?: ServiceSettings[];
   onSelectPlace: (place: AppointmentPlace) => void;
   onUpdate: (change: Partial<AppointmentDraft>) => void;
 }) {
+  const onlyHome = services.find((service) => service.homeEnabled && !service.cabinetEnabled);
+  const onlyCabinet = services.find((service) => service.cabinetEnabled && !service.homeEnabled);
+  const onlyPlace = onlyHome && draft.place === "home" && hasCabinet(practiceMode) ? `« ${onlyHome.name} » se fait seulement à domicile.`
+    : onlyCabinet && draft.place === "cabinet" && visitsHomes(practiceMode) ? `« ${onlyCabinet.name} » se fait seulement au cabinet.` : null;
+
   function applyAddress(result: GeocodedAddress) {
     onUpdate({ addressLine: streetLineOf(result), postalCode: result.postcode, city: result.city, latitude: result.latitude, longitude: result.longitude });
   }
@@ -364,13 +371,16 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
         {places.filter((place) => (place.value === "cabinet" ? hasCabinet(practiceMode) : visitsHomes(practiceMode))).map((place) => {
           const PlaceIcon = place.icon;
           const selected = draft.place === place.value;
+          // Un cheval ne se reçoit pas au cabinet : le bouton le dit au lieu de laisser se tromper.
+          const refused = !selected && services.some((service) => !servicePlaceAllowed(service, place.value));
           return (
             <button
               key={place.value}
               type="button"
               aria-pressed={selected}
+              disabled={refused}
               onClick={() => onSelectPlace(place.value)}
-              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium text-animeo-dark transition sm:justify-start ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"}`}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium text-animeo-dark transition disabled:cursor-not-allowed disabled:opacity-45 sm:justify-start ${selected ? "border-animeo bg-animeo-soft ring-1 ring-animeo" : "border-animeo-border bg-animeo-surface hover:border-animeo-border-strong"}`}
             >
               <PlaceIcon aria-hidden="true" className={`h-4 w-4 shrink-0 max-sm:hidden ${selected ? "text-animeo" : "text-animeo-muted"}`} strokeWidth={1.75} />
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${place.dot}`} />
@@ -379,6 +389,8 @@ export function AppointmentLocationSection({ draft, cabinetAddress, practiceMode
           );
         })}
       </div>
+
+      {onlyPlace ? <p className="mt-2 text-sm text-animeo-muted">{onlyPlace}</p> : null}
 
       {draft.place === "cabinet" ? (
         <p className="mt-3 flex items-start gap-2 text-sm text-animeo-muted">

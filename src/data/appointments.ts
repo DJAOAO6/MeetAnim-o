@@ -11,6 +11,8 @@ export type Appointment = {
   clientId?: string;
   clientName: string;
   clientPhone?: string;
+  /** La fiche du client a une adresse e-mail : on peut proposer de le prévenir. */
+  clientHasEmail?: boolean;
   animalId?: string;
   animalName: string;
   animalSpecies?: AnimalSpecies;

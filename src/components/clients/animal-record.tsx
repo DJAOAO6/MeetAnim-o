@@ -10,6 +10,7 @@ import { SessionDocuments, type DocumentsController } from "@/components/clients
 import { useMapLink } from "@/components/clients/use-map-link";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { deleteAnimalAction } from "@/lib/clients-actions";
 import { notify } from "@/lib/notify";
@@ -89,8 +90,11 @@ export function AnimalRecord({ animal, animals, clientId, mapHref: knownMapHref,
             </span>
           </button>
           <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePhoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <h2 id="animal-title" className="text-xl font-semibold text-animeo-dark">{animal.name}</h2>
+          <div className="group/copy min-w-0 flex-1">
+            <div className="flex items-center gap-1">
+              <h2 id="animal-title" className="min-w-0 text-xl font-semibold text-animeo-dark">{animal.name}</h2>
+              <CopyButton value={[animal.name, animal.species, animal.breed, ...facts].filter(Boolean).join(", ")} label={`les informations ${deNom(animal.name)}`} className="handheld:-my-2" />
+            </div>
             <p className="mt-0.5 text-sm text-animeo-muted">{[animal.species, animal.breed].filter(Boolean).join(" · ")}</p>
             {facts.length > 0 ? (
               <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-animeo-dark handheld:block">
@@ -118,10 +122,10 @@ export function AnimalRecord({ animal, animals, clientId, mapHref: knownMapHref,
         </div>
 
         <dl className="grid border-t border-animeo-border-soft sm:grid-cols-2 handheld:mx-4 handheld:block handheld:divide-y handheld:divide-animeo-border-soft">
-          <HealthField label="Antécédents" value={animal.history} />
-          <HealthField label="Pathologies, sensibilités" value={animal.conditions} />
-          <HealthField label="Traitements" value={animal.treatments} />
-          <HealthField label="Notes" value={animal.notes} highlight />
+          <HealthField label="Antécédents" copyLabel="les antécédents" value={animal.history} />
+          <HealthField label="Pathologies, sensibilités" copyLabel="les pathologies" value={animal.conditions} />
+          <HealthField label="Traitements" copyLabel="les traitements" value={animal.treatments} />
+          <HealthField label="Notes" copyLabel="les notes" value={animal.notes} highlight />
         </dl>
       </section>
 
@@ -179,12 +183,14 @@ export function AnimalRecord({ animal, animals, clientId, mapHref: knownMapHref,
   );
 }
 
-function HealthField({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
+function HealthField({ label, copyLabel, value, highlight = false }: { label: string; copyLabel: string; value: string; highlight?: boolean }) {
   const filled = value.trim() !== "";
   return (
-    <div className={`border-animeo-border-soft px-4 py-3 sm:px-5 max-sm:border-t max-sm:first:border-t-0 sm:[&:nth-child(n+3)]:border-t sm:odd:border-r handheld:flex handheld:flex-wrap handheld:items-baseline handheld:justify-between handheld:gap-x-4 handheld:border-x-0! handheld:px-0 ${highlight && filled ? "bg-animeo-warning-soft/60 handheld:-mx-2 handheld:rounded-lg handheld:px-2" : ""}`}>
+    <div className={`group/copy relative border-animeo-border-soft px-4 py-3 sm:px-5 max-sm:border-t max-sm:first:border-t-0 sm:[&:nth-child(n+3)]:border-t sm:odd:border-r handheld:flex handheld:flex-wrap handheld:items-baseline handheld:justify-between handheld:gap-x-4 handheld:border-x-0! handheld:px-0 ${highlight && filled ? "bg-animeo-warning-soft/60 handheld:-mx-2 handheld:rounded-lg handheld:px-2" : ""}`}>
       <dt className={`text-xs font-medium handheld:text-[15px] handheld:font-normal ${highlight && filled ? "text-animeo-warning" : "text-animeo-muted"}`}>{label}</dt>
-      <dd className={`mt-1 whitespace-pre-line text-sm handheld:mt-0 handheld:min-w-0 handheld:text-[15px] handheld:[overflow-wrap:anywhere] ${filled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{filled ? value : "Rien de noté"}</dd>
+      <dd className={`mt-1 whitespace-pre-line text-sm handheld:mt-0 handheld:min-w-0 handheld:text-[15px] handheld:[overflow-wrap:anywhere] ${filled ? "text-animeo-dark" : "text-animeo-subtle"}`}>{filled ? value : "Rien de noté"}
+        {filled ? <CopyButton value={value} label={copyLabel} className="absolute right-2 top-2 handheld:static handheld:-my-3 handheld:-mr-2.5 handheld:align-middle" /> : null}
+      </dd>
     </div>
   );
 }

@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { useHasMounted } from "@/components/ui/use-has-mounted";
 import type { Appointment } from "@/data/appointments";
 import type { Reminder } from "@/data/reminders";
-import { isSectorVisit } from "@/lib/agenda-aggregation";
 import { capitalizeFirst, deNom } from "@/lib/format";
 import { toTelHref } from "@/lib/phone";
 
@@ -67,11 +66,11 @@ const cityOf = (appointment: Appointment) => appointment.city || appointment.loc
 
 /**
  * La journée d'un coup d'œil, au doigt (lot 2, maquette validée) : la
- * prochaine visite avec de quoi y aller et appeler, les demandes à traiter,
- * la suite de la journée, puis les relances. Deux colonnes sur tablette. À la
+ * prochaine visite avec de quoi y aller et appeler, le planning du jour, puis
+ * les demandes à traiter et les relances, côte à côte sur tablette. À la
  * souris, les blocs de l'accueil le montrent déjà.
  */
-export function DashboardHandheldOverview({ reminders }: { /** null : module fermé, ou bloc masqué par le compte. */ reminders: Reminder[] | null }) {
+export function DashboardHandheldOverview({ reminders, planning }: { /** null : module fermé, ou bloc masqué par le compte. */ reminders: Reminder[] | null; /** Le planning du jour, le même qu'à l'ordinateur (demande de Loïc, 2026-12-24) ; null : bloc masqué. */ planning: ReactNode }) {
   const { appointments, saveAppointment, acceptRequest, openManager } = useAppointments();
   const [opened, setOpened] = useState<string | null>(null);
   const now = useNow();
@@ -80,9 +79,11 @@ export function DashboardHandheldOverview({ reminders }: { /** null : module fer
 
   const confirmed = now ? appointments.filter((item) => item.status === "confirmed" && item.date >= today).sort(byTime) : [];
   const next = confirmed.find((item) => item.date > today || minutesOf(item.start) + item.duration > nowMinutes);
-  const later = next?.date === today ? confirmed.filter((item) => item.date === today && item !== next && item.start >= next.start) : [];
   const pending = appointments.filter((item) => item.status === "pending").sort(byTime);
   const due = (reminders ?? []).filter((item) => item.status === "À relancer").sort((first, second) => first.dueDate.localeCompare(second.dueDate));
+  // Demandes sans relances : la carte prend la largeur et ses demandes se
+  // rangent côte à côte, au lieu de laisser un trou à côté d'elles.
+  const stacked = due.length === 0;
   const openedAppointment = opened ? appointments.find((item) => item.id === opened) : undefined;
 
   const when = !next ? "" : next.date > today
@@ -91,68 +92,37 @@ export function DashboardHandheldOverview({ reminders }: { /** null : module fer
   const telHref = next?.clientPhone ? toTelHref(next.clientPhone) : null;
 
   return (
-    <div className="mb-[var(--dashboard-gap)] mt-1 hidden grid-cols-1 items-start gap-3 handheld:grid md:grid-cols-2 md:gap-4" data-testid="dashboard-handheld">
-      <div className="contents md:grid md:grid-cols-1 md:gap-4">
-        <section aria-label="Prochain rendez-vous" className={cardClassName}>
-          {next ? (
-            <>
-              <button type="button" onClick={() => setOpened(next.id)} aria-label={`Voir le rendez-vous ${deNom(next.animalName)} à ${next.start}`} className="block w-full rounded-lg text-left">
-                <span className="block text-sm text-animeo-muted">Prochaine visite, {when}</span>
-                <span className="mt-1.5 flex items-baseline gap-3">
-                  <span className="text-[32px] font-semibold leading-none tabular-nums tracking-tight text-animeo-dark">{next.start}</span>
-                  <span className="min-w-0 truncate text-lg font-semibold text-animeo-dark">{nameOf(next)}</span>
-                </span>
-                <span className="mt-2 block text-[15px] text-animeo-muted [overflow-wrap:anywhere]">{next.clientName}, {next.mode === "home" ? `à domicile, ${cityOf(next)}` : "au cabinet"}</span>
-              </button>
-              <div className="mt-3.5 grid auto-cols-fr grid-flow-col gap-2">
-                {next.mode === "home"
-                  ? <a href={directionsHref(next)} target="_blank" rel="noopener noreferrer" className={primaryAction}><Navigation aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Itinéraire</a>
-                  : next.clientId ? <Link href={`/dashboard/clients/${next.clientId}`} className={primaryAction}><UserRound aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />{appointmentLabels.clientRecord}</Link> : null}
-                {telHref ? <a href={telHref} className={softAction}><Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />{appointmentLabels.call}</a> : null}
-              </div>
-            </>
-          ) : (
-            // La place est gardée avant montage : rien ne saute à l'arrivée de l'heure.
-            <p className={`text-[15px] text-animeo-muted ${now ? "" : "min-h-[8.5rem]"}`}>{now ? "Aucun rendez-vous à venir." : ""}</p>
-          )}
-        </section>
+    <div className={`mb-[var(--dashboard-gap)] mt-1 hidden grid-cols-1 gap-3 handheld:grid md:gap-4 ${stacked || pending.length === 0 ? "" : "md:grid-cols-2"}`} data-testid="dashboard-handheld">
+      <section aria-label="Prochain rendez-vous" className={`${cardClassName} col-span-full md:flex md:items-center md:justify-between md:gap-6 md:[&>div]:mt-0 md:[&>div]:w-80 md:[&>div]:shrink-0`}>
+        {next ? (
+          <>
+            <button type="button" onClick={() => setOpened(next.id)} aria-label={`Voir le rendez-vous ${deNom(next.animalName)} à ${next.start}`} className="block w-full min-w-0 rounded-lg text-left">
+              <span className="block text-sm text-animeo-muted">Prochaine visite, {when}</span>
+              <span className="mt-1.5 flex items-baseline gap-3">
+                <span className="text-[32px] font-semibold leading-none tabular-nums tracking-tight text-animeo-dark">{next.start}</span>
+                <span className="min-w-0 truncate text-lg font-semibold text-animeo-dark">{nameOf(next)}</span>
+              </span>
+              <span className="mt-2 block text-[15px] text-animeo-muted [overflow-wrap:anywhere]">{next.clientName}, {next.mode === "home" ? `à domicile, ${cityOf(next)}` : "au cabinet"}</span>
+            </button>
+            <div className="mt-3.5 grid auto-cols-fr grid-flow-col gap-2">
+              {next.mode === "home"
+                ? <a href={directionsHref(next)} target="_blank" rel="noopener noreferrer" className={primaryAction}><Navigation aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />Itinéraire</a>
+                : next.clientId ? <Link href={`/dashboard/clients/${next.clientId}`} className={primaryAction}><UserRound aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />{appointmentLabels.clientRecord}</Link> : null}
+              {telHref ? <a href={telHref} className={softAction}><Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />{appointmentLabels.call}</a> : null}
+            </div>
+          </>
+        ) : (
+          // La place est gardée avant montage : rien ne saute à l'arrivée de l'heure.
+          <p className={`text-[15px] text-animeo-muted ${now ? "" : "min-h-[8.5rem]"}`}>{now ? "Aucun rendez-vous à venir." : ""}</p>
+        )}
+      </section>
 
-        {later.length > 0 ? (
-          <Block title="Suite de la journée" className="max-md:order-3">
-            {later.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => setOpened(item.id)} aria-label={`Voir le rendez-vous ${deNom(item.animalName)} à ${item.start}`} className={rowClassName}>
-                  <span className="w-12 shrink-0 text-[15px] font-semibold tabular-nums text-animeo-dark">{item.start}</span>
-                  <span aria-hidden="true" className={`h-8 w-2 shrink-0 rounded-full ${isSectorVisit(item) ? "bg-place-sector-solid" : item.mode === "home" ? "bg-place-home-solid" : "bg-place-cabinet-solid"}`} />
-                  <RowText name={nameOf(item)} detail={item.mode === "home" ? `Domicile, ${cityOf(item)}` : "Cabinet"} />
-                </button>
-              </li>
-            ))}
-          </Block>
-        ) : null}
-
-        {due.length > 0 ? (
-          <Block
-            title="Relances à envoyer"
-            className="max-md:order-4"
-            action={due.length > 3 ? <Link href="/dashboard/rappels?filtre=a-relancer" className={headerLink}>Voir les {due.length}</Link> : null}
-          >
-            {due.slice(0, 3).map((reminder) => (
-              <li key={reminder.id}>
-                <Link href="/dashboard/rappels?filtre=a-relancer" className={rowClassName}>
-                  <span aria-hidden="true" className="h-8 w-2 shrink-0 rounded-full bg-animeo-border" />
-                  <RowText name={nameOf(reminder)} detail={`${reminder.clientName}${now ? `, ${relativeDayLabel(reminder.dueDate).toLocaleLowerCase("fr-FR")}` : ""}`} />
-                </Link>
-              </li>
-            ))}
-          </Block>
-        ) : null}
-      </div>
+      {planning ? <div className="col-span-full min-w-0">{planning}</div> : null}
 
       {pending.length > 0 ? (
         <Block
           title="Demandes à traiter"
-          className="max-md:order-2"
+          listClassName={stacked ? "md:grid md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] md:gap-x-6 md:divide-y-0" : ""}
           action={pending.length > 2 ? (
             <button type="button" onClick={() => openManager(undefined, { pendingOnly: true })} className={`${headerLink} ${pending.length === 3 ? "md:hidden" : ""}`}>Voir les {pending.length}</button>
           ) : null}
@@ -178,6 +148,23 @@ export function DashboardHandheldOverview({ reminders }: { /** null : module fer
         </Block>
       ) : null}
 
+      {due.length > 0 ? (
+        <Block
+          title="Relances à envoyer"
+          action={due.length > 3 ? <Link href="/dashboard/rappels?filtre=a-relancer" className={headerLink}>Voir les {due.length}</Link> : null}
+        >
+          {/* Tablette : cinq, à la hauteur des trois demandes voisines. */}
+          {due.slice(0, 5).map((reminder, index) => (
+            <li key={reminder.id} className={index > 2 ? "max-md:hidden" : ""}>
+              <Link href="/dashboard/rappels?filtre=a-relancer" className={rowClassName}>
+                <span aria-hidden="true" className="h-8 w-2 shrink-0 rounded-full bg-animeo-border" />
+                <RowText name={nameOf(reminder)} detail={`${reminder.clientName}${now ? `, ${relativeDayLabel(reminder.dueDate).toLocaleLowerCase("fr-FR")}` : ""}`} />
+              </Link>
+            </li>
+          ))}
+        </Block>
+      ) : null}
+
       {openedAppointment ? (
         <AgendaEventPopover key={openedAppointment.id} appointment={openedAppointment} anchorRect={new DOMRect()} onSave={saveAppointment} onClose={() => setOpened(null)} />
       ) : null}
@@ -194,14 +181,14 @@ const softAction = `${actionClassName} bg-[var(--theme-sidebar-active-bg)] text-
 const headerLink = "-my-2 -mr-2 flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-[var(--theme-sidebar-active-text)]";
 const rowClassName = "flex min-h-[60px] w-full items-center gap-3 text-left active:bg-animeo-bg";
 
-function Block({ title, action, className = "", children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
+function Block({ title, action, listClassName = "", children }: { title: string; action?: ReactNode; listClassName?: string; children: ReactNode }) {
   return (
-    <section className={`${cardClassName} pb-1.5 ${className}`}>
+    <section className={`${cardClassName} pb-1.5`}>
       <div className="flex min-h-7 items-center justify-between gap-3 pb-3">
         <h2 className="text-base font-semibold text-animeo-dark">{title}</h2>
         {action}
       </div>
-      <ul className="divide-y divide-animeo-border-soft border-t border-animeo-border-soft">{children}</ul>
+      <ul className={`divide-y divide-animeo-border-soft border-t border-animeo-border-soft ${listClassName}`}>{children}</ul>
     </section>
   );
 }

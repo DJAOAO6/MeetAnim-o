@@ -51,14 +51,15 @@ export type Animal = {
   conditions: string;
   treatments: string;
   notes: string;
-  reminder: {
-    label: string;
-    date: string;
-  };
+  /** Rappels encore à faire, du plus proche au plus lointain. */
+  reminders: AnimalReminder[];
   consultations: Consultation[];
   /** Lieu où vit l'animal s'il ne vit pas chez son propriétaire (phase 8.9). */
   place: AnimalPlaceRef | null;
 };
+
+/** Un rappel programmé, pas encore envoyé (dueDate : AAAA-MM-JJ). */
+export type AnimalReminder = { dueDate: string; note: string };
 
 export type Client = {
   id: string;

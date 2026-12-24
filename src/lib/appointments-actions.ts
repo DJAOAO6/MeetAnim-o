@@ -100,8 +100,12 @@ function toDate(dateId: string): Date {
  * (ex. confirmed → completed) n'envoie rien : il n'existe pas de gabarit
  * dédié pour ce cas, et "Consultation réalisée" n'est pas un événement dont
  * le client a besoin d'être notifié par email.
+ *
+ * Un rendez-vous confirmé qu'on déplace n'écrit au client que si le
+ * professionnel l'a demandé (notifyMove). Une demande en attente, elle,
+ * envoie toujours le nouvel horaire proposé.
  */
-async function notifyAppointmentChange(db: ScopedPrismaClient, clientId: string | null, previousStatus: AppointmentStatus, nextStatus: AppointmentStatus, dateOrTimeChanged: boolean, snapshot: AppointmentEmailSnapshot, placeChanged = false): Promise<void> {
+async function notifyAppointmentChange(db: ScopedPrismaClient, clientId: string | null, previousStatus: AppointmentStatus, nextStatus: AppointmentStatus, dateOrTimeChanged: boolean, snapshot: AppointmentEmailSnapshot, { placeChanged = false, notifyMove = false }: { placeChanged?: boolean; notifyMove?: boolean } = {}): Promise<void> {
   if (previousStatus === "pending" && nextStatus === "confirmed") {
     await notifyAppointmentConfirmed(db, clientId, snapshot);
   } else if (previousStatus === "pending" && nextStatus === "cancelled") {
@@ -109,7 +113,7 @@ async function notifyAppointmentChange(db: ScopedPrismaClient, clientId: string 
   } else if (previousStatus === "confirmed" && nextStatus === "cancelled") {
     await notifyAppointmentCancelled(db, clientId, snapshot);
   } else if (previousStatus === nextStatus && nextStatus !== "cancelled" && dateOrTimeChanged) {
-    await notifyAppointmentRescheduled(db, clientId, snapshot);
+    if (previousStatus === "pending" || notifyMove) await notifyAppointmentRescheduled(db, clientId, snapshot);
   } else if (previousStatus === nextStatus && nextStatus === "confirmed" && placeChanged) {
     await notifyAppointmentPlaceChanged(db, clientId, snapshot);
   }
@@ -411,6 +415,8 @@ export type SaveAppointmentInput = {
    * quitte sa visite et se vérifie comme un rendez-vous seul.
    */
   detachFromVisit?: boolean;
+  /** Déplacé : prévenir le client par e-mail. Absent : aucun e-mail de déplacement. */
+  notifyMove?: boolean;
 };
 
 export type AppointmentActionResult =
@@ -498,7 +504,7 @@ export async function saveAppointmentAction(input: SaveAppointmentInput): Promis
     row = await db.$transaction(async (tx) => {
       await lockDay(tx, organizationIdOf(db), input.date);
       if (await appointmentConflictIn(tx, input.date, input.start, input.duration, input.mode, buffers, input.id, visitGroupId)) return null;
-      const include = { animal: { select: { species: true } }, client: { select: { phone: true } } } as const;
+      const include = { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } as const;
       const written = input.id
         ? await tx.appointment.update({ where: { id: input.id }, data, include })
         : await tx.appointment.create({ data, include });
@@ -541,7 +547,7 @@ export async function saveAppointmentAction(input: SaveAppointmentInput): Promis
     // (recette du 2026-12-15, QA-03).
     const placeChanged = existing.mode !== row.mode || (row.mode === "DOMICILE" && existing.location.trim() !== row.location.trim());
     const snapshot: AppointmentEmailSnapshot = { id: row.id, date: toAppointment(row).date, start: row.start, duration: row.duration, mode: modeLabel[row.mode], location: row.location, animalName: row.animalName, serviceName: row.serviceName };
-    await notifyAppointmentChange(db, existing.clientId, previousStatus, input.status, dateOrTimeChanged, snapshot, placeChanged);
+    await notifyAppointmentChange(db, existing.clientId, previousStatus, input.status, dateOrTimeChanged, snapshot, { placeChanged, notifyMove: input.notifyMove === true });
   }
 
   // Diffusion vers les calendriers externes connectés, après coup (jamais
@@ -623,7 +629,7 @@ export async function saveAppointmentsBatchAction(input: SaveVisitInput): Promis
 
   const geoFields = input.mode === "home" ? sanitizeGeoFields(input) : {};
   const buffers = await getAvailability(db);
-  const include = { animal: { select: { species: true } }, client: { select: { phone: true } } } as const;
+  const include = { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } as const;
   let rows;
   try {
     rows = await db.$transaction(async (tx) => {
@@ -691,7 +697,7 @@ async function visitMembers(db: ScopedPrismaClient, visitGroupId: string) {
   return db.appointment.findMany({
     where: { visitGroupId, status: { not: "CANCELLED" } },
     orderBy: [{ date: "asc" }, { start: "asc" }],
-    include: { animal: { select: { species: true } }, client: { select: { phone: true } } },
+    include: { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } },
   });
 }
 
@@ -753,7 +759,7 @@ export async function confirmRequestSlotAction(appointmentId: string, optionId: 
   if (await hasConflict(db, dateId, option.start, request.duration, request.mode, appointmentId)) return { ok: false, error: taken };
 
   const buffers = await getAvailability(db);
-  const include = { animal: { select: { species: true } }, client: { select: { phone: true } } } as const;
+  const include = { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } as const;
   let row;
   try {
     row = await db.$transaction(async (tx) => {
@@ -787,7 +793,7 @@ export type VisitActionResult = { ok: true; appointments: Appointment[] } | { ok
  * dans le même ordre, à partir de la nouvelle heure. Tout ou rien, sous le
  * verrou de la journée ; un seul e-mail au client pour la visite.
  */
-export async function moveVisitAction(visitGroupId: string, date: string, start: string): Promise<VisitActionResult> {
+export async function moveVisitAction(visitGroupId: string, date: string, start: string, notifyClient = false): Promise<VisitActionResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Session expirée, merci de vous reconnecter." };
   const db = await currentDb();
@@ -807,7 +813,7 @@ export async function moveVisitAction(visitGroupId: string, date: string, start:
   }
 
   const buffers = await getAvailability(db);
-  const include = { animal: { select: { species: true } }, client: { select: { phone: true } } } as const;
+  const include = { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } as const;
   let result;
   try {
     result = await db.$transaction(async (tx) => {
@@ -840,7 +846,7 @@ export async function moveVisitAction(visitGroupId: string, date: string, start:
 
   const moved = members[0].date.toISOString().slice(0, 10) !== date || members[0].start !== planned[0].start;
   const status = statusLabel[members[0].status];
-  if (moved) await notifyAppointmentChange(db, members[0].clientId, status, status, true, visitEmailSnapshot(result.updated));
+  if (moved) await notifyAppointmentChange(db, members[0].clientId, status, status, true, visitEmailSnapshot(result.updated), { notifyMove: notifyClient === true });
   const updated = result.updated;
   after(async () => {
     for (const row of updated) await syncAppointmentToCalendars(row.organizationId, row.id, "upsert").catch(() => {});
@@ -864,7 +870,7 @@ export async function cancelVisitAction(visitGroupId: string): Promise<VisitActi
   revalidatePath("/dashboard");
 
   await notifyAppointmentChange(db, members[0].clientId, statusLabel[members[0].status], "cancelled", false, visitEmailSnapshot(members));
-  const rows = await db.appointment.findMany({ where: { id: { in: members.map((member) => member.id) } }, orderBy: { start: "asc" }, include: { animal: { select: { species: true } }, client: { select: { phone: true } } } });
+  const rows = await db.appointment.findMany({ where: { id: { in: members.map((member) => member.id) } }, orderBy: { start: "asc" }, include: { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } });
   after(async () => {
     for (const row of rows) await syncAppointmentToCalendars(row.organizationId, row.id, "cancel").catch(() => {});
   });
@@ -900,7 +906,7 @@ export async function updateAppointmentStatusAction(id: string, status: Appointm
     return { ok: false, error: "Impossible : un autre rendez-vous occupe déjà ce créneau." };
   }
 
-  const include = { animal: { select: { species: true } }, client: { select: { phone: true } } } as const;
+  const include = { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } as const;
   if (current.status === "PENDING") {
     const options = await db.appointmentSlotOption.count({ where: { appointmentId: id } });
     // Plusieurs horaires proposés : « accepter » ne dit pas lequel.
@@ -976,7 +982,7 @@ export async function completeAppointmentAction(id: string): Promise<CompleteApp
   if (!(await markAppointmentCompleted(db, id))) {
     return { ok: false, error: "Ce rendez-vous ne peut plus être marqué comme réalisé." };
   }
-  const row = await db.appointment.findUniqueOrThrow({ where: { id }, include: { animal: { select: { species: true } }, client: { select: { phone: true } } } });
+  const row = await db.appointment.findUniqueOrThrow({ where: { id }, include: { animal: { select: { species: true } }, client: { select: { phone: true, email: true } } } });
   await logAudit({ userId: user.id, action: "APPOINTMENT_STATUS_CHANGED", entityType: "Appointment", entityId: id, metadata: { status: "completed" } });
 
   revalidatePath("/dashboard");
@@ -1767,7 +1773,7 @@ export async function attachRequestToClientAction(appointmentId: string, clientI
   if (!merge) return { ok: false, error: "Fiche introuvable." };
   await logAudit({ userId: user.id, action: "CLIENT_UPDATED", entityType: "Client", entityId: clientId, metadata: { merged: true, removedClientId: removedId, fromRequest: appointmentId } });
   await logAudit({ userId: user.id, action: "CLIENT_DELETED", entityType: "Client", entityId: removedId, metadata: { mergedInto: clientId } });
-  const rows = await db.appointment.findMany({ where: { id: { in: moved.map((row) => row.id) } }, include: { animal: { select: { species: true } }, client: { select: { phone: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } } });
+  const rows = await db.appointment.findMany({ where: { id: { in: moved.map((row) => row.id) } }, include: { animal: { select: { species: true } }, client: { select: { phone: true, email: true } }, slotOptions: { select: { id: true, date: true, start: true, rank: true } } } });
   revalidatePath("/dashboard/clients");
   return { ok: true, appointments: await withSectorVisits(db, rows.map(toAppointment)) };
 }

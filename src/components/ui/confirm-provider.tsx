@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { ChoiceModal, type Choice } from "@/components/ui/choice-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 export type ConfirmOptions = {
@@ -13,6 +14,17 @@ export type ConfirmOptions = {
 };
 
 type ConfirmRequest = ConfirmOptions & { resolve: (confirmed: boolean) => void };
+
+export type ChooseOptions = {
+  title: string;
+  message: string;
+  /** La première est le choix par défaut. */
+  choices: Array<Pick<Choice, "label" | "tone"> & { value: string }>;
+};
+
+type ChooseRequest = ChooseOptions & { resolve: (value: string | null) => void };
+
+const ChooseContext = createContext<((options: ChooseOptions) => Promise<string | null>) | null>(null);
 
 const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boolean>) | null>(null);
 
@@ -32,6 +44,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     setRequest({ ...options, resolve });
   }), []);
 
+  const [question, setQuestion] = useState<ChooseRequest | null>(null);
+  const choose = useCallback((options: ChooseOptions) => new Promise<string | null>((resolve) => {
+    setQuestion({ ...options, resolve });
+  }), []);
+
+  function answer(value: string | null) {
+    question?.resolve(value);
+    setQuestion(null);
+  }
+
   function settle(confirmed: boolean) {
     request?.resolve(confirmed);
     setRequest(null);
@@ -39,7 +61,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   return (
     <ConfirmContext.Provider value={confirm}>
-      {children}
+      <ChooseContext.Provider value={choose}>{children}</ChooseContext.Provider>
       {request ? (
         <ConfirmModal
           title={request.title}
@@ -51,6 +73,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           onClose={() => settle(false)}
         />
       ) : null}
+      {question ? (
+        <ChoiceModal
+          title={question.title}
+          message={question.message}
+          choices={question.choices.map(({ value, label, tone }) => ({ label, tone, onSelect: () => answer(value) }))}
+          onClose={() => answer(null)}
+        />
+      ) : null}
     </ConfirmContext.Provider>
   );
 }
@@ -59,4 +89,11 @@ export function useConfirm() {
   const confirm = useContext(ConfirmContext);
   if (!confirm) throw new Error("useConfirm doit être utilisé sous ConfirmProvider.");
   return confirm;
+}
+
+/** Une question à plusieurs réponses ; null si on referme sans choisir. */
+export function useChoose() {
+  const choose = useContext(ChooseContext);
+  if (!choose) throw new Error("useChoose doit être utilisé sous ConfirmProvider.");
+  return choose;
 }

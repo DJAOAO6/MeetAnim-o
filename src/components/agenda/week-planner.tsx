@@ -1,6 +1,5 @@
 "use client";
 
-import { moveConfirmCopy } from "@/components/appointments/appointment-labels";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AgendaEventPopover } from "@/components/agenda/agenda-event-popover";
 import { SlotSelectionLayer } from "@/components/agenda/slot-selection-layer";
@@ -12,13 +11,14 @@ import { SpeciesGlyph } from "@/components/ui/species-avatar";
 import { ArrowLeftRight, Ban, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Home, MapPin, PawPrint, X } from "lucide-react";
 import { computeClosedRanges, getDayAvailability, isOpenAt } from "@/lib/availability";
 import { chainVisitStarts, conflictsWith } from "@/lib/booking-validation";
-import { ChoiceModal } from "@/components/appointments/visit-dialogs";
+import { ChoiceModal } from "@/components/ui/choice-modal";
+import { useMoveQuestion } from "@/components/appointments/use-move-question";
 import { checkGeographicWarningAction } from "@/lib/appointments-actions";
 import { computeEventColumns } from "@/lib/event-layout";
 import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import type { AvailabilitySettings } from "@/data/settings";
-import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, pixelsPerMinute, type AgendaDisplay } from "@/lib/agenda-display";
+import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, gridCellMinutes, pixelsPerMinute, type AgendaDisplay } from "@/lib/agenda-display";
 import { deNom } from "@/lib/format";
 import { useHandheld } from "@/components/ui/use-handheld";
 import { usePeriodSwipe } from "@/components/agenda/use-period-swipe";
@@ -240,6 +240,7 @@ type DragState =
 
 export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour, onSelectBlockedSlot, onSelectSlot, onClearSlot, activeSlot = null, appointmentEvents = [], tourEvents = [], blockedEvents = [], display = DEFAULT_AGENDA_DISPLAY, onShiftDay, onSwipePeriod, highlightedAppointmentId = null, focusHighlighted = false, onSelectAppointment }: WeekPlannerProps) {
   const { appointments, saveAppointment, moveVisit } = useAppointments();
+  const { askMove, askNotify } = useMoveQuestion();
   const confirm = useConfirm();
   // Déplacement d'un rendez-vous d'une visite (chantier C6) : en attente du choix « toute la visite » ou « seulement lui ».
   const [pendingVisitMove, setPendingVisitMove] = useState<{ appointmentId: string; day: number; startMinutes: number } | null>(null);
@@ -360,7 +361,7 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
     const current = now ?? new Date();
     const nowMinutes = current.getHours() * 60 + current.getMinutes();
     const minutes = today >= 0 && nowMinutes >= startHour * 60 && nowMinutes < endHour * 60
-      ? Math.floor(nowMinutes / cursorStep) * cursorStep
+      ? startHour * 60 + Math.floor((nowMinutes - startHour * 60) / cursorStep) * cursorStep
       : startHour * 60;
     return { day: Math.max(0, today), minutes };
   }
@@ -704,15 +705,11 @@ export function WeekPlanner({ dates, availability, onPendingAction, onSelectTour
       const label = dragDateFormatter.format(targetDate);
       // Un rendez-vous ne change jamais d'horaire sur un simple lâcher :
       // un glissement involontaire déplacerait le rendez-vous d'un client.
-      const moveConfirmed = await confirm({
-        ...moveConfirmCopy(original.status),
-        message: `${original.animalName} (${original.clientName})
+      const move = await askMove(original, `${original.animalName} (${original.clientName})
 Du ${dayLabel(original.date)} à ${original.start}
-Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
-        destructive: false,
-      });
-      if (!moveConfirmed) return;
-      const result = await saveAppointment({ ...original, date: dateIdOf(targetDate), start: targetStart });
+Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`);
+      if (!move) return;
+      const result = await saveAppointment({ ...original, date: dateIdOf(targetDate), start: targetStart, notifyMove: move.notify });
       if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
       // Le bloc se déplace visuellement, mais confirmer le jour/heure exact
       // en texte reste utile — un agenda chargé rend le nouvel emplacement
@@ -780,13 +777,17 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
       const members = visitOf(original);
       const offset = toMinutes(original.start) - toMinutes(members[0].start);
       const visitStart = minutesToTime(pending.startMinutes - offset);
-      const result = await moveVisit(original.visitGroupId, targetDateId, visitStart);
+      const notifyClient = await askNotify(original, `La visite (${members.map((member) => member.animalName).join(", ")}) passe au ${when} à ${visitStart}.`);
+      if (notifyClient === null) return;
+      const result = await moveVisit(original.visitGroupId, targetDateId, visitStart, notifyClient);
       if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
       notify.success(`Visite déplacée au ${when} à ${visitStart} (${members.map((member) => member.animalName).join(", ")}).`);
       return;
     }
     const targetStart = minutesToTime(pending.startMinutes);
-    const result = await saveAppointment({ ...original, date: targetDateId, start: targetStart, detachFromVisit: true });
+    const notifyClient = await askNotify(original, `Le rendez-vous ${deNom(original.animalName)} passe au ${when} à ${targetStart}.`);
+    if (notifyClient === null) return;
+    const result = await saveAppointment({ ...original, date: targetDateId, start: targetStart, detachFromVisit: true, notifyMove: notifyClient });
     if (!result.ok) { notify.error(result.error ?? "Une erreur est survenue."); return; }
     notify.success(`Rendez-vous ${deNom(original.animalName)} déplacé au ${when} à ${targetStart}, hors de la visite.`);
   }
@@ -884,6 +885,7 @@ Au ${label.charAt(0).toLowerCase()}${label.slice(1)} à ${targetStart}`,
                 endHour={endHour}
                 plannerHeight={plannerHeight}
                 pxPerMinute={pxPerMinute}
+                slotMinutes={display.slotMinutes}
                 nowMinutes={now && dates.some(isReferenceDay) ? now.getHours() * 60 + now.getMinutes() : null}
               />
               {dates.map((date, dayIndex) => (
@@ -1085,13 +1087,15 @@ function DayStrip({ date, onShift }: { date: Date; onShift: (delta: number) => v
 }
 
 /** Heures de la grille : une étiquette par heure, de la première à la dernière. */
-function timeLabels(startHour: number, endHour: number): number[] {
+function timeLabels(startHour: number, endHour: number, cellMinutes: number): number[] {
   const labels: number[] = [];
-  for (let hour = startHour; hour <= endHour; hour += 1) labels.push(hour * 60);
-  return labels;
+  for (let minutes = startHour * 60; minutes < endHour * 60; minutes += cellMinutes) labels.push(minutes);
+  // La fin de journée, sans écraser une étiquette trop proche d'elle.
+  if (labels.length > 1 && endHour * 60 - labels[labels.length - 1] < 20) labels.pop();
+  return [...labels, endHour * 60];
 }
 
-function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes }: { startHour: number; endHour: number; plannerHeight: number; pxPerMinute: number; nowMinutes: number | null }) {
+function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, slotMinutes, nowMinutes }: { startHour: number; endHour: number; plannerHeight: number; pxPerMinute: number; slotMinutes: number; nowMinutes: number | null }) {
   const showNow = nowMinutes !== null && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60;
   // sticky : sur les petites largeurs, le planning peut défiler
   // horizontalement — l'axe horaire doit rester lisible en permanence
@@ -1106,7 +1110,7 @@ function TimeColumn({ startHour, endHour, plannerHeight, pxPerMinute, nowMinutes
       {/* Centrée sur sa ligne, sauf la première (sous la ligne) et la
           dernière (au-dessus) : aucune ne dépasse de la grille, ni ne passe
           sous l'en-tête des jours. */}
-      {timeLabels(startHour, endHour).map((minutes, index, all) => (
+      {timeLabels(startHour, endHour, gridCellMinutes(slotMinutes)).map((minutes, index, all) => (
         <span
           key={minutes}
           className={`absolute right-3 max-sm:right-1 text-xs font-medium tabular-nums text-animeo-muted ${index === 0 ? "translate-y-0.5" : index === all.length - 1 ? "-translate-y-[calc(100%+2px)]" : "-translate-y-1/2"}`}
@@ -1197,6 +1201,8 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
     [startHour, endHour, slotInterval, dayEvents],
   );
   const closedAt = useMemo(() => closedAtFor(dayAvailability), [dayAvailability]);
+  const dayMinutes = (endHour - startHour) * 60;
+  const cellMinutes = gridCellMinutes(slotMinutes);
   const nowMinutes = now ? now.getHours() * 60 + now.getMinutes() : -1;
   const showTimeLine = now !== null && isReferenceDay(date) && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60;
 
@@ -1205,11 +1211,18 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
       className="swipe-follow relative"
       style={{ height: plannerHeight }}
     >
-      {/* Une case arrondie par heure, sur le fond de la page.
+      {/* Une case arrondie par heure (ou par intervalle, s'il ne tombe pas
+          juste dans l'heure), sur le fond de la page, et une ligne fine à
+          chaque intervalle choisi dans « Affichage » : elle avait disparu
+          avec les cases arrondies (retour de Loïc, 2026-12-24).
           Décor seulement, l'appui passe à la couche de sélection. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {Array.from({ length: Math.max(0, endHour - startHour) }, (_, index) => (
-          <div key={index} className="absolute inset-x-px rounded-[10px] bg-animeo-surface sm:inset-x-0.5" style={{ top: index * pxPerMinute * 60 + 2, height: pxPerMinute * 60 - 4 }} />
+        {Array.from({ length: Math.max(0, Math.ceil(dayMinutes / cellMinutes)) }, (_, index) => (
+          <div key={index} className="absolute inset-x-px overflow-hidden rounded-[10px] bg-animeo-surface sm:inset-x-0.5" style={{ top: index * pxPerMinute * cellMinutes + 2, height: pxPerMinute * Math.min(cellMinutes, dayMinutes - index * cellMinutes) - 4 }} />
+        ))}
+        {Array.from({ length: Math.max(0, Math.ceil(dayMinutes / slotMinutes) - 1) }, (_, index) => (index + 1) * slotMinutes).filter((minutes) => minutes % cellMinutes !== 0).map((minutes) => (
+          // z-[2] : au-dessus du voile des heures fermées, sous les rendez-vous.
+          <div key={minutes} data-testid="agenda-slot-line" className={`absolute inset-x-1.5 z-[2] border-t ${minutes % 30 === 0 ? "border-animeo-border" : "border-dashed border-animeo-border"}`} style={{ top: minutes * pxPerMinute }} />
         ))}
       </div>
       {showTimeLine ? (

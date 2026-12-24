@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { useCurrentUser } from "@/components/auth/current-user-provider";
 import { Card } from "@/components/ui/card";
@@ -138,10 +139,11 @@ export function DashboardStats({ firstVisits }: { /** Voir firstVisitsSince : m�
     // Une seule bande : ces chiffres se lisent ensemble, d'un balayage. Les
     // filets entre cellules viennent du fond de la grille (gap-px).
     <Card className="h-full overflow-hidden p-0">
-      <dl className={`grid grid-cols-2 gap-px bg-animeo-border-soft sm:grid-cols-3 ${cards.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+      <dl className={`grid grid-cols-2 gap-px bg-animeo-border-soft ${cards.length === 5 ? "sm:grid-cols-6 xl:grid-cols-5" : "sm:grid-cols-4"}`}>
         {cards.map((card, index) => (
-          // Cinq chiffres sur deux colonnes (téléphone) : le dernier prend la largeur.
-          <KpiCell key={card.label} {...card} wide={cards.length === 5 && index === 4} />
+          // Cinq chiffres sur deux colonnes (téléphone) : le dernier prend la
+          // largeur. Sur tablette, trois puis deux : aucune case vide.
+          <KpiCell key={card.label} {...card} wide={cards.length === 5 && index === 4} className={cards.length < 5 ? "" : index < 3 ? "sm:col-span-2 xl:col-span-1" : "sm:col-span-3 xl:col-span-1"} />
         ))}
       </dl>
     </Card>
@@ -152,10 +154,10 @@ export function DashboardStats({ firstVisits }: { /** Voir firstVisitsSince : m�
  * Cellule à structure **fixe** : libellé sur une ligne, chiffre et courbe,
  * détail, puis comparaison. Les chiffres tombent tous à la même hauteur.
  */
-function KpiCell({ label, value, detail, icon, spark, comparison, wide }: Kpi & { wide: boolean }) {
+function KpiCell({ label, value, detail, icon, spark, comparison, wide, className }: Kpi & { wide: boolean; className: string }) {
   const up = comparison !== null && comparison.delta > 0;
   return (
-    <div data-testid="kpi-card" className={`flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-3 sm:py-4 ${wide ? "max-sm:col-span-2" : ""}`}>
+    <div data-testid="kpi-card" className={`flex flex-col bg-animeo-surface px-[var(--dashboard-card-padding)] py-3 sm:py-4 ${wide ? "max-sm:col-span-2" : ""} ${className}`}>
       <dt className="flex items-center gap-1.5 text-xs font-bold text-animeo-muted sm:text-sm">
         {/* Cinq colonnes sur un petit écran d'ordinateur : le libellé entier passe avant l'icône. */}
         <Icon name={icon} className="h-4 w-4 shrink-0 xl:max-[1400px]:hidden" />
@@ -173,7 +175,8 @@ function KpiCell({ label, value, detail, icon, spark, comparison, wide }: Kpi & 
             data-trend={up ? "up" : comparison.delta < 0 ? "down" : "equal"}
             className={`inline-flex max-w-full items-start gap-1 rounded-xl px-2 py-0.5 text-xs font-medium tabular-nums ${up ? "bg-animeo-positive-soft text-animeo-positive" : "bg-animeo-bg text-animeo-muted"}`}
           >
-            {up ? <span aria-hidden="true">↗</span> : comparison.delta < 0 ? <span aria-hidden="true">↘</span> : null}
+            {/* Icônes et non caractères « ↗ » : l'iPad les dessine en émojis. */}
+            {up ? <ArrowUpRight aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : comparison.delta < 0 ? <ArrowDownRight aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : null}
             <span className="min-w-0">{comparison.text}</span>
           </span>
         </dd>

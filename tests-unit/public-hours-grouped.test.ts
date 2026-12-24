@@ -31,22 +31,22 @@ test("tout fermé : aucune ligne", () => {
 const slot = (start: string, end: string, cabinet: boolean, home: boolean) => ({ id: `${start}-${cabinet}`, start, end, cabinet, home });
 const days = (slots: (index: number) => ReturnType<typeof slot>[]) => ({ days: DAYS.map((label, index) => ({ id: label, label, enabled: slots(index).length > 0, slots: slots(index) })) });
 
-test("horaires différents au cabinet et à domicile : deux listes titrées, sans doublon", () => {
+test("horaires différents au cabinet et à domicile : deux listes avec leur lieu, sans doublon", () => {
   const rows = formatPublicOpeningHours(days((index) => index === 6 ? [] : [
     index === 5 ? slot("09:00", "16:00", false, true) : slot("08:00", "19:00", false, true),
     ...(index === 0 ? [] : [slot("10:00", "19:00", true, false)]),
   ]));
   assert.equal(rows[1].hours, "08:00 – 19:00", "les plages qui se chevauchent ne font qu'une");
   assert.deepEqual(openingHoursByPlace(rows), [
-    { title: "Consultations au cabinet", rows: [{ days: "Mardi au samedi", hours: "10 h – 19 h" }] },
-    { title: "Consultations à domicile", rows: [{ days: "Lundi au vendredi", hours: "8 h – 19 h" }, { days: "Samedi", hours: "9 h – 16 h" }] },
+    { places: ["cabinet"], rows: [{ days: "Mardi au samedi", hours: "10 h – 19 h" }] },
+    { places: ["home"], rows: [{ days: "Lundi au vendredi", hours: "8 h – 19 h" }, { days: "Samedi", hours: "9 h – 16 h" }] },
   ]);
 });
 
-test("mêmes horaires partout, ou un seul lieu proposé : une liste sans titre", () => {
+test("mêmes horaires partout, ou un seul lieu proposé : une seule liste, avec ses lieux", () => {
   const both = days((index) => index > 4 ? [] : [slot("09:00", "12:00", true, true), slot("14:00", "18:00", true, true)]);
-  const expected = [{ title: null, rows: [{ days: "Lundi au vendredi", hours: "9 h – 12 h, 14 h – 18 h" }] }];
-  assert.deepEqual(openingHoursByPlace(formatPublicOpeningHours(both)), expected);
+  const rows = [{ days: "Lundi au vendredi", hours: "9 h – 12 h, 14 h – 18 h" }];
+  assert.deepEqual(openingHoursByPlace(formatPublicOpeningHours(both)), [{ places: ["cabinet", "home"], rows }]);
   const mixed = days((index) => index > 4 ? [] : [slot("08:00", "19:00", false, true), slot("09:00", "12:00", true, false), slot("14:00", "18:00", true, false)]);
-  assert.deepEqual(openingHoursByPlace(formatPublicOpeningHours(mixed, { cabinet: true, home: false })), expected, "le domicile fermé ne compte pas");
+  assert.deepEqual(openingHoursByPlace(formatPublicOpeningHours(mixed, { cabinet: true, home: false })), [{ places: ["cabinet"], rows }], "le domicile fermé ne compte pas");
 });

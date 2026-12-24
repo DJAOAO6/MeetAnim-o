@@ -47,6 +47,11 @@ type ModalProps = {
    */
   fill?: boolean;
   /**
+   * Tablette : hauteur fixe. Pour une fenêtre dont le contenu change pendant
+   * la saisie : sa barre d'actions ne bouge plus.
+   */
+  steady?: boolean;
+  /**
    * Le contenu gère lui-même ses marges et son défilement (fenêtre de
    * gestion des rendez-vous : barre de filtres fixe, liste et fiche qui
    * défilent chacune de leur côté, à toutes les largeurs).
@@ -93,7 +98,9 @@ const sizeClassName: Record<ModalSize, string> = {
  * téléphone une boîte centrée pensée pour un écran large — actions en bas
  * hors de portée du pouce, contenu comprimé, parfois tronqué.
  *
- * Sur écran large, la modale reste centrée. Sur téléphone elle devient une
+ * Sur écran large, la modale reste centrée. Sur tablette, elle est accrochée
+ * en haut : centrée, elle remontait et redescendait à chaque champ qui
+ * apparaissait. Sur téléphone elle devient une
  * feuille ancrée en bas (ou plein écran pour les interfaces denses), avec
  * un en-tête et une barre d'actions fixes, et seul le contenu qui défile :
  * le bouton principal reste toujours visible, même clavier ouvert.
@@ -102,7 +109,7 @@ const sizeClassName: Record<ModalSize, string> = {
  * fermeture par Échap, blocage du défilement de la page derrière, liaison
  * aria du titre et de la description.
  */
-export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, bare = false, headerActionOnPhone = "below", onSubmit, aside, children }: ModalProps) {
+export function Modal({ title, description, onClose, size = "md", mobile, footer, summary, headerAction, meta, fill = false, steady = false, bare = false, headerActionOnPhone = "below", onSubmit, aside, children }: ModalProps) {
   // Croix, Échap et clic sur le fond : la fenêtre s'efface avant de partir.
   const { closing, close } = useClosingTransition(onClose);
   const dialogRef = useModalFocusTrap<HTMLElement>(close);
@@ -125,7 +132,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
     <OverlayPortal>
       <div
         data-closing={closing || undefined}
-        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-veil/60 ${isSheet ? "items-end sm:items-center" : "items-stretch sm:items-center"} justify-center sm:p-4`}
+        className={`anim-veil fixed inset-0 z-[70] flex bg-animeo-veil/60 ${isSheet ? "items-end sm:items-center" : `items-stretch sm:items-center ${size === "manager" ? "" : "handheld:sm:items-start! handheld:sm:pt-[5dvh]!"}`} justify-center sm:p-4`}
         role="presentation"
         onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
       >
@@ -143,7 +150,7 @@ export function Modal({ title, description, onClose, size = "md", mobile, footer
                 // Hauteur fixe dès 640 px (gestion des rendez-vous) : sans
                 // « h-auto », qui l'emportait et laissait la liste agrandir la fenêtre.
                 ? "h-[100dvh] rounded-none sm:h-[min(836px,calc(100dvh-32px))] sm:rounded-xl"
-                : "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl"
+                : `h-[100dvh] rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-xl ${steady ? "handheld:sm:h-[90dvh]!" : ""}`
           } ${fill && size !== "manager" ? "lg:h-[90dvh]" : ""}`}
         >
           {/* Poignée : on la touche ou on la tire vers le bas pour fermer. Un

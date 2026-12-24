@@ -85,7 +85,7 @@ export function AppointmentSheet({ appointment, expanded, onToggle, onEdit, onBa
       </div>
 
       <div data-sheet-body className={`min-h-0 flex-1 px-5 ${expanded ? "overflow-y-auto overscroll-contain" : "touch-none overflow-hidden"}`} style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
-        {choices ? <div className="border-t border-animeo-border-soft pt-3"><RequestSlotChoices appointment={appointment} onConfirmed={onBack} /></div> : null}
+        {choices ? <div className="border-t border-animeo-border-soft pt-3"><RequestSlotChoices appointment={appointment} onConfirmed={onBack} onLeave={onBack} /></div> : null}
         {pending && !choices ? (
           <Button type="button" onClick={async () => { if (await acceptRequest(appointment)) onBack(); }} icon={<Check aria-hidden="true" className="h-5 w-5" />} className="mb-4 min-h-12 w-full">{appointmentLabels.acceptRequest}</Button>
         ) : null}

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { moveConfirmCopy } from "@/components/appointments/appointment-labels";
+import { useMoveQuestion } from "@/components/appointments/use-move-question";
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, fieldDescribedBy, inputClassName, textareaClassName } from "@/components/settings/settings-fields";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
@@ -41,6 +41,7 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const confirm = useConfirm();
+  const { askMove } = useMoveQuestion();
   const { services } = useAppointments();
   const [draft, setDraft] = useState<Omit<Appointment, "id">>(() => appointment ?? {
     date: defaultDate ?? toLocalDateId(new Date()),
@@ -197,6 +198,7 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    let notifyMove = false;
     // Annuler ou décaler un rendez-vous existant : le client en est touché,
     // la confirmation est obligatoire (une date modifiée par mégarde ne
     // passe plus inaperçue).
@@ -212,14 +214,11 @@ export function AppointmentForm({ appointment, clients, defaultDate, onSave, onB
         });
         if (!ok) return;
       } else if (moved) {
-        const ok = await confirm({
-          ...moveConfirmCopy(appointment.status),
-          message: `${appointment.animalName} (${appointment.clientName})
+        const move = await askMove(appointment, `${appointment.animalName} (${appointment.clientName})
 Du ${formatDay(appointment.date)} à ${appointment.start}
-Au ${formatDay(draft.date)} à ${draft.start}`,
-          destructive: false,
-        });
-        if (!ok) return;
+Au ${formatDay(draft.date)} à ${draft.start}`);
+        if (!move) return;
+        notifyMove = move.notify;
       }
     }
     setPending(true);
@@ -243,6 +242,7 @@ Au ${formatDay(draft.date)} à ${draft.start}`,
       price: draft.price,
       status: draft.status,
       notes: draft.notes,
+      notifyMove,
     });
     setPending(false);
     if (!result.ok) {

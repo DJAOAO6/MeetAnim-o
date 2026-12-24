@@ -62,17 +62,19 @@ export function formatPublicOpeningHours(availability: Pick<AvailabilitySettings
   });
 }
 
+export type HoursPlace = "cabinet" | "home";
+
 /**
- * Horaires à montrer : cabinet et domicile séparés seulement
- * quand ils diffèrent. Un seul lieu, ou les mêmes horaires : une liste sans titre.
+ * Horaires à montrer, avec le ou les lieux qu'ils concernent (dessinés en
+ * icônes) : cabinet et domicile séparés seulement quand ils diffèrent.
  */
-export function openingHoursByPlace(rows: PublicDayHours[]): { title: string | null; rows: GroupedHoursRow[] }[] {
+export function openingHoursByPlace(rows: PublicDayHours[]): { places: HoursPlace[]; rows: GroupedHoursRow[] }[] {
   const cabinet = groupOpeningHours(rows.map((row) => ({ label: row.label, hours: row.cabinet })));
   const home = groupOpeningHours(rows.map((row) => ({ label: row.label, hours: row.home })));
   const same = rows.every((row) => row.cabinet === row.home);
   if (same || cabinet.length === 0 || home.length === 0) {
     const all = groupOpeningHours(rows);
-    return all.length > 0 ? [{ title: null, rows: all }] : [];
+    return all.length > 0 ? [{ places: [...(cabinet.length > 0 ? ["cabinet" as const] : []), ...(home.length > 0 ? ["home" as const] : [])], rows: all }] : [];
   }
-  return [{ title: "Consultations au cabinet", rows: cabinet }, { title: "Consultations à domicile", rows: home }];
+  return [{ places: ["cabinet"], rows: cabinet }, { places: ["home"], rows: home }];
 }

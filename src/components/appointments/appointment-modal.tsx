@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { moveConfirmCopy } from "@/components/appointments/appointment-labels";
+import { useMoveQuestion } from "@/components/appointments/use-move-question";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
@@ -34,7 +34,6 @@ import type { Appointment } from "@/data/appointments";
 import type { ClientPickerAnimal, ClientPickerOption } from "@/data/clients";
 import type { AvailabilitySettings, ServiceSettings } from "@/data/settings";
 import type { PracticeMode } from "@/lib/practice-mode";
-import { useConfirm } from "@/components/ui/confirm-provider";
 import { deNom } from "@/lib/format";
 
 /** « mercredi 9 décembre », pour dire d'où et vers où part un rendez-vous. */
@@ -92,7 +91,7 @@ export function AppointmentModal(props: AppointmentModalProps) {
 
 function AppointmentModalForm({ appointment, template, defaultDate, prefill, context, clients, onSave, onSaveVisit, onClose, onCreated }: AppointmentModalProps & { clients: ClientPickerOption[] }) {
   const router = useRouter();
-  const confirm = useConfirm();
+  const { askMove } = useMoveQuestion();
   const { services, cabinetAddress, practiceMode, reminderSummary, availability } = context;
   const prefillClient = prefill?.clientId ? clients.find((client) => client.id === prefill.clientId) : undefined;
   const { draft, update, selectClient, clearClient, selectAnimal, selectService, selectPlace, useFreeformClient, setFreeformAnimal, toggleVisitAnimal, updateVisitLine, selectVisitLineService, moveVisitLine } = useAppointmentDraft({ appointment, template, defaultDate, prefill, prefillClient, services, practiceMode });
@@ -187,18 +186,16 @@ function AppointmentModalForm({ appointment, template, defaultDate, prefill, con
     if (!draft.serviceName.trim()) { setError("Choisissez une prestation."); return; }
 
     setError(null);
+    let notifyMove = false;
 
     // Demande de Loïc (2026-12-08) : un rendez-vous ne change pas de jour ni
     // d'heure sans confirmation, comme au glisser dans l'agenda.
     if (appointment && (draft.date !== appointment.date || draft.start !== appointment.start)) {
-      const moved = await confirm({
-        ...moveConfirmCopy(appointment.status),
-        message: `${draft.animalName.trim()} (${draft.clientName.trim()})
+      const move = await askMove(appointment, `${draft.animalName.trim()} (${draft.clientName.trim()})
 Du ${dayLabel(appointment.date)} à ${appointment.start}
-Au ${dayLabel(draft.date)} à ${draft.start}`,
-        destructive: false,
-      });
-      if (!moved) return;
+Au ${dayLabel(draft.date)} à ${draft.start}`);
+      if (!move) return;
+      notifyMove = move.notify;
     }
 
     setPending(true);
@@ -235,7 +232,7 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
       return;
     }
 
-    const result = await onSave(buildInput(draft.date));
+    const result = await onSave({ ...buildInput(draft.date), notifyMove });
     if (!result.ok) {
       setPending(false);
       setError(result.error ?? "Une erreur est survenue.");
@@ -265,6 +262,7 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
         description={appointment ? "Le créneau est revérifié à l’enregistrement." : undefined}
         onClose={onClose}
         size="md"
+        steady
         aside={appointment ? undefined : <AppointmentLiveCard draft={draft} visit={isVisit ? lines : undefined} cabinetAddress={cabinetAddress} />}
         summary={<AppointmentFooterSummary draft={draft} visit={isVisit ? lines : undefined} />}
         footer={
@@ -298,7 +296,7 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
           <AppointmentServiceSection
             draft={draft}
             services={services}
-            onSelectService={(service) => selectService(service, draft.place)}
+            onSelectService={selectService}
             onUpdate={update}
             visit={canVisit ? { onUpdateLine: updateVisitLine, onSelectLineService: selectVisitLineService, onMoveLine: moveVisitLine } : undefined}
           />
@@ -320,6 +318,7 @@ Au ${dayLabel(draft.date)} à ${draft.start}`,
             draft={draft}
             cabinetAddress={cabinetAddress}
             practiceMode={practiceMode}
+            services={(isVisit ? lines.map((line) => line.serviceName) : [draft.serviceName]).flatMap((name) => services.find((service) => service.name === name) ?? [])}
             onSelectPlace={(place: AppointmentPlace) => selectPlace(place, selectedService)}
             onUpdate={update}
           />

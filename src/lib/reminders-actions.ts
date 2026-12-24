@@ -104,6 +104,7 @@ export async function saveReminderAction(input: SaveReminderInput): Promise<Remi
   }
 
   revalidatePath("/dashboard/rappels");
+  revalidatePath(`/dashboard/clients/${input.clientId}`);
   revalidatePath("/dashboard");
   return { ok: true };
 }

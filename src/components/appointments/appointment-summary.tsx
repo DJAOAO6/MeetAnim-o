@@ -69,7 +69,7 @@ export function AppointmentSummary({ appointment, onEdit, onBack, onCancel }: Ap
           </p>
         ) : null}
         {/* Plusieurs horaires proposés (C8) : le professionnel en retient un. */}
-        {choices ? <RequestSlotChoices appointment={appointment} onConfirmed={onBack} /> : null}
+        {choices ? <RequestSlotChoices appointment={appointment} onConfirmed={onBack} onLeave={onBack} /> : null}
 
         <ActionTiles>
           {telHref ? <ActionTile href={telHref} icon={<Phone aria-hidden="true" />} label={appointmentLabels.call} /> : null}

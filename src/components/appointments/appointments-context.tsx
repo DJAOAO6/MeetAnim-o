@@ -72,7 +72,7 @@ type AppointmentsContextValue = {
   saveAppointment: (input: SaveAppointmentInput) => Promise<ActionOutcome>;
   saveVisit: (input: SaveVisitInput) => Promise<VisitOutcome>;
   /** Visite (chantier C6) : déplacer ou annuler tous ses rendez-vous, ou en annuler un seul. */
-  moveVisit: (visitGroupId: string, date: string, start: string) => Promise<VisitOutcome>;
+  moveVisit: (visitGroupId: string, date: string, start: string, notifyClient: boolean) => Promise<VisitOutcome>;
   cancelVisit: (visitGroupId: string) => Promise<VisitOutcome>;
   cancelVisitMember: (appointmentId: string) => Promise<ActionOutcome>;
   /** Demande à plusieurs horaires (chantier C8) : retenir l'un d'eux. */
@@ -232,8 +232,8 @@ export function AppointmentsProvider({ children, initialAppointments, initialRan
     setAppointments((current) => current.map((item) => byId.get(item.id) ?? item));
   }
 
-  async function moveVisit(visitGroupId: string, date: string, start: string): Promise<VisitOutcome> {
-    const result = await moveVisitAction(visitGroupId, date, start);
+  async function moveVisit(visitGroupId: string, date: string, start: string, notifyClient: boolean): Promise<VisitOutcome> {
+    const result = await moveVisitAction(visitGroupId, date, start, notifyClient);
     if (!result.ok) return { ok: false, error: result.error };
     replaceAppointments(result.appointments);
     return { ok: true, appointments: result.appointments };

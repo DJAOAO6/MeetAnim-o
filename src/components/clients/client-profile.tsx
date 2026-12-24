@@ -20,6 +20,7 @@ import { usePageActions } from "@/components/layout/page-actions";
 import { ActionMenuButton, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Tabs } from "@/components/ui/tabs";
 import { hasPermission } from "@/lib/auth/permissions";
 import { archiveClientsAction, deleteClientAction, restoreClientsAction, updateAnimalPhotoAction, updateClientAction, upcomingAppointmentsOfClientsAction, type ClientContactInput } from "@/lib/clients-actions";
@@ -115,6 +116,10 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
 
     notify.success(`Un rappel a été programmé pour ${selectedAnimal?.name ?? "cet animal"}.`);
     setSchedulingReminder(false);
+    // Visible aussitôt sur la carte « Prochain rappel ».
+    setAnimals((current) => current.map((animal) => (animal.id === value.animalId
+      ? { ...animal, reminders: [...animal.reminders, { dueDate: value.dueDate, note: value.note }].sort((first, second) => first.dueDate.localeCompare(second.dueDate)) }
+      : animal)));
     router.refresh();
   }
 
@@ -199,7 +204,7 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
   }
 
   function handleAnimalUpdated(updated: Animal) {
-    setAnimals((current) => sortAnimals(current.map((animal) => (animal.id === updated.id ? updated : animal))));
+    setAnimals((current) => sortAnimals(current.map((animal) => (animal.id === updated.id ? { ...updated, reminders: animal.reminders } : animal))));
     notify.success(`Fiche ${deNom(updated.name)} mise à jour.`);
     router.refresh();
   }
@@ -304,9 +309,9 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
       {/* Les coordonnées et ce qu'on fait de la fiche, sur une seule bande. */}
       <section aria-label="Coordonnées" className="mb-6 flex flex-col gap-4 rounded-lg handheld:hidden border border-animeo-border bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <ul className="flex min-w-0 flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
-          <ContactItem icon={<Phone aria-hidden="true" className="h-4 w-4" />} label="Téléphone" value={clientInfo.phone} href={toTelHref(clientInfo.phone) ?? undefined} />
-          <ContactItem icon={<Mail aria-hidden="true" className="h-4 w-4" />} label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
-          <ContactItem icon={<MapPin aria-hidden="true" className="h-4 w-4" />} label="Adresse" value={clientInfo.address} />
+          <ContactItem icon={<Phone aria-hidden="true" className="h-4 w-4" />} copyLabel="le téléphone" label="Téléphone" value={clientInfo.phone} href={toTelHref(clientInfo.phone) ?? undefined} />
+          <ContactItem icon={<Mail aria-hidden="true" className="h-4 w-4" />} copyLabel="l’email" label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
+          <ContactItem icon={<MapPin aria-hidden="true" className="h-4 w-4" />} copyLabel="l’adresse" label="Adresse" value={clientInfo.address} />
           {mapHref ? (
             <li>
               <Link href={mapHref} className="inline-flex items-center gap-2 font-medium text-animeo underline-offset-4 hover:underline"><MapPinned aria-hidden="true" className="h-4 w-4 shrink-0" />Voir sur la carte</Link>
@@ -378,9 +383,9 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
 
         <section aria-label="Coordonnées" className="order-3 hidden rounded-xl bg-animeo-surface px-4 py-1 handheld:block" data-testid="client-contact-card">
           <ul className="divide-y divide-animeo-border-soft">
-            <ContactRow icon={<Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} label="Téléphone" value={clientInfo.phone} href={phoneHref} />
-            <ContactRow icon={<Mail aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
-            <ContactRow icon={<MapPin aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} label="Adresse" value={clientInfo.address} />
+            <ContactRow icon={<Phone aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} copyLabel="le téléphone" label="Téléphone" value={clientInfo.phone} href={phoneHref} />
+            <ContactRow icon={<Mail aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} copyLabel="l’email" label="Email" value={clientInfo.email} href={clientInfo.email ? `mailto:${clientInfo.email}` : undefined} />
+            <ContactRow icon={<MapPin aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />} copyLabel="l’adresse" label="Adresse" value={clientInfo.address} />
             {!clientInfo.phone && !clientInfo.email && !clientInfo.address ? (
               <li>
                 <button type="button" onClick={() => setEditingClient(true)} className="flex min-h-12 w-full items-center text-left text-[15px] font-semibold text-[var(--theme-sidebar-active-text)]">Ajouter ses coordonnées</button>
@@ -448,10 +453,10 @@ export function ClientProfile({ client, initialAnimalId }: ClientProfileProps) {
   );
 }
 
-function ContactItem({ icon, label, value, href }: { icon: React.ReactNode; label: string; value: string; href?: string }) {
+function ContactItem({ icon, label, copyLabel, value, href }: { icon: React.ReactNode; label: string; copyLabel: string; value: string; href?: string }) {
   if (!value) return null;
   return (
-    <li className="flex min-w-0 items-start gap-2">
+    <li className="group/copy flex min-w-0 items-start gap-2">
       <span className="mt-0.5 shrink-0 text-animeo-muted">{icon}</span>
       <span className="sr-only">{label} :</span>
       {href ? (
@@ -459,12 +464,13 @@ function ContactItem({ icon, label, value, href }: { icon: React.ReactNode; labe
       ) : (
         <span className="min-w-0 break-words text-animeo-dark">{value}</span>
       )}
+      <CopyButton value={value} label={copyLabel} className="-my-1 -ml-1" />
     </li>
   );
 }
 
-/** Ligne de la carte des coordonnées, au doigt : toute la ligne appelle ou écrit. */
-function ContactRow({ icon, label, value, href }: { icon: React.ReactNode; label: string; value: string; href?: string }) {
+/** Ligne de la carte des coordonnées, au doigt : la ligne appelle ou écrit, le bouton à droite copie. */
+function ContactRow({ icon, label, copyLabel, value, href }: { icon: React.ReactNode; label: string; copyLabel: string; value: string; href?: string }) {
   if (!value) return null;
   const content = (
     <>
@@ -473,8 +479,13 @@ function ContactRow({ icon, label, value, href }: { icon: React.ReactNode; label
       <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
     </>
   );
-  const rowClassName = "flex min-h-12 items-center gap-3 py-2.5 text-[15px] text-animeo-dark";
-  return <li>{href ? <a href={href} className={`${rowClassName} active:bg-animeo-bg`}>{content}</a> : <p className={rowClassName}>{content}</p>}</li>;
+  const rowClassName = "flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2.5 text-[15px] text-animeo-dark";
+  return (
+    <li className="group/copy flex items-center gap-1">
+      {href ? <a href={href} className={`${rowClassName} active:bg-animeo-bg`}>{content}</a> : <p className={rowClassName}>{content}</p>}
+      <CopyButton value={value} label={copyLabel} className="handheld:-mr-2.5" />
+    </li>
+  );
 }
 
 /** Ce qui s'est passé la dernière fois, avant de frapper à la porte. */

@@ -75,11 +75,12 @@ function getWeekDates(offset: number) {
 
 /**
  * Horaire à entourer pour un lien `?rdv=` : celui du rendez-vous, ou le
- * premier proposé d'une demande à plusieurs horaires (sa carte seule).
+ * premier proposé d'une demande à plusieurs horaires (sa carte seule), ou
+ * celui que `&choix=` désigne.
  */
-function focusSlotOf(appointment: Appointment): { date: string; start: string; rank?: number; count?: number; eventId: string } {
+function focusSlotOf(appointment: Appointment, rank?: number): { date: string; start: string; rank?: number; count?: number; eventId: string } {
   if (appointment.status === "pending" && appointment.slotOptions && appointment.slotOptions.length > 1) {
-    const first = [...appointment.slotOptions].sort((a, b) => a.rank - b.rank)[0];
+    const first = appointment.slotOptions.find((option) => option.rank === rank) ?? [...appointment.slotOptions].sort((a, b) => a.rank - b.rank)[0];
     return { date: first.date, start: first.start, rank: first.rank, count: appointment.slotOptions.length, eventId: `${appointment.id}:option-${first.rank}` };
   }
   return { date: appointment.date, start: appointment.start, eventId: appointment.id };
@@ -243,10 +244,12 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
   // qu'on change de période ou de vue, ou qu'on choisit un autre rendez-vous.
   const rdvParam = searchParams.get("rdv");
   const rdvAppointment = rdvParam ? appointments.find((item) => item.id === rdvParam) : undefined;
-  const rdvSlot = rdvAppointment ? focusSlotOf(rdvAppointment) : null;
+  const choiceParam = searchParams.get("choix");
+  const rdvKey = rdvParam ? `${rdvParam}:${choiceParam ?? ""}` : null;
+  const rdvSlot = rdvAppointment ? focusSlotOf(rdvAppointment, Number(choiceParam) || undefined) : null;
   const [placedRdv, setPlacedRdv] = useState<string | null>(null);
-  if (rdvParam !== placedRdv && (rdvSlot || !rdvParam)) {
-    setPlacedRdv(rdvParam);
+  if (rdvKey !== placedRdv && (rdvSlot || !rdvParam)) {
+    setPlacedRdv(rdvKey);
     if (rdvSlot) {
       const slotDate = new Date(`${rdvSlot.date}T12:00:00`);
       setWeekOffset(weekOffsetOf(slotDate));
@@ -269,6 +272,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
     if (!rdvParam) return;
     const params = new URLSearchParams(searchParams.toString());
     params.delete("rdv");
+    params.delete("choix");
     const query = params.toString();
     router.replace(query ? `/dashboard/agenda?${query}` : "/dashboard/agenda", { scroll: false });
   }
@@ -852,6 +856,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
             <AgendaFocusBar
               appointment={rdvAppointment}
               slot={rdvSlot}
+              onChooseSlot={(rank) => router.replace(`/dashboard/agenda?rdv=${rdvAppointment.id}&choix=${rank}`, { scroll: false })}
               onBackToList={() => openManager(rdvAppointment.id)}
               onOpenRecord={() => router.push(`/dashboard/clients/${rdvAppointment.clientId}?animal=${rdvAppointment.animalId}`)}
             />
@@ -1106,7 +1111,7 @@ function PendingRequestsPanel({ requests, onAction, onShow, initialOpen = false 
                     {request.appointment.notes.trim()}
                   </p>
                 ) : null}
-                {hasSlotOptions(request.appointment) ? <RequestSlotChoices appointment={request.appointment} compact /> : null}
+                {hasSlotOptions(request.appointment) ? <RequestSlotChoices appointment={request.appointment} onLeave={() => setOpen(false)} compact /> : null}
                 {/* Accepter en pleine largeur, puis les deux autres réponses
                     sur une ligne, bords alignés (retour de Loïc, 2026-12-17).
                     « Refuser » court : la carte est celle de l'animal,

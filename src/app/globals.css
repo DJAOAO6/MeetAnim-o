@@ -1232,6 +1232,24 @@ a:focus-visible {
 @keyframes anim-panel-out { to { transform: translateX(100%); } }
 
 .anim-veil { animation: anim-fade-in 130ms ease-out; }
+/* Fenêtre ouverte, au doigt : seul ce qui défile dans la fenêtre répond au
+   glissement. Sur iPad, tirer sur l'en-tête, le voile ou une fenêtre courte
+   entraînait la page et la fenêtre avec elle (retour de Pauline, 2026-12-24). */
+.anim-veil { touch-action: none; }
+/* Au doigt, un champ écrit en moins de 16 px fait zoomer toute la page sur
+   iPad et iPhone dès qu'on le touche : la fenêtre se décalait sous le doigt. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+/* Tablette : la page ne rebondit pas en haut et en bas, ce qui faisait
+   bouger le menu et la barre du haut. */
+@media (pointer: coarse) and (min-width: 48rem) {
+  html { overscroll-behavior-y: none; }
+}
 /* Menu : fondu seul. Un texte qui glisse se redessine à l'arrivée et scintille (mesuré le 2026-12-22). */
 .anim-pop { animation: anim-fade-in 150ms ease-out; }
 /* Même dessin du début à la fin du mouvement. `opacity` et non `transform` :
@@ -1701,4 +1719,17 @@ a:focus-visible {
    masqué. La saisie au clavier reste celle du navigateur. */
 .native-picker-hidden::-webkit-calendar-picker-indicator {
   display: none;
+}
+/* iPad et iPhone donnent aux champs date et heure leur propre largeur : ils
+   débordaient sur le champ voisin (« Bloquer un créneau », retour du
+   2026-12-24). Sans apparence système, ils tiennent dans leur case. */
+.native-picker-hidden {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+.native-picker-hidden::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
 }

@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarDays } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { Button } from "@/components/ui/button";
 import { getRequestOptionsAction, type RequestOptionState } from "@/lib/appointments-actions";
 import { choiceRankLabel, expiryNotice } from "@/lib/slot-requests";
 import { notify } from "@/lib/notify";
-import type { Appointment } from "@/data/appointments";
+import type { Appointment } from "@/data/appointments";
 import { deNom } from "@/lib/format";
+import { appointmentLabels } from "@/components/appointments/appointment-labels";
 
 /**
  * Demande à plusieurs horaires (chantier C8) : ceux que le client propose,
@@ -57,7 +60,14 @@ export function RequestExpiryBadge({ appointment, className = "" }: { appointmen
   return <span className={`whitespace-nowrap rounded-full bg-animeo-danger-soft px-2 py-0.5 text-xs font-extrabold normal-case tracking-normal text-animeo-danger ${className}`} title={EXPIRY_HINT}>{expiry}</span>;
 }
 
-export function RequestSlotChoices({ appointment, onConfirmed, compact = false }: { appointment: Appointment; onConfirmed?: () => void; compact?: boolean }) {
+export function RequestSlotChoices({ appointment, onConfirmed, onLeave, compact = false }: {
+  appointment: Appointment;
+  onConfirmed?: () => void;
+  /** Ferme la fenêtre qui porte ces choix, avant d'aller voir l'horaire dans l'agenda. */
+  onLeave?: () => void;
+  compact?: boolean;
+}) {
+  const router = useRouter();
   const { confirmRequestSlot } = useAppointments();
   const [states, setStates] = useState<Record<string, RequestOptionState>>({});
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -86,9 +96,11 @@ export function RequestSlotChoices({ appointment, onConfirmed, compact = false }
   }
 
   if (options.length === 0) return null;
-  // Un seul bouton plein par demande : le premier choix du client. Les
-  // autres horaires restent à un clic, en secondaire.
-  const preferredRank = Math.min(...options.map((option) => option.rank));
+
+  function showOnAgenda(rank: number) {
+    onLeave?.();
+    router.push(`/dashboard/agenda?rdv=${appointment.id}&choix=${rank}`);
+  }
 
   return (
     <section aria-label={`Horaires proposés pour ${appointment.animalName}`} className={compact ? "" : "rounded-2xl border border-animeo-warning-border bg-animeo-warning-soft/60 p-3"}>
@@ -108,9 +120,17 @@ export function RequestSlotChoices({ appointment, onConfirmed, compact = false }
                 <strong className="font-extrabold">{choiceRankLabel(option.rank)}</strong> · {label}
                 {STATE_NOTES[state] ? <span className={`mt-0.5 block text-xs font-bold ${blocked ? "text-animeo-danger" : "text-animeo-warning"}`}>{STATE_NOTES[state]}</span> : null}
               </span>
-              <Button type="button" variant={option.rank === preferredRank ? "primary" : "secondary"} onClick={() => retain(option.id, label)} disabled={blocked || pendingId !== null} aria-label={`Retenir le ${choiceRankLabel(option.rank)} : ${label}`} className="shrink-0">
+              {/* Trois boutons identiques : aucun horaire n'est poussé plus qu'un
+                  autre, l'ordre du client se lit (retour de Loïc, 2026-12-24). */}
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Button type="button" variant="secondary" onClick={() => retain(option.id, label)} disabled={blocked || pendingId !== null} aria-label={`Retenir le ${choiceRankLabel(option.rank)} : ${label}`} className="shrink-0">
                 {pendingId === option.id ? "Confirmation…" : "Retenir cet horaire"}
               </Button>
+              <button type="button" onClick={() => showOnAgenda(option.rank)} aria-label={`${appointmentLabels.showOnAgenda} : ${choiceRankLabel(option.rank)}, ${label}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-animeo-dark underline decoration-animeo-border-strong underline-offset-4 outline-none hover:decoration-animeo-dark focus-visible:ring-2 focus-visible:ring-animeo">
+                <CalendarDays aria-hidden="true" className="h-4 w-4" />
+                {appointmentLabels.showOnAgenda}
+              </button>
+              </span>
             </li>
           );
         })}

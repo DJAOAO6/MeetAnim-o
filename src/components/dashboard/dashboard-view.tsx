@@ -73,6 +73,25 @@ const spanClassName: Record<DashboardWidgetSpan, string> = {
   12: "md:col-span-12",
 };
 
+/**
+ * Tablette couchée : les blocs vont par moitiés. Un bloc resté seul sur sa
+ * rangée prend toute la largeur au lieu de laisser un trou à côté de lui.
+ */
+function loneHalves(widgets: DashboardWidgetPreference[]): Set<DashboardWidgetId> {
+  const lone = new Set<DashboardWidgetId>();
+  let open: DashboardWidgetId | null = null;
+  for (const widget of widgets) {
+    if (HANDHELD_OVERVIEW.has(widget.id)) continue;
+    if (widget.span <= 6) open = open ? null : widget.id;
+    else {
+      if (open) lone.add(open);
+      open = null;
+    }
+  }
+  if (open) lone.add(open);
+  return lone;
+}
+
 export function DashboardView({ clients, firstVisits, tours, zones, tourAppointments, reminders, practiceMode, cabinetAvailable, homeAvailable, availability, departure, initialLayout, startEditing = false }: DashboardViewProps) {
   const [layout, setLayout] = useState(initialLayout);
   const [editing, setEditing] = useState(startEditing);
@@ -116,6 +135,7 @@ export function DashboardView({ clients, firstVisits, tours, zones, tourAppointm
           : widget.id === "reminders" ? hasModule(modules, "REMINDERS")
             : true;
   const visibleWidgets = layout.filter((widget) => widget.visible && practiced(widget));
+  const alone = editing ? new Set<DashboardWidgetId>() : loneHalves(visibleWidgets);
   const hiddenWidgets = layout.filter((widget) => !widget.visible && practiced(widget));
 
   function updateWidget(id: DashboardWidgetId, change: Partial<DashboardWidgetPreference>) {
@@ -184,7 +204,7 @@ export function DashboardView({ clients, firstVisits, tours, zones, tourAppointm
             id={widget.id}
             editing={editing}
             label={definition.label}
-            className={`${spanClassName[widget.span]} ${!editing && HANDHELD_OVERVIEW.has(widget.id) ? "handheld:hidden" : ""}`}
+            className={`${spanClassName[widget.span]} ${!editing && HANDHELD_OVERVIEW.has(widget.id) ? "handheld:hidden" : ""} ${alone.has(widget.id) ? "handheld:lg:col-span-12!" : ""}`}
             toolbar={
               <div className="flex flex-wrap items-center gap-1.5">
                 <div className="flex items-center gap-1 rounded-xl bg-animeo-surface px-2 py-1 shadow-sm" role="group" aria-label={`Largeur du bloc ${definition.label}`}>
@@ -231,7 +251,7 @@ export function DashboardView({ clients, firstVisits, tours, zones, tourAppointm
       {/* Au doigt : la barre de la page, puis la journée. Les blocs qu'elle
           reprend (planning, demandes, relances) s'effacent plus bas. */}
       <DashboardHandheldBar />
-      <DashboardHandheldOverview reminders={visibleWidgets.some((widget) => widget.id === "reminders") ? reminders : null} />
+      <DashboardHandheldOverview reminders={visibleWidgets.some((widget) => widget.id === "reminders") ? reminders : null} planning={visibleWidgets.some((widget) => widget.id === "planning") ? <DashboardPlanning departure={departure} /> : null} />
       <DashboardHeader />
 
       {editing ? (

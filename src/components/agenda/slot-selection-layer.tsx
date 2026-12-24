@@ -54,6 +54,9 @@ export function SlotSelectionLayer({ dayIndex, bounds, hourHeight, selection, cl
   // défilement : passé les bornes de la journée, continuer à faire défiler la
   // page n'agrandit plus rien et donne l'impression d'un défilement emballé.
   const canGrowRef = useRef(true);
+  // Ce qui touche l'écran, noté à l'appui : Safari (iPad) annonce ensuite le
+  // clic d'un doigt comme un clic de souris, et l'appui était ignoré.
+  const pressedWithRef = useRef<string | null>(null);
 
   function minutesAt(clientY: number): number {
     const rect = layerRef.current!.getBoundingClientRect();
@@ -142,6 +145,7 @@ export function SlotSelectionLayer({ dayIndex, bounds, hourHeight, selection, cl
   }, []);
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    pressedWithRef.current = event.pointerType;
     // Doigt et stylet : rien ici. Le geste est traité au relâchement (tap),
     // ce qui laisse le navigateur faire défiler sans jamais lui disputer le
     // pointeur.
@@ -201,7 +205,7 @@ export function SlotSelectionLayer({ dayIndex, bounds, hourHeight, selection, cl
   function handleClick(event: React.MouseEvent<HTMLDivElement>) {
     // Les clics de souris sont déjà traités par le glissement ci-dessus.
     if (event.detail === 0 || drafting) return;
-    const pointerType = (event.nativeEvent as PointerEvent).pointerType;
+    const pointerType = pressedWithRef.current ?? (event.nativeEvent as PointerEvent).pointerType;
     if (pointerType === "mouse") return;
 
     const next = selectionFromClick(dayIndex, minutesAt(event.clientY), bounds);

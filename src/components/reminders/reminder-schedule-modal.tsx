@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-time-input";
+import { toLocalDateId } from "@/lib/booking-validation";
 
 export type ReminderFormValue = {
   id?: string;
@@ -26,10 +27,13 @@ type ReminderScheduleModalProps = {
 
 const inputClassName = "h-11 w-full rounded-md border border-animeo-border-strong bg-animeo-surface px-3.5 text-sm text-animeo-dark outline-none transition focus:border-animeo";
 
-function defaultDueDateId(): string {
-  const inSixMonths = new Date();
-  inSixMonths.setMonth(inSixMonths.getMonth() + 6);
-  return inSixMonths.toISOString().slice(0, 10);
+const delayMonths: Partial<Record<Reminder["delay"], number>> = { "3 mois": 3, "6 mois": 6, "12 mois": 12 };
+
+/** La date dans N mois, à compter d'aujourd'hui (31 août + 6 mois : fin février). */
+function dateInMonths(months: number): string {
+  const today = new Date();
+  const lastDay = new Date(today.getFullYear(), today.getMonth() + months + 1, 0).getDate();
+  return toLocalDateId(new Date(today.getFullYear(), today.getMonth() + months, Math.min(today.getDate(), lastDay), 12));
 }
 
 function todayLabel(): string {
@@ -41,7 +45,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
   const initialClient = clients.find((client) => client.id === initialClientId) ?? clients[0];
   const [clientId, setClientId] = useState(initialClientId);
   const [animalId, setAnimalId] = useState(reminder?.animalId ?? initialClient?.animals[0]?.id ?? "");
-  const [dueDate, setDueDate] = useState(reminder?.dueDate ?? defaultDueDateId());
+  const [dueDate, setDueDate] = useState(reminder?.dueDate ?? dateInMonths(6));
   const [delay, setDelay] = useState<Reminder["delay"]>(reminder?.delay ?? "6 mois");
   const [note, setNote] = useState(reminder?.note ?? "");
   const selectedClient = clients.find((client) => client.id === clientId) ?? clients[0];
@@ -50,6 +54,18 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
     const nextClient = clients.find((client) => client.id === nextClientId);
     setClientId(nextClientId);
     setAnimalId(nextClient?.animals[0]?.id ?? "");
+  }
+
+  /** Le délai choisi place la date ; la date choisie à la main devient « personnalisée ». */
+  function changeDelay(next: Reminder["delay"]) {
+    setDelay(next);
+    const months = delayMonths[next];
+    if (months) setDueDate(dateInMonths(months));
+  }
+
+  function changeDueDate(next: string) {
+    setDueDate(next);
+    setDelay("Date personnalisée");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -95,7 +111,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
         </Field>
 
         <Field label="Délai prévu">
-          <select value={delay} onChange={(event) => setDelay(event.target.value as Reminder["delay"])} className={inputClassName} required>
+          <select value={delay} onChange={(event) => changeDelay(event.target.value as Reminder["delay"])} className={inputClassName} required>
             <option value="3 mois">3 mois</option>
             <option value="6 mois">6 mois</option>
             <option value="12 mois">12 mois</option>
@@ -105,7 +121,7 @@ export function ReminderScheduleModal({ reminder, clients, saving, onClose, onSa
 
         <div>
           <Field label="Date du rappel">
-            <DateInput value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={inputClassName} required />
+            <DateInput value={dueDate} onChange={(event) => changeDueDate(event.target.value)} className={inputClassName} required />
           </Field>
           <p className="mt-1.5 text-xs text-animeo-muted">Après le {todayLabel()}, il est classé « À venir », pas « À relancer ».</p>
         </div>

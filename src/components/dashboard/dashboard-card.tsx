@@ -91,7 +91,7 @@ export function DashboardCardHeader({ title, eyebrow, subtitle, icon, tone = "ne
  * plutôt qu'un lien texte : retour de Loïc sur la version sobre, un lien seul
  * se repère mal (décembre 2026). 44 px au doigt, 36 px à la souris.
  */
-export const dashboardHeaderButtonClassName = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark lg:min-h-9";
+export const dashboardHeaderButtonClassName = "handheld:min-h-11 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-animeo-border-strong bg-animeo-surface px-3 text-sm font-medium text-animeo-dark transition hover:bg-animeo-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-animeo-dark lg:min-h-9";
 
 /**
  * Absence de données. Volontairement court : une journée sans rendez-vous est
