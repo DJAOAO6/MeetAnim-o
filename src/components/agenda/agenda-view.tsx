@@ -360,6 +360,7 @@ export function AgendaView({ availability: savedAvailability, tours, tourAppoint
       duration: appointment.duration,
       kind: appointment.status === "pending" ? "pending" : appointment.mode === "cabinet" ? "cabinet" : "domicile",
       sector: isSectorVisit(appointment),
+      serviceName: appointment.serviceName,
       animal: appointment.animalName,
       species: appointment.animalSpecies ?? undefined,
       client: appointment.clientName,

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useHandheld } from "@/components/ui/use-handheld";
 
 import { getDayAgenda, type DayItem, type DayItemKind } from "@/lib/agenda-aggregation";
+import { useServiceLook } from "@/components/agenda/use-service-look";
 import type { Appointment } from "@/data/appointments";
 import type { AvailabilitySettings } from "@/data/settings";
 import type { Tour } from "@/data/tours";
@@ -57,10 +58,12 @@ function sameDay(first: Date, second: Date) {
 
 /** `onOpen` : l'étiquette devient un bouton qui ouvre le rendez-vous. */
 export function CompactAppointment({ item, onOpen }: { item: DayItem; onOpen?: () => void }) {
+  const look = useServiceLook();
   const Tag = onOpen ? "button" : "div";
   return (
     <Tag
       {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": `Ouvrir le rendez-vous de ${item.title}, ${item.start}` } : {})}
+      style={item.kind === "cabinet" || item.kind === "domicile" ? look(item.serviceName) : undefined}
       className={`${onOpen ? "pointer-events-auto text-left transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-animeo-dark focus-visible:ring-offset-1" : ""} truncate rounded-[5px] px-1.5 py-0.5 text-[11px] font-semibold leading-tight max-sm:text-clip max-sm:px-1 max-sm:text-[10px] handheld:h-[18px] handheld:shrink-0 handheld:px-1 handheld:text-clip handheld:text-[11px] handheld:leading-[14px] ${compactEventStyles[item.sector ? "tournee" : item.kind]}`}
     >
       <span className="font-black max-lg:hidden handheld:hidden">{item.start}</span> {item.title}

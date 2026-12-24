@@ -1,5 +1,6 @@
 "use client";
 
+import { useServiceLook } from "@/components/agenda/use-service-look";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -45,8 +46,9 @@ export function AppointmentTimeBlock({ appointment }: { appointment: Appointment
     : cabinet ? "bg-place-cabinet-solid text-white" : sector ? "bg-place-sector-solid text-white" : "bg-place-home-solid text-white";
   const PlaceIcon = cabinet ? Building2 : sector ? MapPin : House;
   const choices = hasSlotOptions(appointment);
+  const serviceLook = useServiceLook();
   return (
-    <div className={`rounded-[10px] px-4 py-3.5 ${look}`}>
+    <div style={appointment.status === "pending" || cancelled ? undefined : serviceLook(appointment.serviceName)} className={`rounded-[10px] px-4 py-3.5 ${look}`}>
       {choices ? (
         <p className="text-xl font-bold">{appointment.slotOptions?.length} horaires proposés</p>
       ) : (

@@ -144,3 +144,50 @@ test("la couleur d'un lieu s'applique aussitôt, partout, et reste propre au com
   await expect.poll(stored).toMatchObject({ homeColor: null, sectorColor: null });
   expect(await placeColor(page, "home")).toBe(original);
 });
+
+test("« Voir plus » : une couleur par prestation, sur ses rendez-vous, propre au compte", async ({ page, browser }) => {
+  await resetPreferences();
+  const id = "e2e-couleur-prestation";
+  const [service] = await sql`SELECT id, name FROM "Service" WHERE active AND "organizationId" = 'org-1002-pattes' ORDER BY "createdAt", id LIMIT 1`;
+  const [day] = await sql`SELECT to_char((now() AT TIME ZONE 'Europe/Paris')::date + 40, 'YYYY-MM-DD') AS d`;
+  await sql`DELETE FROM "Appointment" WHERE id = ${id}`;
+  await sql`INSERT INTO "Appointment" (id, date, start, duration, "clientName", "animalName", "serviceName", mode, location, price, status, notes, "updatedAt")
+    VALUES (${id}, ${`${day.d}T00:00:00.000Z`}, '10:00', 60, 'Coline Couleur', 'Arcenciel', ${service.name}, 'CABINET', 'Cabinet', 60, 'CONFIRMED', '', now())`;
+  const url = `/dashboard/agenda?date=${day.d}`;
+  const background = (target: typeof page) => target.locator("[data-testid='agenda-event'][aria-label*='Arcenciel']").evaluate((card) => getComputedStyle(card).backgroundColor);
+  try {
+    await page.goto(url, { waitUntil: "networkidle" });
+    const before = await background(page);
+    await page.getByRole("button", { name: "Affichage" }).click();
+    await page.getByRole("tab", { name: "Couleurs" }).click();
+    const row = page.getByRole("button", { name: new RegExp(`^${service.name}`) });
+    await expect(row, "rien n'est montré d'office").toHaveCount(0);
+    await page.getByRole("button", { name: "Voir plus : couleurs par prestation" }).click();
+    await row.click();
+    await page.getByRole("group", { name: `Couleur : ${service.name}` }).getByRole("button", { name: "Vert", exact: true }).click();
+    await expect.poll(() => background(page)).not.toBe(before);
+    const stored = async () => (await sql`SELECT p."serviceColors" AS c FROM "AgendaPreferences" p JOIN "User" u ON u.id = p."userId" WHERE u.email = ${PRACTITIONER}`)[0]?.c;
+    await expect.poll(stored).toEqual({ [service.id as string]: "#5d8a3a" });
+    const green = await background(page);
+    await page.reload({ waitUntil: "networkidle" });
+    expect(await background(page), "retrouvée au chargement").toBe(green);
+
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const other = await context.newPage();
+      await loginAsSecretary(other);
+      await other.goto(url, { waitUntil: "networkidle" });
+      expect(await background(other), "un autre compte garde les siennes").toBe(before);
+    } finally {
+      await context.close();
+    }
+
+    await page.getByRole("button", { name: "Affichage" }).click();
+    await page.getByRole("tab", { name: "Couleurs" }).click();
+    await page.getByRole("button", { name: "Rétablir les couleurs d’origine" }).click();
+    await expect.poll(stored).toEqual({});
+    expect(await background(page)).toBe(before);
+  } finally {
+    await sql`DELETE FROM "Appointment" WHERE id = ${id}`;
+  }
+});

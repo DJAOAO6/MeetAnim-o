@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Building2, ChevronLeft, ChevronRight, House } from "lucide-react";
 import { useAppointments } from "@/components/appointments/appointments-context";
 import { dateId, referenceDate } from "@/components/dashboard/dashboard-date";
+import { useServiceLook } from "@/components/agenda/use-service-look";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -154,6 +155,8 @@ export function NextAppointment() {
     .filter((item) => item.status === "confirmed" && (item.date > todayId || (item.date === todayId && item.start >= nowTime)))
     .sort((first, second) => `${first.date} ${first.start}`.localeCompare(`${second.date} ${second.start}`))[0];
 
+  const serviceLook = useServiceLook();
+
   // Rien à venir : pas de bloc vide.
   if (!appointment) return null;
 
@@ -161,7 +164,7 @@ export function NextAppointment() {
     <section aria-label="Prochain rendez-vous" className={tileClass}>
       <p className="text-xs font-medium text-animeo-muted">Prochain rendez-vous</p>
       <p className="mt-1 text-base font-semibold tabular-nums text-animeo-dark">{nextDayLabel(appointment.date, todayId)} à {appointment.start}</p>
-      <div className={`mt-3 rounded-lg px-3 py-2.5 text-white ${appointment.mode === "cabinet" ? "bg-place-cabinet-solid" : "bg-place-home-solid"}`}>
+      <div style={serviceLook(appointment.serviceName)} className={`mt-3 rounded-lg px-3 py-2.5 text-white ${appointment.mode === "cabinet" ? "bg-place-cabinet-solid" : "bg-place-home-solid"}`}>
         <p className="truncate text-sm font-semibold">{appointment.animalName}</p>
         <p className="truncate text-xs">{appointment.clientName} · {appointment.serviceName}</p>
         <p className="mt-1 flex items-center gap-1.5 text-xs font-medium">

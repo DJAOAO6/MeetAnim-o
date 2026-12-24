@@ -13,6 +13,8 @@ export type DayItem = {
   kind: DayItemKind;
   /** Rendez-vous à domicile pris pendant une intervention de secteur. */
   sector?: boolean;
+  /** Prestation : sa couleur, si le compte en a choisi une. */
+  serviceName?: string;
   title: string;
   subtitle: string;
   appointmentId?: string;
@@ -53,6 +55,7 @@ export function getDayAgenda(date: Date, appointments: Appointment[], tours: Tou
       start: appointment.start,
       duration: appointment.duration,
       kind: appointment.status === "pending" ? "pending" : appointment.mode === "cabinet" ? "cabinet" : "domicile",
+      serviceName: appointment.serviceName,
       sector: isSectorVisit(appointment),
       title: appointment.animalName,
       subtitle: appointment.mode === "cabinet" ? appointment.clientName : `${appointment.clientName} · ${appointment.location}`,

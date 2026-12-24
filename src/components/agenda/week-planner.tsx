@@ -18,6 +18,7 @@ import { computeEventColumns } from "@/lib/event-layout";
 import { formatGeoWarningMessage } from "@/lib/tour-estimate";
 import { notify } from "@/lib/notify";
 import type { AvailabilitySettings } from "@/data/settings";
+import { useServiceLook } from "@/components/agenda/use-service-look";
 import { DEFAULT_AGENDA_DISPLAY, eventGeometry, eventsOutsideRange, gridCellMinutes, pixelsPerMinute, type AgendaDisplay } from "@/lib/agenda-display";
 import { deNom } from "@/lib/format";
 import { useHandheld } from "@/components/ui/use-handheld";
@@ -37,6 +38,8 @@ export type CalendarEvent = {
   kind: EventKind;
   /** Rendez-vous à domicile pris pendant une intervention de secteur. */
   sector?: boolean;
+  /** Prestation : sa couleur, si le compte en a choisi une. */
+  serviceName?: string;
   animal?: string;
   /** Espèce de l'animal : sa silhouette et son nom sur la carte (lot 2, demande de Loïc). */
   species?: string;
@@ -1245,14 +1248,15 @@ function DayColumn({ heldEvent, handheld, isDayView, resizableEventId, resizeDur
           className={`pointer-events-none absolute inset-x-0 z-[1] ${showClosedZones ? "bg-animeo-bg/75" : "bg-animeo-surface-alt/45"}`}
           data-closed-zone={showClosedZones ? "hatched" : "muted"}
           style={{ top: (range.start - startHour * 60) * pxPerMinute, height: (range.end - range.start) * pxPerMinute }}
-        >
-          {showClosedZones && !dayAvailability.open && range.start === startHour * 60 && range.end === endHour * 60 ? (
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-animeo-surface/85 px-3 max-sm:px-1 max-sm:text-[10px] py-1 text-xs font-medium text-animeo-muted">
-              Fermé
-            </span>
-          ) : null}
-        </div>
+        />
       ))}
+
+      {/* Au-dessus des lignes de la grille, qui la barraient. */}
+      {showClosedZones && !dayAvailability.open && closedRanges.some((range) => range.start === startHour * 60 && range.end === endHour * 60) ? (
+        <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-[3] -translate-x-1/2 -translate-y-1/2 rounded-full bg-animeo-surface px-3 max-sm:px-1 max-sm:text-[10px] py-1 text-xs font-medium text-animeo-muted">
+          Fermé
+        </span>
+      ) : null}
 
       {keyboardCursor !== null ? (
         <div
@@ -1438,6 +1442,7 @@ function CalendarEventCard({ handheld, isDayView, isHeld, event, startHour, plan
   const { column, columns } = columnLayout;
   const columnWidthPercent = 100 / columns;
   const mode = eventModes[lookOf(event)];
+  const serviceLook = useServiceLook();
   const ModeIcon = mode.icon;
   const name = optionLabel ? `${optionLabel} · ${event.client ?? event.animal ?? ""}` : (isUnavailable || isTournee ? event.title : event.animal) ?? mode.label;
   // Un horaire en option : son rang ne se coupe jamais, même dans une colonne étroite.
@@ -1518,6 +1523,8 @@ function CalendarEventCard({ handheld, isDayView, isHeld, event, startHour, plan
       data-drag-armed={isArmed ? "true" : undefined}
       data-testid="agenda-event"
       style={{
+        // Couleur de la prestation, si elle en a une : elle passe avant celle du lieu, que l'icône dit déjà.
+        ...(event.kind === "cabinet" || event.kind === "domicile" ? serviceLook(event.serviceName) : null),
         top: position.top + inset,
         height: height - inset * 2,
         // Jamais au-delà de sa journée : la largeur minimale ci-dessous repoussait le

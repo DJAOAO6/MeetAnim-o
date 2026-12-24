@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { normalizePlaceColors, ORIGINAL_PLACE_COLORS, PLACE_SWATCHES, placeColorVariables, placeInkShare, placeSolidShare, solidContrast, worstPlaceContrast } from "@/lib/place-colors";
+import { normalizePlaceColors, normalizeServiceColors, ORIGINAL_PLACE_COLORS, PLACE_SWATCHES, placeColorVariables, placeInkShare, placeSolidShare, solidContrast, worstPlaceContrast } from "@/lib/place-colors";
 
 test("seule une couleur #rrggbb est acceptée", () => {
   assert.deepEqual(normalizePlaceColors(null), ORIGINAL_PLACE_COLORS);
   assert.deepEqual(normalizePlaceColors({ cabinet: "red", home: "#12345", sector: "#123456;}body{display:none" }), ORIGINAL_PLACE_COLORS);
   assert.deepEqual(normalizePlaceColors({ cabinet: "#2F8A72", home: 12, sector: null }), { cabinet: "#2f8a72", home: null, sector: null });
+});
+
+test("couleurs par prestation : seulement des #rrggbb, et seulement les prestations du compte", () => {
+  for (const raw of [null, undefined, "x", ["#123456"], 3]) assert.deepEqual(normalizeServiceColors(raw), {});
+  assert.deepEqual(normalizeServiceColors({ a: "#5D8A3A", b: "red;}", c: 4, d: "#4a63b8" }), { a: "#5d8a3a", d: "#4a63b8" });
+  assert.deepEqual(normalizeServiceColors({ a: "#5d8a3a", autre: "#4a63b8" }, ["a"]), { a: "#5d8a3a" });
 });
 
 test("la couleur d'origine ne s'enregistre pas : elle suit le thème", () => {

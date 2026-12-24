@@ -3,7 +3,8 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/dal";
 import { DEFAULT_AGENDA_DISPLAY, normalizeAgendaDisplay, type AgendaDisplay } from "@/lib/agenda-display";
-import { normalizePlaceColors, ORIGINAL_PLACE_COLORS, type PlaceColors } from "@/lib/place-colors";
+import { normalizePlaceColors, normalizeServiceColors, ORIGINAL_PLACE_COLORS, type PlaceColors, type ServiceColors } from "@/lib/place-colors";
+import { getServices } from "@/lib/services-actions";
 
 /**
  * Affichage de l'agenda du compte connecté — et de lui seul : l'identifiant
@@ -52,6 +53,26 @@ export async function savePlaceColorsAction(input: PlaceColors): Promise<{ ok: b
     await prisma.agendaPreferences.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
   } catch (error) {
     console.error("[agenda] Échec de l'enregistrement des couleurs", error);
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
+/** Couleurs par prestation du compte connecté ; aucune : la couleur du lieu. */
+export async function getServiceColors(): Promise<ServiceColors> {
+  const user = await requireUser();
+  const row = await prisma.agendaPreferences.findUnique({ where: { userId: user.id }, select: { serviceColors: true } });
+  return normalizeServiceColors(row?.serviceColors);
+}
+
+/** N'enregistre que des prestations de l'espace du compte, relues ici : jamais ce que le navigateur prétend. */
+export async function saveServiceColorsAction(input: ServiceColors): Promise<{ ok: boolean }> {
+  const user = await requireUser();
+  try {
+    const serviceColors = normalizeServiceColors(input, (await getServices()).map((service) => service.id));
+    await prisma.agendaPreferences.upsert({ where: { userId: user.id }, create: { userId: user.id, serviceColors }, update: { serviceColors } });
+  } catch (error) {
+    console.error("[agenda] Échec de l'enregistrement des couleurs par prestation", error);
     return { ok: false };
   }
   return { ok: true };

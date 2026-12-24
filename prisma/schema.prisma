@@ -1368,6 +1368,8 @@ model AgendaPreferences {
   cabinetColor String?
   homeColor    String?
   sectorColor  String?
+  /// Couleur par prestation : { id de la prestation: « #rrggbb » }. Vide : la couleur du lieu.
+  serviceColors Json?
 
   updatedAt DateTime @updatedAt
 }

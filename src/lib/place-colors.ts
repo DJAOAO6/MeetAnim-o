@@ -41,6 +41,22 @@ export function normalizePlaceColors(raw: Partial<Record<PlaceKey, unknown>> | n
   return { cabinet: cleanColor(raw?.cabinet, "cabinet"), home: cleanColor(raw?.home, "home"), sector: cleanColor(raw?.sector, "sector") };
 }
 
+/** Couleur par prestation, par identifiant. Une prestation absente garde la couleur du lieu. */
+export type ServiceColors = Record<string, string>;
+
+/** Ne garde que des couleurs « #rrggbb », et que les prestations de `allowed` quand la liste est donnée. */
+export function normalizeServiceColors(raw: unknown, allowed?: readonly string[]): ServiceColors {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  return Object.fromEntries(Object.entries(raw)
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string" && /^#[0-9a-f]{6}$/i.test(entry[1]) && (!allowed || allowed.includes(entry[0])))
+    .map(([id, color]) => [id, color.toLowerCase()]));
+}
+
+/** Aplat de l'agenda pour une couleur choisie : assez foncé pour le texte blanc (4,5:1). */
+export function solidColor(color: string): string {
+  return `color-mix(in srgb, ${color} ${placeSolidShare(color)}%, black)`;
+}
+
 type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb => [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)) as Rgb;
 const mix = (color: Rgb, share: number, other: Rgb): Rgb => color.map((part, index) => part * share + other[index] * (1 - share)) as Rgb;

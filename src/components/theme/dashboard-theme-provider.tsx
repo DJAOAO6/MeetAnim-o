@@ -21,9 +21,9 @@ import {
   type ThemePalette,
 } from "@/data/dashboard-theme";
 import type { AnimalSpecies } from "@/data/species";
-import { savePlaceColorsAction } from "@/lib/agenda-preferences-actions";
+import { savePlaceColorsAction, saveServiceColorsAction } from "@/lib/agenda-preferences-actions";
 import { notify } from "@/lib/notify";
-import { ORIGINAL_PLACE_COLORS, placeColorVariables, type PlaceColors } from "@/lib/place-colors";
+import { ORIGINAL_PLACE_COLORS, placeColorVariables, type PlaceColors, type ServiceColors } from "@/lib/place-colors";
 
 // v2 : arrivée des palettes complètes (1002 Pattes par défaut). Les réglages
 // v1 ne sont repris que pour ce qui ne dépend pas des couleurs (options
@@ -55,25 +55,30 @@ const DashboardThemeContext = createContext<DashboardThemeContextValue | null>(n
 type PlaceColorsContextValue = { placeColors: PlaceColors; changePlaceColors: (next: PlaceColors) => void };
 const PlaceColorsContext = createContext<PlaceColorsContextValue>({ placeColors: ORIGINAL_PLACE_COLORS, changePlaceColors: () => {} });
 
-function usePlaceColorsState(initial: PlaceColors): PlaceColorsContextValue {
-  const [placeColors, setPlaceColors] = useState(initial);
+/** Couleurs par prestation (demande de Loïc, 2026-12-24) : enregistrées avec le compte, comme celles des lieux. */
+type ServiceColorsContextValue = { serviceColors: ServiceColors; changeServiceColors: (next: ServiceColors) => void };
+const ServiceColorsContext = createContext<ServiceColorsContextValue>({ serviceColors: {}, changeServiceColors: () => {} });
+
+/** Une couleur s'applique aussitôt, puis s'enregistre ; un échec rend la précédente. */
+function useSavedColors<T>(initial: T, save: (next: T) => Promise<{ ok: boolean }>): [T, (next: T) => void] {
+  const [colors, setColors] = useState(initial);
   const saved = useRef(initial);
   const timer = useRef<number | undefined>(undefined);
-  const changePlaceColors = useCallback((next: PlaceColors) => {
-    setPlaceColors(next);
+  const change = useCallback((next: T) => {
+    setColors(next);
     // Le choix libre glisse d'une teinte à l'autre : seule la dernière part au serveur.
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
-      const result = await savePlaceColorsAction(next).catch(() => ({ ok: false }));
+      const result = await save(next).catch(() => ({ ok: false }));
       if (result.ok) {
         saved.current = next;
         return;
       }
-      setPlaceColors(saved.current);
+      setColors(saved.current);
       notify.error("La couleur n’a pas pu être enregistrée. Réessayez dans un instant.");
     }, 300);
-  }, []);
-  return useMemo(() => ({ placeColors, changePlaceColors }), [placeColors, changePlaceColors]);
+  }, [save]);
+  return [colors, change];
 }
 
 // Couleurs secondaires de la palette 1002 Pattes d'avant l'ardoise (décembre
@@ -119,8 +124,13 @@ function persistTheme(theme: DashboardThemeSettings) {
   }
 }
 
-export function DashboardThemeProvider({ children, placeColors: initialPlaceColors = ORIGINAL_PLACE_COLORS }: { children: ReactNode; placeColors?: PlaceColors }) {
-  const places = usePlaceColorsState(initialPlaceColors);
+const NO_SERVICE_COLORS: ServiceColors = {};
+
+export function DashboardThemeProvider({ children, placeColors: initialPlaceColors = ORIGINAL_PLACE_COLORS, serviceColors: initialServiceColors = NO_SERVICE_COLORS }: { children: ReactNode; placeColors?: PlaceColors; serviceColors?: ServiceColors }) {
+  const [placeColors, changePlaceColors] = useSavedColors(initialPlaceColors, savePlaceColorsAction);
+  const places = useMemo(() => ({ placeColors, changePlaceColors }), [placeColors, changePlaceColors]);
+  const [serviceColors, changeServiceColors] = useSavedColors(initialServiceColors, saveServiceColorsAction);
+  const ofServices = useMemo(() => ({ serviceColors, changeServiceColors }), [serviceColors, changeServiceColors]);
   const [theme, setTheme] = useState<DashboardThemeSettings>(defaultDashboardTheme);
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches,
@@ -288,7 +298,7 @@ export function DashboardThemeProvider({ children, placeColors: initialPlaceColo
             strongColor={displayOptions.pawColor ? undefined : colors.secondaryColor}
           />
         ) : null}
-        {children}
+        <ServiceColorsContext.Provider value={ofServices}>{children}</ServiceColorsContext.Provider>
       </div>
       </PlaceColorsContext.Provider>
     </DashboardThemeContext.Provider>
@@ -297,6 +307,10 @@ export function DashboardThemeProvider({ children, placeColors: initialPlaceColo
 
 export function usePlaceColors() {
   return useContext(PlaceColorsContext);
+}
+
+export function useServiceColors() {
+  return useContext(ServiceColorsContext);
 }
 
 export function useDashboardTheme() {
