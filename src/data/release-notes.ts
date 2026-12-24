@@ -10,6 +10,19 @@ export type ReleaseNote = { id: string; items: string[] };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-24-retours",
+    items: [
+      "Tablette : touchez un créneau libre de l’agenda pour créer un rendez-vous ou le bloquer. Les fenêtres ne bougent plus pendant la saisie.",
+      "Nouveau rendez-vous : l’animal choisi amène sa prestation, sa durée et le lieu possible.",
+      "Déplacer un rendez-vous : vous choisissez à chaque fois de prévenir ou non le client par e-mail.",
+      "Agenda : une couleur par prestation, dans Affichage, Couleurs, « Voir plus ». Les lignes de la grille sont de retour, à l’intervalle de votre choix.",
+      "Demande avec plusieurs horaires : chacun s’ouvre dans l’agenda avec « Voir sur l’agenda ».",
+      "Fiche client : un bouton pour copier le téléphone, l’e-mail ou l’adresse, et le rappel programmé s’affiche aussitôt.",
+      "Accueil sur téléphone et tablette : le planning du jour, comme sur l’ordinateur.",
+      "Page de réservation : des icônes cabinet et domicile devant vos horaires.",
+    ],
+  },
+  {
     id: "2026-12-23-teckel",
     items: [
       "Nouvelle demande de rendez-vous : le teckel du logo arrive en courant, s’arrête le temps de lire sa banderole, puis repart. Cliquez dessus pour ouvrir la demande.",
